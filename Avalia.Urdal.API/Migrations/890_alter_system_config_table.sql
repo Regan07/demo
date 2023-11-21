@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Include_ProjectLeader_Also_In_MyOrders bit default 0

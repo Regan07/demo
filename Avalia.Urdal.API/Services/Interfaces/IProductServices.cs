@@ -12,8 +12,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportProductSupplierPricesAsXlsx(int id);
         Task<string> ExportProductSuppliersAsXlsx(int id);
         Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate);
-        Task ImportProducts(string filePath);
-        Task ImportProductSuppliers(string filePath);
+        void ImportProducts(string filePath);
+        void ImportProductSuppliers(string filePath);
         Task<string> ExportForCustomer(int customerId);
         Task ImportSuppliersPrices(string filePath, int supplierId);
         Task RecalculateProductPrices(GrossMargin margin);

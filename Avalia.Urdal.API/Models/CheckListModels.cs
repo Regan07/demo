@@ -60,5 +60,6 @@ namespace Avalia.Urdal.API.Models
         public string Form_Id { get; set; }
         public string Form_Property_Id { get; set; }
         public List<int> ProductIds { get; set; }
+        public int? Qty { get; set; }
     }
 }

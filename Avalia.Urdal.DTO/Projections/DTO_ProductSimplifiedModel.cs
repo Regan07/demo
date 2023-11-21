@@ -35,6 +35,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_ProductSimplifiedModelWithTypeId : DTO_ProductSimplifiedModel
     {
         public virtual int? TypeId { get; set; }
+        public virtual string Type { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithNameAndOpencartId : DTO_ProductSimplifiedModelWithName

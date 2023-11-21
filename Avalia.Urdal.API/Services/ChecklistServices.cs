@@ -4,18 +4,22 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Pdf;
+using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Widget;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -311,7 +315,7 @@ namespace Avalia.Urdal.API.Services
             });
         }
 
-        private string CopyChecklistPdfTemplate (string pdfTemplatePath)
+        private string CopyChecklistPdfTemplate(string pdfTemplatePath)
         {
             var newPdftemplatePath = string.Empty;
             var domain = _authServices.GetDomain();
@@ -413,7 +417,6 @@ namespace Avalia.Urdal.API.Services
                                             });
                                         }
                                     }
-
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)
@@ -427,7 +430,8 @@ namespace Avalia.Urdal.API.Services
                                         var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
                                         radioField.SelectedIndex = index;
                                     }
-                                } else if (field is PdfTextBoxFieldWidget)
+                                }
+                                else if (field is PdfTextBoxFieldWidget)
                                 {
                                     PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
                                     string selectedRadioText = string.Empty;
@@ -467,7 +471,7 @@ namespace Avalia.Urdal.API.Services
                                         List<string> selectedValueLabels = new List<string>();
                                         if (checklistField.options != null && checklistField.options.Count > 0)
                                         {
-                                            foreach(ChecklistFieldOptions option in checklistField.options)
+                                            foreach (ChecklistFieldOptions option in checklistField.options)
                                             {
                                                 if (selectedValues.Contains(option.value))
                                                 {
@@ -655,10 +659,38 @@ namespace Avalia.Urdal.API.Services
                         formWidget.FieldsWidget.Remove(item);
                     }
                 }
+               //set all fields as readonly
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        field.ReadOnly = true;
+                    }
+                }
                 doc.SaveToFile(pdfPath);
+                RemoveBlankPage(pdfPath); // in template mapping empty page adds, added handler to remove blank pages
             }
             return pdfPath;
         }
+        private static void RemoveBlankPage(string pdfPath)
+        {
+            using (PdfDocument originalDoc = new PdfDocument(pdfPath))
+            {
+                for (int i = originalDoc.Pages.Count - 1; i >= 0; i--)
+                {
+                    PdfPageBase originalPage = originalDoc.Pages[i];
+                    string text = originalPage.ExtractText();
+                    Image[] imgs = originalPage.ExtractImages();
+                    if ((text == null || text.Trim().Length == 0) && (imgs == null || imgs.Length == 0))
+                    {
+                        originalDoc.Pages.Remove(originalPage);
+                    }
+                }
+                originalDoc.SaveToFile(pdfPath);
+            }
+        }
+
         private static string SaveImage(string base64)
         {
             if (base64.Contains("data:image/png;base64,"))

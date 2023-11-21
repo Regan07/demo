@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -15,13 +16,18 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string InvoiceToName { get; set; }
         public string CategoryName { get; set; }
+        
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
+        public decimal? TypeDefaultHours { get; set; }
+        public string TypeAvailableOrderTabs { get; set; }
+        public string TypeAvailableOrderPanels { get; set; }
+        
         public string StatusName { get; set; }
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
-        public int? MainOrderNumber { get; set; }
-        public string MainOrderName { get; set; }
+
+        public string MainOrderDetails { get; set; }
 
         public int? ProjectNumber { get; set; }
         public string ProjectName { get; set; }
@@ -52,5 +58,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_City { get; set; }
         public string ProjectAddress_Country { get; set; }
         public string ProjectAddress_PostCode { get; set; }
+
+        public bool? OrderDetailReportExists { get; set; }
+
     }
 }

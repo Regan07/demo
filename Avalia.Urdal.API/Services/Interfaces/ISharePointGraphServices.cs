@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointField>> GetAllFields();
         Task<List<SharePointField>> GetSelectedFields();
         Task<List<SharePointUser>> GetUsers();
+        Task<List<SharePointGroup>> GetGroups();
+        Task<List<SharePointPeople>> GetPeople(string searchTerm);
         Task<List<SharePointSite>> GetSites();
 
         Task<bool> CheckinCheckoutDocument(string itemId, bool isCheckIn);
@@ -59,5 +61,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> AddSharingPermission(SharepointAddPermissionModel model);
         Task<bool> UpdateSharingPermission(SharepointUpdatePermissionModel model);
         Task<bool> DeleteSharingPermission(SharepointDeletePermissionModel model);
+
+        // 
+        Task SynchronizeFolders(string sourceFolderId, string targetFolderId);
     }
 }

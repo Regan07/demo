@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
-        [HttpPost]
+         [HttpPost]
         [Route("module_checklists_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<AllModuleChecklistPagiantionModel>>> ModuleChecklistsPaginateAndFilter(
             [FromServices] IAuthServices authServices,
@@ -255,9 +255,17 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", checklistStatus);
             parameters.Add("@module", paginationRequest.Module);
-            
+
             // Module Record Id 
             parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
+
+            // Checklist template based checklist filter
+            var checklistTemplateIds = string.Empty;
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            {
+                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
+            }
+            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
@@ -429,9 +437,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISpireDocServices spireDocServices,
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -509,7 +515,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await moduleFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
 
@@ -556,9 +562,13 @@ namespace Avalia.Urdal.API.Controllers
             using (var httpClient = new HttpClient())
             {
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-                byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                if (response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NoContent)
+                {
+                    byte[] bytes = await response.Content.ReadAsByteArrayAsync();
+                    await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+                    System.IO.Path.GetFileName(filePath);
+                }
             }
         }
 

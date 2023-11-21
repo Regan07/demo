@@ -65,7 +65,10 @@ namespace Avalia.Urdal.API.Services
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
                 var folder = await _sharePointGraphServices.FindOrCreateFolder(sharePointId, name);
-                return folder.Id;
+                if (folder != null)
+                {
+                    return folder.Id;
+                }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {

@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
         }
 
-        public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
+        public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action, bool hasOutlookSync)
         {
             string notificationType = appointment.NotificationType;
             if (!string.IsNullOrEmpty(notificationType))
@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services
                                 notificationView.Attendees = emailModelObj.Attendees;
                                 notificationView.Subject = emailModelObj.Subject;
                                 notificationView.Body = emailModelObj.Body;
-                                if (action != Constants.APPOINTMENT_REMINDER)
+                                if (!hasOutlookSync && (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED))
                                 {
                                     await SendMail(notificationView);
                                 }
@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var smsView = await SmsForAppointment(appointment, action);
                                 notificationView.SmsSendModels = smsView.SmsSendModels;
-                                if (action != Constants.APPOINTMENT_REMINDER)
+                                if (!hasOutlookSync && (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED))
                                 {
                                     await SendSms(notificationView);
                                 }
@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
         public async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
         public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)

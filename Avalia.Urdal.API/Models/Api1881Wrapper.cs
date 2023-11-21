@@ -36,6 +36,8 @@ namespace Avalia.Urdal.API.Models
         public string street { get; set; }
         public string houseNumber { get; set; }
         public string postCode { get; set; }
+
+        public string entrance { get; set; }
         public string postArea { get; set; }
         public string addressString { get; set; }
     }

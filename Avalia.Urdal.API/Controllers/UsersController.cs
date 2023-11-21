@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
-            ISmtpConfiguration smtpConfiguration,
+             ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IMapper mapper,
@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<User>> Get()
         {
-            var result = await _commonManipulations.GetMultiple(x => x.IsSystemUser == null || !(bool)x.IsSystemUser );
+            var result = await _commonManipulations.GetMultiple(x => x.IsSystemUser == null || !(bool)x.IsSystemUser);
             return result.OrderBy(x => x.Name);
         }
 
@@ -150,7 +150,11 @@ namespace Avalia.Urdal.API.Controllers
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
             var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
             var employees = employeesEnumList.OrderBy(x => x.Name).ToList();
-            var allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+            IEnumerable<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate> allOrders = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+            if (filter.ShowOrdersCount)
+            {
+                allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+            }
             if (filter != null)
             {
                 if (!string.IsNullOrEmpty(filter.Search))
@@ -197,13 +201,17 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id ||
-                    (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id))));
+                if (filter.ShowOrdersCount)
+                {
 
-                employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
-                employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
-                employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
-                employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).Count();
+                    var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id ||
+                        (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id))));
+
+                    employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
+                    employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
+                    employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
+                    employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).Count();
+                }
 
                 viewModels.Add(employeeView);
             }
@@ -211,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
             return viewModels;
         }
 
-        
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
         public async Task<ActionResult<User>> Get(int id)
@@ -313,7 +321,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _commonManipulations.Update(userObj, new Dictionary<string, object>());
 
-                SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
+                await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
                 return true;
             }
             else
@@ -338,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     link = _configuration["PWA_PasswordSetLink"];
                 }
-                SendPasswordSetLink(userObj, link);
+                await SendPasswordSetLink(userObj, link);
                 return true;
             }
             else
@@ -473,10 +481,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private void SendPasswordSetLink(User user, string passwordSettingLink)
+        private async Task SendPasswordSetLink(User user, string passwordSettingLink)
         {
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
@@ -513,7 +522,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (!string.IsNullOrEmpty(user.Mobile))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? "+47" : user.Phone_Dialcode;
+                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{user.Mobile}";
                             smsModel.SmsContent = model.Body;

@@ -343,6 +343,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -368,7 +369,11 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 userObj = new User();
                             }
-                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
+
+                            // Drain and fill!
+                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                            decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
@@ -396,13 +401,15 @@ namespace Avalia.Urdal.API.Controllers
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
+                                if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
+                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                    if (uploadedFile != null)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                        newObj.AzureSharePath = uploadedFile.AzurePath;
+                                        await _dBRepository.Update(newObj);
+                                    }
                                 }
                             }
                             else
@@ -421,7 +428,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
@@ -460,24 +466,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private string GeneratePdfReport(HtmlContentModel contentModel)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
-            string filePath = tempDir + fileNameWrapper + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
         }
     }
 }

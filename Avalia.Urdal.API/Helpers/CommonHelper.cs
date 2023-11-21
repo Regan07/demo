@@ -1,11 +1,16 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -167,26 +172,6 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
-        public static bool ParseInt(string s, out int result)
-        {
-            int value = 0;
-            if (!string.IsNullOrEmpty(s))
-            {
-                if (int.TryParse(s, out value))
-                {
-                    result = value;
-                    return true;
-                }
-                else if (int.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
-                {
-                    result = value;
-                    return true;
-                }
-            }
-            result = value;
-            return false;
-        }
-
         public static void CopyFile(string filePath, string destFilePath, bool overWrite = false)
         {
             string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(destFilePath);
@@ -252,13 +237,25 @@ namespace Avalia.Urdal.API.Helpers
             }
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
+                string[] subdirectories = Directory.GetDirectories(dirPath);
+                foreach (string subdirectory in subdirectories)
+                {
+                    DirectoryInfo dirInfo = new DirectoryInfo(subdirectory);
+                    // Check if the directory's creation date is before the cutoff date
+                    if (dirInfo.LastAccessTime < olderThan)
+                    {
+                        Directory.Delete(subdirectory, true);
+                    }
+                }
 
+                string[] files = Directory.GetFiles(dirPath);
                 foreach (string file in files)
                 {
                     FileInfo fi = new FileInfo(file);
                     if (fi.LastAccessTime < olderThan)
+                    {
                         fi.Delete();
+                    }
                 }
             }
             catch
@@ -282,17 +279,39 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static void DeleteSpecificFile(string filePath)
+        {
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                try
+                {
+                    if (File.Exists(filePath))
+                    {
+                        File.Delete(filePath);
+                    }
+                }
+                catch
+                {
+
+                }
+            }
+        }
+
         public static void DeleteDirectoryFiles(string dirPath)
         {
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
-
-                foreach (string file in files)
+                if (Directory.Exists(dirPath))
                 {
-                    FileInfo fi = new FileInfo(file);
-                    fi.Delete();
+                    string[] files = Directory.GetFiles(dirPath);
+
+                    foreach (string file in files)
+                    {
+                        FileInfo fi = new FileInfo(file);
+                        fi.Delete();
+                    }
                 }
+
             }
             catch
             {
@@ -555,34 +574,25 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOfferStatus(int state)
+        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList)
         {
             string stateText = "";
-            if (state <= 0)
+            if (state > 0)
             {
-                return string.Empty;
+
+                var statusObj =  offersList.FirstOrDefault(x => x.Status ==  state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey("No_Value") && statusObj.TranslationObj["No_Value"] != null)
+                    {
+                        stateText = statusObj.TranslationObj["No_Value"].ToString();
+                    }  
+                }
+
             }
 
-            if (state == 1) // draft
-            {
-                stateText = "Utkasft";
-            }
-            else if (state == 2) // new
-            {
-                stateText = "Ny";
-            }
-            else if (state == 3) // sent
-            {
-                stateText = "Sendt";
-            }
-            else if (state == 4) // accepted
-            {
-                stateText = "Akseptert";
-            }
-            else if (state == 5) // declined
-            {
-                stateText = "Avslått";
-            }
             return stateText;
         }
 
@@ -1050,5 +1060,61 @@ namespace Avalia.Urdal.API.Helpers
             }
             return result;
         }
+
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        {
+            dynamic expando = new ExpandoObject();
+            if (string.IsNullOrEmpty(locale)) return expando;
+            locale = FirstCharToUpper(locale);
+            var translationValues = (IDictionary<string, object>)expando;
+
+            foreach (var transation in translations)
+            {
+                var translatedKey = allTranslations.FirstOrDefault(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
+                if (translatedKey != null)
+                {
+                    string langText = $"{locale}_Value";
+                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                    translationValues[transation.Key] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = null;
+                }
+            }
+            return expando;
+        }
+
+        public static string GeneratePdf(IConfiguration configuration, string content, bool isLandscape = true, string fileName = null, string fileTitle = null, bool canDecode = true)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+
+            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            if (string.IsNullOrEmpty(fileTitle)) fileTitle = $"{configuration["SystemName"]} Rapport";
+
+            string filePath = Path.Combine(tempDir, fileName);
+            string htmlContent = canDecode ? CommonHelper.Base64Decode(content) : content;
+
+            var settings = new PdfConversionSettings
+            {
+                Title = fileTitle,
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = configuration["WkHtmlExePath"]
+            };
+
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+
+            PdfConvert.Convert(settings);
+
+            return filePath;
+        }
+
     }
 }

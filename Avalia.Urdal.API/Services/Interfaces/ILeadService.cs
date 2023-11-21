@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -7,6 +8,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<bool> IsCustomerNameExists(int id, string name);
         Task<string> ExportLeads(List<int> leadIds);
-        Task<Dictionary<string, List<string>>> ImportLeads(string filePath);
+        Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew);
+        Task<bool> AddHistoryAsync(Lead newObj, Lead obj);
+        Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names);
+
     }
 }

@@ -1,122 +1,114 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph.ExternalConnectors;
+using Microsoft.SharePoint.Client;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Helpers
 {
     public static class ModuleImagesHelper
     {
 
-        public static string ORDER_LOCATION = "projects";
-        public static string GetOfferPathAndFilename(string domain, string webRootPath, string offerId, string filename)
-        {
-            string mainPath = Path.Combine(webRootPath, domain, Constants.OFFER_LOCATION, offerId);
-            if (!Directory.Exists(mainPath))
-            {
-                Directory.CreateDirectory(mainPath);
-            }
-            return $"/{domain}/{Constants.OFFER_LOCATION}/{offerId}/{filename}";
-        }
-
-        public static string GetOfferPathAndFilenameForChunk(string domain, string webRootPath, string offerId, string filename)
-        {
-
-            string mainPath = Path.Combine(webRootPath, domain, $"{Constants.OFFER_LOCATION}_chunks", offerId);
-            if (!Directory.Exists(mainPath))
-            {
-                Directory.CreateDirectory(mainPath);
-            }
-
-            return $"/{domain}/{Constants.OFFER_LOCATION}_chunks/{offerId}/{filename}";
-        }
-
-        public static string GetEquipmentPathAndFilename(string domain, string webRootPath, string equipmentId, string filename)
-        {
-            string mainPath = Path.Combine(webRootPath, domain, Constants.EQUIPMENT_LOCATION, equipmentId);
-            if (!Directory.Exists(mainPath))
-            {
-                Directory.CreateDirectory(mainPath);
-            }
-
-            return $"/{domain}/{Constants.EQUIPMENT_LOCATION}/{equipmentId}/{filename}";
-        }
-
-        public static string GetEquipmentPathAndFilenameForChunk(string domain, string webRootPath, string equipmentId, string filename)
-        {
-            string mainPath = Path.Combine(webRootPath, domain, $"{Constants.EQUIPMENT_LOCATION}_chunks", equipmentId);
-            if (!Directory.Exists(mainPath))
-            {
-                Directory.CreateDirectory(mainPath);
-            }
-
-            return $"/{domain}/{Constants.EQUIPMENT_LOCATION}_chunks/{equipmentId}/{filename}";
-        }
-
         // later we have have to move the order images into their domain folder
-        public static string GetOrderPathAndFilename(string domain, string webRootPath, string orderId, string filename)
+        public static string GetModuleImageFolderPath(string domain, string webRootPath, string fileName)
         {
-            string mainPath = Path.Combine(webRootPath, $"{ORDER_LOCATION}", orderId);
+            string mainPath = Path.Combine(webRootPath, domain, "ModuleImages");
+
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return $"/{ORDER_LOCATION}/{orderId}/{filename}";
+
+            string path = Path.Combine(mainPath, fileName);
+            return path;
         }
 
-        public static string GetOrderPathAndFilenameForChunk(string webRootPath, string orderId, string filename)
+        public static void CompressImage(string sourceFilePath, int maxFileSize = 1737598) // 2 MB
         {
-            string mainPath = Path.Combine(webRootPath, $"{ORDER_LOCATION}_chunks", orderId);
-            if (!Directory.Exists(mainPath))
+            try
             {
-                Directory.CreateDirectory(mainPath);
+                long length = new FileInfo(sourceFilePath).Length;
+                var fileExtension = Path.GetExtension(sourceFilePath);
+
+                var encoder = GetEncoderInfoFromExtension(fileExtension);
+                if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
+                {
+                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
+                    System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
+                    
+                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
+                    System.IO.File.Copy(sourceFilePath, compressedImage, true);
+
+                    length = new FileInfo(srcImgFromTemp).Length;
+                    long compressLevel = 95;
+
+                    while (length > maxFileSize && compressLevel >= 10)
+                    {
+                        using (Bitmap bmp = new Bitmap(srcImgFromTemp))
+                        {
+                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                            EncoderParameter myEncoderParameter = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressLevel);
+                            myEncoderParameters.Param[0] = myEncoderParameter;
+                            bmp.Save(compressedImage, encoder, myEncoderParameters);
+                            length = new FileInfo(compressedImage).Length;
+                            compressLevel -= 3;
+                        }
+                    }
+
+                    // update the source file by compressedImage
+                    System.IO.File.Copy(compressedImage, sourceFilePath, true);
+                }
             }
-            return $"/{ORDER_LOCATION}_chunks/{orderId}/{filename}";
+            catch
+            {
+
+            }
         }
 
-        public static ModuleImageProperties GetImageTakenDateFromStream (Image scaleImage)
+        public static ModuleImageProperties ReadPropertiesFromImage(string imagePath)
         {
             var props = new ModuleImageProperties();
-            ASCIIEncoding encoding = new ASCIIEncoding();
-            PropertyItem[] propItems = scaleImage.PropertyItems;
-            if (propItems.Length >= 1)
+            try
             {
-                props.TakenWith = encoding.GetString(propItems[1].Value);
-                try
+                using (var stream = new FileStream(imagePath, FileMode.Open))
                 {
-                    PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                    string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                    props.TakenAt = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                    using (var memStream = new MemoryStream())
+                    {
+                        stream.CopyTo(memStream);
+                        memStream.Position = 0;
+                        var scaleImage = System.Drawing.Image.FromStream(memStream, false, false);
+
+                        ASCIIEncoding encoding = new ASCIIEncoding();
+                        PropertyItem[] propItems = scaleImage.PropertyItems;
+                        if (propItems.Length >= 1)
+                        {
+                            props.TakenWith = encoding.GetString(propItems[1].Value);
+                            try
+                            {
+                                PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                props.TakenAt = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                            }
+                            catch { }
+                        }
+                        scaleImage.Dispose();
+                    }
                 }
-                catch { }
+            }
+            catch
+            {
+
             }
 
             return props;
-        }
-
-        public static void CompressImage(string SourcePath, string DestPath)
-        {
-            long length = new FileInfo(SourcePath).Length;
-            long compressLevel = 95;
-
-            while (length > 1737598 && compressLevel >= 10)
-            {
-                using (Bitmap bmp1 = new Bitmap(SourcePath))
-                {
-                    var jpgEncoder = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
-                    System.Drawing.Imaging.Encoder QualityEncoder = System.Drawing.Imaging.Encoder.Quality;
-                    EncoderParameters myEncoderParameters = new EncoderParameters(1);
-                    EncoderParameter myEncoderParameter = new EncoderParameter(QualityEncoder, compressLevel);
-                    myEncoderParameters.Param[0] = myEncoderParameter;
-                    bmp1.Save(DestPath, jpgEncoder, myEncoderParameters);
-                    length = new FileInfo(DestPath).Length;
-                    compressLevel = compressLevel - 3;
-                }
-            }
         }
 
         public static bool RotateImage(string targetPath)
@@ -134,6 +126,66 @@ namespace Avalia.Urdal.API.Helpers
             scaleImage = null;
 
             return result;
+        }
+
+        public static string SaveImageFromBase64(string base64string, string targetPath = null)
+        {
+            if (string.IsNullOrEmpty(targetPath))
+            {
+                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+            }
+
+            string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
+            byte[] data = Convert.FromBase64String(base64);
+            Image image;
+
+            using (MemoryStream ms = new MemoryStream(data))
+            {
+                image = Image.FromStream(ms);
+                image.Save(targetPath);
+            }
+
+            return targetPath;
+        }
+
+        private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
+        {
+            // Map file extensions to ImageFormat types
+            ImageFormat format;
+
+            switch (fileExtension.ToLower())
+            {
+                case ".jpg":
+                case ".jpeg":
+                    format = ImageFormat.Jpeg;
+                    break;
+                case ".png":
+                    format = ImageFormat.Png;
+                    break;
+                // Add support for more image formats as needed
+                default:
+                    return null; // Unsupported format
+            }
+
+            // Get the ImageCodecInfo for the specified format
+            return ImageCodecInfo.GetImageEncoders().FirstOrDefault(codec => codec.FormatID == format.Guid);
+        }
+
+        public static bool CheckImageIsNotCorrupted(string imagePath)
+        {
+            try
+            {
+                using (var bitmap = new Bitmap(imagePath))
+                {
+                    // If the image is loaded successfully, it is not corrupted
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                // If an exception is thrown while loading the image, it is corrupted
+                return false;
+            }
         }
     }
 }

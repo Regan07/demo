@@ -57,6 +57,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? EndDate { get; set; }
         public DateTime? OrderItemCreatedFrom { get; set; }
         public DateTime? OrderItemCreatedTo { get; set; }
+        public DateTime? OrderItemInvoicedFrom { get; set; }
+        public DateTime? OrderItemInvoicedTo { get; set; }
         public List<int> Status { get; set; }
         public int? Category_Id { get; set; }
         public int? Type_Id { get; set; }
@@ -96,6 +98,7 @@ namespace Avalia.Urdal.API.Models
         public decimal Total_Db { get; set; }
         //public List<ProductView> Products { get; set; }
 
+        public decimal KickBack {  get; set; }
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
@@ -105,7 +108,7 @@ namespace Avalia.Urdal.API.Models
     public class OrderProductRequest
     {
         public List<int> Products { get; set; }
-        public List<int> ProductTypes { get; set; }
+        public List<string> ProductTypes { get; set; }
         public int Customer { get; set; }
         public int Order { get; set; }
         public DateTime? Start { get; set; }
@@ -113,6 +116,7 @@ namespace Avalia.Urdal.API.Models
         public List<string> SelectedColumns { get; set; }
         public bool ShowOnlyUnInvoiced { get; set; }
         public bool SaveReport { get; set; }
+        public string Locale { get; set; }
     }
 
     public class OrderProductReportResultView

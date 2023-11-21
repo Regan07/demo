@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Controllers
                                     hourRecord.CustomerName = string.Empty;
                                 }
 
-                                hourRecord.Hours = item.ToList();
+                                hourRecord.Hours = SplitAbsenceHours(item.ToList());
                                 resultPerEmployee.Orders.Add(hourRecord);
                             }
                         }
@@ -302,6 +302,56 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return report;
+        }
+
+        private List<HoursInDetail> SplitAbsenceHours(List<HoursInDetail> hours)
+        {
+            List<HoursInDetail> results = new List<HoursInDetail>();
+            foreach (var item in hours)
+            {
+                var totalDays = (item.End_Date.Value.Date - item.Start_Date.Value.Date).Days;
+                DateTime tmpStartDate = (DateTime)item.Start_Date;
+                DateTime tmpEndDate = (DateTime)item.End_Date;
+                if (item.AbsenceType_Id != null && totalDays > 0)
+                {
+                    int bussines_days = totalDays + 1;
+                    for (int i = 0; i <= totalDays; i++)
+                    {
+                        DayOfWeek day = tmpStartDate.AddDays(i).DayOfWeek;
+                        if ((day == DayOfWeek.Saturday) || (day == DayOfWeek.Sunday))
+                        {
+                            bussines_days--;
+                        }
+                    }
+
+                    for (int i = 0; i <= totalDays; i++)
+                    {
+                        var date = tmpStartDate.AddDays(i);
+                        var newHour = CommonHelper.Clone(item);
+                        newHour.Start_Date = Convert.ToDateTime(string.Format("{0: dd-MMM-yyyy}", date) + ' ' + string.Format("{0: HH:mm}", tmpStartDate));
+                        newHour.End_Date = Convert.ToDateTime($"{string.Format("{0: dd-MMM-yyyy}", date)} {string.Format("{0: HH:mm}", tmpEndDate)}");
+
+                        if (!(date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday))
+                        {
+                            newHour.Amount = newHour.Amount / bussines_days;
+                            newHour.Break_Hr = item.Break_Hr / bussines_days;
+
+                        }
+                        else
+                        {
+                            newHour.Amount = 0;
+                            newHour.Break_Hr = 0;
+                        }
+                        results.Add(newHour);
+                    }
+                }
+                else
+                {
+                    results.Add(item);
+                }
+            }
+
+            return results;
         }
 
 

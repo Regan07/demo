@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.OpencartWrapper;
 using static Avalia.Urdal.API.Models.ShopboxWrapper;
@@ -25,22 +27,34 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         public OpencartServices(IDBRepository<ProductCategory> productCategoriesManipulations,
             IDBRepository<OpencartConfiguration> opencartConfigManipulations,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<Stock> stockRepository)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _opencartConfigManipulations = opencartConfigManipulations;
             _productCategoriesManipulations = productCategoriesManipulations;
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
             _stockRepository = stockRepository;
+        }
+
+        public OpencartServices(IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration, string dbName)
+        {
+            _configuration = configuration;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
+            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, dbName);
+            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, dbName);
+            _stockRepository = new DBRepository<Stock>(_configuration, dbName);
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()
@@ -244,7 +258,12 @@ namespace Avalia.Urdal.API.Services
             int productCategoryId = product.CategoryId ?? 0;
 
             model.minimum = 1;// product.Min_Qty ?? 0;
-            model.model = product.Name;
+            string productName = product.Name;
+            if (!string.IsNullOrEmpty(productName) && productName.Length > 64)
+            {
+                productName = product.Name.Substring(0, 64);
+            }
+            model.model= productName;
             model.price = product.SalesPrice ?? 0;
 
             model.product_category = new List<int>();
@@ -331,6 +350,7 @@ namespace Avalia.Urdal.API.Services
             var numberOfLanguages = await GetNumberOfLanguages();
             var errorMsg = new List<string>();
             errorMsg.Add("While Opencart product syncing, Issue occured for following products :");
+
             foreach (var product in products)
             {
                 var error = $"<br/ > <br/ > Product - Number:{product.Number} & Name: {product.Name} <br />";
@@ -417,6 +437,7 @@ namespace Avalia.Urdal.API.Services
                         product.Opencart_Id = OC_Id;
                         await _productsRepository.Update(product);
                     }
+                    Thread.Sleep(2000);//sleep for 2 secs
                 }
                 catch (Exception ex)
                 {
@@ -425,9 +446,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (errorMsg.Count > 1)
                 {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     var body = errorMsg.Aggregate((a, b) => a + " " + b);
                     var to = _configuration["Responsible_Persons"].Split(';').Select(mail => mail.Trim()).ToList();
-                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
+                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
                 }
             }
 

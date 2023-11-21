@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IMapper mapper,
@@ -93,6 +95,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _pdfMergerServices = pdfMergerServices;
             _documentManagementServices = documentManagementServices;
+            _rentalAttachmentFileRepository = rentalAttachmentFileRepository;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -109,9 +112,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
             int invoiceId = 0;
-            if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOINT THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
+            if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
             {
-                invoiceId = invoiceObj.Id;
+                invoiceId = invoiceObj.Id;//THIS IS ACTUAL INVOICE
             }
             var invoiceHtmlContent = await generateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
 
@@ -175,7 +178,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //Get AttachmentFiles
-            var _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
+            List<InvoiceAttachments> _attachmentFiles = new List<InvoiceAttachments>();
+            if (invoiceAndInvoiceItems != null && invoiceAndInvoiceItems.RentalApprovals != null)
+            {
+                _attachmentFiles = await GetRentApprovalAttachmentFile(invoiceAndInvoiceItems.RentalApprovals);
+            } else
+            {
+                _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
+            }
+            
             if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
             {
                 foreach (var item in _attachmentFiles)
@@ -222,6 +233,26 @@ namespace Avalia.Urdal.API.Services
                     FileName = item.FileName,
                     Position = (int)item.Position
                 });
+            }
+            return invoiceAttachments;
+        }
+
+        private async Task<List<InvoiceAttachments>> GetRentApprovalAttachmentFile(List<int> rentApprovals)
+        {
+            List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
+            foreach (var approvalId in rentApprovals)
+            {
+                var _datas = await _rentalAttachmentFileRepository.GetMultiple(x => x.RentalApproval_Id == approvalId);
+                var _data = _datas.OrderBy(x => x.Position);
+                foreach (var item in _data)
+                {
+                    invoiceAttachments.Add(new InvoiceAttachments
+                    {
+                        FileId = item.FilePath,
+                        FileName = item.FileName,
+                        Position = (int)item.Position
+                    });
+                }
             }
             return invoiceAttachments;
         }
@@ -868,6 +899,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "days", SectionKey = "invoice", Key = "days" });
             translations.Add(new InvoiceReportTranslatons() { Property = "sum", SectionKey = "invoice", Key = "sum" });
             translations.Add(new InvoiceReportTranslatons() { Property = "uppercaseMVA", SectionKey = "invoice", Key = "MVA" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "deresbestnummer", SectionKey = "invoice", Key = "deresbestnummer" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -1712,6 +1744,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
                 }
+                string comments = string.Empty;
+                if (!string.IsNullOrEmpty(payload.Comments))
+                {
+                    comments = payload.Comments;
+                }
 
                 string content = @"<html>
                       <head>
@@ -1803,18 +1840,6 @@ namespace Avalia.Urdal.API.Services
                                </div>
                             </div>
                             <div class='col-xs-6 pr-2'>
-                              <div class='col-xs-12'>
-                                  <h1 class='text-right'>
-                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                    <span class='fw-normal'>#" + payload.Number + @"</span>
-                                  </h1>
-                                </div>
-                              <div class='col-xs-12 pl-3'>
-                                <h4><strong>" + payload.CommonSettingObjData.PartyName + @"</strong></h4>
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"
-                              </div>
                             </div>
                           </div>
                           <div class='row'>
@@ -1863,7 +1888,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.referencecomment + @"</td>
+                                    <td class='fw-bold'>" + translation.deresbestnummer + @"</td>
                                     <td class='text-right'>" + payload.ReferenceComment + @"</td>
                                   </tr>
                                   <tr>
@@ -1872,6 +1897,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
+                              " + comments + @"
                             </div>
                             <div class='col-xs-6 ps-5'>
                               <table class='table table-borderless table-sm table-border'>
@@ -1899,7 +1925,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>

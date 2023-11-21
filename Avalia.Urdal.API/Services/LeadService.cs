@@ -1,14 +1,18 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -20,18 +24,25 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<LeadContact> _leadContactRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+
 
         public LeadService(IDBRepository<Lead> leadRepository,
             IDBRepository<LeadContact> leadContactRepository,
             IDBRepository<Customer> customerManipulations,
             IDBRepository<User> userRepository,
-            IDBRepository<LeadStatus> leadStatusRepository)
+            IDBRepository<LeadStatus> leadStatusRepository,
+            IAuthServices authServices,
+            IDBRepository<LeadHistory> leadHistoryRepo)
         {
             _leadRepository = leadRepository;
             _leadContactRepository = leadContactRepository;
             _userRepository = userRepository;
             _leadStatusRepository = leadStatusRepository;
             _customerManipulations = customerManipulations;
+            _authServices = authServices;
+            _leadHistoryRepo = leadHistoryRepo;
         }
         public async Task<bool> IsCustomerNameExists(int id, string name)
         {
@@ -116,42 +127,27 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"D{row}"].Value = item.Name;
                     worksheet.Cells[$"E{row}"].Value = item.Phone;
                     worksheet.Cells[$"F{row}"].Value = item.Email;
+
                     var contactObj = allLeadContacts.FirstOrDefault(x => x.LeadId == item.Id && x.IsMain);
-                    string contactFirstName = string.Empty;
-                    string contactLastName = string.Empty;
-                    string contactEmail = string.Empty;
-                    string contactPhone = string.Empty;
-                    if (contactObj != null)
+                    worksheet.Cells[$"G{row}"].Value = contactObj != null ? contactObj.FirstName : string.Empty;
+                    worksheet.Cells[$"H{row}"].Value = contactObj != null ? contactObj.LastName : string.Empty;
+                    worksheet.Cells[$"I{row}"].Value = contactObj != null ? contactObj.Email : string.Empty;
+                    worksheet.Cells[$"J{row}"].Value = contactObj != null ? contactObj.MobilePhone : string.Empty;
+                    
+                    string responsibleName = string.Empty;
+                    if (item.Responsible != null && item.Responsible > 0)
                     {
-                        contactFirstName = contactObj.FirstName;
-                        contactLastName = contactObj.LastName;
-                        contactEmail = contactObj.Email;
-                        contactPhone = contactObj.MobilePhone;
+                        responsibleName = allUsers.FirstOrDefault(x => x.Id == item.Responsible)?.Name;
                     }
-                    worksheet.Cells[$"G{row}"].Value = contactFirstName;
-                    worksheet.Cells[$"H{row}"].Value = contactLastName;
-                    worksheet.Cells[$"I{row}"].Value = contactEmail;
-                    worksheet.Cells[$"J{row}"].Value = contactPhone;
-                    string userName = string.Empty;
-                    if (item.Responsible != null)
-                    {
-                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == item.Responsible);
-                        if (responsibleObj != null)
-                        {
-                            userName = responsibleObj.Name;
-                        }
-                    }
-                    worksheet.Cells[$"K{row}"].Value = userName;
+                    worksheet.Cells[$"K{row}"].Value = responsibleName ?? string.Empty;
+
                     string statusName = string.Empty;
-                    if (item.Responsible != null)
+                    if (item.Status != null && item.Status > 0)
                     {
-                        var statusObj = allLeadStatus.FirstOrDefault(x => x.Id == item.Status);
-                        if (statusObj != null)
-                        {
-                            statusName = statusObj.Name;
-                        }
+                        statusName = allLeadStatus.FirstOrDefault(x => x.Id == item.Status)?.Name;
                     }
-                    worksheet.Cells[$"L{row}"].Value = statusName;
+                    worksheet.Cells[$"L{row}"].Value = statusName ?? string.Empty;
+
                     worksheet.Cells[$"M{row}"].Value = item.NoOfEmployees;
                     worksheet.Cells[$"N{row}"].Value = item.CompanyFrom;
                     worksheet.Cells[$"O{row}"].Value = item.Address;
@@ -171,7 +167,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<Dictionary<string, List<string>>> ImportLeads(string filePath)
+        public async Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew)
         {
             Dictionary<string, List<string>> keyValues = new Dictionary<string, List<string>>();
             List<string> duplicatedNames = new List<string>();
@@ -193,7 +189,7 @@ namespace Avalia.Urdal.API.Services
                 var existingLeads = await _leadRepository.GetAll();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var allLeadContacts = await _leadContactRepository.GetAll();
-                duplicatedNames = await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+                duplicatedNames = await importLeads(leads, existingLeads, allCustomers, allLeadContacts, importOnlyNew);
                 keyValues.Add(Constants.LEAD_IMPORT_DUPLICATES_FROM_SYSTEM, duplicatedNames);
             }
             return keyValues;
@@ -238,22 +234,14 @@ namespace Avalia.Urdal.API.Services
                         var responsible = cells[$"K{row}"].Text;
                         if (!string.IsNullOrEmpty(responsible))
                         {
-                            var userObj = allUsers.FirstOrDefault(x => x.Name == responsible);
-                            if (userObj != null)
-                            {
-                                model.Responsible = userObj.Id;
-                            }
+                            model.Responsible = allUsers.FirstOrDefault(x => x.Name == responsible)?.Id;
                         }
 
                         // Status
                         var status = cells[$"L{row}"].Text;
                         if (!string.IsNullOrEmpty(status))
                         {
-                            var statusObj = allLeadStatus.FirstOrDefault(x => x.Name == status);
-                            if (statusObj != null)
-                            {
-                                model.Status = statusObj.Id;
-                            }
+                            model.Status = allLeadStatus.FirstOrDefault(x => x.Name == status)?.Id;
                         }
 
                         model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
@@ -274,33 +262,38 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task<List<string>> importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
+        private async Task<List<string>> importLeads(List<LeadImport> leads, 
+            IEnumerable<Lead> existingLeads,
+            IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, 
+            IEnumerable<LeadContact> allLeadContacts,
+            bool importOnlyNew)
         {
-            List<string> skippedDuplicates = new List<string>();
+            var skippedDuplicates = new List<string>();
             foreach (var item in leads)
             {
                 try
                 {
-                    string nameOfTheLead = item.Name.TrimStart();
-                    nameOfTheLead = nameOfTheLead.TrimEnd();
-                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == nameOfTheLead);
+                    string leadName = item.Name.Trim();
+                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == leadName);
                     if (isCustomerExists != null)
                     {
-                        skippedDuplicates.Add(nameOfTheLead);
+                        skippedDuplicates.Add(leadName);
                         continue;
                     }
 
                     // Check for existing by the ID and as well as by the Name!
-                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
+                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == leadName);
 
-                    if (existingObj == null) existingObj = new Lead();
+                    if (importOnlyNew && existingObj != null) continue; // Skip this existing lead when importing only new!
 
-                    existingObj.Name = nameOfTheLead;
+                    existingObj ??= new Lead();
+
+                    existingObj.Name = leadName;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
                     existingObj.Description = item.Description;
                     if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
                     {
-                        existingObj.Phone_Dialcode = "+41";
+                        existingObj.Phone_Dialcode = Constants.DEFAULT_PHONE_DIAL_CODE;
                     }
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;
@@ -325,31 +318,33 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(item.ContactFirstName))
                     {
-                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.ContactEmail && x.LeadId == existingObj.Id);
+                         var leadContact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.ContactEmail && x.LeadId == existingObj.Id);
 
-                         if (_contact ==null) _contact = new LeadContact();
-                         _contact.FirstName = item.ContactFirstName;
-                         _contact.LastName = item.ContactLastName;
-                         _contact.Email = item.ContactEmail;
-                         _contact.MobilePhone = item.ContactPhone;
-                         _contact.LeadId = existingObj.Id;
-                         _contact.IsMain = true;
+                         leadContact ??= new LeadContact();
+                         leadContact.FirstName = item.ContactFirstName;
+                         leadContact.LastName = item.ContactLastName;
+                         leadContact.Email = item.ContactEmail;
+                         leadContact.MobilePhone = item.ContactPhone;
+                         leadContact.LeadId = existingObj.Id;
+                         leadContact.IsMain = true;
 
-                         if (_contact.Id == 0)
+                         if (leadContact.Id == 0)
                          {
-                            _contact = await _leadContactRepository.Add(_contact);
+                            leadContact = await _leadContactRepository.Add(leadContact);
                          } else
                          {
-                            _contact = await _leadContactRepository.Update(_contact);
+                            leadContact = await _leadContactRepository.Update(leadContact);
                          }
 
                         var leadContacts = allLeadContacts.Where(x => x.LeadId == existingObj.Id && x.IsMain);
                         foreach (var contact in leadContacts)
                         {
-                            if (contact.Id != _contact.Id)
+                            if (contact.Id != leadContact.Id)
                             {
-                                var param = new Dictionary<string, object>();
-                                param.Add(nameof(contact.IsMain).ToLower(), false);
+                                var param = new Dictionary<string, object>
+                                {
+                                    { nameof(contact.IsMain).ToLower(), false }
+                                };
                                 await _leadContactRepository.Update(contact, param);
                             }
                         }
@@ -361,6 +356,76 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return skippedDuplicates;
+        }
+
+        public async Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"{fileName}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                var columnIndex = 0;
+
+                row++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+
+                foreach (var record in names)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record;
+                }
+
+
+                for (int i = 1; i <= 2; i++)
+                {
+                    worksheet.Column(i).Width = 30;
+                }
+
+                package.Save(); //Save the workbook.
+            }
+
+            return filePath;
+        }
+
+        public async Task<bool> AddHistoryAsync(Lead newObj, Lead obj)
+        {
+            if (isStatusChanged(newObj, obj))
+            {
+                // Status is changed add History!
+                LeadHistory leadHistory = new LeadHistory();
+                leadHistory.LeadId = newObj.Id;
+                leadHistory.OldStatus = obj.Status;
+                leadHistory.NewStatus = newObj.Status;
+                leadHistory.CreatedOn = DateTime.Now;
+                leadHistory.Comments = "Updated!";
+                leadHistory.CreatedBy = _authServices.GetUserId();
+                await _leadHistoryRepo.Add(leadHistory);
+            }
+            return true;
+        }
+        private bool isStatusChanged<T>(T model1, T model2)
+        {
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                Lead toBeUpdated = (Lead)(object)model2;
+                if (property.Name == "Status")
+                {
+                    Lead savedModel = (Lead)(object)model1;
+                    return savedModel.Status != toBeUpdated.Status;
+                }
+            }
+            return false;
         }
     }
 }

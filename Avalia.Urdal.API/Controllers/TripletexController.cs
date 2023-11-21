@@ -2,12 +2,14 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +31,8 @@ namespace Avalia.Urdal.API.Controllers
         //private readonly ITripletexServices _tripletexServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IConfiguration _configuration;
+        private readonly IAdminDBRepository<Tenant> _adminRepository;
+        private readonly IMapper _mapper;
 
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
 
@@ -37,11 +41,15 @@ namespace Avalia.Urdal.API.Controllers
         public TripletexController(
             //ITripletexServices tripletexServices,
             ILoggerManager loggerManager,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAdminDBRepository<Tenant> adminRepository,
+            IMapper mapper)
         {
             // _tripletexServices = tripletexServices;
             _loggerManager = loggerManager;
             _configuration = configuration;
+            _adminRepository = adminRepository;
+            _mapper = mapper;
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -120,6 +128,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
+        [Route("sync_all_ledger_accounts")]
+        public async Task<ActionResult<bool>> SyncAllLedgerAccounts([FromServices] ITripletexServices _tripletexServices)
+        {
+            await _tripletexServices.SyncAllLedgerAccounts();
+            return true;
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
         [Route("sync_unsynced_productsto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Products([FromServices] ITripletexServices _tripletexServices)
         {
@@ -172,119 +189,32 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
-        [Route("project")]
-        public async Task<ActionResult<bool>> ProjectEvent(
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            string domain, TripletexEventResponse model)
+        [Route("sync_all_project_worktypes")]
+        public ActionResult<bool> Sync_All_Worktypes([FromServices] ITripletexServices _tripletexServices)
         {
-
-            _loggerManager.LogInfo("project event is called: " + domain);
-            var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-            if (tenant != null)
-            {
-                _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-                if (model != null && model.value != null)
-                {
-                    var strVal = model.value.ToString();
-                    if (!string.IsNullOrEmpty(strVal))
-                    {
-                        await syncProjectFromTripletex(tenant, JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal));
-                    }
-                }
-            }
-            else
-            {
-                _loggerManager.LogInfo("NO Tenant found");
-            }
-
+            Task.Run(() => _tripletexServices.SyncAllProjectWorkTypesFromTripletex());
             return true;
         }
 
-        private async Task syncProjectFromTripletex(Tenant tenant, TripletexProjectWithContact item)
+
+        [HttpPost]
+        [Route("project")]
+        public ActionResult<bool> ProjectEvent(
+           [FromServices] ITripletexHangfireServices tripletexHangfireServices,
+            string domain, TripletexEventResponse model)
         {
-            string connString = tenant.ConnectionString;
-            string dbName = tenant.DBName;
-            IDBRepository<Project> _projectsRepository = new DBRepository<Project>(_configuration, dbName);
-            IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
-            IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, dbName);
-            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
-            var project = await _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-            if (project == null)
-            {
-                project = new Project();
-            }
-            int number = 0;
-            if (int.TryParse(item.number, out number))
-            {
-                project.Number = number;
-            }
-            project.Name = item.name;
-            DateTime startDate;
-            if (!string.IsNullOrEmpty(item.startDate)
-                && DateTime.TryParseExact(item.startDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
-            {
-                project.StartDate = startDate;
-            }
-            DateTime endDate;
-            if (!string.IsNullOrEmpty(item.endDate)
-                && DateTime.TryParseExact(item.endDate, _tripletexDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out endDate))
-            {
-                project.EndDate = endDate;
-            }
-
-            if (item.customer != null)
-            {
-                var customerObj = await _customerRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.customer.id.ToString());
-                if (customerObj != null)
-                {
-                    project.Customer_Id = customerObj.Id;
-                }
-            }
-
-            project.Tripletex_Id = item.id.ToString();
-            project.Tripletex_Url = item.url;
-
-            project.Status = 2;
-            project.Description = item.description;
-
-            if (item.contact != null)
-            {
-                var contactObj = await _contactRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.contact.id.ToString());
-                if (contactObj != null)
-                {
-                    project.Contact_Id = contactObj.Id;
-                }
-            }
-
-            if (item.projectManager != null)
-            {
-                var userObj = await _usersRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
-                if (userObj != null)
-                {
-                    project.ProjectLead_Id = userObj.Id;
-
-                }
-            }
-
-            project.Updated_On = DateTime.Now;
-            if (project.Id == 0)
-            {
-                project.Created_On = DateTime.Now;
-                await _projectsRepository.Add(project);
-            }
-            else
-            {
-                await _projectsRepository.Update(project);
-            }
+            _loggerManager.LogInfo("project event is called: " + domain);
+            Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncProjectFromTripletex(domain, model), TimeSpan.FromSeconds(10));
+            return true;
         }
+
 
         [HttpPost]
         [Route("customer")]
-        public async Task<ActionResult<bool>> CustomerEvent(
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IMapper _mapper,
+        public ActionResult<bool> CustomerEvent(
+            [FromServices] ITripletexHangfireServices tripletexHangfireServices,
             string domain,
             TripletexEventResponse model)
         {
@@ -292,25 +222,15 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("customer event is called: " + domain);
-                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                if (tenant != null)
-                {
-                    var strVal = model.value.ToString();
-                    if (!string.IsNullOrEmpty(strVal))
-                    {
-                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                    }
-                }
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
 
         [HttpPost]
         [Route("supplier")]
-        public async Task<ActionResult<bool>> SupplierEvent(
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IMapper _mapper,
+        public ActionResult<bool> SupplierEvent(
+            [FromServices] ITripletexHangfireServices tripletexHangfireServices,
             string domain,
             TripletexEventResponse model)
         {
@@ -318,20 +238,10 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("supplier event is called: " + domain);
-                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                if (tenant != null)
-                {
-                    var strVal = model.value.ToString();
-                    if (!string.IsNullOrEmpty(strVal))
-                    {
-                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                        await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
-                    }
-                }
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
-
 
         [HttpPost]
         [Route("customer_delete")]
@@ -344,9 +254,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("product")]
-        public async Task<ActionResult<bool>> ProductEvent(
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IMapper _mapper,
+        public ActionResult<bool> ProductEvent(
+           [FromServices] ITripletexHangfireServices tripletexHangfireServices,
             string domain,
             TripletexEventResponse model)
         {
@@ -354,17 +263,7 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("product event is called " + domain);
-                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-                if (tenant != null)
-                {
-                    var strVal = model.value.ToString();
-                    if (!string.IsNullOrEmpty(strVal))
-                    {
-                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                        IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> customers = new List<DTO_CustomerSimplifiedModelWithTripletexId>();
-                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), customers);
-                    }
-                }
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncProductFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
@@ -394,10 +293,6 @@ namespace Avalia.Urdal.API.Controllers
         //    }
         //    return true;
         //}
-
-
-
-
 
         [HttpPost]
         [Route("order_delete")]

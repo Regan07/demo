@@ -15,12 +15,19 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedBy_Initial { get; set; }
         public string CustomerName { get; set; }
         public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
         public bool IsActive { get; set; }
         public decimal? Total_Ex_Vat { get; set; }
         public decimal? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
         public string LeadName { get; set; }
+
+        public string DeliveryAddress_Address1 { get; set; }
+        public string DeliveryAddress_Address2 { get; set; }
+        public string DeliveryAddress_City { get; set; }
+        public string DeliveryAddress_Country { get; set; }
+        public string DeliveryAddress_PostCode { get; set; }
 
         public int? Total { get; set; }
     }
@@ -32,6 +39,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectLead_Name { get; set; }
         public int? StatusName { get; set; }
         public string TypeName { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
         public decimal Total_Cost { get; set; }

@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelServices, CordelServices>();
             services.AddScoped<IVismaServices, VismaServices>();
             services.AddScoped<IVismaSignServices, VismaSignServices>();
+            services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
 
 
@@ -94,6 +95,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
+            services.AddScoped<IAzureBlobServices, AzureBlobServices>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
@@ -140,12 +142,21 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
 
-            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<ILeadService, LeadService>();
+            services.AddScoped<ICallHistoryService, CallHistoryService>();
+
             services.AddScoped<IVismaLakksServices, VismaLakksServices>();
 
             services.AddScoped<IInspectionServices, InspectionServices>();
             services.AddScoped<IContactServices, ContactServices>();
+            services.AddScoped<ISmtp2GoServices, Smtp2GoServices>();
+
+            //Hangfire services
+            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
+            services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
+            services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
+            services.AddScoped<IInvoiceHangfireServices, InvoiceHangfireServices>();
+            services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
         }
     }
 }

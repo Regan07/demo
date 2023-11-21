@@ -5,9 +5,11 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -105,6 +107,30 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_location_groups_for_ccsheet")] // To Get only Locations that are not existing in on going ccsheet
+        public async Task<IEnumerable<WarehouseLocationGroup>> GetWarehouseLocationGroupsForCcsheet(
+            [FromServices] IDBRepository<CCSheet> ccsheetRepository)
+        {
+            var locationGroups = await _commonManipulations.GetAll();
+            var ongoingCCsheets = await ccsheetRepository.GetMultiple(x => x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+            List<int> ccsheetOngoingLocationGroups = new List<int>();
+            if (ongoingCCsheets != null && ongoingCCsheets.Count() > 0)
+            {
+                foreach (CCSheet ccsheet in ongoingCCsheets)
+                {
+                    if (!string.IsNullOrEmpty(ccsheet.GroupIds))
+                    {
+                        var ccsheetLocationGroupIds = JsonConvert.DeserializeObject<List<int>>(ccsheet.GroupIds);
+                        if (ccsheetLocationGroupIds != null && ccsheetLocationGroupIds.Count() > 0)
+                        {
+                            ccsheetOngoingLocationGroups.AddRange(ccsheetLocationGroupIds);
+                        }
+                    }
+                }
+            }
+            return locationGroups.Where(x => !ccsheetOngoingLocationGroups.Contains(x.Id)).ToList().OrderBy(x => x.Name);
+        }
         private async Task UpdateDefaultListItem(WarehouseLocationGroup obj)
         {
 

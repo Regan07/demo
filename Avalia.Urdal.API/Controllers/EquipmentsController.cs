@@ -101,11 +101,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Equipment>> Get(int id)
+        public async Task<ActionResult<Equipment>> Get(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await sharePointFolderServices.SyncEquipmentFolder(obj);
+                }
+
                 return obj;
             }
             else
@@ -123,6 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -242,15 +250,10 @@ namespace Avalia.Urdal.API.Controllers
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
-
-                model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
-                if (Next_Visit == null)
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
                 {
-                    model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                }
-                else
-                {
-                    model.Next_Visit = Next_Visit;
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
@@ -314,11 +317,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                var equipments = await _dBRepository.GetAll();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id == customer_id);
                 }
+                // EquipmentViewModel used in lots of places, will change to getAllProjection later
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();
@@ -438,6 +442,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Equipment_Id = checklistItem.Equipment_Id;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
+                    checklist.ChecklistModule = 3;
                     // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     checklist.Updated_On = checklistItem.Updated_On;
@@ -642,11 +647,23 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
+
             var parameters = getpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                productsPaginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = productsPaginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                productsPaginationResult.items = list.AsEnumerable();
+            }
             return productsPaginationResult;
         }
 
@@ -671,13 +688,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.UpdatedBy = _authServices.GetUserId();
 
-            if (obj.Pnr != null && obj.Pnr > 0)
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+            if (equipmenntAsMachine)
             {
-                var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
-                if (samePnrEquipment != null)
+                if (obj.Pnr != null && obj.Pnr > 0)
                 {
-                    // don't change this message, web has conditions with message content
-                    throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
+                    if (samePnrEquipment != null)
+                    {
+                        // don't change this message, web has conditions with message content
+                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    }
                 }
             }
 
@@ -939,7 +962,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var equipment in rentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
-                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
+                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id && x.IsRentalProduct);
                 if (equipmentProductObj != null)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProductObj.ProductId);
@@ -1015,7 +1038,7 @@ namespace Avalia.Urdal.API.Controllers
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Any())
             {
-                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId>();
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndYourReference>();
                 var orderStatusList = await _orderStatusListRepository.GetAll();
                 var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
                 var userId = _authServices.GetUserId();
@@ -1042,6 +1065,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderRental.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId)?.Name;
                         orderRental.OrderCustomerId = orderObj.CustomerId;
                         orderRental.OrderSharepointId = orderObj.SharePoint_Id;
+                        orderRental.Your_Reference = orderObj.Your_Reference;
 
                         if (rentalOrderType != null && orderObj.Type_Id == rentalOrderType.Id)
                         {
@@ -1093,17 +1117,95 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (parameters.Pnr != null && parameters.Pnr > 0)
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
                 {
-                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
-                    if (samePnrEquipment != null)
+                    if (parameters.Pnr != null && parameters.Pnr > 0)
                     {
-                        // don't change this message, web has conditions with message content
-                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
+                        if (samePnrEquipment != null)
+                        {
+                            // don't change this message, web has conditions with message content
+                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        }
                     }
                 }
 
                 var newObj = await _dBRepository.Update(parameters);
+                //check for customer building existense
+                if (newObj.Building_Id != null && newObj.Customer_Id != null)
+                {
+                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                    && x.Building_Id == newObj.Building_Id);
+                    if (customerBuilding == null)
+                    {
+                        customerBuilding = new CustomerBuilding();
+                        customerBuilding.Building_Id = (int)newObj.Building_Id;
+                        customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                        await customerBuildingRepository.Add(customerBuilding);
+                    }
+                }
+
+                newObj.UpdatedBy = _authServices.GetUserId();
+                //sync to sharepoint
+                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                newObj = await _dBRepository.Update(newObj);
+
+                //add history
+                await addHistory(newObj);
+
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
+
+                if (model.UpdatedBy != null && model.UpdatedBy > 0)
+                {
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
+                }
+
+                return model;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<EquipmentViewWithBuilding>> UpdateSpecific(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
+                {
+                    if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                    {
+                        var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
+                        if(pnrValue != 0)
+                        {
+                            var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
+                            if (samePnrEquipment != null)
+                            {
+                                // don't change this message, web has conditions with message content
+                                throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                            }
+                        }
+                    }
+
+                }
+
+
+                var newObj = await _dBRepository.Update(obj, parameters);
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
@@ -1262,7 +1364,7 @@ namespace Avalia.Urdal.API.Controllers
                             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
                             if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
                             {
-                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? "+47" : customerObj.Phone_Dialcode;
+                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
                                 smsModel.To = $"{dialCode}{customerObj.Phone}";
                                 smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
@@ -1296,6 +1398,14 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
 
             return Path.GetFileName(filePath);
+        }
+
+        [HttpGet]
+        [Route("check_if_equipment_exists")]
+        public async Task<ActionResult<bool>> CheckIfEquipmentExists(int equipmentId, int orderId)
+        {
+            var relatedObjs = await _orderRentalEquipmentsRepository.GetSingle(x => x.OrderId == orderId && x.EquipmentId == equipmentId);
+            return relatedObjs != null;
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -1374,8 +1484,8 @@ namespace Avalia.Urdal.API.Controllers
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
             
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -1383,19 +1493,19 @@ namespace Avalia.Urdal.API.Controllers
             }
             DynamicParameters parameters = new DynamicParameters();
 
-            if (length <= 0) length = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
-            int offset = (start * length) - length;
+            int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
 
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+            parameters.Add("@buildingid", paginationRequest.Building_Id ?? 0);
             parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
 
             parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
@@ -1542,8 +1652,8 @@ namespace Avalia.Urdal.API.Controllers
                 var relatedObjs = await _orderRentalEquipmentsRepository.GetMultiple(x => x.OrderId == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
-                    var relatedIds = relatedObjs.Select(x => x.EquipmentId);
-                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                    //var relatedIds = relatedObjs.Select(x => x.EquipmentId);
+                    //equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
                 }
                 foreach (var item in equipments)
                 {

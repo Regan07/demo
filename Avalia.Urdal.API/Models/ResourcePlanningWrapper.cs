@@ -28,12 +28,25 @@ namespace Avalia.Urdal.API.Models
         public List<AppointmentView> AppointmentsView { get; set; }
     }
 
+    public class OccuranceView
+    {
+        public Appointment Appointment { get; set; }
+        public AppointmentOccurrence AppointmentOccurrence { get; set; }
+    }
+
     public class AppointmentView : Appointment
     {
         public string CustomerName { get; set; }
         public string LeadName { get; set; }
         public string EmployeeColor { get; set; }
         public int EmployeeId { get; set; }
+        public bool IsStatusClosed { get; set; }
+        public string RRule { get; set; }
+        public List<string> Exdate { get; set; }
+        public string Duration { get; set; }
+        public int SeriesMasterId { get; set; }
+        public bool IsRecurrentOccurance { get; set; }
+        public string OccuranceOutlookEventId { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
@@ -41,6 +54,7 @@ namespace Avalia.Urdal.API.Models
         public string Comments { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public int? OrderStatus { get; set; }
         public string CustomerName { get; set; }
         public int CustomerId { get; set; }
         public string ProjectName { get; set; }
@@ -62,6 +76,14 @@ namespace Avalia.Urdal.API.Models
     {
         public int StatusCode { get; set; }
         public ResourcePlanning ResourcePlanning { get; set; }
+    }
+
+    public class OrderPlanBulkSaveModel : OrderPlan
+    {
+        public List<OrderPlanSaveModel> PlansList { get; set; }
+        public string AddedFrom { get; set; }
+        public string ResponsibleOrParticipantValue { get; set; }
+        public bool? UpdateOrderDateFromScheduler { get; set; }
     }
 
     public class OrderPlanSaveModel : OrderPlan
@@ -111,6 +133,7 @@ namespace Avalia.Urdal.API.Models
         public string OrderTypeName { get; set; }
         public string ResponsibleName { get; set; }
         public string ProjectLeaderName { get; set; }
+        public string Your_Reference { get; set; }
     }
 
     public class RentalCalendarView

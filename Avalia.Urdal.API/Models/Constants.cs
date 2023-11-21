@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Models
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
         public const string NETWORK_HEADER_LANGUAGE = "system-lang";
         public const string OPEN_API_HEADER = "x-digitool-open-api";
+        public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
         //Auth elements
         public const string USERNAME = "user_username";
@@ -28,7 +29,7 @@ namespace Avalia.Urdal.API.Models
         // images
         public const string EQUIPMENT_LOCATION = "equipments";
         public const string OFFER_LOCATION = "offers";
-        public const string ORDER_LOCATION = "orders";
+        public const string ORDER_LOCATION = "projects";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Models
         public const int OFFER_STATE_SENT = 3;
         public const int OFFER_STATE_ACCEPTED = 4;
         public const int OFFER_STATE_DECLINED = 5;
+        public const int OFFER_STATE_CONTACT_ME = 6;
 
         //Project Sales Volume stages
         public const string PROJECT_SALE_STAGE_BASIS = "basis";
@@ -123,6 +125,7 @@ namespace Avalia.Urdal.API.Models
         public const int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX = 6;
 
         public const int DRAINFILL_TYPE_REUSE = 1;
         public const int DRAINFILL_TYPE_RETURN = 2;
@@ -133,6 +136,9 @@ namespace Avalia.Urdal.API.Models
 
         public const int CUSTOMER_TYPE_PRIVATE = 1;
         public const int CUSTOMER_TYPE_BUSINESS = 2;
+
+        public const string CUSTOMER_CREATION_BY_NAME = "name";
+        public const string CUSTOMER_CREATION_BY_NUMBER_NAME = "number_name";
 
         // customer sale type
         public const string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
@@ -164,7 +170,9 @@ namespace Avalia.Urdal.API.Models
 
         public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
-        public static string TENANT_LOGOS_PATH = "system_logos";
+        public const string TENANT_LOGOS_PATH = "system_logos";
+
+        public const string DEFAULT_PHONE_DIAL_CODE = "+47";
 
 
         public static List<string> SuperAdmins = new List<string>() {
@@ -173,16 +181,14 @@ namespace Avalia.Urdal.API.Models
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
-                                                            "avalia@malermesterurdal.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "sumaiya@processdrive.com",
-                                                            "rosy@processdrive.com",
                                                             "komathi@processdrive.com",
-                                                            "pavithra@processdrive.com"
+                                                            "pavithra@processdrive.com",
+                                                            "aevin.rabago@gmail.com"
                                                 };
 
-        public static int INVALID_TOKEN_STATUS_CODE = 410;
+        public const int INVALID_TOKEN_STATUS_CODE = 410;
 
 
         public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
@@ -202,11 +208,13 @@ namespace Avalia.Urdal.API.Models
         public const string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
         //CCSheet type
-        public const string CCSHEET_TYPE_PARTIAL = "partial";
+        // public const string CCSHEET_TYPE_PARTIAL = "partial";
         public const string CCSHEET_TYPE_FULL = "full";
         public const string CCSHEET_TYPE_QUICK = "quick";
+        public const string CCSHEET_TYPE_PER_LOCATION = "per_location"; // per_location or per_location_group
+        public const string CCSHEET_TYPE_PER_PRODUCT_GROUP = "per_product_group";
 
-       // public const string CURRENCY_NOK = "NOK";
+        // public const string CURRENCY_NOK = "NOK";
 
         public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
@@ -311,7 +319,9 @@ namespace Avalia.Urdal.API.Models
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
+                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ",
+                                                                        "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR", "BS", "BT", "BU", "BV", "BW", "BX", "BY", "BZ",
+                                                                        };
         //Return Production sections
         public const string RETURN_PRODUCTION_SECTION_TAKE = "take";
         public const string RETURN_PRODUCTION_SECTION_RETURN = "return";
@@ -355,6 +365,10 @@ namespace Avalia.Urdal.API.Models
         public const string APPOINTMENT_NOTIFY_IN_MAIL = "by_email";
         public const string APPOINTMENT_NOTIFY_IN_SMS = "by_sms";
 
+        public const string APPOINTMENT_RECURRENT_TYPE_DAY = "day";
+        public const string APPOINTMENT_RECURRENT_TYPE_WEEK = "week";
+        public const string APPOINTMENT_RECURRENT_TYPE_MONTH = "month";
+
         public const int INVOICE_PDF_TEMPLATE_DEFAULT = 1;
         public const int INVOICE_PDF_TEMPLATE_URDAL = 2;
         public const int INVOICE_PDF_TEMPLATE_TRUCKTECH = 3;
@@ -375,5 +389,32 @@ namespace Avalia.Urdal.API.Models
         // Inspection history type
         public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";
         public const string INSPECTION_HISTORY_TYPE_SHARE = "share";
+
+        //common background jobs status
+        public const int COMMON_BACKGROUND_JOB_STATUS_OPEN = 1;
+        public const int COMMON_BACKGROUND_JOB_STATUS_COMPLETED = 2;
+        public const int COMMON_BACKGROUND_JOB_STATUS_ERROR = 3;
+
+        // Project chart data
+        public const string PROJECT_CHART = "project";
+        public const string DASHBOARD_CHART = "dashboard";
+
+
+        // First page custom template script constants
+        public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
+
+        //MS consents
+        public const string MS_CONSENTS = "all_basics,outlook_sync";
+
+        // Customer history types
+        public const string CUSTOMER_CREATED = "customer_created";
+        public const string CUSTOMER_UPDATED = "customer_updated";
+
+        // Appointment Recurrent type
+        public const string THIS_EVENT_ONLY = "this_event_only";
+        public const string UPCOMING_EVENTS = "upcoming_events";
+        public const string ALL_EVENTS_IN_SERIES = "all_events_in_series";
+
+
     }
 }

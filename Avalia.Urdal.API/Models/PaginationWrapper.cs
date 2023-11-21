@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 
@@ -85,6 +86,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Updated_Till { get; set; }
         public DateTime? Deadline_From { get; set; }
         public DateTime? Deadline_Till { get; set; }
+        public List<int> ChecklistTemplateIds { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest
@@ -150,7 +152,22 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTil { get; set; }
         public int CreatedBy { get; set; }
+        public int? ProjectId { get; set; }
+        public int? OrderId { get; set; }
     }
+
+    public class ToDoSearchPaginationRequest : PaginationRequest
+    {
+        public int assignedTo { get; set; }
+        public List<string> taskStatus { get; set; }
+        public string dueDate { get; set; }
+        public int? ProjectId { get; set; }
+        public int? CustomerId { get; set; }
+        public int? EquipmentId { get; set; }
+        public int? InternalEquipment_Id { get; set; }
+        public List<int> HSECircleIds { get; set; }
+    }
+
 
     public class CustomerPaginationRequest : PaginationRequest
     {
@@ -160,6 +177,38 @@ namespace Avalia.Urdal.API.Models
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
+        public int? MeetingTypeId { get; set; }
+        public int? MeetingStatusId { get; set; }
+        public bool? HavingWithPastIncompleteAppointment { get; set; }
+    }
+
+    public class EventPaginationRequest : PaginationRequest
+    {
+        public List<int> LocationIds { get; set; }
+        public List<int> CategoryIds { get; set; }
+        public List<int> Status { get; set; }
+        public List<int> Severity { get; set; }
+        public DateTime? Deadline { get; set; }
+        public DateTime? DeadlineTo { get; set; }
+        public List<int> ResponsibleIds { get; set; }
+        public List<int> Ids { get; set; }
+        public int Type { get; set; }
+        public int Projectid { get; set; }
+        public int BuildingId { get; set; }
+    }
+
+    public class InvoicePaginationRequest : PaginationRequest
+    {
+        public string Status { get; set; }
+        public int? OrderId { get; set; }
+        public List<int> InvoiceToIds { get; set; }
+        public List<int> OrderCustomerIds { get; set; }
+        public DateTime? InvoiceDateFrom { get; set; }
+        public DateTime? InvoiceDateTill { get; set; }
+        public DateTime? DueDateFrom { get; set; }
+        public DateTime? DueDateTill { get; set; }
+        public decimal? TotalExVatFrom { get; set; }
+        public decimal? TotalExVatTo { get; set; }
     }
 
 
@@ -221,6 +270,12 @@ namespace Avalia.Urdal.API.Models
         public bool GetOnlyMismatching { get; set; }
     }
 
+    public class CCSheetListPaginationRequest : PaginationRequest
+    {
+        public List<string> Statuses { get; set; }
+        public List<int> Warehouses { get; set; }
+    }
+
     public class ProductionPaginationRequest : PaginationRequest
     {
         public List<int> AssignedToId { get; set; }
@@ -267,8 +322,11 @@ namespace Avalia.Urdal.API.Models
     }
     public class LeadNotePaginationRequest : NotePaginationRequest
     {
-        public int LeadId { get; set; }
-        public int CustomerId { get; set; }
+        public List<int> OrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> LeadIds { get; set; }
+        public List<int> EmployeeIds { get; set; }
+        public List<int> AppointmentIds { get; set; }
     }
 
     public class InspectionSearchRequest : PaginationRequest

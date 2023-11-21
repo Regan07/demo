@@ -27,5 +27,16 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentStatus { get; set; }
         public bool RentedOut { get; set; }
         public string EquipmentInspectionStatus { get; set; }
+        public int RentedOrderId { get; set; }
+        public int RentedOrderNumber { get; set; }
+        public string RentedOrderName { get; set; }
+        public string RentedOrderYourReference { get; set; }
+        public string RentedOrderSharepointId { get; set; }
+        public int RentedOrderResponsibleId { get; set; }
+        public string RentedOrderParticipant { get; set; }
+        public int RentedOrderProjectLead { get; set; }
+        public int RentedOrderStatus { get; set; }
+        public string RentedOrderCustomerName { get; set; }
+        public int RentedOrderCustomerId { get; set; }
     }
 }

@@ -7,6 +7,8 @@ namespace Avalia.Urdal.API.Models.Production
     {
         public int? OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderCustomerName { get; set; }
+        public int OccuranceId { get; set; }
     }
 
     public class HasAppointmentUpdate

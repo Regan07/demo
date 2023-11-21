@@ -4,12 +4,19 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
@@ -19,6 +26,7 @@ namespace Avalia.Urdal.API.Services
     public class OrderOverviewServices : IOrderOverviewServices
     {
         private readonly IConfiguration _configuration;
+
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
@@ -46,6 +54,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -78,6 +89,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Currency> currencyRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -109,6 +122,9 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _currencyRepository = currencyRepository;
             _salesAccountsRepository = salesAccountsRepository;
+            _translationRepository = translationRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+
             _logger = logger;
             _authServices = authServices;
         }
@@ -116,9 +132,11 @@ namespace Avalia.Urdal.API.Services
         public OrderOverviewServices(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
+
             _ordersRepository = new DBRepository<Order>(_configuration, dbName);
             _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, dbName);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _workTypesRepository = new DBRepository<WorkType>(_configuration, dbName);
@@ -127,11 +145,23 @@ namespace Avalia.Urdal.API.Services
             _productTaxRepository = new DBRepository<ProductTax>(_configuration, dbName);
             _equipmentProductsRepository = new DBRepository<EquipmentProduct>(_configuration, dbName);
             _stockRepository = new DBRepository<Stock>(_configuration, dbName);
+            _stockHistoryRepository = new DBRepository<ProductStockHistory>(_configuration, dbName);
+            _receivedOrderRepository = new DBRepository<WarehouseReceivedOrder>(_configuration, dbName);
+            _orderMaterialStockPickTrackRepository = new DBRepository<OrderMaterialStockPickTrack>(_configuration, dbName);
             _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
             _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
+            _warehouseLocationRepository = new DBRepository<WarehouseLocation>(_configuration, dbName);
+            _warehousesRepository = new DBRepository<Warehouse>(_configuration, dbName);
+            _packingListRepository = new DBRepository<PackingList>(_configuration, dbName);
+            _packingListItemsRepository = new DBRepository<PackingListItem>(_configuration, dbName);
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
             _currencyRepository = new DBRepository<Currency>(_configuration, dbName);
             _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
+            _productWorkflowRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
+            _translationRepository = new DBRepository<Translation>(_configuration, dbName);
+            _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, dbName);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -140,7 +170,7 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewsAsync.OrderBy(x => x.Order_Index);
         }
 
-        public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
+        public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false)
         {
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Count > 0)
@@ -160,7 +190,6 @@ namespace Avalia.Urdal.API.Services
 
                 var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                 var orderOverviews = orderOverviewsAsync.ToList();
-
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
                 // Get currency exchange rate & apply the calculation!
@@ -172,6 +201,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
                 }
+
+                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
                 SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
@@ -207,7 +238,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.PcKasse_Id = orderProduct.PcKasse_Id;
                     orderOverview.VismaBusiness_Id = orderProduct.VismaBusiness_Id;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
-                    //decimal productTax = 0;
+                    int additionalRateTaxProductId = 0;
                     if (productObj != null)
                     {
                         orderOverview.Product_Id = productObj.Id;
@@ -230,7 +261,7 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Description = orderProduct.Product_Text;
                         }
 
-                        // productTax = productObj.Tax ?? 0;
+                        additionalRateTaxProductId = productObj.AdditionalTaxRateProductId ?? 0;
 
                         var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
                         if (unitObj != null)
@@ -270,7 +301,11 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = orderProduct.Vat ?? 25;
                         }
+                    }
 
+                    if (fromVismaLakksSync == true)
+                    {
+                        orderOverview.Vat = orderProduct.Vat ?? 0;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
@@ -280,6 +315,15 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                    if(orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                    {
+                        var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                        if (orderHourPricing != null)
+                        {
+                            orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        }
+                    }
 
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
@@ -340,17 +384,13 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
-
                     results.Add(orderOverview);
 
-
-                    //25/8/22 commenting this out since no one wants this anymore
-                    //if (productTax > 0)
-                    //{
-                    //    //add productTaxRow
-                    //    addOrUpdateProductTaxRow(orderOverview, productTax);
-                    //}
-
+                    if (additionalRateTaxProductId > 0)
+                    {
+                        //add productTaxRow
+                        await addOrUpdateAdditionalRateTaxProductRow(orderOverview, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate);
+                    }
                 }
                 //set order index
                 //SetOrderIndex(orderOverviews);
@@ -360,6 +400,296 @@ namespace Avalia.Urdal.API.Services
             await MakeSureTheProductExistsInStock(results);
 
             return results;
+        }
+
+        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj)
+        {
+            List<OrderOverview> results = new List<OrderOverview>();
+            if (filledQty > 0)
+            {
+
+                CustomerSaleType customerSaleTypeObj = null;
+
+                if (orderObj != null && orderObj.CustomerId != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null && customerObj.SaleTypeId != null)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                    }
+                }
+
+                int orderId = orderObj.Id;
+                // Get currency exchange rate & apply the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                decimal exchangeRate = 1;
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
+
+                var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                var orderOverviews = orderOverviewsAsync.ToList();
+                int entryType = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL;
+
+                int additionalRateTaxProductId = 0;
+
+                OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == entryType);
+                // If the drain and fill product is invoiced then don't update it from the checklist!
+                if (orderOverview == null || (orderOverview != null && (orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0)))
+                {
+                    if (orderOverview == null)
+                    {
+                        orderOverview = new OrderOverview();
+                    }
+                    orderOverview.Order_Id = orderId;
+                    orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.Entry_Type = entryType;
+                    if (orderProduct.FillWarehouseId != null && orderProduct.FillWarehouseId != 0)
+                    {
+                        orderOverview.WarehouseId = orderProduct.FillWarehouseId;
+                    }
+                    if (orderProduct.FillLocationId != null && orderProduct.FillLocationId != 0)
+                    {
+                        orderOverview.LocationId = orderProduct.FillLocationId;
+                    }
+                    var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
+                    decimal productTax = 0;
+                    if (productObj != null)
+                    {
+                        additionalRateTaxProductId = productObj.AdditionalTaxRateProductId ?? 0;
+
+                        orderOverview.Product_Id = productObj.Id;
+                        orderOverview.Is_Rate = productObj.Is_Rate;
+                        orderOverview.Number = productObj.Number;
+                        orderOverview.Description = productObj.Name;
+                        orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
+                        productTax = productObj.Tax ?? 0;
+                        if (productObj.UnitId != null)
+                        {
+                            var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                            if (unitObj != null)
+                            {
+                                orderOverview.Unit_Id = unitObj.Id;
+                            }
+                        }
+
+                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
+                        if (taxObj != null)
+                        {
+                            orderOverview.Vat = (decimal)taxObj.Percentage;
+                        }
+                        else
+                        {
+                            orderOverview.Vat = 25;
+                        }
+                    }
+                    else
+                    {
+                        var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultUnit != null)
+                        {
+                            orderOverview.Unit_Id = defaultUnit.Id;
+                        }
+                        orderOverview.Vat = 25;
+                    }
+                    string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
+                    orderOverview.Comments = comments;
+
+                    orderOverview.Qty = (decimal)filledQty;
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = (decimal)filledQty;
+
+                    orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
+                    //if it is not a rate then set discount #8869
+                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                    //{
+                    //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                    //    if (customerObj.Supply_Discount_Rate != null)
+                    //    {
+                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    //    }
+                    //    else
+                    //    {
+                    //        orderOverview.Discount = 0;
+                    //    }
+                    //}
+                    //else
+                    //{
+                    //    orderOverview.Discount = 0;
+                    //}
+
+                    //orderride the values by customer sale type
+                    if (customerSaleTypeObj != null)
+                    {
+                        if (customerSaleTypeObj.DefaultVatValue != null)
+                        {
+                            orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                            orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                        }
+                        if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                        {
+                            orderOverview.Base_Price = orderOverview.Net_Price;
+                        }
+                    }
+
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+                    orderOverview.Created_On = orderProduct.DateOn;
+                    orderOverview.Created_By = orderProduct.UserId;
+                    orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.Modified_By = orderProduct.UserId;
+                    if (orderOverview.Id == 0)
+                    {
+                        orderOverview.Order_Index = Int32.MaxValue;
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
+
+                        //set order
+                        await SetOrderIndexForNewRows(orderOverview);
+
+                        orderOverviews.Add(orderOverview);
+                    }
+                    else
+                    {
+                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                    }
+                    results.Add(orderOverview);
+
+                    if (additionalRateTaxProductId > 0)
+                    {
+                        //add productTaxRow
+                        await addOrUpdateAdditionalRateTaxProductRow(orderOverview, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate);
+                    }
+
+                    //set order index
+                    // SetOrderIndex(orderOverviews);
+                }
+            }
+            //make sure the products exists in stock
+            await MakeSureTheProductExistsInStock(results);
+        }
+
+        private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, int taxRateProductId, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate)
+        {
+            var taxProductObj = await _productsRepository.GetById(taxRateProductId);
+            if (taxProductObj != null)
+            {
+                OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id);
+                if (orderOverview == null)
+                {
+                    orderOverview = new OrderOverview();
+                }
+                orderOverview.RelatedTaxProductRowId = parentOrderOverview.Id;
+                orderOverview.Order_Index = parentOrderOverview.Order_Index;
+
+                orderOverview.Order_Id = parentOrderOverview.Order_Id;
+                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX;
+                orderOverview.ProductGroupId = taxProductObj.Group_Id;
+                orderOverview.Product_Id = taxProductObj.Id;
+                orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+                orderOverview.Is_Rate = taxProductObj.Is_Rate;
+                orderOverview.Number = taxProductObj.Number;
+                orderOverview.Description = taxProductObj.Name;
+                var unitObj = await _unitsRepository.GetById(taxProductObj.UnitId ?? 0);
+                if (unitObj != null)
+                {
+                    orderOverview.Unit_Id = unitObj.Id;
+                }
+
+                orderOverview.Vat = taxProductObj.VATId;
+                orderOverview.VatCode = taxProductObj.VatCode;
+
+                if (orderOverview.Vat == null)
+                {
+                    orderOverview.Vat = 25;
+                }
+
+                orderOverview.Qty = parentOrderOverview.Qty;
+                orderOverview.Entered_Qty = orderOverview.Qty;
+                orderOverview.To_Invoice = parentOrderOverview.To_Invoice;
+                orderOverview.Net_Price = taxProductObj.CostPrice ?? 0;
+                orderOverview.Base_Price = taxProductObj.SalesPrice ?? 0;
+
+                var orderPoductWithEarningAndDiscount = await getProductEarningAndDiscount(new OrderProduct() { ProductId = taxProductObj.Id, OrderId = orderOverview.Order_Id });
+
+                orderOverview.Earning_Percentage = orderPoductWithEarningAndDiscount.Earning_Percentage;
+
+                orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+
+                //orderride the values by customer sale type
+                if (customerSaleTypeObj != null)
+                {
+                    if (customerSaleTypeObj.DefaultVatValue != null)
+                    {
+                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                        orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                    }
+                    if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                    {
+                        orderOverview.Base_Price = orderOverview.Net_Price;
+                    }
+                }
+
+                ////if it is not a rate then set discount #8869
+                //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                //{
+                //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                //    if (customerObj.Supply_Discount_Rate != null)
+                //    {
+                //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                //    }
+                //    else
+                //    {
+                //        orderOverview.Discount = 0;
+                //    }
+                //}
+                //else
+                //{
+                //    orderOverview.Discount = 0;
+                //}
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+                orderOverview.Created_On = parentOrderOverview.Created_On == null ? DateTime.Now.Date : parentOrderOverview.Created_On;
+                orderOverview.Created_By = parentOrderOverview.Created_By;
+                orderOverview.Modified_On = DateTime.Now;
+                orderOverview.Modified_By = parentOrderOverview.Modified_By;
+
+                ////set warehouse and location
+                //var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id);
+                //if (productWarehouseLocation != null)
+                //{
+                //    orderOverview.WarehouseId = productWarehouseLocation.WarehouseId;
+                //    orderOverview.LocationId = productWarehouseLocation.LocationId;
+                //}
+                //else
+                //{
+                //    Warehouse defaultWarehouse = await _warehousesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                //    if (defaultWarehouse != null)
+                //    {
+                //        var currentWarehouseLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
+                //        if (currentWarehouseLocations != null)
+                //        {
+                //            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                //            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                //            if (warehouseLocation != null)
+                //            {
+                //                orderOverview.WarehouseId = defaultWarehouse.Id;
+                //                orderOverview.LocationId = warehouseLocation.Id;
+                //            }
+                //        }
+                //    }
+                //}
+
+                if (orderOverview.Id == 0)
+                {
+                    await _orderOverviewRepository.Add(orderOverview);
+                }
+                else
+                {
+                    await _orderOverviewRepository.Update(orderOverview);
+                }
+            }
         }
 
         public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building)
@@ -405,14 +735,18 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
 
-                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+                        if (item.SetNoDiscountAndEarning == null || item.SetNoDiscountAndEarning == false)
+                        {
+                            orderProduct = await getProductEarningAndDiscount(orderProduct);
+                        }
 
                         var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
                         if (productWarehouseLocation != null)
                         {
                             orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
                             orderProduct.LocationId = productWarehouseLocation.LocationId;
-                        } else
+                        }
+                        else
                         {
                             //set default warehouse and location
                             if (allWarehouses != null)
@@ -453,7 +787,7 @@ namespace Avalia.Urdal.API.Services
             {
 
                 var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
-                if (productObj != null && productObj.EarningGroupId != null && productObj.EarningGroupId != 0)
+                if (productObj != null)// && productObj.EarningGroupId != null && productObj.EarningGroupId != 0 // 25.9.2023 - this condition is not needed, since this makes the discount get set only when the earninggroup is available
                 {
                     if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
                     {
@@ -572,7 +906,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             return true;
         }
 
@@ -609,7 +943,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     dontSetDiscountAndEarning = true;
                                 }
-                                if(productObj.EarningGroupId != null && productObj.EarningGroupId != 0)
+                                if (productObj.EarningGroupId != null && productObj.EarningGroupId != 0)
                                 {
                                     earningGroups.Add((int)productObj.EarningGroupId);
                                 }
@@ -743,22 +1077,29 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Qty = invoiceitem.Qty * -1;
                     orderOverview.To_Invoice = orderOverview.Qty;
 
-                    var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
-                    if (oldInvoiceItemOverview != null)
-                    {
-                        orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
-                        orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
-                        orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
-                    }
-
                     if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
                     {
                         orderOverview.Number = invoiceitem.ProductNumber;
                     }
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
 
+                    var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
+                    if (oldInvoiceItemOverview != null)
+                    {
+                        orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
+                        orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
+                        orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
+                        // this is needed for partial credit note creation!
+                        //if (oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL || oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                       // {
+                       //17.10.2023 - commented out the above lines, since in all the partial credit lines we need the entry reference so that they will be handled correctly in the integrations
+                            orderOverview.Entry_Id = oldInvoiceItemOverview.Entry_Id;
+                            orderOverview.Entry_Type = oldInvoiceItemOverview.Entry_Type;
+                       // }
+                    }
+
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
-                    
+
                     orderOverview.Created_By = userId;
                     orderOverview.Created_On = DateTime.Now;
                     orderOverview.Modified_By = userId;
@@ -901,11 +1242,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
             {
-                sumExVat = Math.Round(sumExVat + ((sumExVat * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+                salePrice = salePrice + Math.Round(((salePrice * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
             }
+
+            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+
             var sumIncVat = sumExVat * (1 + vat);
             var sumVat = sumExVat * vat;
             orderOverview.Sum_Ex_Vat = sumExVat;
@@ -990,11 +1334,13 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //new calculation from front-end logic
-                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+
                     if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
                     {
-                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                        salePrice = salePrice + Math.Round(((salePrice * (decimal)orderOverview.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
                     }
+
+                    var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
                     var sumIncVat = sumExVat * (1 + vat);
                     orderOverview.Sum_Ex_Vat = sumExVat;
                     orderOverview.Price = sumIncVat;
@@ -1014,10 +1360,6 @@ namespace Avalia.Urdal.API.Services
                     // orderOverview.Modified_By = orderOverview.UserId;
                     await _orderOverviewRepository.Update(orderOverview);
 
-                    if (productTax > 0)
-                    {
-                        await addOrUpdateProductTaxRow(orderOverview, productTax);
-                    }
                     isUpdated = true;
 
                 }
@@ -1026,155 +1368,6 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
-        {
-            decimal filledQty = 0;
-            if (orderProduct.DrainFillType == null || orderProduct.DrainFillType == 0)
-            {
-                orderProduct.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
-            }
-            if (orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_REUSE)
-            {
-                filledQty = orderProduct.FillQty - orderProduct.DrainQty;
-            }
-            else if (orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_RETURN)
-            {
-                filledQty = orderProduct.FillQty;
-            }
-
-            if (filledQty > 0)
-            {
-                var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                var orderOverviews = orderOverviewsAsync.ToList();
-                int entryType = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL;
-                OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == entryType);
-                if (orderOverview == null)
-                {
-                    orderOverview = new OrderOverview();
-                }
-                orderOverview.Order_Id = orderId;
-                orderOverview.Entry_Id = orderProduct.Id;
-                orderOverview.Entry_Type = entryType;
-                var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
-                decimal productTax = 0;
-                if (productObj != null)
-                {
-                    orderOverview.Product_Id = productObj.Id;
-                    orderOverview.Is_Rate = productObj.Is_Rate;
-                    orderOverview.Number = productObj.Number;
-                    orderOverview.Description = productObj.Name;
-                    orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
-                    productTax = productObj.Tax ?? 0;
-                    if (productObj.UnitId != null)
-                    {
-                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                        if (unitObj != null)
-                        {
-                            orderOverview.Unit_Id = unitObj.Id;
-                        }
-                    }
-
-                    var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
-                    if (taxObj != null)
-                    {
-                        orderOverview.Vat = (decimal)taxObj.Percentage;
-                    }
-                    else
-                    {
-                        orderOverview.Vat = 25;
-                    }
-                }
-                else
-                {
-                    var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultUnit != null)
-                    {
-                        orderOverview.Unit_Id = defaultUnit.Id;
-                    }
-                    orderOverview.Vat = 25;
-                }
-                string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
-                orderOverview.Comments = comments;
-
-                orderOverview.Qty = (decimal)filledQty;
-                orderOverview.Entered_Qty = orderOverview.Qty;
-                orderOverview.To_Invoice = (decimal)filledQty;
-
-                orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
-                //if it is not a rate then set discount #8869
-                if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                {
-                    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-                    if (customerObj.Supply_Discount_Rate != null)
-                    {
-                        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                    }
-                    else
-                    {
-                        orderOverview.Discount = 0;
-                    }
-                }
-                else
-                {
-                    orderOverview.Discount = 0;
-                }
-                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-
-                decimal salePrice = orderOverview.Base_Price ?? 0;
-                decimal qty = orderOverview.Qty ?? 0;
-                decimal vat = orderOverview.Vat ?? 0;
-                if (vat != 0)
-                {
-                    vat = vat / 100;
-                }
-
-                //new calculation from front-end logic
-                var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
-                var sumIncVat = sumExVat * (1 + vat);
-                var sumVat = sumExVat * vat;
-                orderOverview.Sum_Ex_Vat = sumExVat;
-                orderOverview.Price = sumIncVat;
-                if (orderOverview.Cost != null)
-                {
-                    orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
-                }
-                if (orderOverview.DB != null)
-                {
-                    if (sumExVat == 0)
-                    {
-                        sumExVat = 1;
-                    }
-                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
-                }
-                orderOverview.Created_On = orderProduct.DateOn;
-                orderOverview.Created_By = orderProduct.UserId;
-                orderOverview.Modified_On = DateTime.Now;
-                orderOverview.Modified_By = orderProduct.UserId;
-                if (orderOverview.Id == 0)
-                {
-                    orderOverview.Order_Index = Int32.MaxValue;
-                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
-
-                    //set order
-                    await SetOrderIndexForNewRows(orderOverview);
-
-                    orderOverviews.Add(orderOverview);
-                }
-                else
-                {
-                    orderOverview = await _orderOverviewRepository.Update(orderOverview);
-                }
-
-                if (productTax > 0)
-                {
-                    //add productTaxRow
-                    await addOrUpdateProductTaxRow(orderOverview, productTax);
-                }
-
-                //set order index
-                // SetOrderIndex(orderOverviews);
-            }
-        }
 
         public async Task ModifyOrderOverviewRowsFromChecklist(
            int orderId,
@@ -1258,7 +1451,7 @@ namespace Avalia.Urdal.API.Services
                                     orderProduct.Product_Text = productObj.Name;
                                     orderProduct.ProductGroupId = productObj.Group_Id;
 
-                                    orderProduct.Qty = 1;
+                                    orderProduct.Qty = checklistFormProp.Qty ?? 1;
 
                                     orderProduct.DateUsed = DateTime.Now;
                                     orderProduct.UserId = _authServices.GetUserId();
@@ -1267,6 +1460,12 @@ namespace Avalia.Urdal.API.Services
 
                                     orderProduct = await _orderProductsRepository.Add(orderProduct);
                                     orderProducts.Add(orderProduct);
+                                } else if (checklistFormProp.Qty != null && orderProductObj.Qty != checklistFormProp.Qty)
+                                {
+                                    orderProductObj.Qty = (decimal)checklistFormProp.Qty;
+                                    orderProductObj = await AddOrderProductWithWWarehouseDetails(orderProductObj, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                                    orderProductObj = await _orderProductsRepository.Update(orderProductObj);
+                                    orderProducts.Add(orderProductObj);
                                 }
                             }
                         }
@@ -1286,7 +1485,8 @@ namespace Avalia.Urdal.API.Services
             {
                 orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
                 orderProduct.LocationId = productWarehouseLocation.LocationId;
-            } else
+            }
+            else
             {
                 //set default warehouse and location
                 if (allWarehouses != null)
@@ -1396,6 +1596,8 @@ namespace Avalia.Urdal.API.Services
                         order = new Order();
                     }
 
+                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
+
                     // Get currency exchange rate & apply the calculation!
                     var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
                     var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
@@ -1502,22 +1704,24 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                if (order.IsHourlyBased == true)
+                                //set cost price
+                                if (getHourCostFromEmployee && userObj != null)
                                 {
-                                    orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                                    orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
                                 }
                                 else
                                 {
-                                    if (getHourCostFromEmployee && userObj != null)
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                }
+
+                                //set sale price
+                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (order.IsHourlyBased == true && hour.Work_Id != null)
+                                {
+                                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.WorkTypeId == hour.Work_Id);
+                                    if (orderHourPricing != null)
                                     {
-                                        orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-                                        orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
-                                    }
-                                    else
-                                    {
-                                        orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                        orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
                                     }
                                 }
 
@@ -1572,11 +1776,13 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 //new calculation from front-end logic
-                                var sumExVat = qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100);
                                 if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
                                 {
-                                    sumExVat = sumExVat + ((sumExVat * (orderOverview.Earning_Percentage ?? 0)) / 100);
+                                    salePrice = salePrice + Math.Round(((salePrice * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
                                 }
+
+                                var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+
                                 var sumIncVat = sumExVat * (1 + vat);
                                 var sumVat = sumExVat * vat;
                                 orderOverview.Sum_Ex_Vat = sumExVat;
@@ -1686,16 +1892,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
-            if (invoiceItems != null && invoiceItems.Count > 0)
+            if (invoiceObj != null && invoiceItems != null && invoiceItems.Any())
             {
-                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
-                    && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
+                invoiceItems = invoiceItems.Where(x => x.Is_Akonto == true).ToList();
+
+                if (invoiceItems.Any() 
+                    && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
+                    && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
+                    && invoiceObj.Is_Akonto == true)
                 {
                     //copy only akonto rows
                     var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
                     var orderOverviews = orderOverviewsList.ToList();
 
-                    invoiceItems = invoiceItems.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto).ToList();
                     foreach (var item in invoiceItems)
                     {
                         OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
@@ -1703,7 +1912,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview = new OrderOverview();
 
-                            orderOverview.Order_Id = (int)invoiceObj.Order_Id;
+                            orderOverview.Order_Id = invoiceObj.Order_Id;
                             orderOverview.Entry_Id = item.Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE;
                             orderOverview.Number = item.Number;
@@ -1712,23 +1921,15 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Vat = item.Vat;
                             orderOverview.Comments = item.Comments;
-                            orderOverview.Qty = (decimal)item.Qty * -1;
-                            orderOverview.To_Invoice = (decimal)item.Qty * -1;
+                            orderOverview.Qty = (item.Qty ?? 0) * -1;
+                            orderOverview.To_Invoice = orderOverview.Qty;
                             orderOverview.Net_Price = item.Net_Price;
                             orderOverview.Base_Price = item.Base_Price;
-                            //if (item.Base_Price < 0)
-                            //{
-
-                            //}
-                            //else
-                            //{
-                            //    orderOverview.Base_Price = item.Base_Price;
-                            //}
 
                             orderOverview.Discount = item.Discount;
                             orderOverview.Cost = item.Cost;
-                            orderOverview.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
-                            orderOverview.Price = item.Price * -1;
+                            orderOverview.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
+                            orderOverview.Price = (item.Price ?? 0) * -1;
                             orderOverview.DB = item.DB;
                             orderOverview.DG = 0;// item.DG;
                             orderOverview.Is_Akonto = item.Is_Akonto;
@@ -1740,19 +1941,17 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Invoice_Id = invoiceObj.Id;
                             orderOverview.Order_Index = 0;
-                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverview.Created_On = DateTime.Now;
                             orderOverview.Created_By = invoiceObj.Modified_By;
                             orderOverview.Modified_On = DateTime.Now;
                             orderOverview.Modified_By = invoiceObj.Modified_By;
+                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverviews.Add(orderOverview);
 
                             //set order
                             await SetOrderIndexForNewRows(orderOverview);
                         }
                     }
-                    //set order index
-                    //SetOrderIndex(orderOverviews);
                 }
             }
         }
@@ -2152,8 +2351,8 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;
-                        
-                        
+
+
                         var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
                         if (productWarehouseLocation != null)
                         {
@@ -2175,7 +2374,7 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault); ;
                                         if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                                    
+
                                         if (warehouseLocation != null)
                                         {
                                             orderProduct.WarehouseId = defaultWarehouse.Id;
@@ -2495,7 +2694,7 @@ namespace Avalia.Urdal.API.Services
                     await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                 }
             }
-            else if(item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
+            else if (item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
             {
                 //this must be from partial creditnote
                 trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
@@ -2546,7 +2745,8 @@ namespace Avalia.Urdal.API.Services
                                 decimal remainingQty = takenQtyPositive - (item.Qty ?? 0);
                                 trackedItem.QtyPicked = remainingQty * -1;
                                 await _orderMaterialStockPickTrackRepository.Update(trackedItem);
-                            } else
+                            }
+                            else
                             {
                                 await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                             }
@@ -2555,6 +2755,167 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return stocksAdjusted;
+        }
+
+        private async Task upAdjustStocksAccordingToFIFOForDrainAndFillAndConfirmStockAdjustment(DrainAndFillStockWrapper item, Product productObj)
+        {
+            //if the qty is in positive add it as a new rec.order record
+            if (item.Qty > 0)
+            {
+                WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
+                receivedOrder.LocationId = item.LocationId;
+                receivedOrder.ProductId = item.ProductId;
+                receivedOrder.WarehouseId = item.WarehouseId;
+                receivedOrder.BatchNumber = string.Empty;
+                receivedOrder.ReceivedOn = DateTime.Now;
+                receivedOrder.ReceivedQty = item.Qty;
+                receivedOrder.AdjustedQty = 0;
+                receivedOrder.OrderItemId = 0; // Since it is from checklist!
+                // FIFO LOGIC
+                receivedOrder.SupplierId = 0;
+                receivedOrder.UsedQty = 0;
+                if (productObj != null)
+                {
+                    receivedOrder.CostPrice = productObj.CostPrice;
+                    receivedOrder.CostPriceNOK = productObj.CostPrice;
+                }
+                receivedOrder.Is_WIN = false;
+
+                await _receivedOrderRepository.Add(receivedOrder);
+            }
+        }
+
+        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts)
+        {
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
+            var allWorkflows = await _productWorkflowRepository.GetAll();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
+            foreach (var drainOrFill in listOfProducts)
+            {
+                if (drainOrFill.ProductId != 0)
+                {
+                    var updateProductObj = await _productsRepository.GetSingle(x => x.Id == drainOrFill.ProductId);
+                    if (drainOrFill.Qty != 0)
+                    {
+                        decimal receivedQty = drainOrFill.Qty;
+                        var stockObj = await _stockRepository.GetSingle(x => x.ProductId == drainOrFill.ProductId
+                        && x.LocationId == drainOrFill.LocationId
+                        && x.WarehouseId == drainOrFill.WarehouseId);
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == drainOrFill.ProductId);
+
+                        //logic for allowing stock in negative
+                        if (stockObj == null)
+                        {
+                            stockObj = new Stock();
+                            stockObj.LocationId = drainOrFill.LocationId;
+                            stockObj.WarehouseId = drainOrFill.WarehouseId;
+                            stockObj.OnStock = 0;
+                            stockObj.ProductId = drainOrFill.ProductId;
+                            stockObj = await _stockRepository.Add(stockObj);
+                        }
+
+                        OrderOverview orderOverview = new OrderOverview();
+                        orderOverview.Id = 0; // since it comes from checklist
+                        orderOverview.Qty = drainOrFill.Qty;
+                        orderOverview.Product_Id = drainOrFill.ProductId;
+                        orderOverview.WarehouseId = drainOrFill.WarehouseId;
+                        orderOverview.LocationId = drainOrFill.LocationId;
+                        orderOverview.Order_Id = orderId;
+                        if (stockObj != null && productObj != null)
+                        {
+                            if (drainOrFill.IsTakeOut)
+                            {
+                                //down adjust using FIFO
+                                decimal qtyToAdjust = drainOrFill.Qty * -1;
+                                await downAdjustStocksAccordingToFIFO(productObj, orderOverview, qtyToAdjust, allWorkflows.ToList(), systemConfig);
+                                stockObj.OnStock = stockObj.OnStock - receivedQty;
+                                await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+                            }
+                            else
+                            {
+                                await upAdjustStocksAccordingToFIFOForDrainAndFillAndConfirmStockAdjustment(drainOrFill, updateProductObj);
+                                stockObj.OnStock = stockObj.OnStock + receivedQty;
+                                await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+                            }
+
+                            // Adjust Product Available Qty
+                            var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == drainOrFill.ProductId);
+                            var productStockObj = productStockObjAsync.ToList();
+
+                            if (productStockObj != null)
+                            {
+                                updateProductObj.Available = productStockObj.Sum(x => x.OnStock);
+                                await _productsRepository.Update(updateProductObj);
+                            }
+                            decimal takenOrAddedQty = drainOrFill.IsTakeOut ? -receivedQty : receivedQty;
+                            await AddProductStockHistory(orderOverview, takenOrAddedQty, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
+                        }
+                    }
+                }
+            }
+        }
+
+        public DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit)
+        {
+            // Overview qty is needed for partialcredit
+
+            DrainAndFillStockView drainAndFillStockView = new DrainAndFillStockView();
+            if (drainFillObj.DrainFillType == null || drainFillObj.DrainFillType == 0)
+            {
+                drainFillObj.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
+            }
+
+            // Adjust the stock for drain and fill products when checklist completes!
+            bool isSameProduct = isSameProductForDrainAndFill(drainFillObj);
+            bool isReturnType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_RETURN;
+            bool isReuseType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_REUSE;
+            decimal drainFillQty = 0;
+            var listOfProducts = new List<DrainAndFillStockWrapper>();
+
+            if (isSameProduct && isReturnType || !isSameProduct && isReturnType)
+            {
+                // if it is same/different product & type is return then consider only the fill product!
+                drainFillQty = drainFillObj.FillQty;
+
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            else if (isSameProduct && isReuseType)
+            {
+                // if it is same product  & type is reuse then consider only the fill product!
+                drainFillQty = drainFillObj.FillQty - drainFillObj.DrainQty;
+
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            else if (!isSameProduct && isReuseType)
+            {
+                // if it is different product & type is reuse then consider drain(increase stock) & fill(reduce stock) product!
+                drainFillQty = drainFillObj.FillQty;
+
+                if (drainFillObj.DrainWarehouseId != null && drainFillObj.DrainWarehouseId > 0 && drainFillObj.DrainLocationId != null && drainFillObj.DrainLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = isCredit, ProductId = drainFillObj.DrainProductId, Qty = drainFillObj.DrainQty, WarehouseId = drainFillObj.DrainWarehouseId ?? 0, LocationId = drainFillObj.DrainLocationId ?? 0 });
+                }
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            drainAndFillStockView.Qty = drainFillQty;
+            drainAndFillStockView.StockableProducts = listOfProducts;
+
+            return drainAndFillStockView;
+        }
+
+        private bool isSameProductForDrainAndFill(DrainFill drainFill)
+        {
+            return drainFill.DrainProductId == drainFill.FillProductId;
         }
 
         public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)
@@ -2589,7 +2950,7 @@ namespace Avalia.Urdal.API.Services
                                     throw ex;
                                 }
 
-                                if(stockWasAdjusted)
+                                if (stockWasAdjusted)
                                 {
                                     if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
                                     {
@@ -2615,9 +2976,9 @@ namespace Avalia.Urdal.API.Services
                                         await _productsRepository.Update(updateProductObj);
                                     }
                                 }
-                                
+
                             }
-                            if(stockWasAdjusted)
+                            if (stockWasAdjusted)
                             {
                                 await AddProductStockHistory(order, receivedQty, allProducts.ToList());
                             }
@@ -2668,5 +3029,224 @@ namespace Avalia.Urdal.API.Services
 
 
         #endregion Warehouse
+
+
+        public async Task<string> ExportAsXlsx(Order order, IEnumerable<OrderOverviewViewModel> items)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Orderoverview_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Orders");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.product", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.qty", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.toInvoice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.costPrice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.salesPrice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.discount", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.sumeksMva", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.vat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.priceIncVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.cost", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.invoiced", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoiceNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.exclude", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.createdBy", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdOn", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                foreach (var item in items)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Number;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Qty ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.To_Invoice ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Net_Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Base_Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Discount ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Sum_Ex_Vat ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Vat ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Cost ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.DG ?? 0), 2, MidpointRounding.AwayFromZero));
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (item.Invoice_Id != null && item.Invoice_Id > 0);
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoiced;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Is_Excluded;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedByName;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy"): string.Empty;
+
+                }
+
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public async Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> items)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Orderoverview_Sale_Account_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("OrdersSaleReport");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountName", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                foreach (var item in items)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountName;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
+                    columnIndex += 1;
+                }
+
+                row++;
+                var sumCell = worksheet.Cells[$"A{row}:H{row}"];
+                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+                sumCell.Style.Font.Bold = true;
+                worksheet.Cells[$"A{row}"].Value = "Total";
+                worksheet.Cells[$"B{row}"].Value = items.Sum(x => x.TotalSum);
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
     }
 }

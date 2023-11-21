@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
 
         public string FromMailAddress { get; set; }
         public string Locale { get; set; }
+        public bool isAttachmentFromChecklistApi { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment
@@ -23,5 +24,11 @@ namespace Avalia.Urdal.API.Models
         public List<int> SupplierContactIds { get; set; }
         public List<int> SelectedOrderLineIds { get; set; }
         public List<string> SelectedDocumentIds { get; set; }
+    }
+
+    public class ShareAttachmentWithRecepientsRemember : ShareAttachment
+    {
+        public bool? RememberRecepients { get; set; }
+        public string DefaultMailTemplateAction { get; set; }
     }
 }

@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupRepo;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
 
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IDBRepository<ProductWorkFlow> workFlowManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
+            IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices)
         {
             _cCSheetManipulations = cCSheetManipulations;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _receivedOrdersManipulations = receivedOrdersManipulations;
             _workFlowManipulations = workFlowManipulations;
             _systemConfigRepo = systemConfigRepo;
+            _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
         }
 
@@ -124,7 +127,7 @@ namespace Avalia.Urdal.API.Services
                     var groups = JsonConvert.DeserializeObject<List<int>>(item.ProductGroupIds);
                     if (groups.Count > 0)
                     {
-                        listModel.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                        listModel.Type = Constants.CCSHEET_TYPE_PER_PRODUCT_GROUP;
                     }
                 }
                 if (item.IsQuickCount != null && (bool)item.IsQuickCount)
@@ -151,9 +154,14 @@ namespace Avalia.Urdal.API.Services
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
 
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
+
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
+
+                var allStocksFromReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheetObj.WarehouseId);
+
                 wrapper.Id = sheetObj.Id;
                 wrapper.Date = sheetObj.CreatedOn;
                 wrapper.EditCount = sheetObj.EditCount;
@@ -211,12 +219,24 @@ namespace Avalia.Urdal.API.Services
                     var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
                     if (groups.Count > 0)
                     {
-                        wrapper.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                        wrapper.Type = Constants.CCSHEET_TYPE_PER_PRODUCT_GROUP;
                     }
                 }
                 if (sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)
                 {
                     wrapper.Type = Constants.CCSHEET_TYPE_QUICK;
+                }
+
+                if (sheetObj.LocationIds != null || sheetObj.GroupIds != null)
+                {
+                    var locationGroups = new List<int>();
+                    var locations = new List<int>();
+                    if (sheetObj.GroupIds != null) locationGroups = JsonConvert.DeserializeObject<List<int>>(sheetObj.GroupIds);
+                    if (sheetObj.LocationIds != null) locations = JsonConvert.DeserializeObject<List<int>>(sheetObj.LocationIds);
+                    if (locationGroups.Count > 0 || locations.Count > 0)
+                    {
+                        wrapper.Type = Constants.CCSHEET_TYPE_PER_LOCATION;
+                    }
                 }
 
                 wrapper.Stocks = new List<CCSheetItemModel>();
@@ -246,7 +266,18 @@ namespace Avalia.Urdal.API.Services
                     stock.OnStock = item.OnStock;
                     stock.Counted = item.Counted;
 
-
+                    //calculate Available
+                    decimal actualOnStockValue = 0;
+                    var stockItems = allStocksFromReceivedOrders.Where(x => x.ProductId == item.ProductId && x.LocationId == item.LocationId);
+                    foreach (var currentReceivedItem in stockItems)
+                    {
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                        actualOnStockValue = actualOnStockValue + ( receivedQties + adjustedQties);
+                    }
+                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.LocationId == item.LocationId);
+                    var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    stock.Available = actualOnStockValue - qty;
 
                     stock.ProductId = item.ProductId;
                     stock.SalesPrice = item.CostPrice;
@@ -527,7 +558,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"A{row}"].Value = $"Kommentarer: {obj.Comments}";
                     worksheet.Cells[$"A{row}:E{row}"].Merge = true;
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: { Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
+                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: {Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
                     worksheet.Cells[$"F{row}:J{row}"].Merge = true;
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
@@ -588,19 +619,22 @@ namespace Avalia.Urdal.API.Services
 
                         worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.SalesPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
 
-                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice?? 0, 2, MidpointRounding.AwayFromZero));
+                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero));
                     }
                     worksheet.Cells.AutoFitColumns();
 
                     package.Save(); //Save the workbook.
                 }
                 return filePath;
-            } else { throw new Exception("Ccsheet contains no items!"); }
+            }
+            else { throw new Exception("Ccsheet contains no items!"); }
         }
 
         #region Private_Methods
         private async Task CreateAllCCItems(CCSheet sheet)
         {
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
+
             var allProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             var checkProductGroupCondition = false;
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
@@ -658,6 +692,14 @@ namespace Avalia.Urdal.API.Services
                             productStock = productStock + stock;
                         }
                     }
+
+                    if (sheet.IncludeReservedProducts != null && (bool)sheet.IncludeReservedProducts && productStock != 0)
+                    {
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == item.Key.LocationId && x.Product_Id == getProductObj.Id);
+                        var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                        productStock = productStock - qty;
+                    }
+
                     if (productStock != 0)
                     {
                         CCSheetItem sheetItem = new CCSheetItem();

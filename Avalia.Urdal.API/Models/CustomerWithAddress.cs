@@ -43,4 +43,12 @@ namespace Avalia.Urdal.API.Models
         public string Content { get; set; }
         public int? MailSentId { get; set; }
     }
+
+    public class BulkAddHistoryForLeadOrCustomer
+    {
+        public Dictionary<int, int> RecordData { get; set; }
+        public string Type { get; set; }
+        public string Comments { get; set; }
+        public string Content { get; set; }
+    }
 }

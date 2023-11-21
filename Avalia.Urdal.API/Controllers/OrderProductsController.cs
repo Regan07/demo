@@ -19,6 +19,7 @@ using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+        private readonly IDBRepository<Translation> _translationRepository;
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -68,7 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
-            ICurrencyServices currencyServices)
+            ICurrencyServices currencyServices,
+            IDBRepository<Translation> translationRepository)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _stockServices = stockServices;
+            _translationRepository = translationRepository;
         }
 
         [HttpGet]
@@ -127,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
-            x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (records != null && records.Count() > 0)
             {
@@ -194,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
             [FromServices] IWarehouseServices warehouseServices,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
-            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice)
+            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -320,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
+                await orderOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
 
 
                 if (list.Count > 0)
@@ -553,7 +557,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -603,7 +607,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -630,7 +634,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.Type != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
@@ -661,7 +665,6 @@ namespace Avalia.Urdal.API.Controllers
                 var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
                 var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
                 {
@@ -694,12 +697,19 @@ namespace Avalia.Urdal.API.Controllers
                                 reportOrderProduct.ProductNumber = orderProduct.Number;
 
                                 var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                                if (productObj != null)
+                                if (productObj != null && !string.IsNullOrEmpty(productObj.Type))
                                 {
-                                    var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                                    if (productType != null)
+                                    var translationWords = await GetTranslations(request.Locale);
+                                    reportOrderProduct.ProductType = productObj.Type;
+                                    if (translationWords != null)
                                     {
-                                        reportOrderProduct.ProductType = productType.Name;
+                                        string key = productObj.Type == "gas" ? "gasType" : productObj.Type;
+                                        // Access the property dynamically using the key
+                                        if (translationWords is IDictionary<string, object> dictionary && dictionary.ContainsKey(key))
+                                        {
+                                            string translation = dictionary[key].ToString();
+                                            reportOrderProduct.ProductType = translation;
+                                        }
                                     }
                                 }
 
@@ -751,7 +761,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.Type != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
@@ -770,7 +780,6 @@ namespace Avalia.Urdal.API.Controllers
             if (orderOverviewItems != null)
             {
                 var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-                var productTypes = await _productTypeRepository.GetAll();
                 var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
                 foreach (var groupedByEmployee in groupedByEmployeeList)
                 {
@@ -804,12 +813,19 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         var productObj = getAllProducts.FirstOrDefault(x => x.Id == firstRecord.Product_Id);
-                        if (productObj != null)
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.Type))
                         {
-                            var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                            if (productType != null)
+                            var translationWords = await GetTranslations(request.Locale);
+                            reportPerProduct.ProductType = productObj.Type;
+                            if (translationWords != null)
                             {
-                                reportPerProduct.ProductType = productType.Name;
+                                string key = productObj.Type == "gas" ? "gasType" : productObj.Type;
+                                // Access the property dynamically using the key
+                                if (translationWords is IDictionary<string, object> dictionary && dictionary.ContainsKey(key))
+                                {
+                                    string translation = dictionary[key].ToString();
+                                    reportPerProduct.ProductType = translation;
+                                }
                             }
                         }
 
@@ -844,6 +860,17 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return result;
+        }
+        private async Task<ExpandoObject> GetTranslations(string locale)
+        {
+            // Get its translation
+            List<string> keys = new List<string>() { "product", "work", "gasType" };
+            var matchingTranslations = await _translationRepository.GetMultiple(x => keys.Contains(x.Key));
+            var translations = new List<InvoiceReportTranslatons>();
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "products", Key = "product" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "product", Key = "work" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "product", Key = "gasType" });
+            return CommonHelper.GetTranslationExpandoResult(locale, matchingTranslations, translations);
         }
 
         private async Task<string> GenerateExcel(OrderProductReportResultView result, string fileName, List<string> selectedColumns)

@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
@@ -117,6 +118,23 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@groupids", groupIds);
             parameters.Add("@term", string.Empty);
             return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
+        }
+
+        [HttpGet]
+        [Route("is_all_rows_counted/{ccsheet_id}")]
+        public async Task<bool> IsAllRowsCounted(
+            [FromServices] IDBRepository<CCSheetItem> ccsheetItemsRepository,
+            int ccsheet_id)
+        {
+            var items = await ccsheetItemsRepository.GetMultiple(x => x.CCSheetId == ccsheet_id && (x.LocationId == 0 || x.Counted == null));
+            if (items != null && items.Count() > 0)//if any row exists without location or counted set, then not all rows are count yet, so return false
+            {
+                return false;
+            }
+            else
+            {
+                return true;
+            }
         }
 
         [HttpPost]
@@ -420,6 +438,75 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
         {
             return Path.GetFileName(GeneratePdfReport(htmlContent));
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<CCSheetPaginationModel>>> PaginateAndFilter(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           CCSheetListPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            // Warehouse filter
+            var Warehouses = string.Empty;
+            if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
+            {
+                Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
+            }
+            parameters.Add("@warehouses", Warehouses);
+
+            // Status filter
+            var Statuses = string.Empty;
+            if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
+            {
+                Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
+            }
+            parameters.Add("@statuses", Statuses);
+
+            parameters.Add("@search", searchTerm);
+            PaginationResponse<CCSheetPaginationModel> paginationResult = new PaginationResponse<CCSheetPaginationModel>();
+
+            if (length < 0) length = Int32.MaxValue;
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            paginationResult.items = await dBProcedureRepository.PaginateCCSheetList(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            return paginationResult;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)

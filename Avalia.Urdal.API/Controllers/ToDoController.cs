@@ -77,6 +77,23 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpGet]
+        [Route("get_my_total_todo")]
+        public async Task<ActionResult<int>> GetMyTotalTodo()
+        {
+            var myTasksCount = 0;
+            var openStatusList = await _toDoStatusRepo.GetMultiple(x => x.IsOpen == true);
+            if (openStatusList != null && openStatusList.Any())
+            {
+                var openStatusIds = openStatusList.Select(x => x.Id).ToList();
+
+                int userId = _authServices.GetUserId();
+                myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0) && x.AssignedTo != null && x.AssignedTo == userId);
+            }
+            return myTasksCount;
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -92,7 +109,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ToDoPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ToDoSearchRequest paginationRequest)
+            ToDoSearchPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParameters(paginationRequest);
+
+            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
+            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
+            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
+            return todoPaginationResult;
+        }
+
+        private DynamicParameters constructPaginationParameters (ToDoSearchPaginationRequest paginationRequest)
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
@@ -135,13 +162,12 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@dueDate", paginationRequest.dueDate);
             }
 
-            parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
-            parameters.Add("@customerId", paginationRequest.CustomerId != null && paginationRequest.CustomerId > 0 ? paginationRequest.CustomerId : 0);
-            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
-            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
-            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
-            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
-            return todoPaginationResult;
+            parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@internalequipmentId", paginationRequest.InternalEquipment_Id ?? 0);
+
+            return parameters;
         }
 
         [HttpPost]
@@ -203,7 +229,7 @@ namespace Avalia.Urdal.API.Controllers
                 //string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
                 //body += createdUser != null ? $" by {createdUser.Name}." : ".";
 
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
             }
             return newObj;
         }
@@ -258,7 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                                 //string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
                                 //body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
 
-                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
                             }
                         }
                     }

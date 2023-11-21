@@ -1,0 +1,6 @@
+﻿[
+  { "title": "Name", "name": "name" },
+  { "title": "UserName", "name": "username" },
+  { "title": "Email", "name": "email" },
+  { "title": "Mobile", "name": "mobile" },
+]

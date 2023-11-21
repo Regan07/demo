@@ -18,6 +18,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
+using static MsgReader.Outlook.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointController : ControllerBase
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
@@ -37,14 +38,14 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
-            IModuleFolderServices sharePointFolderServices,
+            IModuleFolderServices moduleFolderServices,
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
             IConfiguration configuration,
             IAuthServices authServices)
         {
-            _sharePointFolderServices = sharePointFolderServices;
+            _moduleFolderServices = moduleFolderServices;
             _sharePointGraphServices = sharePointGraphServices;
             _documentTemplateRepository = documentTemplateRepository;
             _sharepointSettingRepository = sharepointSettingRepository;
@@ -115,6 +116,20 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<List<SharePointUser>> GetUsers()
         {
             return await _sharePointGraphServices.GetUsers();
+        }
+
+        [HttpGet]
+        [Route("get_groups")]
+        public async Task<List<SharePointGroup>> GetGroups()
+        {
+            return await _sharePointGraphServices.GetGroups();
+        }
+
+        [HttpGet]
+        [Route("get_people")]
+        public async Task<List<SharePointPeople>> GetPeople(string searchTerm)
+        {
+            return await _sharePointGraphServices.GetPeople(searchTerm);
         }
 
         [HttpGet]
@@ -201,20 +216,32 @@ namespace Avalia.Urdal.API.Controllers
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var orderObj = await orderRepository.GetById(id);
-            if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
+            
+
+            if (orderObj != null)
             {
-                List<string> equipmentdSpIds = new List<string>();
-                var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                //sync to sharepoint
+                if (string.IsNullOrEmpty(orderObj.SharePoint_Id))
                 {
-                    var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                    var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                    if (equipments != null && equipments.Count() > 0)
-                    {
-                        equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                    }
+                    orderObj = await _moduleFolderServices.SyncOrderFolder(orderObj);
+                    await orderRepository.Update(orderObj);
                 }
-                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
+
+                if (!string.IsNullOrEmpty(orderObj.SharePoint_Id))
+                {
+                    List<string> equipmentdSpIds = new List<string>();
+                    var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                    {
+                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                        if (equipments != null && equipments.Count() > 0)
+                        {
+                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                        }
+                    }
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
+                }
             }
 
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
@@ -259,20 +286,28 @@ namespace Avalia.Urdal.API.Controllers
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var offerObj = await offerRepository.GetById(id);
-            if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+            if (offerObj != null)
             {
-                List<string> equipmentdSpIds = new List<string>();
-                var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
-                if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                if (string.IsNullOrEmpty(offerObj.SharePoint_Id))
                 {
-                    var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                    var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                    if (equipments != null && equipments.Count() > 0)
-                    {
-                        equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                    }
+                    offerObj = await _moduleFolderServices.SyncOfferFolder(offerObj);
+                    offerObj = await offerRepository.Update(offerObj);
                 }
-                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds);
+                if (!string.IsNullOrEmpty(offerObj.SharePoint_Id))
+                {
+                    List<string> equipmentdSpIds = new List<string>();
+                    var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
+                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                    {
+                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                        if (equipments != null && equipments.Count() > 0)
+                        {
+                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                        }
+                    }
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds);
+                }
             }
 
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
@@ -307,7 +342,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
-            var baseFolderId = await _sharePointFolderServices.FindHseBaseFolderId();
+            var baseFolderId = await _moduleFolderServices.FindHseBaseFolderId();
             return baseFolderId;
         }
 
@@ -322,7 +357,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("make_sure_record_sharepoint_folder")]
         public async Task<ActionResult<string>> MakeSureRecordSharePointFolder(SharePointCreateFolder model)
         {
-            return await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+            return await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
         }
 
         [HttpPost]
@@ -333,7 +368,7 @@ namespace Avalia.Urdal.API.Controllers
             string parentId = model.Parent_Id;
             if (string.IsNullOrEmpty(parentId))
             {
-                parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
 
                 if (string.IsNullOrEmpty(parentId))
                 {
@@ -404,6 +439,30 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("parse_msg_file/{sharepoint_id}")]
+        public async Task<ActionResult<MsgFileInfo>> GetContentFromUrlFile(string sharepoint_id,
+           [FromServices] ISharePointGraphServices sharePointGraphServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id, null, DateTime.Now.ToString("ddMMyyyyHHmmss"));
+            if (System.IO.File.Exists(spFilePath))
+            {
+                var result = MsgHelper.ConvertMsgToHtml(spFilePath);
+
+                if (result == null)
+                {
+                    throw new Exception("Unable to read from .msg file.");
+                }
+
+                return result;
+
+            }
+            else
+            {
+                throw new Exception("Unable to download the .msg file.");
+            }
+        }
+
 
         [HttpPost]
         [Route("create_from_template")]
@@ -462,7 +521,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
                     {
-                        parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                        parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
                 }
             }
@@ -651,12 +710,12 @@ namespace Avalia.Urdal.API.Controllers
             string sharepointId = model.Parent_Id;
             if (string.IsNullOrEmpty(model.Parent_Id) && model.module > 0 && model.record_id > 0)
             {
-                sharepointId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                sharepointId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
             }
 
             if (!string.IsNullOrEmpty(sharepointId))
             {
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
+                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
                 return await createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
             }
 

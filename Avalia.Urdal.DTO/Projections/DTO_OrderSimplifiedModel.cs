@@ -40,10 +40,21 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Type_Id { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndYourReference : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId
+    {
+        public virtual string Your_Reference { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
     {
         public virtual string CustomerEmail { get; set; }
         public virtual int? PaymentMethod { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod
+    {
+        public virtual string InvoiceReference { get; set; }
+        public virtual int? Payment_Term { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId
@@ -57,7 +68,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual bool? IsHourlyBased { get; set; }
         public virtual decimal? HourCostPrice { get; set; }
-        public virtual int? Main_Order_Id { get; set; }
+        public virtual string Main_Order_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }

@@ -1,11 +1,14 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -34,16 +37,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Lead> _commonManipulations;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
+        private readonly ILeadService _leadServices;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ILeadService leadServices)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
             _authServices = authServices;
+            _leadServices = leadServices;
         }
 
         [HttpGet]
@@ -102,10 +108,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("bulksave_for_1881lookup")]
-        public async Task<IEnumerable<Lead>> BulkSaveFor1881(
-           [FromBody] List<Lead> leadData,
-           [FromServices] ILeadService leadService)
+        public async Task<IEnumerable<Lead>> BulkSaveFor1881(List<Lead> leadData)
         {
             List<Lead> result = new List<Lead>();
             if (leadData != null && leadData.Count > 0)
@@ -114,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Lead leadDetail = new Lead();
 
-                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Name);
+                    bool isCustomerExists = await _leadServices.IsCustomerNameExists(0, item.Name);
                     if (isCustomerExists) throw new Exception($"{item.Name} already exists!");
 
                     item.CreatedOn = DateTime.Now;
@@ -130,18 +146,25 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost]
+        [Route("export_duplicates_list")]
+        public async Task<ActionResult<string>> ExportDuplicatesAsExcel(DuplicateNames duplicateNames)
+        {
+            string filePath = await _leadServices.ExportDuplicateRecordNamesAsExcel("Leads_duplicate_records", duplicateNames.Names);
+            return Path.GetFileName(filePath);
+        }
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export([FromServices] ILeadService leadService, MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(MultipleIntIds ids)
         {
-            string filePath = await leadService.ExportLeads(ids.ids);
+            string filePath = await _leadServices.ExportLeads(ids.ids);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel([FromServices] ILeadService leadService)
+        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel(bool importOnlyNew)
         {
             Dictionary<string, List<string>> duplicates = new Dictionary<string, List<string>>();
             var files = Request.Form.Files;
@@ -165,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        duplicates = await leadService.ImportLeads(fullPath);
+                        duplicates = await _leadServices.ImportLeads(fullPath, importOnlyNew);
                     }
                 }
             }
@@ -175,6 +198,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return duplicates;
         }
+
+
 
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<LeadHistoryWrapper>>> GetHistoryForLead(int id,
@@ -214,10 +239,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("is_customer_exists/{id}")]
-        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model,
-            [FromServices] ILeadService leadService)
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model)
         {
-            bool customerExists = await leadService.IsCustomerNameExists(id, model.Name);
+            bool customerExists = await _leadServices.IsCustomerNameExists(id, model.Name);
             return customerExists;
         }
 
@@ -225,10 +249,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("convert_to_customer/{id}")]
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
             [FromServices] ICustomerService customerServices,
+            [FromServices] IBinServices binServices,
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
-            [FromServices] IDBRepository<Contact> contactRepository)
+            [FromServices] IDBRepository<Contact> contactRepository,
+            [FromServices] IMapper mapper
+            )
         {
             if (id == 0) return NotFound("Lead is not found!");
 
@@ -236,19 +263,13 @@ namespace Avalia.Urdal.API.Controllers
             if (leadObj != null)
             {
                 Customer customer = new Customer();
-                customer.Name = leadObj.Name;
-                customer.Email = leadObj.Email;
-                customer.Phone = leadObj.Phone;
-                customer.Phone_Dialcode = leadObj.Phone_Dialcode;
-                customer.Address = leadObj.Address;
-                customer.PostCode = leadObj.PostCode;
-                customer.City = leadObj.City;
-                //customer.Contact_Id = leadObj.Contact_Id;
-                customer.OrganizationNumber = leadObj.OrganizationNumber;
+                customer = mapper.Map<Customer>(leadObj);
+                customer.Industry = $"{leadObj.IndustryCode ?? string.Empty} {leadObj.IndustryText ?? string.Empty}";
                 customer.ResponsibleId = leadObj.Responsible;
                 customer.IsActive = true;
                 customer.IsCustomer = true;
                 customer.CreatedFrom = leadObj.Id.ToString();
+
                 var newCustomer = await customerServices.CreateAsync(customer);
 
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
@@ -289,6 +310,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // remove the lead and it's related data
+                await binServices.AddToBin((int)ModuleIdConstants.LEAD, leadObj);
                 await _commonManipulations.Delete(leadObj);
                 return newCustomer;
             }
@@ -298,26 +320,65 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<LeadPaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         LeadPaginationRequest paginationRequest)
+        {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+
+            var parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<LeadPaginationModel> paginationResult = new PaginationResponse<LeadPaginationModel>();
+
+            paginationResult.items = await dBProcedureRepository.PaginateLeads(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                paginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             LeadPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateLeadsCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(LeadPaginationRequest paginationRequest)
+        {
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
 
             DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
 
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
 
             var statusIds = string.Empty;
             if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
@@ -335,27 +396,11 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
             parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
-            
+
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
-            PaginationResponse<LeadPaginationModel> leadPaginationResult = new PaginationResponse<LeadPaginationModel>();
-
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            
-            if (offset < 0) offset = 0;
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-            leadPaginationResult.items = await dBProcedureRepository.PaginateLeads(parameters);
-            leadPaginationResult.total = leadPaginationResult.items != null && leadPaginationResult.items.Count() > 0 ? (int)leadPaginationResult.items.FirstOrDefault().Total : 0;
-
-            return leadPaginationResult;
+            return parameters;
         }
 
         [HttpPost]
@@ -379,7 +424,7 @@ namespace Avalia.Urdal.API.Controllers
                             model.UpdatedOn = DateTime.Now;
                             var newObj = await _commonManipulations.Update(model);
 
-                            await addHistoryAsync(newObj, oldObj);
+                            await _leadServices.AddHistoryAsync(newObj, oldObj);
                         }
                     }
                 }
@@ -389,20 +434,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var oldObj = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-
+                if (oldObj.Status != newObj.Status)
+                {
+                    await callHistoryService.UpdateLeadStatusAfter(newObj.Id, (int)newObj.Status);
+                }
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
                 await _commonManipulations.Update(updateDataModel);
 
-                await addHistoryAsync(newObj, oldObj);
+                await _leadServices.AddHistoryAsync(newObj, oldObj);
 
                 return updateDataModel;
             }
@@ -440,23 +488,57 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<bool> addHistoryAsync(Lead newObj, Lead obj)
+        [HttpPost]
+        [Route("send_sms_to_leads")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
         {
-            if (isStatusChanged(newObj, obj))
+            if (model.Phone_Numbers != null && model.Phone_Numbers.Count() > 0)
             {
-                // Status is changed add History!
-                LeadHistory leadHistory = new LeadHistory();
-                leadHistory.LeadId = newObj.Id;
-                leadHistory.OldStatus = obj.Status;
-                leadHistory.NewStatus = newObj.Status;
-                leadHistory.CreatedOn = DateTime.Now;
-                leadHistory.Comments = "Updated!";
-                leadHistory.CreatedBy = _authServices.GetUserId();
-                await _leadHistoryRepo.Add(leadHistory);
+                var smsList = new List<SmsSendModel>();
+                foreach (string phoneNumber in model.Phone_Numbers)
+                {
+                    if (!string.IsNullOrEmpty(phoneNumber))
+                    {
+                        var smsModel = new SmsSendModel();
+                        smsModel.To = phoneNumber;
+                        smsModel.SmsContent = model.Body;
+                        smsList.Add(smsModel);
+                    }
+                }
+                if (smsList.Count > 0)
+                {
+                    await smsServices.SendMessage(smsList);
+                }
+            }
+            else if (model.ids != null && model.ids.Count > 0) // This is the old code block
+            {
+                var objs = await _commonManipulations.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (!string.IsNullOrEmpty(obj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
             }
             return true;
         }
-
         private async Task addHistoryWithCommnets(AddHistoryForLead obj)
         {
             LeadHistory leadHistory = new LeadHistory();
@@ -470,21 +552,23 @@ namespace Avalia.Urdal.API.Controllers
             await _leadHistoryRepo.Add(leadHistory);
         }
 
-        private bool isStatusChanged<T>(T model1, T model2)
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
         {
-            Type type = typeof(T);
-            PropertyInfo[] properties = type.GetProperties();
-
-            foreach (PropertyInfo property in properties)
+            if (obj != null && obj.RecordData != null)
             {
-                Lead toBeUpdated = (Lead)(object)model2;
-                if (property.Name == "Status")
+                foreach (var item in obj.RecordData)
                 {
-                    Lead savedModel = (Lead)(object)model1;
-                    return savedModel.Status != toBeUpdated.Status;
+                    LeadHistory leadHistory = new LeadHistory();
+                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.Comments = obj.Comments;
+                    leadHistory.Content = obj.Content;
+                    leadHistory.Type = obj.Type;
+                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.CreatedOn = DateTime.Now;
+                    leadHistory.CreatedBy = _authServices.GetUserId();
+                    await _leadHistoryRepo.Add(leadHistory);
                 }
             }
-            return false;
         }
     }
 }

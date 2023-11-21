@@ -8,6 +8,11 @@ namespace Avalia.Urdal.API.Models
     {
     }
 
+    public class DuplicateNames 
+    {
+        public List<string> Names { get; set; }
+    }
+
     public class ReportsOfferRequestModel
     {
         public DateTime? CreatedFrom { get; set; }
@@ -28,21 +33,39 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
     }
 
-    public class DrainFillReportsResult : DrainFill
-    {
-        public string UserName { get; set; }
-        public string DrainProduct_Name { get; set; }
-        public string FillProduct_Name { get; set; }
-    }
-
+    
     public class DrainFillReportsRequest
     {
         public DateTime? FromDate { get; set; }
         public DateTime? TillDate { get; set; }
         public List<int> ProductIds { get; set; }
+        public List<int> EquipmentIds { get; set; }
         public int? UserId { get; set; }
         public int? CustomerId { get; set; }
         public int? DrainFillType { get; set; }
+    }
+    public class CallsHistoryReportsRequest
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? TillDate { get; set; }
+        public List<int> UserIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> LeadIds { get; set; }
+    }
+    public class OrderRentalEquipmentReportsShareModel : OrderRentalEquipmentReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
+
+    public class InvoiceReportShareModel : InvoicePaginationRequest
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
     }
 
     public class DrainFillReportsShareModel : DrainFillReportsRequest
@@ -53,4 +76,25 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
     }
 
+    public class CallsHistoryReportsShareModel : CallsHistoryReportsRequest
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
+    public class OrderOverviewSaleReportRequest
+    {
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTill { get; set; }
+        public List<int> SaleAccountIds { get; set; }
+    }
+
+    public class OrderOverviewSaleReportShareModel : OrderOverviewSaleReportRequest
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
 }

@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -20,7 +21,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
     public class SendNotificationsService : ISendNotificationsService
     {
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IDBRepository<Expertise> _expertiseRepo;
         private readonly IDBRepository<User> _userRepo;
@@ -36,7 +37,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             )
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
             _notificationsQueueEmail = new DBRepository<NotificationsQueueEmail>(_configuration, dbName);
             _expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
             _userRepo = new DBRepository<User>(_configuration, dbName);
@@ -97,6 +98,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             ResultBase _emailResult = new ResultBase();
             string toEmailAddress = string.Empty;
             List<string> _toEmailList = new List<string>();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
             //
             var participantEmails = await _reminderProcedure.GetOrderParticipantEmails_ByOrderId(model.Rel_Id);
@@ -138,6 +140,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             ResultBase _emailResult = new ResultBase();
             string toEmailAddress = string.Empty;
             List<string> _toEmailList = new List<string>();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
             //
             var todoData = await _reminderProcedure.GetToDoEmails_ById(model.Rel_Id);
@@ -181,6 +184,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
             if (expertiseObj != null)
             {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
                 if (expertiseObj.UserId > 0)
                 {

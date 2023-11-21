@@ -178,7 +178,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Project>> Post(Project obj)
+        public async Task<ActionResult<Project>> Post(Project obj,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo)
         {
             var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
             if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
@@ -189,7 +190,13 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = _authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+
+            // check if the generate project number is enabled!
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id > 0);
+            if (systemConfig != null && systemConfig.IsGenerateProjectNumber)
+            {
+                obj.Number = await getNumber(systemConfig);
+            }
 
             //sync for integrations
             obj = await _syncForIntegrations.On_ProjectCreate(obj);
@@ -229,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<int> getNumber()
+        private async Task<int> getNumber(SystemConfiguration systemConfig)
         {
             int numStarts = 1;
 
@@ -237,6 +244,15 @@ namespace Avalia.Urdal.API.Controllers
             if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
+            }
+            
+            if(systemConfig.ProjectNumberStartsAt != null && systemConfig.ProjectNumberStartsAt > 0)
+            {
+                int numberToStartFrom = (int)systemConfig.ProjectNumberStartsAt - 1;
+                if(numStarts < numberToStartFrom)
+                {
+                    numStarts = numberToStartFrom;
+                }
             }
 
             numStarts = numStarts + 1;
@@ -421,7 +437,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetProjectReportResult(filter);
-            return Path.GetFileName(_orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            return Path.GetFileName(await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
         [HttpPost]
@@ -442,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await _orderServices.GetProjectReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -456,14 +472,14 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await _orderServices.GetProjectReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
             return true;
         }
 

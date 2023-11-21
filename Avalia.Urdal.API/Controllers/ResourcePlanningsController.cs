@@ -11,8 +11,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -32,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CalendarMeetingState> _calendarStatusRepository;
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<OrderStatusList> orderStatusRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
              IDBRepository<SystemConfiguration> systemConfigurationRepository,
+             IDBRepository<CalendarMeetingState> calendarStatusRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -51,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderStatusRepository = orderStatusRepository;
             _customerAddressRepository = customerAddressRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _calendarStatusRepository = calendarStatusRepository;
             _mapper = mapper;
         }
 
@@ -60,9 +65,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<Project> projectRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<Lead> leadRepository,
             [FromServices] IDBRepository<Permission> permissionRepository,
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
             ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
         {
@@ -74,16 +81,27 @@ namespace Avalia.Urdal.API.Controllers
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
             var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
+            var userId = authServices.GetUserId();
 
             if (isOrdersEnabled && getOrders)
             {
-                var allOrderTypes = await _orderTypesRepository.GetAll();
-                var allOrderStatus = await _orderStatusRepository.GetAll();
-                var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-                var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-                var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
-                                                                                && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                                                                                    && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+                var allOrderTypes = await _orderTypesRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
+                var allOrderStatus = await _orderStatusRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
+                
+                var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
+                var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
+                
+                var filteredOrders = await _ordersRepository.GetMultiple(x =>  (x.StartDate != null || x.EndDate != null)
+                                                                            && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
+                                                                                || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
+                                                                                || (x.StartDate != null && x.EndDate != null 
+                                                                                    && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
+                                                                                        || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
+                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
+                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))
+                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                                            && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
                 if (!string.IsNullOrEmpty(filter.DistrictSearch))
@@ -93,142 +111,99 @@ namespace Avalia.Urdal.API.Controllers
                                                                                             && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
 
                     var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
-                    allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
+                    filteredOrders = filteredOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
                 }
 
                 if (filter.Show_UnAssigned)
                 {
-                    var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+                    var unAssignedOrders = filteredOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
                     var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
-                    if (unAssignedOrders != null && unAssignedOrders.Count > 0)
+                    if (unAssignedOrders != null && unAssignedOrders.Any())
                     {
                         resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
                     }
                 }
 
-                allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+                filteredOrders = filteredOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
 
-                // Select the customers from the orders!
-                IEnumerable<int> orderCustomerIds = allOrders.Select(x => x.CustomerId).ToList();
-                if (orderCustomerIds == null) orderCustomerIds = new List<int>();
-                var orderCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
-
-                // Select the projects from the orders!
-                IEnumerable<int> orderProjectIds = allOrders.Where(x => x.Project_Id != 0).Select(x => x.Project_Id ?? 0).ToList();
-                if (orderProjectIds == null) orderProjectIds = new List<int>();
-                var orderProjects = await projectRepository.GetMultipleWithProjection<DTO_ProjectSimplifiedModelWithName>(x => orderProjectIds.Contains(x.Id));
-
-                var allPlans = await _dBRepository.GetAll();
-                var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-
-
-                List<Order> selectedOrders = new List<Order>();
-
-
-                if (filter.Employees != null && filter.Employees.Count > 0)
+                //if the user is an external user, need to do restriction from seeing all orders
+                if (authServices.IsExternalEmployee())
                 {
-                    allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    filteredOrders = filteredOrders.ToList().FindAll(x => checkUserIncludedInOrder(x, userId));
                 }
 
-                var ordersWithStartAndEndDates = allOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
-
-
-                var ordersWithOnlyStartDate = allOrders.Where(x => x.StartDate != null && x.EndDate == null
-                                                        && x.StartDate.Value.Date == filter.Start.Date).ToList();
-
-                if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
+                if (filteredOrders.Any())
                 {
-                    selectedOrders.AddRange(ordersWithOnlyStartDate);
-                }
-
-                var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
-                                                            && x.EndDate.Value.Date == filter.End.Date).ToList();
-
-
-                if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
-                {
-                    selectedOrders.AddRange(ordersWithOnlyEndDate);
-                }
-                List<int> addedOrderIds = new List<int>();
-                if (selectedOrders.Count > 0)
-                {
-                    addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
-                }
-                var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
-                foreach (var date in allDates)
-                {
-
-                    var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
-                                                                x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
-
-                    if (orderObjs != null)
+                    if (filter.Employees != null && filter.Employees.Any())
                     {
-                        selectedOrders.AddRange(orderObjs);
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
                     }
-                    if (selectedOrders.Count > 0)
+
+                    // Select the customers from the orders!
+                    var orderCustomerIds = filteredOrders.Select(x => x.CustomerId).ToList();
+                    var orderCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
+
+                    // Select the projects from the orders!
+                    var orderProjectIds = filteredOrders.Where(x => x.Project_Id != 0).Select(x => x.Project_Id ?? 0).ToList();
+                    var orderProjects = await projectRepository.GetMultipleWithProjection<DTO_ProjectSimplifiedModelWithName>(x => orderProjectIds.Contains(x.Id));
+
+                    //
+                    var orderIds = filteredOrders.Select(x => x.Id).ToList();
+                    var allPlans = await _dBRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
+                    var allPlannedDates = await _orderPlansRepository.GetMultiple(x => orderIds.Contains(x.OrderId) && x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+                    
+                    //
+                    var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
+                    var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
+
+                    // 
+                    var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
+
+                    foreach (var order in filteredOrders)
                     {
-                        addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
-                    }
-                }
-                //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
-                selectedOrders = selectedOrders.Distinct().ToList();
-
-                bool isExternalUser = authServices.IsExternalEmployee();
-
-                if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
-                {
-                    var userId = authServices.GetUserId();
-                    selectedOrders = selectedOrders.FindAll(x => checkUserIncludedInOrder(x, userId));
-                }
-
-                foreach (var order in selectedOrders)
-                {
-                    List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-                    if (order.Responsible_Id != null)
-                    {
-                        var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
-                        if (responsibleUser != null)
+                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        var orderUserIds = new List<int>();
+                        if (!string.IsNullOrEmpty(order.Responsible_Status))
                         {
-                            employees.Add(responsibleUser);
-                        }
-                    }
-                    if (order.ProjectLead_Id != null)
-                    {
-                        var projectLeadUser = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
-                        if (projectLeadUser != null)
-                        {
-                            employees.Add(projectLeadUser);
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(order.Participant))
-                    {
-                        var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                        if (participants != null && participants.Count > 0)
-                        {
-                            var users = allUsers.Where(x => participants.Contains(x.Id)).ToList();
-                            if (users != null && users.Count > 0)
+                            var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                            if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
                             {
-                                employees.AddRange(users);
+
+                            }
+                            orderUserIds.Add(order.Responsible_Id ?? 0);
+                        }
+
+                        if (!string.IsNullOrEmpty(order.Participant_Status))
+                        {
+                            var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                            if (participants != null && participants.Any())
+                            {
+                                var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
+                                orderUserIds.AddRange(ongoingParticipants);
                             }
                         }
-                    }
-                    employees = employees.Distinct().ToList();
-                    if (employees.Count > 0)
-                    {
-                        if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
+
+                        if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
                         {
-                            //it occurs on selected dates
-                            var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
-                            if (viewModels != null && viewModels.Count > 0)
-                            {
-                                resourcePlanningViewModels.AddRange(viewModels);
-                            }
+                            orderUserIds.Add(order.ProjectLead_Id ?? 0);
                         }
-                        else
+
+                        employees = allUsers.Where(x => orderUserIds.Contains(x.Id)).GroupBy(x => x.Id)
+                                            .Select(group => group.First())
+                                            .ToList(); // select & remove duplications from list
+
+                        if (employees.Any())
                         {
-                            //it occurs on all dates
-                            var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
-                            if (viewModels != null && viewModels.Count > 0)
+                            var viewModels = new List<ResourcePlanningViewModel>();
+                            if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays) // it occurs on selected dates
+                            {
+                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
+                            }
+                            else
+                            {
+                                viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
+                            }
+                            if (viewModels != null && viewModels.Any())
                             {
                                 resourcePlanningViewModels.AddRange(viewModels);
                             }
@@ -242,10 +217,19 @@ namespace Avalia.Urdal.API.Controllers
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (getAppointments)
             {
-                var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
+                var allAppointments = await appointmentRepository.GetMultiple(x => (x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) || (x.IsRecurrent));
+
+                var allRecurrentAppointments = allAppointments.Where(x => x.IsRecurrent).Select(x => x.Id);
+                var getOnlyOccurrancesByFilteredDate = await appointmentRecurrance.GetMultiple(x => allRecurrentAppointments.Contains(x.AppointmentId) && (x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date));
 
                 if (allAppointments != null)
                 {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+
                     var customerIds = allAppointments.Select(x => x.CustomerId);
                     var leadIds = allAppointments.Select(x => x.LeadId);
                     var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
@@ -253,7 +237,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     // Check if the user is an admin or has specific permissions
                     bool isAdmin = _authServices.IsAdmin();
-                    var userId = _authServices.GetUserId();
                     bool haveAccessToSeeOthers = false;
                     var userObj = await usersRepository.GetById(userId);
                     if (userObj != null && userObj.Role_Id != null && userObj.Role_Id > 0)
@@ -317,15 +300,147 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
+                        allowedEmployees = allowedEmployees
+                                        .GroupBy(x => x.Id)
+                                        .Select(group => group.First())
+                                        .ToList(); // remove duplications from list
+
                         foreach (var user in allowedEmployees)
                         {
                             AppointmentView appointmentView = new AppointmentView();
                             appointmentView = _mapper.Map<AppointmentView>(appointment);
                             appointmentView.EmployeeColor = user.Color;
+                            appointmentView.SeriesMasterId = appointment.Id;
+                            appointmentView.IsRecurrentOccurance = false;
                             appointmentView.EmployeeId = user.Id;
                             appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
                             appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
-                            appointmentViewModels.Add(appointmentView);
+
+                            if (appointmentView.Status != null)
+                            {
+                                var statusObj = await _calendarStatusRepository.GetSingle(x => x.Id == appointmentView.Status);
+                                if (statusObj != null && statusObj.IsClosed == true)
+                                {
+                                    appointmentView.IsStatusClosed = true;
+                                }
+                            }
+
+                            if (appointmentView.IsRecurrent)
+                            {
+                                appointmentView.Duration = GetDurationForPeriod(appointment.StartAt, appointment.EndAt);
+
+                                var listOfOccurancesForAppointment = getOnlyOccurrancesByFilteredDate.Where(x => x.AppointmentId == appointmentView.Id);
+                                foreach (var occurance in listOfOccurancesForAppointment)
+                                {
+                                    AppointmentView appointmentOccuranceView = new AppointmentView();
+                                    appointmentOccuranceView = _mapper.Map<AppointmentView>(appointment);
+                                    appointmentOccuranceView.Id = occurance.Id;
+                                    appointmentOccuranceView.SeriesMasterId = appointment.Id;
+                                    appointmentOccuranceView.Name = occurance.Name;
+                                    appointmentOccuranceView.Description = occurance.Description;
+                                    appointmentOccuranceView.StartDate = occurance.StartDate;
+                                    appointmentOccuranceView.StartAt = occurance.StartDate.Value.ToString("HH:mm");
+                                    appointmentOccuranceView.EndAt = occurance.EndDate.Value.ToString("HH:mm");
+                                    appointmentOccuranceView.MeetingLocation = occurance.MeetingLocation;
+                                    appointmentOccuranceView.OccuranceOutlookEventId = occurance.OutlookEventId;
+                                    if (occurance.Status != null)
+                                    {
+                                        var statusObj = await _calendarStatusRepository.GetSingle(x => x.Id == occurance.Status);
+                                        if (statusObj != null && statusObj.IsClosed == true)
+                                        {
+                                            appointmentOccuranceView.IsStatusClosed = true;
+                                        }
+                                    }
+                                    appointmentOccuranceView.Status = occurance.Status ?? 0;
+                                    appointmentOccuranceView.IsRecurrentOccurance = true;
+                                    appointmentOccuranceView.EmployeeColor = user.Color;
+                                    appointmentOccuranceView.EmployeeId = user.Id;
+                                    appointmentOccuranceView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                                    appointmentOccuranceView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                                    appointmentViewModels.Add(appointmentOccuranceView);
+                                }
+
+                                //DateTime? recurringEventStart = null;
+                                //DateTime? recurringEventEnd = null;
+                                //string typeVal = string.Empty;
+                                //string inputString = appointment.StartDate.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                                //string startDate = string.Empty;
+                                //string parsedStartTime = string.Empty;
+
+                                //if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
+                                //{
+                                //    parsedStartTime = parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                //    startDate = inputString + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                //    if (DateTime.TryParseExact(startDate, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                //    {
+                                //        recurringEventStart = parsedDateTime2;
+                                //    }
+                                //}
+
+                                //string recurrentUntil = string.Empty;
+                                //string inputString1 = appointment.RecurrentUntil.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+
+                                //if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
+                                //{
+                                //    recurrentUntil = inputString1 + "T" + parsedTime1.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                //    if (DateTime.TryParseExact(recurrentUntil, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                //    {
+                                //        recurringEventEnd = parsedDateTime2;
+                                //    }
+                                //}
+
+
+                                //switch (appointment.RecurrentType)
+                                //{
+                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                                //        typeVal = "DAILY";
+                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
+                                //        break;
+                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                                //        typeVal = "WEEKLY";
+                                //        var list = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
+                                //        string nameOfWeekDays = WeekDaysNames(list);
+                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};BYDAY={nameOfWeekDays};UNTIL={recurrentUntil};WKST=SU";
+                                //        break;
+                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                                //        typeVal = "MONTHLY";
+                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
+                                //        break;
+                                //    default:
+                                //        break;
+                                //}
+
+                                //var childrensOfSeries = await appointmentRepository.GetMultiple(x => (x.SeriesId == appointment.Id));
+                                //var seriesObj = await appointmentRepository.GetSingle(x => (x.SeriesId == appointment.Id || x.Id == appointment.Id));
+
+                                //if (childrensOfSeries != null)
+                                //{
+                                //    List<string> startDates = childrensOfSeries.Select(child => Convert.ToDateTime(child.StartDate).ToString("yyyyMMdd")).ToList();
+                                //    List<string> stringList = new List<string>();
+                                //    string[] excludedDates = { };
+                                //    if (seriesObj.ExcludedDates != null)
+                                //    {
+                                //        stringList = JsonConvert.DeserializeObject<List<string>>(seriesObj.ExcludedDates).ToList();
+                                //        stringList = stringList.Select(child => Convert.ToDateTime(child).ToString("yyyyMMdd")).ToList();
+                                //        excludedDates = startDates.Concat(stringList).ToArray();
+                                //    } else if(startDates.Count > 0)
+                                //    {
+                                //        excludedDates = startDates.ToArray();
+                                //    }
+                                //    if (excludedDates.Length > 0)
+                                //    {
+                                //        foreach (var date in excludedDates)
+                                //        {
+                                //            var exDate = date + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                //            appointmentView.RRule = appointmentView.RRule + $"\nEXDATE:{exDate}";
+                                //        }
+                                //    }
+                                //}
+                            } else
+                            {
+                                // Not including the recurring main object here, the occurances should come from AppointmentRecurrance!
+                                appointmentViewModels.Add(appointmentView);
+                            }
                         }
                     }
                 }
@@ -334,6 +449,33 @@ namespace Avalia.Urdal.API.Controllers
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
+        }
+
+        static string GetDurationForPeriod(string startAt, string endAt)
+        {
+            TimeSpan startTime = TimeSpan.Parse(startAt);
+            TimeSpan endTime = TimeSpan.Parse(endAt);
+            TimeSpan duration = endTime - startTime;
+            string formattedDuration = string.Format("{0}:{1:D2}", (int)duration.TotalHours, duration.Minutes);
+            return formattedDuration;
+        }
+
+        static string WeekDaysNames(List<int> val)
+        {
+            var result = new List<string>();
+            var list = new List<string>() { "SU", "MO", "TU", "WE", "TH", "FR", "SA"};
+            if (val != null && val.Any())
+            {
+                foreach (var item in val)
+                {
+                    result.Add(list[item]);
+                }
+            } else
+            {
+                result.AddRange(list);
+            }
+            var weekdays = string.Join(',', result);
+            return weekdays;
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)
@@ -366,17 +508,18 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> usersRepository)
         {
 
-            var allOrderTypes = await _orderTypesRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
-
-            var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+            var allOrderTypes = await _orderTypesRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
+            var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
+            var unAssignedOrders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
+            
             var result = new List<OrderWithEquipments>();
-            if (allOrders != null && allOrders.Count() > 0)
+            if (unAssignedOrders != null && unAssignedOrders.Any())
             {
+                var orderCustomerIds = unAssignedOrders.Select(x => x.CustomerId).ToList();
+
                 var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                foreach (var order in allOrders)
+                var allCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
+                foreach (var order in unAssignedOrders)
                 {
                     var unassignedOrder = new OrderWithEquipments();
                     unassignedOrder.Id = order.Id;
@@ -415,7 +558,7 @@ namespace Avalia.Urdal.API.Controllers
             var ordersWithOnlyStartDate = unassignedOrders.Where(x => x.StartDate != null && x.EndDate == null
                                                     && x.StartDate.Value.Date == filter.Start.Date).ToList();
 
-            if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
+            if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Any())
             {
                 selectedOrders.AddRange(ordersWithOnlyStartDate);
             }
@@ -423,12 +566,12 @@ namespace Avalia.Urdal.API.Controllers
             var ordersWithOnlyEndDate = unassignedOrders.Where(x => x.StartDate == null && x.EndDate != null
                                                         && x.EndDate.Value.Date == filter.End.Date).ToList();
 
-            if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
+            if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Any())
             {
                 selectedOrders.AddRange(ordersWithOnlyEndDate);
             }
             List<int> addedOrderIds = new List<int>();
-            if (selectedOrders.Count > 0)
+            if (selectedOrders.Any())
             {
                 addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
             }
@@ -443,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     selectedOrders.AddRange(orderObjs);
                 }
-                if (selectedOrders.Count > 0)
+                if (selectedOrders.Any())
                 {
                     addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                 }
@@ -482,6 +625,7 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
                         viewModel.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
                         viewModel.OrderName = order.Name ?? String.Empty;
+                        viewModel.OrderStatus = order.Status;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -572,6 +716,7 @@ namespace Avalia.Urdal.API.Controllers
                             allResourcePlannings.Append(newObj);
                         }
                         viewModel.OrderName = order.Name ?? String.Empty;
+                        viewModel.OrderStatus = order.Status;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -669,6 +814,7 @@ namespace Avalia.Urdal.API.Controllers
                         allResourcePlannings.Append(newObj);
                     }
                     viewModel.OrderName = order.Name ?? String.Empty;
+                    viewModel.OrderStatus = order.Status;
                     if (order.Number != null)
                     {
                         viewModel.OrderNumber = order.Number.ToString();

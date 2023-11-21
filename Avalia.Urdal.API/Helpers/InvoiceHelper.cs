@@ -46,6 +46,8 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
+            int invoiceNumberLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
             invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
@@ -58,6 +60,8 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
+            int invoiceNumberLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;

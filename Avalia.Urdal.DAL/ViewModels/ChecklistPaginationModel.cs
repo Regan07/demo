@@ -53,6 +53,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool IsBlikraComponent { get; set; }
         public bool? HasOpenDeviation { get; set; }
         public decimal? ChecklistProgressPercentage { get; set; }
+        public string MachineServiceRadioStatus { get; set; }
+        public bool? AllowCustomizedChecklistDownloadName { get; set; }
+        public string CustomizedChecklistDownloadName { get; set; }
 
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }
@@ -76,6 +79,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Inspection_Status { get; set; }
         public bool? IsInspectionFinalized { get; set; }
         public int? MachineServiceRadioStatus { get; set; }
+
+        public int Inspection_Id { get; set; }
 
         // Hse checklist props
         public int? Category_Id { get; set; }

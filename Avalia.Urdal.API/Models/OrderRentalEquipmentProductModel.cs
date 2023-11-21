@@ -40,6 +40,8 @@ namespace Avalia.Urdal.API.Models
         public int? OrderStatus { get; set; }
         public string OrderCustomerEmail { get; set; }
         public int? OrderPaymentMethod { get; set; }
+        public int? OrderPaymentTerm { get; set; }
+        public string InvoiceReference { get; set; }
         public int CustomerId { get; set; }
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
@@ -49,7 +51,10 @@ namespace Avalia.Urdal.API.Models
         public List<RentalTypeForOneTime> RentalTypesForOneTime { get; set; }
         public decimal Total { get; set; }
         public DateTime? InvoiceDate { get; set; }
+        public DateTime? DueDate { get; set; }
         public string PricePeriod { get; set; }
+        public int AttachmentCount { get; set; }
+        public bool? IsQtyVaries { get; set; }
     }
 
     public class RentalTypeForOneTime

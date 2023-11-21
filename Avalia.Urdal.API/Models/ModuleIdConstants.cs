@@ -22,6 +22,8 @@
         PRODUCTION_ORDER = 18,
         APPOINTMENT = 19,
         INSPECTION = 20,
-        LEAD = 21
+        LEAD = 21,
+        EXPENSE = 22,
+        APPOINTMENT_RECCURRENCE = 23
     }
 }

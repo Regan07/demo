@@ -129,6 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<Event> eventsRepository,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             int id)
         {
             var obj = await _offerRepository.GetById(id);
@@ -187,6 +188,19 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.DeviationNumber = deviationObj.AutoNumber;
                         result.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
+                if (result.DeliveryAddress != null && result.DeliveryAddress != 0)
+                {
+                    var addressObj = await customerAddressRepository.GetById((int)result.DeliveryAddress);
+                    if(addressObj != null)
+                    {
+                        result.DeliveryAddress_Address1 = addressObj.Address1;
+                        result.DeliveryAddress_Address2 = addressObj.Address2;
+                        result.DeliveryAddress_City = addressObj.City;
+                        result.DeliveryAddress_Country = addressObj.Country;
+                        result.DeliveryAddress_PostCode = addressObj.PostCode;
                     }
                 }
 
@@ -294,12 +308,17 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Offer med samme nummer eksisterer allerede!");
             }
 
-            var userId  = _authServices.GetUserId();
+            var userId = _authServices.GetUserId();
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+
+            if (obj.Number == null || obj.Number == 0)
+            {
+                obj.Number = await getNumber();
+            }
+
 
             if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {
@@ -410,66 +429,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_offer_from_order/{order_id}")]
         public async Task<ActionResult<Offer>> CreateFromOrder(
            [FromServices] IOfferServices offerServices,
-           [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
-           [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
-           [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
-           [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
-           [FromServices] IDBRepository<OfferBuilding> offerBuildingRepo,
-           [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
-           int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images, bool copy_equipments, bool copy_buildings, bool copy_checklists)
+           [FromBody] CopySubModuleRecordsSelect copySubModuleRecordsSelect,
+           int order_id)
         {
             var nextOfferNumber = await getNumber();
-            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images, copy_checklists);
-
-            // copy order equipments to offer
-            if (copy_equipments)
-            {
-                var orderEquipments = await orderEquipmentRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (orderEquipments != null && orderEquipments.Count() > 0)
-                {
-                    List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
-                    foreach (OrderEquipment orderEquipment in orderEquipments)
-                    {
-                        var offerEquipment = _mapper.Map<OfferEquipment>(orderEquipment);
-                        offerEquipment.Id = 0;
-                        offerEquipment.Offer_Id = newObj.Id;
-                        offerEquipments.Add(offerEquipment);
-                    }
-                    await offerEquipmentRepo.AddMultiple(offerEquipments);
-                }
-            }
-            if (copy_buildings)
-            {
-                // copy order buildings to offer
-                var orderBuildings = await orderBuildingRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (orderBuildings != null && orderBuildings.Count() > 0)
-                {
-                    List<OfferBuilding> offerBuildings = new List<OfferBuilding>();
-                    foreach (OrderBuilding orderBuilding in orderBuildings)
-                    {
-                        var offerBuilding = _mapper.Map<OfferBuilding>(orderBuilding);
-                        offerBuilding.Id = 0;
-                        offerBuilding.Offer_Id = newObj.Id;
-                        offerBuildings.Add(offerBuilding);
-                    }
-                    await offerBuildingRepo.AddMultiple(offerBuildings);
-                }
-            }
-
-            // Copy Offer Earning and Discount data to order
-            var orderEarningAndDiscounts = await orderEarningAndDiscountRepo.GetMultiple(x => x.OrderId == order_id);
-            if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
-            {
-                List<OfferEarningAndDiscount> offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
-                foreach (OrderEearningAndDiscount orderEarningAndDiscount in orderEarningAndDiscounts)
-                {
-                    var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(orderEarningAndDiscount);
-                    offerEarningAndDiscount.Id = 0;
-                    offerEarningAndDiscount.OfferId = newObj.Id;
-                    offerEarningAndDiscounts.Add(offerEarningAndDiscount);
-                }
-                await offerEarningAndDiscountRepo.AddMultiple(offerEarningAndDiscounts);
-            }
+            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copySubModuleRecordsSelect);
 
             //add history
             await addHistory(newObj, "Created from order");
@@ -482,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<OfferPaginationModel>> GetEquipmentRelated(
             [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
             [FromServices] IDBRepository<OfferType> offerTypeRepository,
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
             int equipment_id)
         {
@@ -489,34 +454,40 @@ namespace Avalia.Urdal.API.Controllers
             var offerEquipments = await offerEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var offerIds = offerEquipments.Select(x => x.Offer_Id);
             var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
-            var offerTypes = await offerTypeRepository.GetAll();
-            var customers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
-            foreach (var item in offers.ToList())
+            if (offers != null && offers.Any())
             {
-                OfferPaginationModel model = new OfferPaginationModel();
-                model.Id = item.Id;
-                model.Name = item.Name;
-                model.Number = item.Number;
-                model.Status = item.Status;
-                model.Description = item.Description;
-                model.StartDate = item.StartDate;
-                model.SharePoint_Id = item.SharePoint_Id;
-                model.Customer_Id = item.Customer_Id;
-                model.Type = item.Type;
+                var offerTypes = await offerTypeRepository.GetAll();
+                var offerStatusList = await offerStatusListRepository.GetAll();
+                var offerCustomerIds = offers.Select(x => x.Customer_Id ?? 0).ToList();
+                var customers = await customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => offerCustomerIds.Contains(x.Id));
 
-                var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
-                if (typeObj != null)
+                foreach (var item in offers)
                 {
-                    model.Type_Name = typeObj.Name;
-                }
+                    OfferPaginationModel model = new OfferPaginationModel();
+                    model.Id = item.Id;
+                    model.Name = item.Name;
+                    model.Number = item.Number;
+                    model.Status = item.Status;
+                    model.Description = item.Description;
+                    model.StartDate = item.StartDate;
+                    model.SharePoint_Id = item.SharePoint_Id;
+                    model.Customer_Id = item.Customer_Id;
+                    model.Type = item.Type;
 
-                var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
-                if (customerObj != null)
-                {
-                    model.CustomerName = customerObj.Name;
+                    var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
+                    model.Type_Name = typeObj != null ? typeObj.Name : string.Empty;
+
+                    var statusObj = offerStatusList.FirstOrDefault(x => x.Status == item.Status);
+                    model.Status_Name = statusObj != null ? statusObj.Name : string.Empty;
+
+                    var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        model.CustomerName = customerObj.Name;
+                    }
+                    result.Add(model);
                 }
-                result.Add(model);
             }
             return result;
         }
@@ -525,12 +496,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("copy_offers")]
         public async Task<ActionResult<bool>> CopyOffers(
             [FromServices] IOfferServices offerServices,
-            [FromBody] List<int> offerIds)
+            [FromBody] CopyOfferModel model)
         {
-            var newOffers = await offerServices.CopyOffers(offerIds, await getNumber());
-            foreach (var item in newOffers)
+            if (model.Ids != null && model.Ids.Count > 0)
             {
-                await addHistory(item, "Created");
+                await offerServices.CopyOffers(model);
             }
             return true;
         }
@@ -652,10 +622,12 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
                 bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
-                string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
-                bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
-                string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
-                bodyContent = bodyContent.Replace("{decline_link}", declineLink);
+                var statusActionLink = webUrl + "offermail_status?state={0}&"+$"token={linkAsBase64Str}";
+
+
+                bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
+                bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
+                bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
 
                 if (model.ForApproval)
                 {
@@ -826,7 +798,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
         {
             var results = await FilterOffersForReport(filter);
-            return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
         [HttpPost]
@@ -836,9 +808,11 @@ namespace Avalia.Urdal.API.Controllers
             ShareOfferReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -847,7 +821,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -855,13 +829,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -871,46 +845,9 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
-
-        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
-        {
-            isLandscape = true;
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if (!string.IsNullOrEmpty(fileName))
-            {
-                filePath = Path.Combine(tempDir, fileName);
-            }
-            string htmlContent = string.Empty;
-            if (canDecode)
-            {
-                htmlContent = CommonHelper.Base64Decode(content);
-            }
-            else
-            {
-                htmlContent = content;
-            }
-
-
-            var settings = new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            };
-            if (isLandscape)
-            {
-                settings.Orientation = PdfPageOrientation.Landscape;
-            }
-            PdfConvert.Convert(settings);
-
-            return filePath;
-        }
-
 
         private string GeneratePdfReport(string content, string offerNumber, string headerString = "")//, CommonSetting commonSetting
         {

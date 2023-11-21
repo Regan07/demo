@@ -163,11 +163,6 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                 return new List<DashboardSaleModel>();
             }
 
-            if(Actions == null || Actions.Count == 0)
-            {
-                return new List<DashboardSaleModel>();
-            }
-
             string query = "";
 
             List<string> widgetQueries = new List<string>();
@@ -178,7 +173,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
 	                    'thisYearSale' AS RecordType FROM  [Invoice] AS inv
 	                    WHERE 
-		                    YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("thisMonthSale"))
@@ -187,7 +182,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
 	                    'thisMonthSale' AS RecordType  FROM  [Invoice] AS inv
                         WHERE 
-		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    MONTH(inv.Invoice_Date) = MONTH(GETDATE()) AND YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("offerSumInThisMonth"))
@@ -264,6 +259,11 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
 				                    WHERE YEAR(Offer.Created_On) = Year(GETDATE())) ");
+            }
+
+            if(widgetQueries == null || widgetQueries.Count == 0)
+            {
+                return new List<DashboardSaleModel>();
             }
 
             query = string.Join(" UNION ALL ", widgetQueries);

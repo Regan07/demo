@@ -82,6 +82,7 @@ namespace Avalia.Urdal.API.Models
     {
         public HtmlContentModel HtmlContentModel { get; set; }
         public ExpensesReportFilter ReportFilter { get; set; }
+        public List<int> Ids { get; set; }
     }
 
     public class BackgroundJobDetailModel : BackgroundJob

@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Models
         public string UserInitial { get; set; }
         public string DrainProductNumber { get; set; }
         public string FillProductNumber { get; set; }
+        public string ExpertiseCertNumber { get; set; }
     }
 
     public class DrainFillReportResult
@@ -25,5 +26,20 @@ namespace Avalia.Urdal.API.Models
         public Refrigerant Refrigerant { get; set; }
         public Customer Customer { get; set; }
         public List<DrainFillViewModel> DrainFills { get; set; }
+    }
+
+    public class DrainAndFillStockWrapper
+    {
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public decimal Qty { get; set; }
+        public bool IsTakeOut { get; set; }
+    }
+
+    public class DrainAndFillStockView
+    {
+        public decimal Qty { get; set; }
+        public List<DrainAndFillStockWrapper> StockableProducts { get; set; }
     }
 }

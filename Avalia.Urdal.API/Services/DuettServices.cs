@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Services
                 var roundingLine = new DuettVoucherLines();
                 roundingLine.accountNumber = duettConfiguration.RoundingValueAccountCode;
                 roundingLine.voucherType = duettConfiguration.RoundingValueVoucherType ?? 1;
-                roundingLine.amount = roundValue;
+                roundingLine.amount = roundValue * -1;//10.4.2023 as mentioned here #20169
 
                 var roundingVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == roundingLine.voucherType);
                 if (roundingVoucherObj != null)

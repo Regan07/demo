@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -12,7 +13,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using RtfPipe.Tokens;
 using Shark.PdfConvert;
+using Spire.Pdf.Graphics;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
@@ -46,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -63,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<OrderChecklist> orderChecklistsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
@@ -82,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentsRepository = equipmentsRepository;
             _orderChecklistsRepository = orderChecklistsRepository;
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
+            _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
@@ -173,6 +179,15 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (orderObj.Project_Id != null)
+                {
+                    var projectObj = await _projectsRepository.GetById(orderObj.Project_Id ?? 0);
+                    if (projectObj != null)
+                    {
+                        reportInfo.OrderProject = projectObj;
+                    }
+                }
+
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
                     var UserWhoChangedToControlled = await _usersRepository.GetById(orderObj.UserWhoChangedToControlled ?? 0);
@@ -236,6 +251,8 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@hourfilleddate_applied", 0);
                 parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
                 parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
 
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
@@ -421,6 +438,54 @@ namespace Avalia.Urdal.API.Controllers
                 await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
             return Path.GetFileName(pdfPath);
+        }
+
+        [HttpPost]
+        [Route("generate_detail_report_pdf/{id}")]
+        public async Task<ActionResult<string>> GenerateOrderDetailReportPdf(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
+            int id)
+        {
+            var firstPageTemplate = await firstPageTemplateRepo.GetSingle(x => x.Can_Download_As_Order_Detail_Report == true);
+            if (!string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                string pdfPath = tempDir + reportFileName;
+
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    System.IO.File.Delete(pdfPath);
+                }
+
+                firstPageTemplate.HtmlContent = await moduleFolderServices.ReplacePlaceholdersByCustomScript(firstPageTemplate.TemplateRef, (int)ModuleIdConstants.ORDER, id, firstPageTemplate.HtmlContent);
+                if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+                {
+
+                    firstPageTemplate.HtmlContent = @"<html>
+                                          <head>
+                                            <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
+                                          </head>
+                                        <body>" + firstPageTemplate.HtmlContent +
+                                        @"</body>
+                                        </html>";
+
+                    PdfConvert.Convert(new PdfConversionSettings
+                    {
+                        Title = reportFileName,
+                        Content = firstPageTemplate.HtmlContent,
+                        OutputPath = pdfPath,
+                        PdfToolPath = _configuration["WkHtmlExePath"],
+                        PageFooterHtml = string.Empty,
+                        PageHeaderHtml = string.Empty
+                    });
+                }
+                
+                return Path.GetFileName(pdfPath);
+            }
+
+            return string.Empty;
         }
 
         [HttpPost]

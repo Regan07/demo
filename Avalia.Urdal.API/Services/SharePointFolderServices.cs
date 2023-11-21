@@ -582,14 +582,15 @@ namespace Avalia.Urdal.API.Services
                     customerObj = await SyncCustomerFolder(customerObj);
                     string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
-                    var moduleFolderId = orderFolder.Id;
-
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
+                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
+                    if (orderRootFolder != null)
                     {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
+                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                        if (sPFolder != null)
+                        {
+                            obj.SharePoint_Link = sPFolder.WebUrl;
+                            obj.SharePoint_Id = sPFolder.Id;
+                        }
                     }
                 }
 
@@ -625,9 +626,45 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerObj = await SyncCustomerFolder(customerObj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
-                    var moduleFolderId = orderFolder.Id;
-                    string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                    if (orderRootFolder != null)
+                    {
+                        string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                        if (sPFolder != null)
+                        {
+                            obj.SharePoint_Link = sPFolder.WebUrl;
+                            obj.SharePoint_Id = sPFolder.Id;
+                        }
+                    }
+                }
+            }
+
+            return obj;
+        }
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var inspectionFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (inspectionFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+
+                var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                if (equipmentObj != null)
+                {
+                    equipmentObj = await SyncEquipmentFolder(equipmentObj);
+
+                    var inspectionFolder = await _sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create inspection folder inside of equipment folder and create current inspection folder
+                    var moduleFolderId = inspectionFolder.Id;
+                    string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                     if (sPFolder != null)
                     {
@@ -700,23 +737,9 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
-        {
-            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
-                if (sPFolder != null)
-                {
-                    obj.Images_Folder_SharePoint_Link = sPFolder.WebUrl;
-                    obj.Images_Folder_SharePoint_Id = sPFolder.Id;
-                }
-            }
-            return obj;
-        }
-
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
-            if (obj == null)
+           if (obj == null)
             {
                 return obj;
             }
@@ -732,7 +755,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+                var settings = await getSharepointSetting();
+                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
                 var moduleFolderId = await getCustomerBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -742,6 +766,39 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return obj;
+        }
+
+
+        private async Task<SharePointFolder> syncFolder(string parentFolderId, string folderId, string folderName)
+        {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            SharePointFolder folderObj = null;
+            if (!string.IsNullOrEmpty(folderId))
+            {
+                folderObj = await _sharePointGraphServices.GetFolder(folderId);
+                if (folderObj == null)
+                {
+                    folderId = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(folderId))
+            {
+                folderObj = await _sharePointGraphServices.FindOrCreateFolder(parentFolderId, folderName);
+            }
+            else
+            {
+                var oldFolderName = folderObj != null && !string.IsNullOrEmpty(folderObj.Name) ? folderObj.Name : null;
+                var newFolderName = folderName;
+                var isFolderRenameNeeded = oldFolderName != newFolderName;
+
+                if (isFolderRenameNeeded)
+                {
+                    var isFolderRenamed = await _sharePointGraphServices.RenameFolder(folderId, newFolderName);
+                }
+            }
+
+            return folderObj;
         }
 
         public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
@@ -794,6 +851,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
+                string parentFolderId = await getEmployeeBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
                 {

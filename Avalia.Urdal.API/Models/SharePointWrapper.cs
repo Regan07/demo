@@ -134,6 +134,8 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointProperty> Properties { get; set; }
 
         public bool Is_Document { get; set; }
+        public DateTime? LastModifiedDateTime { get; set; }
+        public string ParentFolderId { get; set; }
     }
 
     public class SharePointDocumentVersion
@@ -178,6 +180,23 @@ namespace Avalia.Urdal.API.Models
         public string DisplayName { get; set; }
     }
 
+    public class SharePointGroup
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public string DisplayName { get; set; }
+    }
+
+    public class SharePointPeople
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public string PersonType { get; set; }
+        public string DisplayName { get; set; }
+    }
+
     public class SharePointUserLookup
     {
         public string Id { get; set; }
@@ -206,6 +225,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Title { get; set; }
         public string Path { get; set; }
+        public string Id { get; set; }
         public string Mimetype { get; set; }
         public bool IsDocument { get; set; }
         public string WebUrl { get; set; }

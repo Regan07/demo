@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _dBRepository.Update(userObj);
 
-                passwordResetServices.SendPasswordSetLink(userObj, fromPwa);
+                await passwordResetServices.SendPasswordSetLink(userObj, fromPwa);
 
                 return true;
             }

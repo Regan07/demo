@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> SubscribeToProductEvents(string domain);
         Task<string> ListAllSubscribedEvents();
         Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
+        Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
         Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
         Task SyncAllCustomersFromTripletex(bool sync_only_new);
         Task SyncAllSuppliersFromTripletex(bool sync_only_new);
@@ -45,7 +45,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncAllEmployees();
         Task DeleteASubscription(int id);
         Task<string> DownloadSupplierInoicePdf(string filePath, int invoiceId);
-
         Task BulkSyncCustomersAndContactsToTripletex();
+        Task SyncAllProjectWorkTypesFromTripletex();
+        Task<TripletexTimeEntry> SyncTimeEntry(Hour hour);
+        Task DeleteTimeEntryOnNotApproved(Hour hour);
+        Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType);
+
+        Task SyncAllLedgerAccounts();
+        Task SyncAllLedgerVatTypes();
     }
 }
