@@ -5931,5 +5931,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Status { get; set; }
         public virtual string MeetingLocation { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ProductInvoiceAttachment table.
+    /// </summary>
+    [Table("ProductInvoiceAttachment", Schema = "dbo")]
+    public class ProductInvoiceAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileStorageReference { get; set; }
+        public virtual string FileName { get; set; }
+    }
 }
 
