@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.Lib;
 using Dapper.FastCrud;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -110,6 +112,15 @@ namespace Avalia.Urdal.DAL
                 return true;
             }
         }
+
+        //public async Task AddToBin(SqlConnection _con, object obj)
+        //{
+        //    Bin bin = new Bin();
+        //    bin.Data = JsonConvert.SerializeObject(obj);
+        //    bin.DeletedOn = DateTime.Now;
+        //    bin.DeletedBy = 
+        //    var records = await _con.InsertAsync<Bin>();
+        //}
 
         public async Task<T> GetById(int id)
         {

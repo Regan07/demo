@@ -69,10 +69,26 @@ namespace Avalia.Urdal.API.Services
                             if (sensorDataObj != null)
                             {
                                 var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorDataObj.Data);
-                                lineChartItemForTemperature.Data.Add(sensorReadingData.temperature);
-                                lineChartItemForBattery.Data.Add(sensorReadingData.battery);
-                                lastTemparatureValue = sensorReadingData.temperature;
-                                lastBatteryValue = sensorReadingData.battery;
+                                if(sensorReadingData.temperature != null)
+                                {
+                                    lineChartItemForTemperature.Data.Add(sensorReadingData.temperature.value);
+                                    lastTemparatureValue = sensorReadingData.temperature.value;
+                                }
+                                else
+                                {
+                                    lineChartItemForTemperature.Data.Add((decimal)lastTemparatureValue);
+                                }
+
+                                if(sensorReadingData.battery != null)
+                                {
+                                    lineChartItemForBattery.Data.Add(sensorReadingData.battery.value);
+                                    lastBatteryValue = sensorReadingData.battery.value;
+                                }
+                                else
+                                {
+                                    lineChartItemForBattery.Data.Add((decimal)lastBatteryValue);
+                                }
+                                
                             }
                             else
                             {
@@ -126,10 +142,25 @@ namespace Avalia.Urdal.API.Services
                     if (sensorDataObj != null)
                     {
                         var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorDataObj.Data);
-                        lineChartItemForTemperature.Data.Add(sensorReadingData.temperature);
-                        lineChartItemForBattery.Data.Add(sensorReadingData.battery);
-                        lastTemparatureValue = sensorReadingData.temperature;
-                        lastBatteryValue = sensorReadingData.battery;
+                        if (sensorReadingData.temperature != null)
+                        {
+                            lineChartItemForTemperature.Data.Add(sensorReadingData.temperature.value);
+                            lastTemparatureValue = sensorReadingData.temperature.value;
+                        }
+                        else
+                        {
+                            lineChartItemForTemperature.Data.Add((decimal)lastTemparatureValue);
+                        }
+
+                        if (sensorReadingData.battery != null)
+                        {
+                            lineChartItemForBattery.Data.Add(sensorReadingData.battery.value);
+                            lastBatteryValue = sensorReadingData.battery.value;
+                        }
+                        else
+                        {
+                            lineChartItemForBattery.Data.Add((decimal)lastBatteryValue);
+                        }
                     }
                     else
                     {
@@ -200,9 +231,9 @@ namespace Avalia.Urdal.API.Services
 
                             if (readingDatas != null && readingDatas.Count > 0)
                             {
-                                var maxTemperature = readingDatas.Max(x => x.temperature);
+                                var maxTemperature = readingDatas.Where(x =>x.temperature != null).Max(x => x.temperature.value);
                                 lineChartItemForTemperature.Data.Add(maxTemperature);
-                                var maxBattery = readingDatas.Max(x => x.battery);
+                                var maxBattery = readingDatas.Where(x =>x.battery != null).Max(x => x.battery.value);
                                 lineChartItemForBattery.Data.Add(maxBattery);
                                 lastTemparatureValue = maxTemperature;
                                 lastBatteryValue = maxBattery;
@@ -279,9 +310,9 @@ namespace Avalia.Urdal.API.Services
 
                             if (readingDatas != null && readingDatas.Count > 0)
                             {
-                                var maxTemperature = readingDatas.Min(x => x.temperature);
+                                var maxTemperature = readingDatas.Where(x => x.temperature != null).Min(x => x.temperature.value);
                                 lineChartItemForTemperature.Data.Add(maxTemperature);
-                                var maxBattery = readingDatas.Min(x => x.battery);
+                                var maxBattery = readingDatas.Where(x => x.battery != null).Min(x => x.battery.value);
                                 lineChartItemForBattery.Data.Add(maxBattery);
                                 lastTemparatureValue = maxTemperature;
                                 lastBatteryValue = maxBattery;

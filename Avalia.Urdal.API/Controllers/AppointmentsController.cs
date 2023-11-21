@@ -440,7 +440,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
-            var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == id);
 
             Appointment appointment = occuranceView.Appointment;
             AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
@@ -448,21 +447,6 @@ namespace Avalia.Urdal.API.Controllers
             if (type == Constants.THIS_EVENT_ONLY)
             {
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
-
-                if (occuranceList != null && appointmentOccurrence != null)
-                {
-                    var getCurrentOccurence = occuranceList.FirstOrDefault(x => x.OutlookEventId == appointmentOccurrence.OutlookEventId);
-                    if (getCurrentOccurence != null)
-                    {
-                        // Update this occurance status value here!
-                        var statusParameters = new Dictionary<string, object>
-                        {
-                            { "status", appointment.Status },
-                            { "meetinglocation", appointment.MeetingLocation }
-                        };
-                        await appointmentOccuranceRepo.Update(getCurrentOccurence, statusParameters);
-                    }
-                }
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)
             {
@@ -480,6 +464,8 @@ namespace Avalia.Urdal.API.Controllers
                     await UpdateAppointmentSync(currentSeriesObj, updatedModelObj, domain);
                 }
 
+
+                var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == id);
                 if (occuranceList != null)
                 {
                     // Update all the occurance status value here!
@@ -665,65 +651,65 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpDelete]
-        [Route("delete_recurrent/{id}")]
-        public async Task<ActionResult<bool>> DeleteRecurrent(int id, string type, string currentdate,
-            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
-            [FromServices] IAuthServices authServices
-            )
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
-            if (obj != null)
-            {
-                var seriesEventObj = new List<Appointment>();
-                if (type == Constants.ALL_EVENTS_IN_SERIES)
-                {
-                    var actualId = obj.SeriesId ?? obj.Id;
-                    seriesEventObj = (List<Appointment>)await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id || x.Id == obj.Id);
-                }
-                else if (type == Constants.UPCOMING_EVENTS)
-                {
-                    var actualId = obj.SeriesId ?? obj.Id;
-                    DateTime dateTime = DateTime.Parse(currentdate);
-                    DateTime date = (DateTime)dateTime;
-                    DateTime reducedDate = date.AddDays(-1);
-                    obj.RecurrentUntil = reducedDate;
-                    await _commonManipulations.Update(obj);
-                }
-                else if (type == Constants.THIS_EVENT_ONLY)
-                {
-                    List<string> stringList = new List<string>();
-                    if (obj.ExcludedDates != null)
-                    {
-                        stringList = JsonConvert.DeserializeObject<List<string>>(obj.ExcludedDates);
-                    }
-                    stringList.Add(currentdate);
-                    string[] updatedStringArray = stringList.ToArray();
-                    string updatedJsonString = JsonConvert.SerializeObject(updatedStringArray);
-                    obj.ExcludedDates = updatedJsonString;
-                    await _commonManipulations.Update(obj);
-                }
-                if (seriesEventObj != null)
-                {
-                    foreach (var deleteObj in seriesEventObj)
-                    {
-                        if (!string.IsNullOrEmpty(obj.HangfireJobId))
-                        {
-                            appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
-                        }
-                        await _commonManipulations.Delete(deleteObj);
-                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, deleteObj);
-                        // Delete appointment from outlook calendar!
-                        await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
-                    }
-                }
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //[HttpDelete]
+        //[Route("delete_recurrent/{id}")]
+        //public async Task<ActionResult<bool>> DeleteRecurrent(int id, string type, string currentdate,
+        //    [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+        //    [FromServices] IAuthServices authServices
+        //    )
+        //{
+        //    var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+        //    if (obj != null)
+        //    {
+        //        var seriesEventObj = new List<Appointment>();
+        //        if (type == Constants.ALL_EVENTS_IN_SERIES)
+        //        {
+        //            var actualId = obj.SeriesId ?? obj.Id;
+        //            seriesEventObj = (List<Appointment>)await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id || x.Id == obj.Id);
+        //        }
+        //        else if (type == Constants.UPCOMING_EVENTS)
+        //        {
+        //            var actualId = obj.SeriesId ?? obj.Id;
+        //            DateTime dateTime = DateTime.Parse(currentdate);
+        //            DateTime date = (DateTime)dateTime;
+        //            DateTime reducedDate = date.AddDays(-1);
+        //            obj.RecurrentUntil = reducedDate;
+        //            await _commonManipulations.Update(obj);
+        //        }
+        //        else if (type == Constants.THIS_EVENT_ONLY)
+        //        {
+        //            List<string> stringList = new List<string>();
+        //            if (obj.ExcludedDates != null)
+        //            {
+        //                stringList = JsonConvert.DeserializeObject<List<string>>(obj.ExcludedDates);
+        //            }
+        //            stringList.Add(currentdate);
+        //            string[] updatedStringArray = stringList.ToArray();
+        //            string updatedJsonString = JsonConvert.SerializeObject(updatedStringArray);
+        //            obj.ExcludedDates = updatedJsonString;
+        //            await _commonManipulations.Update(obj);
+        //        }
+        //        if (seriesEventObj != null)
+        //        {
+        //            foreach (var deleteObj in seriesEventObj)
+        //            {
+        //                if (!string.IsNullOrEmpty(obj.HangfireJobId))
+        //                {
+        //                    appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+        //                }
+        //                await _commonManipulations.Delete(deleteObj);
+        //                await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, deleteObj);
+        //                // Delete appointment from outlook calendar!
+        //                await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
+        //            }
+        //        }
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
         public static HasAppointmentUpdate CheckDiscrepancy<T>(T model1, T model2)
         {

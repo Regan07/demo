@@ -254,6 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
                 parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
+
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
                 reportInfo.OrderOverviews = overviews.ToList();
 
