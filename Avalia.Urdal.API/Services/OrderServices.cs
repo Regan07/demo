@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
-            reportItem.KickBack = orderOverviewItems.Sum(x=> x.KickBack ?? 0);
+            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x=> (x.KickBack ?? 0));
             return reportItem;
         }
 
