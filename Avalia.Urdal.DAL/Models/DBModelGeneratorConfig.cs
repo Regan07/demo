@@ -5682,7 +5682,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual int? IntervalVisit { get; set; }
         public virtual DateTime? LastMailSentAt { get; set; }
-    }
+        public virtual bool? HadAnyMailSent { get; set; }
+}
 
     /// <summary>
     /// A class which represents the Lead table.
@@ -5928,6 +5929,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual string Description { get; set; }
         public virtual int? Status { get; set; }
+        public virtual string MeetingLocation { get; set; }
     }
 }
 

@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
                         appointmentModel.OccuranceId = occurenceObj.Id;
+                        appointmentModel.MeetingLocation = occurenceObj.MeetingLocation;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
                         appointmentModel.EndAt = occurenceObj.EndDate.Value.ToString("HH:mm");
                     }
@@ -439,7 +440,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
-            var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == id);
 
             Appointment appointment = occuranceView.Appointment;
             AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
@@ -447,18 +447,6 @@ namespace Avalia.Urdal.API.Controllers
             if (type == Constants.THIS_EVENT_ONLY)
             {
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
-
-                if (occuranceList != null && appointmentOccurrence != null)
-                {
-                    var getCurrentOccurence = occuranceList.FirstOrDefault(x => x.OutlookEventId == appointmentOccurrence.OutlookEventId);
-                    if (getCurrentOccurence != null)
-                    {
-                        // Update this occurance status value here!
-                        var statusParameters = new Dictionary<string, object>();
-                        statusParameters.Add("status", appointment.Status);
-                        await appointmentOccuranceRepo.Update(getCurrentOccurence, statusParameters);
-                    }
-                }
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)
             {
@@ -476,11 +464,16 @@ namespace Avalia.Urdal.API.Controllers
                     await UpdateAppointmentSync(currentSeriesObj, updatedModelObj, domain);
                 }
 
+
+                var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == id);
                 if (occuranceList != null)
                 {
                     // Update all the occurance status value here!
-                    var statusParameters = new Dictionary<string, object>();
-                    statusParameters.Add("status", appointment.Status);
+                    var statusParameters = new Dictionary<string, object>
+                    {
+                        { "status", appointment.Status },
+                        { "meetinglocation", appointment.MeetingLocation }
+                    };
                     await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), statusParameters);
                 }
             }

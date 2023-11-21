@@ -52,5 +52,6 @@ namespace Avalia.Urdal.DTO
 
         public DateTime? LastMailSentAt { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
+
     }
 }
