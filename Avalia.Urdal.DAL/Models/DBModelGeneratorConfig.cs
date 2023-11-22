@@ -634,6 +634,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         
         public virtual DateTime? LastMailSentAt { get; set; }
+        public virtual int? SecondaryResponsibleId { get; set; }
     }
 
     /// <summary>
@@ -5686,6 +5687,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? IntervalVisit { get; set; }
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual bool? HadAnyMailSent { get; set; }
+        public virtual int? SecondaryResponsibleId { get; set; }
 }
 
     /// <summary>

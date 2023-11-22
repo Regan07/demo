@@ -413,12 +413,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (updateableRecords != null && updateableRecords.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.StatusId != 0)
+                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0)
                     {
                         foreach (var model in updateableRecords)
                         {
                             var oldObj = CommonHelper.Clone(model);
                             if (bulkUpdate.ResponsibleId != 0) model.Responsible = bulkUpdate.ResponsibleId;
+                            if (bulkUpdate.SecondaryResponsibleId != 0) model.SecondaryResponsibleId = bulkUpdate.SecondaryResponsibleId;
                             if (bulkUpdate.StatusId != 0) model.Status = bulkUpdate.StatusId;
                             model.UpdatedBy = userId;
                             model.UpdatedOn = DateTime.Now;

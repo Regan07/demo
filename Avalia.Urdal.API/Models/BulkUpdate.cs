@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> RecordIds { get; set; }
         public int ResponsibleId { get; set; }
+        public int SecondaryResponsibleId { get; set; }
         public int StatusId { get; set; }
     }
 
