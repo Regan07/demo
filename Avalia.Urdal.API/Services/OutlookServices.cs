@@ -775,6 +775,7 @@ namespace Avalia.Urdal.API.Services
 
                 var userId = _authServices.GetUserId();
 
+                var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
                 {
                     DateTime? eventStartDateTime = null;
@@ -813,39 +814,21 @@ namespace Avalia.Urdal.API.Services
                         UpdatedBy = userId
                     };
 
-                    // if issue thrown for unique constraint, continue with following records
-                    try
-                    {
-                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
-                        newOccurenceIds.Add(recurrance.Id);
-                    }
-                    catch (Exception ex)
-                    {
-                        if (ex.ToString().ToLower().Contains("unique index 'idx_outlookeventid_notnull'"))
-                        {
-                            //
-                        }
-                        else
-                        {
-                            throw;
-                        }
-                    }
+                    newRecurrences.Add(recurrance);
                 }
 
                 // delete old occurences
-                if (newOccurenceIds.Any())
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
+                if (oldOccurences != null && oldOccurences.Any())
                 {
-                    var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && !newOccurenceIds.Contains(x.Id));
-                    if (oldOccurences != null && oldOccurences.Any())
+                    foreach (var oldOccurence in oldOccurences)
                     {
-                        foreach (var oldOccurence in oldOccurences)
-                        {
-                            await _appointmentRecurrentRepository.Delete(oldOccurence);
-                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
-                        }
+                        await _appointmentRecurrentRepository.Delete(oldOccurence);
+                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
                     }
                 }
 
+                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
             }
             else
             {

@@ -294,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             updateDataModel = await _commonManipulations.Update(updateDataModel);
 
-            await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
+            // await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
 
             //Update synced appointment to Outlook!
             await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
