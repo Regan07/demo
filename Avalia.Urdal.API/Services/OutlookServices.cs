@@ -759,16 +759,6 @@ namespace Avalia.Urdal.API.Services
         {
             if (mainEvent.Recurrence != null)
             {
-                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
-                var eventOccuranceForAppointments = eventOccuranceForAppointmentsEnum.ToList();
-                if (eventOccuranceForAppointments == null)
-                {
-                    eventOccuranceForAppointments = new List<AppointmentOccurrence>();
-                }
-
-                //var seriesStartDate = mainEvent.Recurrence.Range.StartDate;
-                //var sereiesEndDate = mainEvent.Recurrence.Range.EndDate;
-
                 var outlookOccurences = await ReadAllOccurrences(mainEvent, username);
 
                 TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
@@ -780,7 +770,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                List<int> allExistingIds = new List<int>();
+                // List<int> allExistingIds = new List<int>();
+                List<int> newOccurenceIds = new List<int>();
 
                 var userId = _authServices.GetUserId();
 
@@ -805,85 +796,56 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
-                    if (existingObj == null)
+                    // Outlook creates a new set of occurrence events based on the modifications made
+                    var recurrance = new AppointmentOccurrence
                     {
-                        var recurrance = new AppointmentOccurrence();
-                        recurrance.Name = eventObj.Subject;
-                        if (eventObj.Body != null)
-                        {
-                            recurrance.Description = eventObj.Body.Content ?? recurrance.Description;
-                        }
-                        recurrance.AppointmentId = appointment.Id;
-                        recurrance.OutlookEventId = eventObj.Id;
-                        recurrance.StartDate = eventStartDateTime.Value;
-                        recurrance.EndDate = eventEndDateTime.Value;
-                        recurrance.CreatedOn = DateTime.Now;
-                        recurrance.Status = appointment.Status;
-                        recurrance.MeetingLocation = appointment.MeetingLocation;
-                        recurrance.UpdatedOn = DateTime.Now;
-                        recurrance.CreatedBy = userId;
-                        recurrance.UpdatedBy = userId;
+                        Name = eventObj.Subject,
+                        Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
+                        AppointmentId = appointment.Id,
+                        OutlookEventId = eventObj.Id,
+                        StartDate = eventStartDateTime.Value,
+                        EndDate = eventEndDateTime.Value,
+                        CreatedOn = DateTime.Now,
+                        Status = appointment.Status,
+                        MeetingLocation = appointment.MeetingLocation,
+                        UpdatedOn = DateTime.Now,
+                        CreatedBy = userId,
+                        UpdatedBy = userId
+                    };
 
-                        // if issue thrown for unique constraint, continue with following records
-                        try
-                        {
-                            recurrance = await _appointmentRecurrentRepository.Add(recurrance);
-                            eventOccuranceForAppointments.Add(recurrance);
-                            allExistingIds.Add(recurrance.Id);
-
-                        }
-                        catch (Exception ex)
-                        {
-                            if (ex.ToString().ToLower().Contains("unique index 'idx_outlookeventid_notnull'"))
-                            {
-                                //
-                            } else
-                            {
-                                throw;
-                            }
-                        }
+                    // if issue thrown for unique constraint, continue with following records
+                    try
+                    {
+                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
+                        newOccurenceIds.Add(recurrance.Id);
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        existingObj.Name = eventObj.Subject;
-                        if (eventObj.Body != null)
+                        if (ex.ToString().ToLower().Contains("unique index 'idx_outlookeventid_notnull'"))
                         {
-                            existingObj.Description = eventObj.Body.Content ?? existingObj.Description;
+                            //
                         }
-                        existingObj.StartDate = eventStartDateTime.Value;
-                        existingObj.EndDate = eventEndDateTime.Value;
-                        if (eventObj.Locations != null)
+                        else
                         {
-                            var locationObj = eventObj.Locations.FirstOrDefault();
-                            if (locationObj != null)
-                            {
-                                existingObj.MeetingLocation = locationObj.DisplayName;
-                            }
+                            throw;
                         }
-                        existingObj.CreatedOn = DateTime.Now;
-                        existingObj.UpdatedOn = DateTime.Now;
-                        existingObj.CreatedBy = userId;
-                        existingObj.UpdatedBy = userId;
-
-                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
-                        allExistingIds.Add(existingObj.Id);
                     }
                 }
 
-                // Remove events when it is changed on UI!
-                if (eventOccuranceForAppointments != null)
+                // delete old occurences
+                if (newOccurenceIds.Any())
                 {
-                    var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
-                    if (deletableRecords != null && deletableRecords.Any())
+                    var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && !newOccurenceIds.Contains(x.Id));
+                    if (oldOccurences != null && oldOccurences.Any())
                     {
-                        foreach (var item in deletableRecords)
+                        foreach (var oldOccurence in oldOccurences)
                         {
-                            await _appointmentRecurrentRepository.Delete(item);
-                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
+                            await _appointmentRecurrentRepository.Delete(oldOccurence);
+                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
                         }
                     }
                 }
+
             }
             else
             {
