@@ -1338,3 +1338,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'setAllAsCompleted', N'Set all series as completed', N'Set all series as completed', N'Set all series as completed', N'Set all series as completed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'activateInitialStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'activateInitialStock', N'Activate initial stock popup', N'Activate initial stock popup', N'Activate initial stock popup', N'Activate initial stock popup')
+END;

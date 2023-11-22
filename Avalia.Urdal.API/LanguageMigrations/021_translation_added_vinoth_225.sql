@@ -2132,3 +2132,13 @@ BEGIN
     N'Orderline created date'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'leadNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'leadNote',
+    N'Lead note',
+    N'Lead note',
+    N'Lead note',
+    N'Lead note'
+)
+END;
