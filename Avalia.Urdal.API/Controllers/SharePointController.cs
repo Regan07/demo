@@ -498,12 +498,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
-            [FromServices] IDBRepository<Expense> expenseRepo)
+            [FromServices] IDBRepository<Expense> expenseRepo,
+            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository)
         {
             string parentId = string.Empty;
             var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
             int module = 0;
             int recordId = 0;
+            bool addToInvoiceAttachment = false;
             if (Request.Form.ContainsKey("parent_id"))
             {
                 if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
@@ -523,6 +525,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
+                }
+            }
+            if(Request.Form.ContainsKey("add_to_invoice_attachment"))
+            {
+                if (bool.TryParse(Request.Form["add_to_invoice_attachment"], out addToInvoiceAttachment))
+                {
+
                 }
             }
             if (string.IsNullOrEmpty(parentId) && setting != null)
@@ -563,7 +572,7 @@ namespace Avalia.Urdal.API.Controllers
 
             List<SharePointDocument> documents = await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
             // If it is expenses then store the details to be shown on the edit page!
-            if (module == 16 && recordId != 0)
+            if (module == (int)ModuleIdConstants.Invoice && recordId != 0)
             {
                 var expenses = await expenseRepo.GetById(recordId);
                 if (expenses != null && documents != null && documents[0] != null)
@@ -574,6 +583,19 @@ namespace Avalia.Urdal.API.Controllers
                     await expenseRepo.Update(expenses);
                 }
             }
+
+            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0 && addToInvoiceAttachment)
+            {
+                foreach (var doc in documents)
+                {
+                    ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
+                    productInvoiceAttachment.ProductId = recordId;
+                    productInvoiceAttachment.FileName = doc.Name;
+                    productInvoiceAttachment.FileStorageReference = doc.Id;
+                    productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                }
+            }
+
             return documents;
         }
 

@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
+using GoApi.Invoices;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -56,6 +57,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -86,7 +89,9 @@ namespace Avalia.Urdal.API.Services
             ISyncForIntegrations syncForIntegrations,
             IDocumentManagementServices documentManagementServices,
             IOrderOverviewServices orderOverviewServices,
-            IInvoicePdfServices invoicePdfServices
+            IInvoicePdfServices invoicePdfServices,
+            IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentsRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository
            )
         {
             _authServices = authServices;
@@ -117,6 +122,8 @@ namespace Avalia.Urdal.API.Services
             _invoicePdfServices = invoicePdfServices;
             _translationRepository = translationRepository;
             _drainFillRepository = drainFillRepository;
+            _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
+            _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
@@ -156,6 +163,8 @@ namespace Avalia.Urdal.API.Services
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
                 var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+
+                List<int> invoicedProductIdsForAutoAddingProductAttachments = new List<int>();
 
                 var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
                 //add akonto rows
@@ -311,6 +320,16 @@ namespace Avalia.Urdal.API.Services
                         //update the respective product entry
                         if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
                         {
+                            //add product id for automaticcally adding product attachments 
+                            if (item.Product_Id != null && item.Product_Id != 0)
+                            {
+                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                                if(productObj != null)
+                                {
+                                    invoicedProductIdsForAutoAddingProductAttachments.Add(productObj.Id);
+                                }
+                            }
+
                             var orderProductObj = orderProducts.FirstOrDefault(x => x.Id == item.Entry_Id);
                             if (orderProductObj != null)
                             {
@@ -339,6 +358,9 @@ namespace Avalia.Urdal.API.Services
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
 
+                //add auto product attachments
+                await autoAddProductAttachmentsAsInvoiceAttachments(invoice.Id, invoicedProductIdsForAutoAddingProductAttachments);
+
                 //add history
                 await AddInvoiceHistory(invoice, invoiceItems);
 
@@ -350,6 +372,25 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        private async Task autoAddProductAttachmentsAsInvoiceAttachments(int invoiceId, List<int> productIds)
+        {
+            if(productIds != null && productIds.Count() > 0)
+            {
+                var productAttachments = await _productInvoiceAttachmentsRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+                if (productAttachments != null && productAttachments.Count() > 0)
+                {
+                    foreach (var item in productAttachments)
+                    {
+                        InvoiceAttachmentFile invoiceAttachment = new InvoiceAttachmentFile();
+                        invoiceAttachment.Invoice_Id = invoiceId;
+                        invoiceAttachment.FileName = item.FileName;
+                        invoiceAttachment.FilePath = item.FileStorageReference;
+                        invoiceAttachment = await _invoiceAttachmentsRepository.Add(invoiceAttachment);
+                    }
+                }
+            }
         }
 
         private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
