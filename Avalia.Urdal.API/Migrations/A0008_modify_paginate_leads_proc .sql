@@ -1,0 +1,306 @@
+﻿ALTER PROCEDURE [dbo].[P_PaginateLeads]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),
+	@statusIds varchar(MAX),
+	@responsibleIds varchar(MAX),
+	@appointmentFrom datetime,
+	@appointmentTill datetime,
+	@nextVisitFrom datetime,
+	@nextVisitTill datetime
+AS  
+BEGIN  
+
+	IF OBJECT_ID('tempdb..#NextAppointments') IS NOT NULL
+		DROP TABLE #NextAppointments;
+
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #NextAppointments (LeadId INT, [Date] DATE);
+	INSERT INTO #NextAppointments (LeadId, [Date])
+		SELECT
+			Lead.Id as LeadId,
+			MAX(Appointment.StartDate) AS [Date]
+		FROM
+			Lead
+		LEFT JOIN 
+			Appointment ON Appointment.CustomerId = Lead.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND AppointmentStatus.WillCalculateNextVisit = 1
+			AND AppointmentStatus.IsClosed = 1
+		GROUP BY
+			Lead.Id;
+
+	IF OBJECT_ID('tempdb..#UpcomingAppointments') IS NOT NULL
+		DROP TABLE #UpcomingAppointments;
+
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #UpcomingAppointments (LeadId INT, [Date] DATE, Id INT, [Status] int, [Type] int, StartAt varchar(100), EndAt varchar(100), [Name] varchar(255));
+	INSERT INTO #UpcomingAppointments (LeadId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name])
+	Select LeadId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name] from (SELECT
+			Lead.Id AS LeadId,
+			Appointment.Id AS Id,
+			Appointment.Status AS [Status],
+			Appointment.Type AS [Type],
+			Appointment.StartAt AS StartAt,
+			Appointment.EndAt AS EndAt,
+			Appointment.StartDate AS [Date],
+			Appointment.Name AS [Name],
+			ROW_NUMBER() OVER (PARTITION BY Lead.Id ORDER BY Appointment.StartDate ASC) AS rn
+		FROM
+			Lead
+		LEFT JOIN 
+			Appointment ON Appointment.LeadId = Lead.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND (AppointmentStatus.IsClosed IS NULL OR AppointmentStatus.IsClosed != 1)) as results WHERE results.rn = 1;
+
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+	DECLARE @SqlQuery NVARCHAR(MAX)
+    DECLARE @CountQuery NVARCHAR(MAX)
+    DECLARE @CommonSearchQuery NVARCHAR(MAX)
+	DECLARE @NextVisitFilterQuery NVARCHAR(MAX)
+
+	-- COMMON SEARCH QUERY
+	 SET @CommonSearchQuery = ' 
+					WHERE (a.StartDate >= @appointmentFrom OR @appointmentFrom IS NULL)
+							AND (a.StartDate <= @appointmentTill OR @appointmentTill IS NULL)
+							AND (@statusIds = '''' OR ([Lead].Status IN (SELECT value FROM OPENJSON(@statusIds)))) -- status filter
+							AND (@responsibleIds = '''' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- responsible filter
+							AND ([Lead].Name LIKE ''%''+@search+''%''
+								OR [Lead].OrganizationNumber LIKE ''%''+@search+''%''
+								OR [Lead].CompanyFrom LIKE ''%''+@search+''%''
+								OR [Lead].IndustryText LIKE ''%''+@search+''%''
+								OR [Lead].Email LIKE ''%''+@search+''%''
+								OR [Lead].PostCode LIKE ''%''+@search+''%''
+								OR [Lead].City LIKE ''%''+@search+''%''
+								OR [Lead].Phone LIKE ''%''+@search+''%''
+								OR [Lead].Phone_Dialcode LIKE ''%''+@search+''%''
+								OR us.Name LIKE ''%''+@search+''%''
+								OR ls.Name LIKE ''%''+@search+''%''
+								OR ls.Color LIKE ''%''+@search+''%''
+								OR UpcomingAppointment.Name LIKE ''%''+@search+''%''
+								OR ls.Name LIKE ''%''+@search+''%''
+								OR ls.Color LIKE ''%''+@search+''%''
+								OR lcon.ContactName LIKE ''%''+@search+''%''
+								OR lcon.Phone_Dialcode LIKE ''%''+@search+''%''
+								OR lcon.MobilePhone LIKE ''%''+@search+''%''
+								OR lcon.Email LIKE ''%''+@search+''%''
+								OR COALESCE(FORMAT(LeadLastNote.CreatedOn, ''dd.MM.yyyy HH:mm:ss''), null) LIKE ''%'' + @search + ''%'')
+							';
+	-- NEXT VISIT FILTER
+	 SET @NextVisitFilterQuery = ' 
+					WHERE (NextVisitDate >= @nextVisitFrom OR @nextVisitFrom IS NULL)
+							AND (NextVisitDate <= @nextVisitTill OR @nextVisitTill IS NULL)';
+
+
+	-- QUERY TO RETURN RECORDS
+	SET @SqlQuery = 'select * from (
+			select *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
+				from (
+					(SELECT  DISTINCT 
+						[Lead].Id,
+						[Lead].Name,
+						[Lead].OrganizationNumber,
+						[Lead].Responsible,
+						[Lead].Email,
+						[Lead].Status,
+						[Lead].Phone_Dialcode,
+						[Lead].Phone,
+						[Lead].Address,
+						[Lead].PostCode,
+						[Lead].City,
+						[Lead].NoOfEmployees,
+						[Lead].CompanyFrom,
+						[Lead].IndustryCode,
+						[Lead].IndustryText,
+						[Lead].Description,
+						[Lead].CreatedOn,
+						[Lead].CreatedBy,
+						[Lead].UpdatedOn,
+						[Lead].UpdatedBy,
+						[Lead].IntervalVisit,
+						[Lead].HadAnyMailSent,
+						us.Name as ResponsibleName,
+						ls.Name as LeadStatus,
+						ls.Color as StatusColor,
+						DATEADD(WEEK, [Lead].IntervalVisit, IIF(NextVisit.date is null, NULL, NextVisit.date)) as NextVisitDate,
+						lcon.ContactName,
+						lcon.Phone_Dialcode as ContactDialCode,
+						lcon.MobilePhone as ContactMobile,
+						lcon.Email as ContactEmail,
+
+						UpcomingAppointment.Id as NextAppointmentId,
+						UpcomingAppointment.Name as NextAppointmentName,
+						UpcomingAppointment.[Status] as NextAppointmentStatus,
+						UpcomingAppointment.[Date] as NextAppointmentStartDate,
+						CASE
+								WHEN UpcomingAppointment.[Date] = CAST(GETDATE() AS Date) THEN ''yellow''
+								WHEN UpcomingAppointment.[Date] < CAST(GETDATE() AS Date) THEN ''red''
+								ELSE ''''
+								END AS AppointmentColor,
+						UpcomingAppointment.StartAt as NextAppointmentStartAt,
+						UpcomingAppointment.EndAt as NextAppointmentEndAt,
+
+						LeadContact.MobilePhone AS MainContactMobilePhone,
+						LeadContact.Phone_Dialcode AS MainContactPhone_Dialcode,
+						LeadContact.Email AS MainContactEmail,
+						LeadLastNote.CreatedOn As LastNoteAddedAt,
+						LeadLastNote.Content As LeadNoteContent,
+						IIF([Lead].LastMailSentAt is not null, LastMailSentAt, IIF([Lead].HadAnyMailSent = 1, GETDATE(), Null)) AS LastMailSentAt
+						FROM [Lead]
+						OUTER APPLY
+						(
+							SELECT  TOP 1 lc.Id, CONCAT(lc.FirstName, '' '', lc.LastName) as ContactName, lc.Phone_Dialcode, lc.MobilePhone, lc.Email
+							FROM LeadContact as lc
+							WHERE lc.LeadId = [Lead].Id AND lc.IsMain = 1
+						) lcon -- LEAD NEXT APPOINTMENT
+						LEFT JOIN [User] AS us On us.Id = [Lead].[Responsible]
+						LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
+						LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
+						LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
+						LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
+						LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
+						OUTER APPLY (SELECT TOP 1 Note.LeadId, Note.CreatedOn, Note.Content FROM Note WHERE Note.LeadId = Lead.Id ORDER BY Note.CreatedOn DESC) AS LeadLastNote
+						' + @CommonSearchQuery + '
+					)) as Lead_Results_2
+					' + @NextVisitFilterQuery +') as Lead_Results_3
+					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
+
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime',
+                                    @offset, @limit, @search, @sortcolumn, @sortOrder, @statusIds, @responsibleIds, @appointmentFrom, @appointmentTill, @nextVisitFrom, @nextVisitTill
+
+	EXEC sp_recompile P_PaginateLeads
+ 
+END
+
+GO
+
+
+ALTER  PROCEDURE [dbo].[P_GetLeadPaginationTotalCount]
+	-- Add the parameters for the stored procedure here
+	@offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),
+	@statusIds varchar(MAX),
+	@responsibleIds varchar(MAX),
+	@appointmentFrom datetime,
+	@appointmentTill datetime,
+	@nextVisitFrom datetime,
+	@nextVisitTill datetime
+AS
+BEGIN
+
+
+	IF OBJECT_ID('tempdb..#NextAppointments') IS NOT NULL
+		DROP TABLE #NextAppointments;
+
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #NextAppointments (LeadId INT, [Date] DATE);
+	INSERT INTO #NextAppointments (LeadId, [Date])
+		SELECT
+			Lead.Id as LeadId,
+			MAX(Appointment.StartDate) AS [Date]
+		FROM
+			Lead
+		LEFT JOIN 
+			Appointment ON Appointment.CustomerId = Lead.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND AppointmentStatus.WillCalculateNextVisit = 1
+			AND AppointmentStatus.IsClosed = 1
+		GROUP BY
+			Lead.Id;
+
+	IF OBJECT_ID('tempdb..#UpcomingAppointments') IS NOT NULL
+		DROP TABLE #UpcomingAppointments;
+
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #UpcomingAppointments (LeadId INT, [Date] DATE, Id INT, [Status] int, [Type] int, StartAt varchar(100), EndAt varchar(100), [Name] varchar(255));
+	INSERT INTO #UpcomingAppointments (LeadId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name])
+	Select LeadId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name] from (SELECT
+			Lead.Id AS LeadId,
+			Appointment.Id AS Id,
+			Appointment.Status AS [Status],
+			Appointment.Type AS [Type],
+			Appointment.StartAt AS StartAt,
+			Appointment.EndAt AS EndAt,
+			Appointment.StartDate AS [Date],
+			Appointment.Name AS [Name],
+			ROW_NUMBER() OVER (PARTITION BY Lead.Id ORDER BY Appointment.StartDate ASC) AS rn
+		FROM
+			Lead
+		LEFT JOIN 
+			Appointment ON Appointment.LeadId = Lead.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND (AppointmentStatus.IsClosed IS NULL OR AppointmentStatus.IsClosed != 1)) as results WHERE results.rn = 1;
+
+		-- SET NOCOUNT ON added to prevent extra result sets from
+		-- interfering with SELECT statements.
+		SET NOCOUNT ON;
+
+		SELECT count(*) FROM (
+					(SELECT  DISTINCT 
+						[Lead].Id,
+						DATEADD(WEEK, [Lead].IntervalVisit, IIF(NextVisit.date is null, NULL, NextVisit.date)) as NextVisitDate
+						FROM [Lead]
+						OUTER APPLY
+						(
+							SELECT  TOP 1 lc.Id, CONCAT(lc.FirstName, ' ', lc.LastName) as ContactName, lc.Phone_Dialcode, lc.MobilePhone, lc.Email
+							FROM LeadContact as lc
+							WHERE lc.LeadId = [Lead].Id AND lc.IsMain = 1
+						) lcon -- LEAD NEXT APPOINTMENT
+						LEFT JOIN [User] AS us On us.Id = [Lead].[Responsible]
+						LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
+						LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
+						LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
+						LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
+						LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
+						LEFT JOIN (SELECT Note.LeadId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.LeadId) AS LeadLastNote ON Lead.Id = LeadLastNote.LeadId
+						WHERE (a.StartDate >= @appointmentFrom OR @appointmentFrom IS NULL)
+							AND (a.StartDate <= @appointmentTill OR @appointmentTill IS NULL)
+							AND (@statusIds = '' OR ([Lead].Status IN (SELECT value FROM OPENJSON(@statusIds)))) -- status filter
+							AND (@responsibleIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- responsible filter
+							AND ([Lead].Name LIKE '%'+@search+'%'
+								OR [Lead].OrganizationNumber LIKE '%'+@search+'%'
+								OR [Lead].CompanyFrom LIKE '%'+@search+'%'
+								OR [Lead].IndustryText LIKE '%'+@search+'%'
+								OR [Lead].Email LIKE '%'+@search+'%'
+								OR [Lead].PostCode LIKE '%'+@search+'%'
+								OR [Lead].City LIKE '%'+@search+'%'
+								OR [Lead].Phone LIKE '%'+@search+'%'
+								OR [Lead].Phone_Dialcode LIKE '%'+@search+'%'
+								OR us.Name LIKE '%'+@search+'%'
+								OR ls.Name LIKE '%'+@search+'%'
+								OR ls.Color LIKE '%'+@search+'%'
+								OR UpcomingAppointment.Name LIKE '%'+@search+'%'
+								OR ls.Name LIKE '%'+@search+'%'
+								OR ls.Color LIKE '%'+@search+'%'
+								OR lcon.ContactName LIKE '%'+@search+'%'
+								OR lcon.Phone_Dialcode LIKE '%'+@search+'%'
+								OR lcon.MobilePhone LIKE '%'+@search+'%'
+								OR lcon.Email LIKE '%'+@search+'%'
+								OR COALESCE(FORMAT(LeadLastNote.CreatedOn, 'dd.MM.yyyy HH:mm:ss'), null) LIKE '%' + @search + '%')
+					)) as Lead_Results_2
+					WHERE (NextVisitDate >= @nextVisitFrom OR @nextVisitFrom IS NULL)
+							AND (NextVisitDate <= @nextVisitTill OR @nextVisitTill IS NULL)
+		
+	EXEC sp_recompile P_GetLeadPaginationTotalCount
+
+END
+Go
