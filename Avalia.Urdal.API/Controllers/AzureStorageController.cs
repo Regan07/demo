@@ -248,7 +248,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_document/{id}/{module_id}")]
-        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path)
+        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path,
+            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository)
         {
             if (string.IsNullOrEmpty(current_folder_path))
             {
@@ -256,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var formProperties = parsePropertiesFromForm(Request);
-
+            bool addToInvoiceAttachment = false;
             //prepare sharepoint properties
             Dictionary<string, string> properties = new Dictionary<string, string>();
             foreach (var item in formProperties)
@@ -266,7 +267,13 @@ namespace Avalia.Urdal.API.Controllers
 
             List<ShareFileClient> result = new List<ShareFileClient>();
             var files = Request.Form.Files;
+            if (Request.Form.ContainsKey("add_to_invoice_attachment"))
+            {
+                if (bool.TryParse(Request.Form["add_to_invoice_attachment"], out addToInvoiceAttachment))
+                {
 
+                }
+            }
             if (files != null && files.Count > 0)
             {
                 for (int i = 0; i < files.Count; i++)
@@ -292,7 +299,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-
+            if (module_id == (int)ModuleIdConstants.PRODUCT && id != 0 && addToInvoiceAttachment)
+            {
+                foreach (var doc in result)
+                {
+                    ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
+                    productInvoiceAttachment.ProductId = id;
+                    productInvoiceAttachment.FileName = doc.Name;
+                    productInvoiceAttachment.FileStorageReference = $"{current_folder_path}/{doc.Name}";
+                    productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                }
+            }
             return result;
         }
 

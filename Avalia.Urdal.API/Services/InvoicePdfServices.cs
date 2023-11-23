@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = (int)item.Position
+                    Position = item.Position ?? 0
                 });
             }
             return invoiceAttachments;
