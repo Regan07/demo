@@ -60,87 +60,62 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _graphApiConfiguration = graphApiConfiguration;
         }
 
-        public async Task HandleGraphOutlookWebhookCall(string body, string webhookId)
+        public async Task HandleGraphOutlookWebhookCall(MSGraphWebhookNotification notification)
         {
-            if (!string.IsNullOrEmpty(body))
+            _logger.LogInfo($"Outlook webhook is called! content: " + JsonConvert.SerializeObject(notification));
+
+            try
             {
-                MSGraphWebhookNotificationResponse notificationResponse = JsonConvert.DeserializeObject<MSGraphWebhookNotificationResponse>(body);
-                _logger.LogInfo($"Outlook webhook is called! id: {webhookId} content: " + JsonConvert.SerializeObject(notificationResponse));
+                var userName = CommonHelper.Base64Decode(notification.clientState);
 
-                foreach (var notification in notificationResponse.value)
+                Tenant tenantObj = null;
+
+                var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0);
+                var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);
+                
+                if (outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
                 {
-                    try
+                    tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
+                }
+                else
+                {
+                    // find the tenant by user name
+                    var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
+                    if (systemUserObj != null)
                     {
-                        var userName = CommonHelper.Base64Decode(notification.clientState);
-                       
-                        Tenant tenantObj = null;
+                        string ownDomain = systemUserObj.UserName.Split("@")[1];
+                        List<string> availableDomains = new List<string>();
 
-                        bool isEventSyncedIntoDigitool = false;
-
-                        var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0);
-                        var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);
-                        if (outlookEventRefObj != null)
+                        if (!string.IsNullOrEmpty(systemUserObj.Tenants))
                         {
-                            if (!string.IsNullOrEmpty(outlookEventRefObj.WebHookId) && outlookEventRefObj.WebHookId == webhookId)
-                            {
-                                isEventSyncedIntoDigitool = true;
-                            }
-
-                            outlookEventRefObj.WebHookId = webhookId;
-                            outlookEventRefObj = await _adminOutlookEventReferenceRepository.Update(outlookEventRefObj);
+                            availableDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
                         }
 
-                        if (!isEventSyncedIntoDigitool)
-                        {
-                            _logger.LogInfo($"Outlook webhook processing started, username: {userName}, id: {webhookId}");
-
-
-                            if (outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
-                            {
-                                tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
-                            }
-                            else
-                            {
-                                // find the tenant by user name
-                                var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
-                                if (systemUserObj != null)
-                                {
-                                    string ownDomain = systemUserObj.UserName.Split("@")[1];
-                                    List<string> availableDomains = new List<string>();
-
-                                    if (!string.IsNullOrEmpty(systemUserObj.Tenants))
-                                    {
-                                        availableDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
-                                    }
-
-                                    var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
-                                    tenantObj = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain == customerSubDomain);
-                                }
-                            }
-
-                            if (tenantObj != null)
-                            {
-                                if (notification.changeType == "deleted")
-                                {
-                                    await deleteEvent(tenantObj, notification, outlookEventRefObj);
-                                }
-                                else
-                                {
-                                    await createOrUpdateEvent(tenantObj, userName, notification, outlookEventRefObj);
-                                }
-                            }
-                            else
-                            {
-                                _logger.LogError("NO TENANT FOUND FOR THIS EVENT!");
-                            }
-                        }
-                        
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex.ToString());
+                        var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
+                        tenantObj = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain == customerSubDomain);
                     }
                 }
+
+                if (tenantObj != null)
+                {
+                    if (notification.changeType == "deleted")
+                    {
+                        await deleteEvent(tenantObj, notification, outlookEventRefObj);
+                    }
+                    else
+                    {
+                        await createOrUpdateEvent(tenantObj, userName, notification, outlookEventRefObj);
+                    }
+                }
+                else
+                {
+                    _logger.LogError("NO TENANT FOUND FOR THIS EVENT!");
+                }
+
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.ToString());
             }
         }
 
