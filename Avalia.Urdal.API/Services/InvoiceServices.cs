@@ -1261,6 +1261,7 @@ namespace Avalia.Urdal.API.Services
         {
             int numStarts = 0;
 
+            //NOTE: if tripletex, make sure an invoice exists in tripletex always, only then it will work
             int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
             if (lastNumberFromERP > 0)
             {
