@@ -122,6 +122,7 @@ namespace Avalia.Urdal.API.Models
     public class ReceivedOrderWrapper
     {
         public string BatchNumber { get; set; }
+        public string BatchNumber_Ref { get; set; }
         public decimal? OnStock { get; set; }
         public decimal? OnCustomerOrder { get; set; }
     }

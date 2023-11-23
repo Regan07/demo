@@ -761,6 +761,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        // UPON updating this file, reminder to update this getEarningAndDiscountValue() method under OrderOverviewController!
         private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, int offerid, IEnumerable<ProductSearchModel> productSearchModels)
         {
             if (productSearchModels.Count() > 0)//&& productSearchModels.Any(x => x.EarningGroupId != null && x.EarningGroupId != 0) 25.9.2023 - this condition is not needed, since this makes the discount get set only when the earninggroup is available

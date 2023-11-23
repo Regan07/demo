@@ -20,6 +20,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,8 +37,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
+        private readonly IStockServices _stockServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -45,8 +49,11 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Event> deviationsRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             ISyncForIntegrations syncForIntegrations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IStockServices stockServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -57,6 +64,9 @@ namespace Avalia.Urdal.API.Controllers
             _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
             _currencyRepository = currencyRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
+            _stockServices = stockServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -466,6 +476,274 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet("get_contents_of_nested/{orderId}/{id}")]
+        public async Task<ActionResult<List<OverviewNestedPackageView>>> GetPackageProducts(int orderId, int id,
+            [FromServices] IDBRepository<Product> productRepo,
+            [FromServices] IDBRepository<ProductPackage> productPackageRepo,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepo,
+            [FromServices] IDBRepository<Currency> currencyRepo)
+        {
+
+            List<OverviewNestedPackageView> listOfProducts = new List<OverviewNestedPackageView>();
+            var orderObj = await _ordersRepository.GetById(orderId);
+            decimal exchangeRate = 1;
+            if (orderObj != null)
+            {
+                if (orderObj.InvoiceCurrencyId > 0)
+                {
+                    var getList = await currencyRepo.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                    getList = getList.OrderByDescending(x => x.ValidFrom).ToList();
+                    var getRate = getList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                    if (getRate != null)
+                    {
+                        exchangeRate = getRate.ExchangeRate;
+                    }
+                }
+
+                var objs = await productPackageRepo.GetAll();
+                var productWorkFlows = await productWorkflowRepo.GetAllWithProjection<DTO_ProductWorkflowSimplifiedModel>();
+                var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelForNestedPackage>();
+                int paddingIndex = 1;
+
+                await NestedPackaeges(listOfProducts, products.ToList(), objs.ToList(), productWorkFlows.ToList(), id, paddingIndex, exchangeRate, true);
+
+                listOfProducts = await getEarningAndDiscountValue(orderId, listOfProducts);
+            }
+            return listOfProducts;
+        }
+
+        private async Task<bool> NestedPackaeges(List<OverviewNestedPackageView> listOfProducts, List<DTO_ProductSimplifiedModelForNestedPackage> products,
+            List<ProductPackage> productPackage, List<DTO_ProductWorkflowSimplifiedModel> workflows, int packageId, int paddingIndex, decimal exchangeRate, bool isMain)
+        {
+            var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
+            var isSameContent = true;
+            for (int i = 0; i < contents.Count; i++)
+            {
+                OverviewNestedPackageView product = new OverviewNestedPackageView();
+                var getProduct = products.FirstOrDefault(x => x.Id == contents[i].ProductId);
+                if (getProduct != null)
+                {
+                    if (!isMain && i == 0 && isSameContent)
+                    {
+                        paddingIndex = paddingIndex + 1;
+                    }
+                    else
+                    {
+                        isSameContent = false;
+                    }
+
+                    product.Id = getProduct.Id;
+                    product.Number = getProduct.Number;
+                    product.Name = getProduct.Name;
+
+                    List<string> productMeta = new List<string>() { getProduct.Number, getProduct.Name };
+                    productMeta = productMeta.Where(x => x != null).ToList();
+                    product.NameWithNumber = string.Join(" - ", productMeta);
+
+                    product.Qty = contents[i].Qty;
+                    product.PaddingIndex = paddingIndex;
+
+                    product.CostPrice = ((contents[i].UnitCost ?? 0) / exchangeRate);
+                    product.SalesPrice = ((contents[i].SalesPrice ?? 0) / exchangeRate);
+                    product.Group_Id = getProduct.Group_Id ?? 0;
+                    product.StockItem = getProduct.StockItem;
+
+                    // to calculate discountpercentage and earning percentage!
+                    product.EarningGroupId = getProduct.EarningGroupId;
+                    product.SetNoDiscountAndEarning = getProduct.SetNoDiscountAndEarning;
+
+                    // warehouse related
+                    bool isGenerateWIN = false;
+                    var workflowObj = workflows.FirstOrDefault(x => x.Id == getProduct.Workflow_Id);
+                    if (workflowObj != null)
+                    {
+                        isGenerateWIN = workflowObj.Is_Generate_WIN ?? false;
+                    }
+                    product.BatchRequired = getProduct.BatchRequired || isGenerateWIN;
+                    product.WarehouseId = 0;
+                    product.LocationId = 0;
+                    if (product.StockItem == true)
+                    {
+                        // Get warehouse details!
+                        var warehouseList = await _stockServices.GetProductStock(product.Id, 0, 0);
+                        warehouseList = warehouseList.OrderBy(x => x.On_Stock).ToList();
+                        if (warehouseList != null)
+                        {
+                            foreach (var itemObj in warehouseList)
+                            {
+                                if (itemObj.On_Stock != null)
+                                {
+                                    string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+                                    itemObj.Warehouse_Name = $"{itemObj.Warehouse_Name} ({onStock})";
+                                }
+                                itemObj.Id = itemObj.Warehouse_Id ?? 0;
+                            }
+                            product.Warehouses = warehouseList;
+
+                            var defaultWarehouse = product.Warehouses.FirstOrDefault(x => x.IsDefault == true);
+                            if (defaultWarehouse != null)
+                            {
+                                product.WarehouseId = defaultWarehouse.Warehouse_Id;
+                                // Get location details!
+                                var locations = await _stockServices.GetLocationByOverview(product.Id, (product.WarehouseId ?? 0), string.Empty, false, 0);
+                                locations = locations.OrderBy(x => x.On_Stock).ToList();
+                                foreach (var itemObj in locations)
+                                {
+                                    if (itemObj.On_Stock != null)
+                                    {
+                                        string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+                                        itemObj.Location_Name = $"{itemObj.Location_Name} ({onStock})";
+                                    }
+                                    itemObj.Id = itemObj.LocationId ?? 0;
+                                }
+                                product.Locations = locations;
+                                var defaultLocation = locations.FirstOrDefault(x => x.IsDefault == true);
+                                if (defaultLocation != null)
+                                {
+                                    product.LocationId = defaultLocation.LocationId;
+                                    // batch details!
+                                    if (product.BatchRequired)
+                                    {
+                                        var batches = await GetBatchnumberForLocation(product.Id, product.LocationId ?? 0);
+                                        foreach (var itemObj in batches)
+                                        {
+                                            if (itemObj.OnStock != null)
+                                            {
+                                                string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.OnStock.Value, true);
+                                               itemObj.BatchNumber_Ref = $"{itemObj.BatchNumber} ({onStock})";
+                                            }
+                                            else
+                                            {
+                                                itemObj.BatchNumber_Ref = itemObj.BatchNumber;
+                                            }
+                                        }
+                                        product.BatchNumbers = batches;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        product.Warehouses = new List<ProductInStockModel>();
+                        product.Locations = new List<ProductInStockModel>();
+                        product.BatchNumbers = new List<ReceivedOrderWrapper>();
+                    }
+
+                    product.Products = new List<ProductSearchModel>();
+                    product.Products.Add(product);
+
+                    listOfProducts.Add(product);
+                    if (getProduct.IsPackage)
+                    {
+                        await NestedPackaeges(listOfProducts, products, productPackage, workflows, contents[i].ProductId, paddingIndex, exchangeRate, false);
+                    }
+                }
+            }
+            return true;
+        }
+
+        private async Task<List<ReceivedOrderWrapper>> GetBatchnumberForLocation(int product_id, int location_id)
+        {
+            List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
+            var getBatchNumbers = await _warehouseReceivedOrderRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                model.BatchNumber = groupedByBatchNumber.Key;
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
+                if (model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
+        } 
+        
+        private async Task<List<OverviewNestedPackageView>> getEarningAndDiscountValue(int orderid, List<OverviewNestedPackageView> OverviewNestedPackageViews)
+        {
+            if (orderid > 0)
+            {
+                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
+                                                                                                            && x.ModuleType == Constants.PRODUCT);
+
+                if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
+                {
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                                                                && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+                    var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+
+                    orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
+
+                    if (orderEarningAndDiscounts.Count() > 0 || earningWithoutGroupSelected != null || discountWithoutGroupSelected != null)
+                    {
+
+
+                        foreach (var product in OverviewNestedPackageViews)
+                        {
+                            product.EarningPercentageValue = 0;
+                            product.DiscountPercentageValue = 0;
+
+                            if (product.SetNoDiscountAndEarning == null || !(bool)product.SetNoDiscountAndEarning)
+                            {
+
+                                //set earning
+                                var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                bool isOrderEarningSet = false;
+                                try
+                                {
+                                    var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)product.EarningGroupId));
+                                    if (earningPercentageObj != null)
+                                    {
+                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                        isOrderEarningSet = true;
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+
+                                if (!isOrderEarningSet && earningWithoutGroupSelected != null)
+                                {
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                }
+
+                                //set discount
+                                bool isOrderDiscountSet = false;
+                                var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                                try
+                                {
+                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)product.EarningGroupId));
+                                    if (discountPercentageObj != null)
+                                    {
+                                        product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                        isOrderDiscountSet = true;
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+                                if (!isOrderDiscountSet && discountWithoutGroupSelected != null)
+                                {
+                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return OverviewNestedPackageViews;
         }
 
         private async Task syncHourEntries(List<OrderOverview> items)

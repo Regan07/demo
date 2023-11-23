@@ -44,6 +44,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+
+        private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
+
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly ISmtpMailboxServices _smtpMailboxServices;
@@ -78,6 +82,8 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
             IDBRepository<SystemConfiguration> systemConfigSettings,
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -114,6 +120,8 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
             _syncForIntegrations = syncForIntegrations;
             _warehouseServices = warehouseServices;
+            _invoicesRepository = invoicesRepository;
+            _productWarehouseLocationsManipulations = productWarehouseLocationsManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -2151,6 +2159,179 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return true;
+        }
+
+        public async Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id)
+        {
+            List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
+            var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product_id);
+            var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            List<int> draftInvoices = new List<int>();
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            {
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+            }
+            var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+
+            var warehouses = await _warehouseManipulations.GetMultiple(x => x.IsActive);
+            var defaultWarehouse = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
+
+            if (warehouse_id != null && warehouse_id != 0)
+            {
+                stocks = stocks.Where(x => x.WarehouseId == warehouse_id).ToList();
+                orderMaterials = orderMaterials.Where(x => x.WarehouseId == warehouse_id).ToList();
+            }
+
+            if (location_id != null && location_id != 0)
+            {
+                stocks = stocks.Where(x => x.LocationId == location_id).ToList();
+                orderMaterials = orderMaterials.Where(x => x.LocationId == location_id).ToList();
+            }
+
+            var groupedByWarehouse = stocks.GroupBy(x => x.WarehouseId);
+            foreach (var warehouse in warehouses)
+            {
+                ProductInStockModel stockModel = new ProductInStockModel();
+
+                stockModel.Warehouse_Name = warehouse.Name;
+                stockModel.Warehouse_Id = warehouse.Id;
+                stockModel.IsDefault = warehouse.IsDefault;
+                stockModel.Id = product_id;
+                var warehouseStocks = stocks.Where(x => x.WarehouseId == warehouse.Id).ToList();
+                if (warehouseStocks == null)
+                {
+                    warehouseStocks = new List<Stock>();
+                }
+                decimal On_Stock = warehouseStocks.Sum(x => x.OnStock);
+
+                if (defaultWarehouse != null && defaultWarehouse.WarehouseId > 0)
+                {
+                    stockModel.IsDefault = false;
+                    if (stockModel.Warehouse_Id == defaultWarehouse.WarehouseId)
+                    {
+                        stockModel.IsDefault = true;
+                    }
+                }
+                var getCustomerOrderInStock = orderMaterials.Where(x => x.WarehouseId == warehouse.Id).ToList();
+                if (getCustomerOrderInStock != null && getCustomerOrderInStock.Count() > 0)
+                {
+                    var onCustomerOrderQty = getCustomerOrderInStock.Sum(x => x.Qty ?? 0);
+                    On_Stock = On_Stock - onCustomerOrderQty;
+                }
+                stockModel.On_Stock = On_Stock;
+                productInStockModels.Add(stockModel);
+            }
+            return productInStockModels;
+        }
+
+        public async Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
+        {
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var stocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
+            var productDefaultWarehouseLocation = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
+
+            if (forpwa)
+            {
+                var existingLocation = warehouseLocations.FirstOrDefault(x => x.Id == existing_location_id);
+
+                search_term = search_term ?? "";
+                warehouseLocations = warehouseLocations.OrderBy(x => x.IsDefault);
+
+                WarehouseLocation existingLocationObj = null;
+                WarehouseLocation defaultLocationObj = null;
+
+                if (existingLocation != null)
+                {
+                    existingLocationObj = warehouseLocations.FirstOrDefault(x => existingLocation.Id == x.Id);
+                }
+
+                if (productDefaultWarehouseLocation != null)
+                {
+                    defaultLocationObj = warehouseLocations.FirstOrDefault(x => productDefaultWarehouseLocation.LocationId == x.Id);
+                }
+
+                warehouseLocations = warehouseLocations.Where(x => x.Name.Contains(search_term)).Take(50);
+                if (defaultLocationObj != null || existingLocationObj != null)
+                {
+                    var listOflocations = warehouseLocations.ToList();
+                    if (defaultLocationObj != null) listOflocations.Add(defaultLocationObj);
+                    if (existingLocationObj != null) listOflocations.Add(existingLocationObj);
+                    warehouseLocations = listOflocations;
+                }
+            }
+
+            if (stocks != null && stocks.Count() > 0)
+            {
+                if (warehouseLocations.Count() > 0)
+                {
+                    var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+                    List<int> draftInvoices = new List<int>();
+                    if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+                    {
+                        draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+                    }
+                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                                                                                && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+
+                    foreach (var location in warehouseLocations)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Warehouse_Id = warehouse_id;
+                        productInStock.LocationId = location.Id;
+                        productInStock.Id = product_id;
+                        productInStock.Location_Name = location.Name;
+                        productInStock.IsDefault = location.IsDefault;
+                        var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
+                        productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
+
+                        if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
+                        {
+                            productInStock.IsDefault = false;
+                            if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
+                            {
+                                productInStock.IsDefault = true;
+                            }
+                        }
+
+                        var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == product_id && x.WarehouseId == warehouse_id && x.LocationId == productInStock.LocationId);
+                        if (getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
+                        {
+                            var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                            productInStock.On_Stock = productInStock.On_Stock - onCustomerQty;
+                        }
+
+                        productInStockModel.Add(productInStock);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var location in warehouseLocations)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = location.Id;
+                    productInStock.IsDefault = location.IsDefault;
+                    productInStock.Location_Name = location.Name;
+                    productInStock.On_Stock = 0;
+                    if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
+                    {
+                        productInStock.IsDefault = false;
+                        if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
+                        {
+                            productInStock.IsDefault = true;
+                        }
+                    }
+                    productInStockModel.Add(productInStock);
+                }
+            }
+
+
+            return productInStockModel;
         }
 
         private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem,
