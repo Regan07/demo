@@ -378,3 +378,9 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'salesAccountNumber', N'Sale account number', N'Sale account number', N'Sale account number', N'Sale account number')
 END;
+
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'autoAddToInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'autoAddToInvoice', N'Auto add to invoice', N'Auto add to invoice', N'Auto add to invoice', N'Auto add to invoice')
+END
