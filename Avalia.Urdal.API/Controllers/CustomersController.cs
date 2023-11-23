@@ -569,6 +569,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var oldObj = CommonHelper.Clone(model);
                         if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
 
                         var newObj = await _dBRepository.Update(model);
                     }
