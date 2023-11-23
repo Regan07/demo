@@ -1005,9 +1005,16 @@ namespace Avalia.Urdal.API.Services
             order.WarehouseId = initialStock.WarehouseId;
             order = await _orderManipulations.Add(order);
 
+            var productObj = await _productManipulations.GetSingle(x => x.Id == initialStock.ProductId);
+
             List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
             WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
             itemSaveModel.ProductId = initialStock.ProductId;
+            if (productObj != null)
+            {
+                itemSaveModel.ProductNumber = productObj.Number;
+                itemSaveModel.ProductText = productObj.Name;
+            }
             itemSaveModel.Qty = initialStock.Qty;
             itemSaveModel.OrderId = order.Id;
             itemSaveModel.ReceivedQty = initialStock.Qty;
