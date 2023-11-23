@@ -68,6 +68,7 @@ BEGIN
     Equipment.Machine,
     Equipment.Comment,
     Equipment.Type_Id,
+    Equipment.IsActive,
     Equipment.IsServiceAgreement,
     Refrigerant.Name as Refrigerant_Name,
     Equipment.Customer_Id,
@@ -168,6 +169,7 @@ BEGIN
         Checklist_Id,
         Machine,
         Comment,
+		IsActive,
         Refrigerant_Name,
         Customer_Id,
         Customer_Name,
@@ -234,6 +236,7 @@ BEGIN
                 EquipmentStatus,
                 Machine,
                 Comment,
+				IsActive,
                 Refrigerant_Name,
                 Customer_Id,
                 Customer_Name,
@@ -325,7 +328,6 @@ EXEC sp_recompile P_PaginateEquipments
 
 END
 
-
 GO
 
 
@@ -360,6 +362,7 @@ BEGIN
     Equipment.SharePoint_Link,
 	Equipment.Checklist_Id,
 	Equipment.Machine,
+	Equipment.IsActive,
     Building_Id,
 	Equipment.Customer_Id,
 	Equipment.Year,
@@ -412,6 +415,7 @@ BEGIN
 		Order_Project_Lead_Name,
 		Next_Visit,
 		Machine,
+		IsActive,
 		EquipmentStatusId,
 		Year,
 		HourMeter,
@@ -463,6 +467,8 @@ BEGIN
 	CASE WHEN @sortcolumn = 'model_name' AND @order = 1 THEN Model_Name END DESC,
 	CASE WHEN @sortcolumn = 'planned_visit' AND @order = 0 THEN Planned_Visit END ASC,
     CASE WHEN @sortcolumn = 'planned_visit' AND @order = 1 THEN Planned_Visit END DESC,
+	CASE WHEN @sortcolumn = 'isactive' AND @order = 0 THEN IsActive END ASC,
+    CASE WHEN @sortcolumn = 'isactive' AND @order = 1 THEN IsActive END DESC,
 	CASE WHEN @sortcolumn = 'next_visit' AND @order = 0 THEN Next_Visit END ASC,
     CASE WHEN @sortcolumn = 'next_visit' AND @order = 1 THEN Next_Visit END DESC,
 	CASE WHEN @sortcolumn = 'machine' AND @order = 0 THEN Machine END ASC,
@@ -470,7 +476,7 @@ BEGIN
 	offset @offset rows
 	FETCH NEXT @limit rows only
 
-
     EXEC sp_recompile P_PaginateOrderEquipments
 
 END
+
