@@ -2132,3 +2132,66 @@ BEGIN
     N'Orderline created date'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'leadNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'leadNote',
+    N'Lead note',
+    N'Lead note',
+    N'Lead note',
+    N'Lead note'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'leadStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'leadStatus',
+    N'Lead status',
+    N'Lead status',
+    N'Lead status',
+    N'Lead status'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'primaryResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'primaryResponsible',
+    N'Primary responsible',
+    N'Primary responsible',
+    N'Primary responsible',
+    N'Primary responsible'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'secondaryResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'secondaryResponsible',
+    N'Secondary responsible',
+    N'Secondary responsible',
+    N'Secondary responsible',
+    N'Secondary responsible'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'primaryResponsibleUpdateRestrictedMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'primaryResponsibleUpdateRestrictedMsg',
+    N'You can update the primary responsible for {updateCount} out of {totalSelection} records. Would you like to proceed?',
+    N'You can update the primary responsible for {updateCount} out of {totalSelection} records. Would you like to proceed?',
+    N'You can update the primary responsible for {updateCount} out of {totalSelection} records. Would you like to proceed?',
+    N'You can update the primary responsible for {updateCount} out of {totalSelection} records. Would you like to proceed?'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'youCannotUpdatePrimaryResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'youCannotUpdatePrimaryResponsible',
+    N'You are secondary responsible for the selected leads. you do not have the permissions to update the primary responsible',
+    N'You are secondary responsible for the selected leads. you do not have the permissions to update the primary responsible',
+    N'You are secondary responsible for the selected leads. you do not have the permissions to update the primary responsible',
+    N'You are secondary responsible for the selected leads. you do not have the permissions to update the primary responsible'
+)
+END;
+
