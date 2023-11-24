@@ -394,6 +394,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
+            var secondaryResponsibleIds= string.Empty;
+            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
+            {
+                secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
+            }
+            parameters.Add("@secondaryResponsibleIds", secondaryResponsibleIds);
+
             parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
             parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
 
