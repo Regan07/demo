@@ -238,6 +238,8 @@ namespace Avalia.Urdal.API.Models
         public bool isClosed { get; set; }
         public string deliveryDate { get; set; }
 
+        public bool isPrioritizeAmountsIncludingVat { get; set; }
+
         public TripletexEntity project { get; set; }
     }
 

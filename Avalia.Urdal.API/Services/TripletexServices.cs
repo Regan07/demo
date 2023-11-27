@@ -1999,6 +1999,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<TripletexOrder> mapOrderToTripletexOrder(Order order, Invoice invoice, string authToken, TripletexSetting tripletexSetting)
         {
             TripletexOrder tripletexOrder = new TripletexOrder();
+            tripletexOrder.isPrioritizeAmountsIncludingVat = false;
+
             if (!string.IsNullOrEmpty(order.Tripletex_Id))
             {
                 int id = 0;
