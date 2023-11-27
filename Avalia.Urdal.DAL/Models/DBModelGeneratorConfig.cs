@@ -1842,6 +1842,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Locked { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual decimal? KickBack { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? AlignIndex { get; set; }
 
     }
 
