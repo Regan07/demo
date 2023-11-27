@@ -2195,3 +2195,34 @@ BEGIN
 )
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'originalInvoiceDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'originalInvoiceDate',
+    N'Original invoice date',
+    N'Opprinnelig fakturadato',
+    N'Opprinnelig fakturadato',
+    N'Opprinnelig fakturadato'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'originalInvoiceDueDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'originalInvoiceDueDate',
+    N'Original invoice duedate',
+    N'Opprinnelig forfallsdato',
+    N'Opprinnelig forfallsdato',
+    N'Opprinnelig forfallsdato'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'reminderInvoiceTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'reminderInvoiceTitle',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse'
+)
+END;

@@ -337,7 +337,9 @@ namespace Avalia.Urdal.API.Services
 
                 if(creationModel.IsReminderInvoice)
                 {
-                    creationModel.ReminderDate = DateTime.Now;
+                    creationModel.Reminder_Invoice_Date = invoiceObj.Reminder_Invoice_Date;
+                    creationModel.Reminder_Due_Date = invoiceObj.Reminder_Due_Date;
+                    creationModel.Reminder_Payment_Term = invoiceObj.Reminder_Payment_Term;
                 }
 
                 if (invoiceObj.Customer_Id != null)
@@ -900,6 +902,9 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "sum", SectionKey = "invoice", Key = "sum" });
             translations.Add(new InvoiceReportTranslatons() { Property = "uppercaseMVA", SectionKey = "invoice", Key = "MVA" });
             translations.Add(new InvoiceReportTranslatons() { Property = "deresbestnummer", SectionKey = "invoice", Key = "deresbestnummer" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceDate", SectionKey = "invoice", Key = "originalInvoiceDate" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceDueDate", SectionKey = "invoice", Key = "originalInvoiceDueDate" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "reminderInvoiceTitle", SectionKey = "invoice", Key = "reminderInvoiceTitle" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -1007,12 +1012,17 @@ namespace Avalia.Urdal.API.Services
                     invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string reminderDate = string.Empty;
-                if (payload.ReminderDate != null)
+                if (payload.Reminder_Invoice_Date != null)
                 {
-                    reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string reminderDueDate = string.Empty;
+                if (payload.Reminder_Due_Date != null)
+                {
+                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
 
-                string content = @"<html><head>
+                string content = @"<!DOCTYPE html><html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
                     <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                     <style>
@@ -1076,6 +1086,10 @@ namespace Avalia.Urdal.API.Services
                     .pl-0 {
                         padding-left: 0;
                     }
+                    div.invoice_details_container > div {
+                        padding-right: 8px;
+                        padding-left: 8px;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1099,17 +1113,17 @@ namespace Avalia.Urdal.API.Services
                           <div class='clearfix'></div>
                         </div>
                       </div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 invoice_details_container'>
                         <div class='row'><br></div>
                         <div class='col-xs-5'>
-                            " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
+                            " + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @":
                         </div>
                         <div class='col-xs-7'>
                             " + payload.Number + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
-                            " + translation.dueDate + @":
+                            " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
                         </div>
                         <div class='col-xs-7'>
                             " + dueDate + @"
@@ -1119,11 +1133,11 @@ namespace Avalia.Urdal.API.Services
                             " + translation.payment_Term + @":
                         </div>
                         <div class='col-xs-7'>
-                            " + payload.Payment_Term + @" "+ translation.days + @"
+                            " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" "+ translation.days + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
-                            " + translation.invoiced_date + @":
+                            " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
                         </div>
                         <div class='col-xs-7'>
                             " + invoiceDate + @"
@@ -1377,12 +1391,17 @@ namespace Avalia.Urdal.API.Services
                     invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string reminderDate = string.Empty;
-                if (payload.ReminderDate != null)
+                if (payload.Reminder_Invoice_Date != null)
                 {
-                    reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string reminderDueDate = string.Empty;
+                if (payload.Reminder_Due_Date != null)
+                {
+                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
 
-                string content = @"<html>
+                string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
                         <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -1450,6 +1469,9 @@ namespace Avalia.Urdal.API.Services
                         .pl-0 {
                             padding-left: 0;
                         }
+                        .reduced_title_font_size {
+                            font-size: 28px !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -1474,8 +1496,8 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-6 pr-2'>
                                 <div class='col-xs-12'>
                                   <h1 class='text-right'>
-                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                    <span class='fw-normal'>#" + payload.Number + @"</span>
+                                    <span class='fw-bold " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @"</span> 
+                                    <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") +@"'>#" + payload.Number + @"</span>
                                   </h1>
                                 </div>
                               <div class='col-xs-12 pl-3'>
@@ -1500,12 +1522,16 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.invoiced_date + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
                                     <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @"</td>
                                     <td class='text-right'>" + dueDate + @"</td>
+                                  </tr>
+                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
+                                    <td class='fw-bold'>" + translation.reminder_date + @"</td>
+                                    <td class='text-right'>" + reminderDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.custom_number + @"</td>
@@ -1514,10 +1540,6 @@ namespace Avalia.Urdal.API.Services
                                   <tr>
                                     <td class='fw-bold'>" + translation.orderNumber + @"</td>
                                     <td class='text-right'>" + payload.Order_Number + @"</td>
-                                  </tr>
-                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
-                                    <td class='fw-bold'>" + translation.reminder_date + @"</td>
-                                    <td class='text-right'>" + reminderDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.our_ref + @"</td>
@@ -1552,7 +1574,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + dueDate + @"</td>
+                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
@@ -1740,9 +1762,14 @@ namespace Avalia.Urdal.API.Services
                     invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string reminderDate = string.Empty;
-                if (payload.ReminderDate != null)
+                if (payload.Reminder_Invoice_Date != null)
                 {
-                    reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string reminderDueDate = string.Empty;
+                if (payload.Reminder_Due_Date != null)
+                {
+                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string comments = string.Empty;
                 if (!string.IsNullOrEmpty(payload.Comments))
@@ -1750,7 +1777,7 @@ namespace Avalia.Urdal.API.Services
                     comments = payload.Comments;
                 }
 
-                string content = @"<html>
+                string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
                         <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -1818,6 +1845,9 @@ namespace Avalia.Urdal.API.Services
                         .pl-0 {
                             padding-left: 0;
                         }
+                        .set_width_50_percent {
+                            width: 50% !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -1852,16 +1882,20 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.invoice_num + @"</td>
+                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + translation.invoice_num + @"</td>
                                     <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.invoiced_date + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
                                     <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @"</td>
                                     <td class='text-right'>" + dueDate + @"</td>
+                                  </tr>
+                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
+                                    <td class='fw-bold'>" + translation.reminder_date + @"</td>
+                                    <td class='text-right'>" + reminderDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.custom_number + @"</td>
@@ -1870,10 +1904,6 @@ namespace Avalia.Urdal.API.Services
                                   <tr>
                                     <td class='fw-bold'>" + translation.orderNumber + @"</td>
                                     <td class='text-right'>" + payload.Order_Number + @"</td>
-                                  </tr>
-                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
-                                    <td class='fw-bold'>" + translation.reminder_date + @"</td>
-                                    <td class='text-right'>" + reminderDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.our_ref + @"</td>
@@ -1913,7 +1943,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + dueDate + @"</td>
+                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
@@ -2066,12 +2096,17 @@ namespace Avalia.Urdal.API.Services
                 invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
             }
             string reminderDate = string.Empty;
-            if(payload.ReminderDate != null)
+            if (payload.Reminder_Invoice_Date != null)
             {
-                reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string reminderDueDate = string.Empty;
+            if (payload.Reminder_Due_Date != null)
+            {
+                reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
 
-            string content = @"<html>
+            string content = @"<!DOCTYPE html><html>
                         <head>
                         <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
@@ -2167,6 +2202,10 @@ namespace Avalia.Urdal.API.Services
                             width: 82mm;
                             height: 27mm;
                         }
+                        div.invoice_details_container > div {
+                            padding-right: 8px;
+                            padding-left: 8px;
+                        }
                         </style>
                         </head>
                         <body>
@@ -2190,7 +2229,7 @@ namespace Avalia.Urdal.API.Services
                                 <div class='clearfix'></div>
                             </div>
                             </div>
-                            <div class='col-xs-6'>
+                            <div class='col-xs-6 invoice_details_container'>
                             <div class='row'><br></div>
                             <div class='col-xs-5'>
                                 " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
@@ -2200,7 +2239,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                             <div class='clearfix'></div>
                             <div class='col-xs-5'>
-                                " + translation.dueDate + @":
+                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
                             </div>
                             <div class='col-xs-7'>
                                 " + dueDate + @"
@@ -2210,11 +2249,11 @@ namespace Avalia.Urdal.API.Services
                                 " + translation.payment_Term + @":
                             </div>
                             <div class='col-xs-7'>
-                                " + payload.Payment_Term + @" dager
+                                " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager
                             </div>
                             <div class='clearfix'></div>
                             <div class='col-xs-5'>
-                                " + translation.invoiced_date + @":
+                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
                             </div>
                             <div class='col-xs-7'>
                                 " +  invoiceDate + @"

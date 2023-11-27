@@ -54,7 +54,6 @@ namespace Avalia.Urdal.API.Models
         public InvoiceTotalValues TotalValues { get; set; }
         public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }
         public bool IsReminderInvoice { get; set; }
-        public DateTime? ReminderDate { get; set; }
         public string ProjectNameNumber { get; set; }
         public int TT_MvaSats { get; set; }
         public string CurrencyName { get; set; }
