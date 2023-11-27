@@ -271,7 +271,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.StartAt))
                 {
-                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{order.StartDate.Value.ToString("yyyy-MM-dd")}T{order.StartAt}:00");
+                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.StartDate.Value, "yyyy-MM-dd")}T{order.StartAt}:00");
                 }
 
                 if (order.EndDate == null)
@@ -281,7 +281,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.EndAt))
                 {
-                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{order.EndDate.Value.ToString("yyyy-MM-dd")}T{order.EndAt}:00");
+                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.EndDate.Value, "yyyy-MM-dd")}T{order.EndAt}:00");
                 }
 
                 if ((DateTime)order.StartDate > (DateTime)order.EndDate)
@@ -700,11 +700,11 @@ namespace Avalia.Urdal.API.Services
                         DateTime? eventEnd = null;
 
                         string recurrentUntil = string.Empty;
-                        string inputString1 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        string inputString1 = formatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
                         {
-                            recurrentUntil = inputString1 + parsedTime1.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            recurrentUntil = inputString1 + formatDate(parsedTime1, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventStart = parsedDateTime2;
@@ -712,11 +712,11 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         string recurrentUntil1 = string.Empty;
-                        string inputString2 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        string inputString2 = formatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
                         {
-                            recurrentUntil1 = inputString2 + parsedTime2.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            recurrentUntil1 = inputString2 + formatDate(parsedTime2, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventEnd = parsedDateTime2;
@@ -852,12 +852,12 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(appointment.StartAt))
                 {
-                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{appointment.StartDate.Value.ToString("yyyy-MM-dd")}T{appointment.StartAt}:00");
+                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(appointment.StartDate.Value, "yyyy-MM-dd")}T{appointment.StartAt}:00");
                 }
 
                 if (!string.IsNullOrEmpty(appointment.EndAt))
                 {
-                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{endDate.ToString("yyyy-MM-dd")}T{appointment.EndAt}:00");
+                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(endDate, "yyyy-MM-dd")}T{appointment.EndAt}:00");
                 }
 
                 if ((DateTime)appointment.StartDate > endDate)
@@ -868,13 +868,13 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = appointment.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(appointment.StartDate.Value, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = endDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(endDate, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -1049,8 +1049,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", formatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", formatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

@@ -471,7 +471,7 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
-        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
+        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder)
         {
             var init = await initialize();
             if (string.IsNullOrEmpty(id) || id == "null")
@@ -487,7 +487,7 @@ namespace Avalia.Urdal.API.Services
             {
                 properties = JsonConvert.DeserializeObject<List<string>>(settings.Properties);
             }
-            result.ParentFolderItems = await GetFolderItems(id);
+            result.ParentFolderItems = await GetFolderItems(id, sortColumn, sortOrder);
             result.ChildrenFolderItems = new List<SharePointFolderItems>();
             foreach (var childrenId in childrenIds)
             {
@@ -562,7 +562,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<List<SharePointItem>> GetFolderItems(string id)
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC")
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
@@ -582,7 +582,16 @@ namespace Avalia.Urdal.API.Services
                 new QueryOption("expand", "listItem")
             };
 
-            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+
+
+            IDriveItemChildrenCollectionPage items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+
+            // sharepoint didn't allow sort othar than nam
+            // items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).OrderBy($"Name desc").GetAsync();
+            // Reference
+            // https://stackoverflow.com/questions/71395284/ordering-the-driveitems-from-the-graph-api-only-possible-on-name-property
+            // https://techcommunity.microsoft.com/t5/microsoft-365-developer-platform/orderby-for-sharepoint-driveitems/idi-p/3684144#M1485
+
             if (items != null)
             {
                 sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, items, properties));
@@ -1519,6 +1528,7 @@ namespace Avalia.Urdal.API.Services
             var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
             if (columns != null)
             {
+                var test = JsonConvert.SerializeObject(columns);
                 foreach (var item in columns)
                 {
                     if ((item.Hidden == null || !(bool)item.Hidden))//(item.ReadOnly == null || !(bool)item.ReadOnly) && 
@@ -1526,6 +1536,7 @@ namespace Avalia.Urdal.API.Services
                         SharePointField field = new SharePointField();
                         field.Name = item.Name;
                         field.Title = item.DisplayName;
+                        field.IsReorderable = item.IsReorderable;
                         field.Required = item.Required ?? false;
                         field.ReadOnly = item.ReadOnly ?? false;
                         if (field.Name == _field_Name)
