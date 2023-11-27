@@ -407,10 +407,9 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                obj.Invoice_Date = invoice.Invoice_Date;
-                obj.Due_Date = invoice.Due_Date;
-                obj.Completed_Date = invoice.Completed_Date;
-                obj.Payment_Term = invoice.Payment_Term;
+                obj.Reminder_Invoice_Date = invoice.Reminder_Invoice_Date;
+                obj.Reminder_Due_Date= invoice.Reminder_Due_Date;
+                obj.Reminder_Payment_Term = invoice.Reminder_Payment_Term;
                 await _dBRepository.Update(obj);
             }
             else

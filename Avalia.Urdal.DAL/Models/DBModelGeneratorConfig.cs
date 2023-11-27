@@ -3775,6 +3775,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
         public virtual string ProjectAddressData { get; set; }
+        public virtual DateTime? Reminder_Invoice_Date { get; set; }
+        public virtual DateTime? Reminder_Due_Date { get; set; }
+        public virtual int? Reminder_Payment_Term { get; set; }
     }
 
     /// <summary>
