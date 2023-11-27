@@ -784,13 +784,13 @@ namespace Avalia.Urdal.API.Controllers
 
                                 // invoice rental period
                                 obj.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
-                            }
-
-                            // Set default contact
-                            var defaultContact = await contactRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.Id != 0);
-                            if (defaultContact != null)
-                            {
-                                obj.Contact_Id = defaultContact.Id;
+                                
+                                // Set default contact
+                                var defaultContact = await contactRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.Id != 0);
+                                if (defaultContact != null)
+                                {
+                                    obj.Contact_Id = defaultContact.Id;
+                                }
                             }
                         }
                         else
