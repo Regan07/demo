@@ -87,6 +87,15 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Deadline_From { get; set; }
         public DateTime? Deadline_Till { get; set; }
         public List<int> ChecklistTemplateIds { get; set; }
+
+        // For excel export
+        public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
+        public string Locale { get; set; }
+    }
+    public class RecordIdAndModuleId
+    {
+        public int Id { get; set; }
+        public int ModuleId { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest

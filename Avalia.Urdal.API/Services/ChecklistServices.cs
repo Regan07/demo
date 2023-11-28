@@ -4,10 +4,12 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using Spire.Pdf;
 using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
@@ -38,9 +40,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
+        private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistServices(
@@ -55,7 +62,10 @@ namespace Avalia.Urdal.API.Services
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
-                                        IConfiguration configuration)
+                                        IDBRepository<ListConfiguration> listConfigurationRepository,
+                                        IConfiguration configuration,
+                                        IDBRepository<Translation> translationRepository,
+                                        IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -68,7 +78,10 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _listConfigurationRepository = listConfigurationRepository;
             _configuration = configuration;
+            _translationRepository = translationRepository;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -290,6 +303,178 @@ namespace Avalia.Urdal.API.Services
                 }
                 return true;
             });
+        }
+
+        public async Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists, string lang)
+        {
+            List<string> CommonChecklistAllColumns = new List<string>() { "modifiedname", "order_data", "equipment_data", "offer_data", "machineserviceradiostatus", "created_by_initial", "created_on", "updated_by_initial", "updated_on", "hasopendeviation", "checklistprogresspercentage", "status_actions"};
+            
+            List<string> visibleColumns = new List<string>();
+            var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "commonchecklists");
+            if (checklistColumnPreference != null && !string.IsNullOrEmpty(checklistColumnPreference.VisibleColumns))
+            {
+                visibleColumns = JsonConvert.DeserializeObject<List<string>>(checklistColumnPreference.VisibleColumns);
+            }
+            var columns = visibleColumns.Where(x => CommonChecklistAllColumns.Contains(x)).ToList();
+
+            List<AllModuleChecklistPagiantionModel> checklistsToExport = new List<AllModuleChecklistPagiantionModel>();
+            if (checklistsSelected != null && checklistsSelected.Count() > 0)
+            {
+                foreach (var checklist in checklistsSelected)
+                {
+                    checklistsToExport.AddRange(checklists.Where(x => x.Id == checklist.Id && x.ChecklistModule == checklist.ModuleId).ToList());
+                }
+            } else checklistsToExport = checklists.ToList();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var translations = await _translationRepository.GetAll();
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                bool hasProjectModule = false;
+                if (systemConfig != null && systemConfig.HasProjectModule == true) hasProjectModule = true;
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Checklists");
+
+                int row = 1;
+
+                int excelColumnIndex = 0;
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        string title = string.Empty;
+                        switch (columns[i])
+                        {
+                            case "modifiedname":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                break;
+                            case "order_data":
+                                title = TranslationHelper.GetTextByTranslationKey(hasProjectModule ? "message.common.orderName" : "message.reports.projectName", lang, translations);
+                                break;
+                            case "equipment_data":
+                                title = TranslationHelper.GetTextByTranslationKey("message.equipment.machine", lang, translations);
+                                break;
+                            case "offer_data":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.OfferName", lang, translations);
+                                break;
+                            case "machineserviceradiostatus":
+                                title = TranslationHelper.GetTextByTranslationKey("message.checklist.BrukAnbefalt", lang, translations);
+                                break;
+                            case "created_by_initial":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
+                                break;
+                            case "created_on":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdOn", lang, translations);
+                                break;
+                            case "updated_by_initial":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.updatedBy", lang, translations);
+                                break;
+                            case "updated_on":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.updatedOn", lang, translations);
+                                break;
+                            case "hasopendeviation":
+                                title = TranslationHelper.GetTextByTranslationKey("message.hse.deviation", lang, translations);
+                                break;
+                            case "checklistprogresspercentage":
+                                title = $"{TranslationHelper.GetTextByTranslationKey("message.reports.progress", lang, translations)} %";
+                                break;
+                            case "status_actions":
+                                title = "Status"; // Completed, Not completed
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        excelColumnIndex++;
+                    }
+                }
+
+                if (checklistsToExport != null && checklistsToExport.Count() > 0) {
+                    foreach (var item in checklistsToExport)
+                    {
+                        row++;
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            if (columns.Contains(columns[i]))
+                            {
+                                object value = string.Empty;
+                                switch (columns[i])
+                                {
+                                    case "modifiedname":
+                                        if (item.NameEdited == true || item.AllowCustomizedChecklistDownloadName == true) value = item.Name;
+                                        else value = string.Join(" - ", new[] { item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy  HH:mm") : string.Empty , item.Updated_By_Initial, item.Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "order_data":
+                                        value = string.Join(" - ", new[] { item.Order_Number.ToString(), item.Order_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "equipment_data":
+                                        value = string.Join(" - ", new[] { item.Equipment_Id != 0 ? item.Equipment_Id.ToString() : string.Empty, item.Equipment_Name, item.Equipment_Serial_Number, item.Equipment_Model_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "offer_data":
+                                        {
+                                            value = string.Join(" - ", new[] { item.Offer_Id != 0 ? item.Offer_Id.ToString() : string.Empty, item.Offer_Number.ToString(), item.Offer_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        }
+                                        break;
+                                    case "machineserviceradiostatus":
+                                        {
+                                            value = item.MachineServiceRadioStatus;
+                                        }
+                                        break;
+                                    case "created_by_initial":
+                                        {
+                                            value = item.Created_By_Initial;
+                                        }
+                                        break;
+                                    case "created_on":
+                                        {
+                                            value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        }
+                                        break;
+                                    case "updated_by_initial":
+                                        {
+                                            value = item.Updated_By_Initial;
+                                        }
+                                        break;
+                                    case "updated_on":
+                                        {
+                                            value = item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        }
+                                        break;
+                                    case "hasopendeviation":
+                                        {
+                                            value = item.HasOpenDeviation == true ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations) : "";
+                                        }
+                                        break;
+                                    case "checklistprogresspercentage":
+                                        {
+                                            value = CommonHelper.FormatNumberToNorwegianFormat(item.ChecklistProgressPercentage ?? 0);
+                                        }
+                                        break;
+                                    case "status_actions":
+                                        {
+                                            value = TranslationHelper.GetTextByTranslationKey(item.Status == 2 ? "message.common.completed" : "message.common.notComplete", lang, translations);
+                                        }
+                                        break;
+                                }
+
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                                excelColumnIndex++;
+                            }
+                        }
+                    }
+                }
+                worksheet.Cells.AutoFitColumns();
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
         }
 
         private string CopyChecklistPdfTemplate(string pdfTemplatePath)
