@@ -561,21 +561,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("register_payments")]
-        public async Task<ActionResult<bool>> RegisterPayments(List<int> ids, DateTime? paidOn)
+        public async Task<ActionResult<bool>> RegisterPayments(InvoiceRegisterPaymentModel paymentmodel)
         {
-            for (int i = 0; i < ids.Count; i++)
+            for (int i = 0; i < paymentmodel.Ids.Count; i++)
             {
-                var invoiceObj = await _dBRepository.GetById(ids[i]);
+                var invoiceObj = await _dBRepository.GetById(paymentmodel.Ids[i]);
                 if (invoiceObj != null)
                 {
-                    invoiceObj.PaidOn = paidOn;
-                    if (paidOn != null)
+                    invoiceObj.PaidOn = paymentmodel.PaidOn;
+                    if (paymentmodel.PaidOn != null)
                     {
                         invoiceObj.IsPaid = true;
                     } else
                     {
                         invoiceObj.IsPaid = false;
                     }
+                    invoiceObj.PaymentType = paymentmodel.Type;
                     invoiceObj.PaidBy = _authServices.GetUserId();
                     await _dBRepository.Update(invoiceObj);
                 }
@@ -588,7 +589,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {
+            {                     
                 return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
             }
             return NotFound();
