@@ -905,6 +905,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceDate", SectionKey = "invoice", Key = "originalInvoiceDate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceDueDate", SectionKey = "invoice", Key = "originalInvoiceDueDate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "reminderInvoiceTitle", SectionKey = "invoice", Key = "reminderInvoiceTitle" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "reminderDueDate", SectionKey = "invoice", Key = "reminderDueDate" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -1148,6 +1149,13 @@ namespace Avalia.Urdal.API.Services
                         </div>
                         <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
                             " + reminderDate + @"
+                        </div>
+                        <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                        <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                            " + translation.reminderDueDate + @":
+                        </div>
+                        <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                            " + reminderDueDate + @"
                         </div>
                         <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
                         <div class='col-xs-5'>
@@ -2264,6 +2272,13 @@ namespace Avalia.Urdal.API.Services
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
                                 " + reminderDate + @"
+                            </div>
+                            <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                            <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                                " + translation.reminderDueDate + @":
+                            </div>
+                            <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                                " + reminderDueDate + @"
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
                             <div class='col-xs-5'>

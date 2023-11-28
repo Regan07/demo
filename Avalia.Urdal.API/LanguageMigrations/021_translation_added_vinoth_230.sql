@@ -2226,3 +2226,14 @@ BEGIN
     N'Betalingspåminnelse'
 )
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'reminderDueDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'reminderDueDate',
+    N'Reminder due date',
+    N'Påminnelse forfallsdato',
+    N'Påminnelse forfallsdato',
+    N'Påminnelse forfallsdato'
+)
+END;
