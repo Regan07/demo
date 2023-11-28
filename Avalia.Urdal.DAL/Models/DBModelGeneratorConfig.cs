@@ -2589,6 +2589,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
+        public virtual int? CopiedToOfferId { get; set; }
     }
 
     /// <summary>
