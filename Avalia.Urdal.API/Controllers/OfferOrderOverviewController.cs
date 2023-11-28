@@ -43,17 +43,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
+        [Route("get_view/{offer_id}")]
         public async Task<IEnumerable<OfferOrderOverview>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
-            int order_id, int invoicedFilter)
+            int offer_id)
         {
             //DynamicParameters parameters = new DynamicParameters();
-            //parameters.Add("@order_id", order_id);
-            var _list = await dBProcedureRepository.GetOverView(order_id);
+            //parameters.Add("@offer_id", offer_id);
+            var _list = await dBProcedureRepository.GetOverView(offer_id);
 
             return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
+            //return _orderOverviewServices.GetOverView(offer_id);
         }
 
         [HttpPost]
@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("copy_overviews_to_another_order/{offer_id}")]
+        [Route("copy_overviews_to_another_offer/{offer_id}")]
         public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int offer_id, [FromBody] List<int> orderOverViewIds, bool isMove)
         {
             if (orderOverViewIds != null && orderOverViewIds.Count > 0)
@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
                 var targetOrderObj = await _offersRepository.GetById(offer_id);
                 if (targetOrderObj == null)
                 {
-                    throw new Exception("Order not found !");
+                    throw new Exception("Offer not found !");
                 }
                 var userId = _authServices.GetUserId();
                 var orderOverViews = await _offerOrderRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
