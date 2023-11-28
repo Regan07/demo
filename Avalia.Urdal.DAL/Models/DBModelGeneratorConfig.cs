@@ -635,6 +635,8 @@ namespace Avalia.Urdal.DAL.Models
         
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual int? SecondaryResponsibleId { get; set; }
+        public virtual bool? CustomerClub { get; set; }
+
     }
 
     /// <summary>
@@ -1359,6 +1361,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerFormTemplate { get; set; }
         public virtual bool ShowFaciltiesAddress { get; set; }
         public virtual bool InitialStockEnabled { get; set; }
+        public virtual bool EnableProductStockItem { get; set; }
 
     }
 
@@ -3778,6 +3781,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Reminder_Invoice_Date { get; set; }
         public virtual DateTime? Reminder_Due_Date { get; set; }
         public virtual int? Reminder_Payment_Term { get; set; }
+        public virtual string PaymentType { get; set; }
     }
 
     /// <summary>
