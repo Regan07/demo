@@ -1,13 +1,16 @@
-﻿ALTER TABLE SystemConfiguration
-DROP CONSTRAINT DF_EnableProductStockItem;
+﻿DECLARE @constraintName NVARCHAR(200);
+
+SELECT TOP(1) @constraintName = dc.name
+FROM sys.default_constraints dc
+JOIN sys.columns c ON dc.parent_column_id = c.column_id
+WHERE c.object_id = OBJECT_ID('SystemConfiguration')
+AND c.name = 'EnableProductStockItem';
+
+DECLARE @sql NVARCHAR(MAX);
+SET @sql = 'ALTER TABLE SystemConfiguration DROP CONSTRAINT ' + QUOTENAME(@constraintName);
+EXEC sp_executesql @sql;
 GO
 
--- Then, alter the column to allow NULL and set the new default value
 ALTER TABLE SystemConfiguration
-ALTER COLUMN EnableProductStockItem bit NULL;
-GO
-
--- Add a new default constraint with the default value of 0
-ALTER TABLE SystemConfiguration
-ADD CONSTRAINT DF_EnableProductStockItem DEFAULT(0) FOR EnableProductStockItem;
+ALTER COLUMN EnableProductStockItem bit NULl;
 GO
