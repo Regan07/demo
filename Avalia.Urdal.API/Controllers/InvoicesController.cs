@@ -764,7 +764,14 @@ namespace Avalia.Urdal.API.Controllers
                 var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
                 if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
                 {
-                    fromAddress = settingObj.From_Email;
+                    if (!string.IsNullOrEmpty(settingObj.Sender_Name))
+                    {
+                        fromAddress = $"{settingObj.Sender_Name} <{settingObj.From_Email}>";
+                    }
+                    else
+                    {
+                        fromAddress = settingObj.From_Email;
+                    }
                 }
                 // var invoiceObj = await _dBRepository.GetById(invoice_id);
                 // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
