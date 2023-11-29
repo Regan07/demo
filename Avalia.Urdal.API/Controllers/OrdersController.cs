@@ -1449,16 +1449,6 @@ namespace Avalia.Urdal.API.Controllers
                     //        }
                     //    }
                     //}
-
-                    // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
-                    if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
-                    {
-                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
-                        if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
-                        {
-                            newObj.Status = responsibleStatus.state;
-                        }
-                    }
                 }
 
                 //check for response/participant status and set status to completed
@@ -1515,6 +1505,16 @@ namespace Avalia.Urdal.API.Controllers
                     if (responsibleOrParticipantIsSet)
                     {
                         newObj.Status = state;
+                    }
+                }
+
+                // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
+                if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
+                {
+                    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                    if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
+                    {
+                        newObj.Status = responsibleStatus.state;
                     }
                 }
 
