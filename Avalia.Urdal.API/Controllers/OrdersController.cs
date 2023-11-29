@@ -1456,55 +1456,48 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     bool responsibleOrParticipantIsSet = false;
                     int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
-                    if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                    if (responsibleStatus != null && responsibleStatus.userid != 0)
                     {
-                        var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
-                        if (orderState.userid != 0)
+                        responsibleOrParticipantIsSet = true;
+                        if (responsibleStatus.state == 0 || responsibleStatus.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                        {
+                            responsibleStatus.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                        if (responsibleStatus.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                        {
+                            state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+
+                        newObj.Responsible_Status = JsonConvert.SerializeObject(responsibleStatus);
+                    }
+                    else
+                    {
+                        newObj.Responsible_Status = null;
+                    }
+
+                    if (participantStatus != null)
+                    {
+                        List<OrderStateModel> validStates = new List<OrderStateModel>();
+                        foreach (var orderState in participantStatus)
+                        {
+                            if (orderState.userid != 0)
+                            {
+                                if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                                {
+                                    orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                }
+
+                                if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                {
+                                    state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                }
+                                validStates.Add(orderState);
+                            }
+                        }
+                        if (validStates.Count > 0)
                         {
                             responsibleOrParticipantIsSet = true;
-                            if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
-                            {
-                                orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                                newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
-                            }
-                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                            {
-                                state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                            }
-                        }
-                        else
-                        {
-                            newObj.Responsible_Status = null;
-                        }
-
-                    }
-                    if (!string.IsNullOrEmpty(newObj.Participant_Status))
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            List<OrderStateModel> validStates = new List<OrderStateModel>();
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
-                                    {
-                                        orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                                    }
-
-                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                                    {
-                                        state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                                    }
-                                    validStates.Add(orderState);
-                                }
-                            }
-                            if (validStates.Count > 0)
-                            {
-                                responsibleOrParticipantIsSet = true;
-                                newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
-                            }
+                            newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
                         }
                     }
 
@@ -1521,12 +1514,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // when project is updated, we have to remove the isMainOrderFlag
-                if (oldProjectId != null)
+                if (oldProjectId != null && (newObj.Project_Id == null || newObj.Project_Id != oldProjectId))
                 {
-                    if (newObj.Project_Id == null || newObj.Project_Id != oldProjectId)
-                    {
-                        newObj.IsMainOrder = false;
-                    }
+                    newObj.IsMainOrder = false;
                 }
 
                 var updatedObj = await _dBRepository.Update(newObj);
