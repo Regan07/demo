@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -79,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _commonSettingsRepository = commonSettingsRepository;
             _projectsRepository = projectsRepository;
             _orderHistoryRepository = orderHistoryRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -152,6 +155,15 @@ namespace Avalia.Urdal.API.Services
                 if (order == null)
                 {
                     return invoice;
+                }
+
+                if (order.Status != null && order.Status > 0)
+                {
+                    var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == order.Status);
+                    if (statusObj != null && statusObj.RestrictInvoiceCreation == true)
+                    {
+                        throw new Exception("Order's status didn't allow to create invoice");
+                    }
                 }
 
                 invoice = await constructNewInvoiceObj(order, invoiceDate);

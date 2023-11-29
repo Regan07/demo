@@ -5113,6 +5113,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool ExcludeFromResourceCalendar { get; set; }
         public virtual bool? IsClosed { get; set; }
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
+        public virtual bool RestrictInvoiceCreation { get; set; }
     }
 
     /// <summary>

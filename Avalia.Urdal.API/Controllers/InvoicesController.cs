@@ -529,20 +529,20 @@ namespace Avalia.Urdal.API.Controllers
             throw new Exception("Something went wrong!");
         }
 
-        [HttpGet]
-        [Route("can_create_akonto_invoice/{order_id}")]
-        public async Task<ActionResult<bool>> CanCreateAkontoInvoice(int order_id)
-        {
-            var invoices = await _invoiceServices.GetExistingStandardInvoices(order_id);
-            if (invoices != null && invoices.Count() > 0)
-            {
-                return false;
-            }
-            else
-            {
-                return true;
-            }
-        }
+        //[HttpGet]
+        //[Route("can_create_akonto_invoice/{order_id}")]
+        //public async Task<ActionResult<bool>> CanCreateAkontoInvoice(int order_id)
+        //{
+        //    var invoices = await _invoiceServices.GetExistingStandardInvoices(order_id);
+        //    if (invoices != null && invoices.Count() > 0)
+        //    {
+        //        return false;
+        //    }
+        //    else
+        //    {
+        //        return true;
+        //    }
+        //}
 
         [HttpGet]
         [Route("can_create_invoice/{order_id}")]
