@@ -320,24 +320,47 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-
-                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
-                if (customerObj != null)
+                if (obj.Customer_Id != null && obj.Customer_Id > 0)
                 {
-                    customerObj = await SyncCustomerFolder(customerObj);
-
-                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
-                    if (orderRootFolder != null)
+                    var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+                    if (customerObj != null)
                     {
-                        string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
-                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
-                        if (sPFolder != null)
+                        customerObj = await SyncCustomerFolder(customerObj);
+
+                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                        if (orderRootFolder != null)
                         {
-                            obj.SharePoint_Link = sPFolder.WebUrl;
-                            obj.SharePoint_Id = sPFolder.Id;
+                            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                            var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                            if (sPFolder != null)
+                            {
+                                obj.SharePoint_Link = sPFolder.WebUrl;
+                                obj.SharePoint_Id = sPFolder.Id;
+                            }
                         }
                     }
                 }
+                else if (obj.LeadId != null && obj.LeadId > 0)
+                {
+                    var leadObj = await _leadRepository.GetById(obj.LeadId ?? 0);
+                    if (leadObj != null)
+                    {
+                        leadObj = await SyncLeadFolder(leadObj);
+
+                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(leadObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                        if (orderRootFolder != null)
+                        {
+                            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                            var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                            if (sPFolder != null)
+                            {
+                                obj.SharePoint_Link = sPFolder.WebUrl;
+                                obj.SharePoint_Id = sPFolder.Id;
+                            }
+                        }
+                    }
+                }
+
             }
 
             return obj;
