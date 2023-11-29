@@ -49,7 +49,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -70,31 +69,19 @@ namespace Avalia.Urdal.API.Controllers
 
         public OrdersController(IDBRepository<Order> dBRepository,
             IConfiguration configuration,
-            IChecklistApiConfiguration checklistApiConfiguration,
             IAuthServices authServices,
-            IDBRepository<Project> projectRepository,
-            IDBRepository<Building> buildingRepository,
             IDBRepository<Product> productRepo,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<User> usersRepository,
-            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IDBRepository<Translation> translationsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            IDBRepository<OrderBuilding> orderBuildingsRepository,
-            IDBRepository<OrderStatusNotification> orderStatusRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
-            IDBRepository<OrderHistory> orderHistoriesRepository,
-            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
-            IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
-            IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
@@ -117,7 +104,6 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _customerRepository = customerRepository;
             _sharePointFolderServices = sharePointFolderServices;
-            _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
@@ -1408,6 +1394,10 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
+
+                var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
+                var participantStatus = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
+
                 // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
                 var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == newObj.Status && !x.IsResponsibleOrParticipantRequired);
                 if (statusObj != null)
@@ -1444,39 +1434,18 @@ namespace Avalia.Urdal.API.Controllers
                     //check for response/participant status and set status to ongoing
                     if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                     {
-                        if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                        if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                         {
-                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
-                            if (orderState.userid != 0)
-                            {
-                                if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                                {
-                                    newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                                }
-                            }
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                         }
 
                         // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
                         var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
                         if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
                         {
-                            if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                            if (participantStatus != null && participantStatus.Any(x => x.userid != 0 && x.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
                             {
-                                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
-                                if (orderStates != null)
-                                {
-                                    List<OrderStateModel> validStates = new List<OrderStateModel>();
-                                    foreach (var orderState in orderStates)
-                                    {
-                                        if (orderState.userid != 0)
-                                        {
-                                            if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                                            {
-                                                newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                                            }
-                                        }
-                                    }
-                                }
+                                newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                             }
                         }
                     }
