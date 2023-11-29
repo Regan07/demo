@@ -38,18 +38,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
         private readonly ILeadService _leadServices;
+        private readonly IDBRepository<LeadAddress> _leadAddressRepository;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
             IAuthServices authServices,
-            ILeadService leadServices)
+            ILeadService leadServices,
+            IDBRepository<LeadAddress> leadAddressRepository)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
             _authServices = authServices;
             _leadServices = leadServices;
+            _leadAddressRepository = leadAddressRepository;
         }
 
         [HttpGet]
@@ -458,6 +461,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
                 await _commonManipulations.Update(updateDataModel);
 
+                await findLeadAddressAndMakeItAsDefault(newObj);
                 await _leadServices.AddHistoryAsync(newObj, oldObj);
 
                 return updateDataModel;
@@ -575,6 +579,29 @@ namespace Avalia.Urdal.API.Controllers
                     leadHistory.CreatedOn = DateTime.Now;
                     leadHistory.CreatedBy = _authServices.GetUserId();
                     await _leadHistoryRepo.Add(leadHistory);
+                }
+            }
+        }
+
+        private async Task findLeadAddressAndMakeItAsDefault(Lead lead)
+        {
+            if (!string.IsNullOrEmpty(lead.Address))
+            {
+                // sync customer address to customer's default address
+                var custoemrAddresses = await _leadAddressRepository.GetMultiple(x => x.Lead_Id == lead.Id);
+
+                if (custoemrAddresses != null && custoemrAddresses.Any())
+                {
+                    var matchingLeadAddress = custoemrAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1.ToLower().Trim() == lead.Address.ToLower().Trim());
+                    if (matchingLeadAddress != null)
+                    {
+                        foreach (var address in custoemrAddresses)
+                        {
+                            address.IsDefault = address.Id == matchingLeadAddress.Id;
+
+                            await _leadAddressRepository.Update(address);
+                        }
+                    }
                 }
             }
         }
