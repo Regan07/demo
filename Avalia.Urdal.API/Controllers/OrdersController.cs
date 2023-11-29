@@ -1394,7 +1394,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
-
+                var oldResponsibleStatus = !string.IsNullOrEmpty(obj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status) : null;
                 var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
                 var participantStatus = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
 
@@ -1440,6 +1440,7 @@ namespace Avalia.Urdal.API.Controllers
                     //    }
 
                     //    // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
+                    //    // H
                     //    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
                     //    if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
                     //    {
@@ -1511,10 +1512,19 @@ namespace Avalia.Urdal.API.Controllers
                 // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
                 if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
                 {
-                    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
-                    if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
+                    var statusChanged = true;
+                    if (oldResponsibleStatus != null && oldResponsibleStatus.state == responsibleStatus.state)
                     {
-                        newObj.Status = responsibleStatus.state;
+                        statusChanged = false;
+                    }
+
+                    if (statusChanged)
+                    {
+                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                        if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
+                        {
+                            newObj.Status = responsibleStatus.state;
+                        }
                     }
                 }
 
