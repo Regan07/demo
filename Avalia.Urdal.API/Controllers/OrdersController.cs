@@ -1431,22 +1431,32 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    //check for response/participant status and set status to ongoing
-                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                        {
-                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                        }
+                    ////check for response/participant status and set status to ongoing
+                    //if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    //{
+                    //    if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    //    {
+                    //        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    //    }
 
-                        // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
+                    //    // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
+                    //    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                    //    if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
+                    //    {
+                    //        if (participantStatus != null && participantStatus.Any(x => x.userid != 0 && x.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                    //        {
+                    //            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    //        }
+                    //    }
+                    //}
+
+                    // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
+                    if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
+                    {
                         var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
-                        if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
+                        if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
                         {
-                            if (participantStatus != null && participantStatus.Any(x => x.userid != 0 && x.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
-                            {
-                                newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                            }
+                            newObj.Status = responsibleStatus.state;
                         }
                     }
                 }
