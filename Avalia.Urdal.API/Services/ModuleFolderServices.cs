@@ -1413,6 +1413,27 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<Lead> SyncLeadFolder(Lead obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncLeadFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncLeadFolder(obj);
+            }
+
+            return obj;
+        }
+
         public async Task<Expense> SyncExpenseFolder(Expense obj)
         {
             if (obj == null)

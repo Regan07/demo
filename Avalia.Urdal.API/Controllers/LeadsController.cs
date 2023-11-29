@@ -37,17 +37,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Lead> _commonManipulations;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly ILeadService _leadServices;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
+            IModuleFolderServices moduleFolderServices,
             IAuthServices authServices,
             ILeadService leadServices)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
+            _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _leadServices = leadServices;
         }
@@ -65,6 +68,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    // sync to sharepoint
+                    obj = await _moduleFolderServices.SyncLeadFolder(obj);
+                }
+
                 return obj;
             }
             else
@@ -92,6 +101,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = _authServices.GetUserId();
             }
             var newObj = await _commonManipulations.Add(obj);
+
+            newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
+
             return newObj;
         }
 
@@ -456,7 +468,12 @@ namespace Avalia.Urdal.API.Controllers
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
+                
+                //sync to sharepoint
+                newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
+
                 await _commonManipulations.Update(updateDataModel);
+
 
                 await _leadServices.AddHistoryAsync(newObj, oldObj);
 

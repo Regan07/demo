@@ -2,8 +2,6 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
@@ -17,7 +15,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -26,7 +23,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
@@ -1510,7 +1506,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
-                if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
+                    if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
                 {
                     var statusChanged = true;
                     if (oldResponsibleStatus != null && oldResponsibleStatus.state == responsibleStatus.state)
