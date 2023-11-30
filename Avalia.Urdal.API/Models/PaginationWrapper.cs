@@ -297,11 +297,14 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> ResponsibleIds { get; set; }
         public List<int> StatusIds { get; set; }
+        public List<int> SecondaryStatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
         public DateTime? AppointmentTill { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
         public List<int> SecondaryResponsibleIds { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest
