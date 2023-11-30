@@ -1748,6 +1748,37 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task MoveLeadToCustomerBaseFolder(Lead lead, Customer customer)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                await _sharePointFolderServices.MoveFolderToCustomerBaseFolder(lead.SharePoint_Id);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                //
+            }
+        }
+
+        public async Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId)
+        {
+            if (!string.IsNullOrEmpty(orderFolderId))
+            {
+                int dmsType = await getDMSType();
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                {
+                    await _sharePointFolderServices.MoveOrderFolderToNewCustomer(newCustomerId, orderFolderId);
+                }
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    //
+                }
+            }
+        }
+
         public List<SharePointField> GetModuleFieldsByModule(int module)
         {
             var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");

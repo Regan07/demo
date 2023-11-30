@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -272,28 +273,66 @@ namespace Avalia.Urdal.API.Services
             return folderId;
         }
 
+        public async Task MoveFolderToCustomerBaseFolder(string folderId)
+        {
+            // move the lead's folder content into customer's base folder
+            if (!string.IsNullOrEmpty(folderId))
+            {
+                var settings = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                await _sharePointGraphServices.MoveFolder(folderId, settings.Customer_Base_Folder_Id);
+            }
+        }
+
+        public async Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId)
+        {
+            var orderRootFolderNewCustomer = await GetOrderRootFolderForCustomer(newCustomerId);
+            if (orderRootFolderNewCustomer != null)
+            {
+                await _sharePointGraphServices.MoveFolder(orderFolderId, orderRootFolderNewCustomer.Id);
+            }
+        }
+
+        public async Task<SharePointFolder> GetOrderRootFolderForCustomer (int customerId)
+        {
+            SharePointFolder orderRootFolder = null;
+
+            var customerObj = await _customerRepository.GetById(customerId);
+            if (customerObj != null)
+            {
+                customerObj = await SyncCustomerFolder(customerObj);
+                
+                //create order folder inside of customer folder and create current order folder
+                orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);
+            }
+
+            return orderRootFolder;
+        }
+
         public async Task<Order> SyncOrderFolder(Order obj)
         {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var offerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (offerFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var customerObj = await _customerRepository.GetById(obj.CustomerId);
-                if (customerObj != null)
+                var orderRootFolder = await GetOrderRootFolderForCustomer(obj.CustomerId);
+                if (orderRootFolder != null)
                 {
-                    customerObj = await SyncCustomerFolder(customerObj);
                     string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
-
-                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
-                    if (orderRootFolder != null)
+                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                    if (sPFolder != null)
                     {
-                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
-                        if (sPFolder != null)
-                        {
-                            obj.SharePoint_Link = sPFolder.WebUrl;
-                            obj.SharePoint_Id = sPFolder.Id;
-                        }
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
                     }
                 }
-
             }
 
             //Create Images Folder on Share Point

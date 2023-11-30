@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -1576,6 +1577,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (oldCustomerId != newObj.CustomerId)
                 {
+                    // move the order folder to new customer
+                    await _sharePointFolderServices.MoveOrderFolderToNewCustomer(newObj.CustomerId, newObj.SharePoint_Id);
+
                     if (updateSettingIfCustomerChanged)
                     {
                         var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
@@ -1603,6 +1607,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+
+        private async Task moveOrderFolderToNewCustomer (int oldCustomerId, int newCustomerId)
+        {
+           
         }
 
         [HttpPost]

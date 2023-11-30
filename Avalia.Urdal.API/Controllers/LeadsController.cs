@@ -287,11 +287,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newCustomer = await customerServices.CreateAsync(customer);
 
-                // move the lead's folder content into customer's base folder
-                var settings = await sharepointSettingRepository.GetSingle(x => x.Id != 0);
-                var leadFolderId = leadObj.SharePoint_Id;
-                var customerFolderId = newCustomer.SharePoint_Id;
-                await sharePointGraphServices.MoveFolder(leadFolderId, settings.Customer_Base_Folder_Id);
+                await _moduleFolderServices.MoveLeadToCustomerBaseFolder(leadObj, customer);
 
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
                 foreach (var noteObj in allLeadsNotes)

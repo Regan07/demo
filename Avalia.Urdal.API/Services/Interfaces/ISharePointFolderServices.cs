@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -7,10 +8,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ISharePointFolderServices
     {
         Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
+        Task<SharePointFolder> GetOrderRootFolderForCustomer(int customerId);
         Task<Order> SyncOrderFolder(Order obj);
+        Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId);
         // Task<Order> SyncOrderImagesFolder(Order obj);
         Task<Order> SyncOrderCoBuilderFolder(Order obj);
         Task<Customer> SyncCustomerFolder(Customer obj);
+        Task MoveFolderToCustomerBaseFolder(string folderId);
         Task<Lead> SyncLeadFolder(Lead obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);
