@@ -266,6 +266,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
             [FromServices] IDBRepository<Contact> contactRepository,
+            [FromServices] IDBRepository<SharePointSetting> sharepointSettingRepository,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IMapper mapper
             )
         {
@@ -283,6 +285,12 @@ namespace Avalia.Urdal.API.Controllers
                 customer.CreatedFrom = leadObj.Id.ToString();
 
                 var newCustomer = await customerServices.CreateAsync(customer);
+
+                // move the lead's folder content into customer's base folder
+                var settings = await sharepointSettingRepository.GetSingle(x => x.Id != 0);
+                var leadFolderId = leadObj.SharePoint_Id;
+                var customerFolderId = newCustomer.SharePoint_Id;
+                await sharePointGraphServices.MoveFolder(leadFolderId, settings.Customer_Base_Folder_Id);
 
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
                 foreach (var noteObj in allLeadsNotes)

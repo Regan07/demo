@@ -972,6 +972,33 @@ namespace Avalia.Urdal.API.Services
 
             var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Copy(null, parentReference).Request(options).PostAsync();
         }
+
+        public async Task MoveFolder(string sourceFileId, string destFolderId)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+
+            var parentReference = new DriveItem
+            {
+                ParentReference = new ItemReference
+                {
+                    Id = destFolderId
+                }
+            };
+            try
+            {
+
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Request().UpdateAsync(parentReference);
+            }
+            catch
+            {
+                // Error occured while moving the folder
+            }
+        }
+
         public async Task CopyFolder(string sourceFolderId, string destFolderId)
         {
             if (!string.IsNullOrEmpty(sourceFolderId) && !string.IsNullOrEmpty(destFolderId))
@@ -994,7 +1021,6 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in items)
                     {
                         var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-
                     }
 
                 }
