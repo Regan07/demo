@@ -265,7 +265,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Contact> contactRepository,
+            [FromServices] IDBRepository<SharePointSetting> sharepointSettingRepository,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IMapper mapper
             )
         {
@@ -284,12 +287,26 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newCustomer = await customerServices.CreateAsync(customer);
 
+                // move the lead's folder content into customer's base folder
+                var settings = await sharepointSettingRepository.GetSingle(x => x.Id != 0);
+                var leadFolderId = leadObj.SharePoint_Id;
+                var customerFolderId = newCustomer.SharePoint_Id;
+                await sharePointGraphServices.MoveFolder(leadFolderId, settings.Customer_Base_Folder_Id);
+
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
                 foreach (var noteObj in allLeadsNotes)
                 {
                     noteObj.LeadId = 0;
                     noteObj.CustomerId = newCustomer.Id;
                     await notesRepository.Update(noteObj);
+                }
+
+                var allLeadsOffers = await offerRepository.GetMultiple(x => x.LeadId == id);
+                foreach (var offerObj in allLeadsOffers)
+                {
+                    offerObj.LeadId = 0;
+                    offerObj.Customer_Id = newCustomer.Id;
+                    await offerRepository.Update(offerObj);
                 }
 
                 var allLeadsAppointments = await appointmentRepository.GetMultiple(x => x.LeadId == id);

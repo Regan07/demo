@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn = "Name", string sortOrder = "ASC");
         Task<SharePointFolder> CreateFolder(string parent_id, string name);
         Task CopyFile(string sourceFileId, string destFolderId, bool isReplace = false);
+        Task MoveFolder(string sourceFileId, string destFolderId);
         Task CopyFolder(string sourceFolderId, string destFolderId);
         Task CopyFolderAndDocuments(string destFolderId, List<SharePointCopyFolderAndDocModel> models);
         Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name);

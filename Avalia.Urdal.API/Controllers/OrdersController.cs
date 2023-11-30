@@ -1506,7 +1506,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
-                    if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
+                if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
                 {
                     var statusChanged = true;
                     if (oldResponsibleStatus != null && oldResponsibleStatus.state == responsibleStatus.state)
