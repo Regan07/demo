@@ -323,6 +323,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual string Value { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
     }
 
     /// <summary>
@@ -445,6 +447,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Production_Base_Folder_Id { get; set; }
         public virtual string HSEProcess_Base_Folder_Id { get; set; }
         public virtual string CustomerFolderProperty { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RentalSettings table.
+    /// </summary>
+    [Table("RentalSettings", Schema = "dbo")]
+    public partial class RentalSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string CalendarNameChoices { get; set; }
+        public virtual bool? EnableSkipWeekends { get; set; }
+        public virtual bool? EnableSkipHolidays { get; set; }
     }
 
     /// <summary>
