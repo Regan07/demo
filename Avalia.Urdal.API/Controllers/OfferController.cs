@@ -539,10 +539,14 @@ namespace Avalia.Urdal.API.Controllers
                 viewModel.Customer = await customersRepository.GetById(offer.Customer_Id ?? 0);
                 if (viewModel.Customer != null)
                 {
-                    viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
-                    if (viewModel.CustomerAddress == null)
+                    viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Id == offer.DeliveryAddress);
+                    if (viewModel.CustomerAddress == null )
                     {
-                        viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (viewModel.CustomerAddress == null)
+                        {
+                            viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        }
                     }
                 }
             }
@@ -551,10 +555,14 @@ namespace Avalia.Urdal.API.Controllers
                 viewModel.Lead = await leadsRepository.GetById(offer.LeadId ?? 0);
                 if (viewModel.Lead != null)
                 {
-                    viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Id == offer.DeliveryAddress);
                     if (viewModel.LeadAddress == null)
                     {
-                        viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id);
+                        viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (viewModel.LeadAddress == null)
+                        {
+                            viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id);
+                        }
                     }
                 }
             }
