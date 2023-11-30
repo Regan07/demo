@@ -399,6 +399,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@statusIds", statusIds);
 
+            var secondaryStatusIds = string.Empty;
+            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Count > 0)
+            {
+                secondaryStatusIds = JsonConvert.SerializeObject(paginationRequest.SecondaryStatusIds);
+            }
+            parameters.Add("@secondaryStatusIds", secondaryStatusIds);
+
             var responsibleIds = string.Empty;
             if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
             {
@@ -419,6 +426,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
             return parameters;
         }
 
@@ -432,7 +442,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (updateableRecords != null && updateableRecords.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0)
+                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0 || bulkUpdate.SecondaryStatusId != 0)
                     {
                         foreach (var model in updateableRecords)
                         {
@@ -440,6 +450,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (bulkUpdate.ResponsibleId != 0) model.Responsible = bulkUpdate.ResponsibleId;
                             if (bulkUpdate.SecondaryResponsibleId != 0) model.SecondaryResponsibleId = bulkUpdate.SecondaryResponsibleId;
                             if (bulkUpdate.StatusId != 0) model.Status = bulkUpdate.StatusId;
+                            if (bulkUpdate.SecondaryStatusId != 0) model.SecondaryStatus = bulkUpdate.SecondaryStatusId;
                             model.UpdatedBy = userId;
                             model.UpdatedOn = DateTime.Now;
                             var newObj = await _commonManipulations.Update(model);

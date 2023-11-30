@@ -5682,6 +5682,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Responsible { get; set; }
         public virtual string Email { get; set; }
         public virtual int? Status { get; set; }
+        public virtual int? SecondaryStatus { get; set; }
         public virtual string Phone_Dialcode { get; set; }
         public virtual string Phone { get; set; }
         public virtual string Address { get; set; }
@@ -5730,6 +5731,21 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("LeadStatus", Schema = "dbo")]
     public partial class LeadStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadSecondaryStatus", Schema = "dbo")]
+    public partial class LeadSecondaryStatus
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
