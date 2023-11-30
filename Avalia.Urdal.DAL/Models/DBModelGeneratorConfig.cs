@@ -1846,6 +1846,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? MainPackageId { get; set; }
         public virtual int? PaddingIndex { get; set; }
         public virtual int? AlignIndex { get; set; }
+        public virtual string ZoneValue { get; set; }
 
     }
 
@@ -1955,6 +1956,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual bool HasOnlyContent { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
