@@ -47,6 +47,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Data { get; set; }
         public virtual int? DeletedBy { get; set; }
         public virtual DateTime? DeletedOn { get; set; }
+        public virtual string TableName { get; set; }
     }
 
     /// <summary>
