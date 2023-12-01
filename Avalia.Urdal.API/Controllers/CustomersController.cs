@@ -434,6 +434,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@secondaryResponsibleIds", secondaryResponsibleIds);
 
+            parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
+            parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
+            parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
+
+            parameters.Add("@userId", _authServices.GetUserId());
             return parameters;
         }
 
