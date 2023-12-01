@@ -166,7 +166,7 @@ BEGIN
 						[Lead].IntervalVisit,
 						[Lead].HadAnyMailSent,
 						[Lead].SecondaryResponsibleId,
-						us.Name as ResponsibleName,
+						ISNULL(us.Name, ''TILGJENGELIG'') as ResponsibleName,
 						secondaryResponsible.Name as SecondaryResponsibleName,
 						ls.Name as LeadStatus,
 						ls.Color as StatusColor,
