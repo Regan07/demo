@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            string pdfFileName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string pdfFileName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             string pdfTitle = $"{_configuration["SystemName"]} Utleierapport";
 
             if (shareReportModel.FileSendType == 1)//pdf only

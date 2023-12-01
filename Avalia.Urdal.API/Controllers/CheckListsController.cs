@@ -513,7 +513,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (string.IsNullOrEmpty(fileName))
             {
-                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             }
             string filePath = Path.Combine(filesLocation, fileName);
             string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);

@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 contentModel.VisibleFileName = contentModel.FileName;
             }
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") : contentModel.VisibleFileName;
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/PdfTemplates/CCSheetPageCountFooter.txt";

@@ -813,7 +813,7 @@ namespace Avalia.Urdal.API.Controllers
             ShareOfferReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
