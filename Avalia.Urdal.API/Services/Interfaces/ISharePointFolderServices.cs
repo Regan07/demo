@@ -8,9 +8,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ISharePointFolderServices
     {
         Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
-        Task<SharePointFolder> GetOrderRootFolderForCustomer(int customerId);
+        Task<SharePointFolder> GetModuleRootFolderForCustomer(int customerId, int moduleId);
         Task<Order> SyncOrderFolder(Order obj);
-        Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId);
+        Task MoveFolderToCustomerFolder(int newCustomerId, string folderId, int moduleId);
         // Task<Order> SyncOrderImagesFolder(Order obj);
         Task<Order> SyncOrderCoBuilderFolder(Order obj);
         Task<Customer> SyncCustomerFolder(Customer obj);

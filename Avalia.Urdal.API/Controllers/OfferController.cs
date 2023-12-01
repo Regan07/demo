@@ -405,6 +405,8 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _offerRepository.GetById(id);
             if (obj != null)
             {
+                int oldCustomerId = existingObj.Customer_Id ?? 0;
+
                 obj.Updated_By = _authServices.GetUserId();
                 obj.Updated_On = DateTime.Now;
 
@@ -413,6 +415,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(newObj);
+
+                if (newObj.Customer_Id != null && newObj.Customer_Id > 0 && oldCustomerId != newObj.Customer_Id)
+                {
+                    // move the order folder to new customer
+                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newObj.Customer_Id ?? 0, newObj.SharePoint_Id, (int)ModuleIdConstants.OFFER);
+                }
 
                 return newObj;
             }

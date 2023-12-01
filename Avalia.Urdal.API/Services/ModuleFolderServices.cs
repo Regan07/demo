@@ -1762,15 +1762,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId)
+        public async Task MoveFolderToCustomerFolder(int newCustomerId, string folderId, int moduleId)
         {
-            if (!string.IsNullOrEmpty(orderFolderId))
+            if (!string.IsNullOrEmpty(folderId))
             {
                 int dmsType = await getDMSType();
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
-                    await _sharePointFolderServices.MoveOrderFolderToNewCustomer(newCustomerId, orderFolderId);
+                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newCustomerId, folderId, moduleId);
                 }
                 else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
                 {

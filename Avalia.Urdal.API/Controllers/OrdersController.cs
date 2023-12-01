@@ -1578,7 +1578,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (oldCustomerId != newObj.CustomerId)
                 {
                     // move the order folder to new customer
-                    await _sharePointFolderServices.MoveOrderFolderToNewCustomer(newObj.CustomerId, newObj.SharePoint_Id);
+                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
 
                     if (updateSettingIfCustomerChanged)
                     {

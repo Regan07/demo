@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -283,29 +284,44 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task MoveOrderFolderToNewCustomer(int newCustomerId, string orderFolderId)
+        public async Task MoveFolderToCustomerFolder(int newCustomerId, string orderFolderId, int moduleId)
         {
-            var orderRootFolderNewCustomer = await GetOrderRootFolderForCustomer(newCustomerId);
-            if (orderRootFolderNewCustomer != null)
+            SharePointFolder modulesBaseFolderCustomer = null;
+            switch(moduleId) 
             {
-                await _sharePointGraphServices.MoveFolder(orderFolderId, orderRootFolderNewCustomer.Id);
+                case (int)ModuleIdConstants.ORDER:
+                case (int)ModuleIdConstants.OFFER:
+                    modulesBaseFolderCustomer = await GetModuleRootFolderForCustomer(newCustomerId, moduleId);
+                    break;
+            }
+               
+            if (modulesBaseFolderCustomer != null)
+            {
+                await _sharePointGraphServices.MoveFolder(orderFolderId, modulesBaseFolderCustomer.Id);
             }
         }
 
-        public async Task<SharePointFolder> GetOrderRootFolderForCustomer (int customerId)
+        public async Task<SharePointFolder> GetModuleRootFolderForCustomer(int customerId, int moduleId)
         {
-            SharePointFolder orderRootFolder = null;
+            SharePointFolder moduleBaseFolder = null;
 
             var customerObj = await _customerRepository.GetById(customerId);
             if (customerObj != null)
             {
                 customerObj = await SyncCustomerFolder(customerObj);
-                
-                //create order folder inside of customer folder and create current order folder
-                orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);
+
+                switch (moduleId)
+                {
+                    case (int)ModuleIdConstants.ORDER:
+                        moduleBaseFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);
+                        break;
+                    case (int)ModuleIdConstants.OFFER:
+                        moduleBaseFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);
+                        break;
+                }
             }
 
-            return orderRootFolder;
+            return moduleBaseFolder;
         }
 
         public async Task<Order> SyncOrderFolder(Order obj)
@@ -322,7 +338,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var orderRootFolder = await GetOrderRootFolderForCustomer(obj.CustomerId);
+                var orderRootFolder = await GetModuleRootFolderForCustomer(obj.CustomerId, (int)ModuleIdConstants.ORDER);
                 if (orderRootFolder != null)
                 {
                     string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
