@@ -2294,7 +2294,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
                 filePath = Path.Combine(tempDir, fileName);
@@ -2423,7 +2423,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (share.To.Count > 0)
                 {
-                    filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
+                    filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
                     {
                         List<AttachmentModel> currentAttachments = new List<AttachmentModel>();

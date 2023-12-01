@@ -812,7 +812,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);

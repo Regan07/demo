@@ -1092,7 +1092,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             string tempDir = CommonHelper.GetTempFolderPath();
 
-            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             if (string.IsNullOrEmpty(fileTitle)) fileTitle = $"{configuration["SystemName"]} Rapport";
 

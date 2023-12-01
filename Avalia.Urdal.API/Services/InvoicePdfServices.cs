@@ -540,7 +540,7 @@ namespace Avalia.Urdal.API.Services
                 Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
             }
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
                 reportFileName = fileName;

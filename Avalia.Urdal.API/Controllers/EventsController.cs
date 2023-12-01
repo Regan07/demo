@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var events = await filterEvents(model);
 
-            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport"; 
             if (events != null && events.Count() > 0)
             {
@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var events = await filterEvents(model);
-            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (events != null && events.Count() > 0)
             {
