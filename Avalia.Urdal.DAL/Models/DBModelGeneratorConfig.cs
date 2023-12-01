@@ -47,6 +47,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Data { get; set; }
         public virtual int? DeletedBy { get; set; }
         public virtual DateTime? DeletedOn { get; set; }
+        public virtual string TableName { get; set; }
     }
 
     /// <summary>
@@ -445,6 +446,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Production_Base_Folder_Id { get; set; }
         public virtual string HSEProcess_Base_Folder_Id { get; set; }
         public virtual string CustomerFolderProperty { get; set; }
+        public virtual string Lead_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -634,6 +636,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         
         public virtual DateTime? LastMailSentAt { get; set; }
+        public virtual int? SecondaryResponsibleId { get; set; }
+        public virtual bool? CustomerClub { get; set; }
+
     }
 
     /// <summary>
@@ -1354,9 +1359,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
-        public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
+        public virtual bool OrderStatusFollowsResponsibleStatus { get; set; }
         public virtual string CustomerFormTemplate { get; set; }
         public virtual bool ShowFaciltiesAddress { get; set; }
+        public virtual bool InitialStockEnabled { get; set; }
+        public virtual bool EnableProductStockItem { get; set; }
 
     }
 
@@ -2587,6 +2594,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
+        public virtual int? CopiedToOfferId { get; set; }
     }
 
     /// <summary>
@@ -3773,6 +3782,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
         public virtual string ProjectAddressData { get; set; }
+        public virtual DateTime? Reminder_Invoice_Date { get; set; }
+        public virtual DateTime? Reminder_Due_Date { get; set; }
+        public virtual int? Reminder_Payment_Term { get; set; }
+        public virtual string PaymentType { get; set; }
     }
 
     /// <summary>
@@ -4634,6 +4647,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Mail_Body { get; set; }
         public virtual string Mail_Signature { get; set; }
         public virtual int? DefaultPaymentTerm { get; set; }
+        public virtual string Sender_Name { get; set; }
     }
 
     /// <summary>
@@ -5101,6 +5115,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool ExcludeFromResourceCalendar { get; set; }
         public virtual bool? IsClosed { get; set; }
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
+        public virtual bool RestrictInvoiceCreation { get; set; }
     }
 
     /// <summary>
@@ -5668,6 +5683,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Responsible { get; set; }
         public virtual string Email { get; set; }
         public virtual int? Status { get; set; }
+        public virtual int? SecondaryStatus { get; set; }
         public virtual string Phone_Dialcode { get; set; }
         public virtual string Phone { get; set; }
         public virtual string Address { get; set; }
@@ -5685,7 +5701,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? IntervalVisit { get; set; }
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual bool? HadAnyMailSent { get; set; }
-}
+        public virtual int? SecondaryResponsibleId { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the Lead table.
@@ -5712,6 +5732,21 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("LeadStatus", Schema = "dbo")]
     public partial class LeadStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadSecondaryStatus", Schema = "dbo")]
+    public partial class LeadSecondaryStatus
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

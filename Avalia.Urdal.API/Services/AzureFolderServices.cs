@@ -373,6 +373,21 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<Lead> SyncLeadFolder(Lead obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+            var setting = await getSetting();
+            string name = ModuleFolderNamingHelper.GetLeadFolderName(obj, setting.CustomerFolderProperty);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.LeadFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
         public async Task<Expense> SyncExpenseFolder(Expense obj)
         {
             if (obj == null)

@@ -14,6 +14,7 @@ namespace Avalia.Urdal.DTO
         public int? Responsible { get; set; }
         public string Email { get; set; }
         public int? Status { get; set; }
+        public int? SecondaryStatus { get; set; }
         public string Phone_Dialcode { get; set; }
         public string Phone { get; set; }
         public string Address { get; set; }
@@ -32,6 +33,8 @@ namespace Avalia.Urdal.DTO
         public string ResponsibleName { get; set; }
         public string LeadStatus { get; set; }
         public string StatusColor { get; set; }
+        public string Secondary_Status_Name { get; set; }
+        public string Secondary_Status_Color { get; set; }
         public int ContactId { get; set; }
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
@@ -53,6 +56,9 @@ namespace Avalia.Urdal.DTO
 
         public DateTime? LastMailSentAt { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
+        public string LeadNoteContent { get; set; }
+        public virtual int? SecondaryResponsibleId { get; set; }
+        public string SecondaryResponsibleName { get; set; }
 
     }
 }

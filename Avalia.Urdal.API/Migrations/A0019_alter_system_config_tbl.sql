@@ -1,0 +1,1 @@
+﻿EXEC sp_RENAME 'SystemConfiguration.OrderCompleteOnResponsibleCompletion' , 'OrderStatusFollowsResponsibleStatus', 'COLUMN'

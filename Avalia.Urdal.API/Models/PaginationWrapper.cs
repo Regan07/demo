@@ -87,6 +87,15 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Deadline_From { get; set; }
         public DateTime? Deadline_Till { get; set; }
         public List<int> ChecklistTemplateIds { get; set; }
+
+        // For excel export
+        public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
+        public string Locale { get; set; }
+    }
+    public class RecordIdAndModuleId
+    {
+        public int Id { get; set; }
+        public int ModuleId { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest
@@ -140,6 +149,7 @@ namespace Avalia.Urdal.API.Models
     public class OfferPaginationRequest : PaginationRequest
     {
         public int CustomerId { get; set; }
+        public int? LeadId { get; set; }
         public int TypeId { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
@@ -179,6 +189,7 @@ namespace Avalia.Urdal.API.Models
         public int? MeetingTypeId { get; set; }
         public int? MeetingStatusId { get; set; }
         public bool? HavingWithPastIncompleteAppointment { get; set; }
+        public List<int> SecondaryResponsibleIds { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest
@@ -286,10 +297,14 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> ResponsibleIds { get; set; }
         public List<int> StatusIds { get; set; }
+        public List<int> SecondaryStatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
         public DateTime? AppointmentTill { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
+        public List<int> SecondaryResponsibleIds { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest

@@ -29,13 +29,15 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> AddToBin(int moduleId, object data)
         {
-            Bin bin = new Bin();
-            bin.ModuleId = moduleId;
-            bin.Data = JsonConvert.SerializeObject(data);
-            bin.DeletedOn = System.DateTime.Now;
-            bin.DeletedBy = _userId;
+            //Bin bin = new Bin();
+            //bin.ModuleId = moduleId;
+            //bin.Data = JsonConvert.SerializeObject(data);
+            //bin.DeletedOn = System.DateTime.Now;
+            //bin.DeletedBy = _userId;
 
-            await _dBRepository.Add(bin);
+            //await _dBRepository.Add(bin);
+
+            // Recycle bin add logic done in DBRepository
             return true;
         }
 
