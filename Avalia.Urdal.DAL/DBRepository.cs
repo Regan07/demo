@@ -24,7 +24,6 @@ namespace Avalia.Urdal.DAL
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
         private readonly string _connString;
-        private readonly string _className = typeof(T).Name;
         private readonly int _userId = -1;
 
         public DBRepository(IConfiguration configuration,
@@ -38,15 +37,15 @@ namespace Avalia.Urdal.DAL
 
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = tenantDbContextService;
-            
+
             _userId = _tenantProvider.GetUserId();
         }
 
         public DBRepository(
             IConfiguration configuration,
-            string dbName)
+            string dbName, int userId = -1)
         {
-            _userId = -1; // try to pass user id here
+            _userId = userId; // try to pass user id here
 
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
@@ -94,23 +93,18 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).CountAsync();
         }
 
-        public async Task AddToBin(List<T> objs)
+        public async Task AddToBin(SqlConnection _con, List<T> objs)
         {
-            using (var _con = new SqlConnection(_connString))
+            foreach (var obj in objs)
             {
-                _con.Open();
-                List<T> result = new List<T>();
-                foreach (var obj in objs)
-                {
-                    Bin bin = new Bin();
-                    bin.ModuleId = -1;
-                    bin.TableName = _className;
-                    bin.Data = JsonConvert.SerializeObject(obj);
-                    bin.DeletedOn = System.DateTime.Now;
-                    bin.DeletedBy = _userId;
+                Bin bin = new Bin();
+                bin.ModuleId = -1;
+                bin.TableName = typeof(T).Name.ToLower();
+                bin.Data = JsonConvert.SerializeObject(obj);
+                bin.DeletedOn = System.DateTime.Now;
+                bin.DeletedBy = _userId;
 
-                    await _con.InsertAsync(bin);
-                }
+                await _con.InsertAsync(bin);
             }
         }
 
@@ -121,8 +115,8 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
 
                 // add to bin before delete
-                await AddToBin(new List<T>() { obj });
-                
+                await AddToBin(_con, new List<T>() { obj });
+
                 await _con.DeleteAsync(obj);
                 return true;
             }
@@ -135,10 +129,10 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var records = await _con.FindAsync<T>();
                 records = records.Where(condition);
-                
+
                 // add to bin before delete
-                await AddToBin(records.ToList());
-                
+                await AddToBin(_con, records.ToList());
+
                 foreach (var item in records)
                 {
                     await _con.DeleteAsync(item);
