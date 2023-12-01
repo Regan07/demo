@@ -190,6 +190,9 @@ namespace Avalia.Urdal.API.Models
         public int? MeetingStatusId { get; set; }
         public bool? HavingWithPastIncompleteAppointment { get; set; }
         public List<int> SecondaryResponsibleIds { get; set; }
+        public int? ShowRecordsByResponsibleFor { get; set; }
+        public bool ShowAvailable { get; set; }
+        public bool ShowOnlyAvailable { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest
@@ -305,6 +308,9 @@ namespace Avalia.Urdal.API.Models
         public List<int> SecondaryResponsibleIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
+        public int? ShowRecordsByResponsibleFor { get; set; }
+        public bool ShowAvailable { get; set; }
+        public bool ShowOnlyAvailable { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest

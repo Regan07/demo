@@ -2281,3 +2281,76 @@ BEGIN
     N'Lead secondary status'
 )
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showLeadsWhereIAmResponsibleFor')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showLeadsWhereIAmResponsibleFor',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showCustomersWhereIAmResponsibleFor')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showCustomersWhereIAmResponsibleFor',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'primary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'primary',
+    N'Primary',
+    N'Primary',
+    N'Primary',
+    N'Primary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'secondary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'secondary',
+    N'Secondary',
+    N'Secondary',
+    N'Secondary',
+    N'Secondary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'primaryOrSecondary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'primaryOrSecondary',
+    N'Primary or secondary',
+    N'Primary or secondary',
+    N'Primary or secondary',
+    N'Primary or secondary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showAvailable',
+    N'Show available',
+    N'Vis TILGJENGELIG',
+    N'Vis TILGJENGELIG',
+    N'Vis TILGJENGELIG'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showOnlyAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showOnlyAvailable',
+    N'Show only available',
+    N'Show only available',
+    N'Show only available',
+    N'Show only available'
+)
+END; -- Vis kun tilgjengelig
