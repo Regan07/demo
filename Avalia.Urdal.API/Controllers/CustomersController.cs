@@ -444,9 +444,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("sync_to_po")]
-        public ActionResult<bool> SyncToPowerOffice()
+        public async Task<ActionResult<bool>> SyncToPowerOffice()
         {
-            Task.Run(() => syncAllUnSyncedToPO());
+            await syncAllUnSyncedToPO();
             return true;
         }
 

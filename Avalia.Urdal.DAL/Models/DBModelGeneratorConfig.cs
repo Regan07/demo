@@ -2542,6 +2542,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ClarificationStatus { get; set; }
         public virtual decimal? AmountExVatFromERP { get; set; }
         public virtual bool? IsCreditNote { get; set; }
+        public virtual string AccountCode { get; set; }
     }
 
     /// <summary>
