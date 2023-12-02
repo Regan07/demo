@@ -205,10 +205,12 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone.Created_On = DateTime.Now;
                         orderOverViewClone.Modified_By = userId;
                         orderOverViewClone.Modified_On = DateTime.Now;
+                        orderOverViewClone.Tripletex_Id = null;
+                        orderOverViewClone.Tripletex_Url = null;
                         orderOverViewClone.IsPacked = null;
                         orderOverViewClone.CopiedToOrderId = null;
-                        orderOverViewClone.CopiedToOrderId = null;
                         orderOverViewClone.SupplierOrderId = null;
+                        orderOverViewClone.VismaBusiness_Id = null;
                         orderOverViewClone.SupplierOrderItemId = null;
                         orderOverViewClone.SupplierOrderItemIdRef = null;
                         orderOverViewClone.Supplier_InvoiceNumber = null;
@@ -225,34 +227,34 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpPost]
-        [Route("move_overviews/{order_id}")]
-        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
-        {
-            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
-            {
-                var targetOrderObj = await _ordersRepository.GetById(order_id);
-                if (targetOrderObj == null)
-                {
-                    throw new Exception("Order not found !");
-                }
-                var userId = _authServices.GetUserId();
-                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+        //[HttpPost]
+        //[Route("move_overviews/{order_id}")]
+        //public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
+        //{
+        //    if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+        //    {
+        //        var targetOrderObj = await _ordersRepository.GetById(order_id);
+        //        if (targetOrderObj == null)
+        //        {
+        //            throw new Exception("Order not found !");
+        //        }
+        //        var userId = _authServices.GetUserId();
+        //        var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
 
-                if (orderOverViews != null && orderOverViews.Count() > 0)
-                {
-                    var newOrderOverViews = new List<OrderOverview>();
-                    foreach (var orderOverview in orderOverViews)
-                    {
-                        orderOverview.Order_Id = targetOrderObj.Id;
-                        orderOverview.Modified_By = userId;
-                        orderOverview.Modified_On = DateTime.Now;
-                        await _dBRepository.Update(orderOverview);
-                    }
-                }
-            }
-            return true;
-        }
+        //        if (orderOverViews != null && orderOverViews.Count() > 0)
+        //        {
+        //            var newOrderOverViews = new List<OrderOverview>();
+        //            foreach (var orderOverview in orderOverViews)
+        //            {
+        //                orderOverview.Order_Id = targetOrderObj.Id;
+        //                orderOverview.Modified_By = userId;
+        //                orderOverview.Modified_On = DateTime.Now;
+        //                await _dBRepository.Update(orderOverview);
+        //            }
+        //        }
+        //    }
+        //    return true;
+        //}
 
         [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
@@ -296,6 +298,7 @@ namespace Avalia.Urdal.API.Controllers
                             newOrderlineObj.Supplier_InvoiceNumber = null;
                             newOrderlineObj.Tripletex_Id = null;
                             newOrderlineObj.Tripletex_Url = null;
+                            newOrderlineObj.VismaBusiness_Id = null;
                             newOrderlineObj.Entry_Id = 0;
                             newOrderlineObj.CopiedToOrderId = 0;
                             newOrderlineObj.IsSentForPriceRequest = null;
@@ -809,7 +812,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);

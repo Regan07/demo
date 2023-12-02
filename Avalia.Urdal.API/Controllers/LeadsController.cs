@@ -37,17 +37,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Lead> _commonManipulations;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly ILeadService _leadServices;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
+            IModuleFolderServices moduleFolderServices,
             IAuthServices authServices,
             ILeadService leadServices)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
+            _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _leadServices = leadServices;
         }
@@ -65,6 +68,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    // sync to sharepoint
+                    obj = await _moduleFolderServices.SyncLeadFolder(obj);
+                }
+
                 return obj;
             }
             else
@@ -92,6 +101,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = _authServices.GetUserId();
             }
             var newObj = await _commonManipulations.Add(obj);
+
+            newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
+
             return newObj;
         }
 
@@ -253,7 +265,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Contact> contactRepository,
+            [FromServices] IDBRepository<SharePointSetting> sharepointSettingRepository,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IMapper mapper
             )
         {
@@ -272,12 +287,22 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newCustomer = await customerServices.CreateAsync(customer);
 
+                await _moduleFolderServices.MoveLeadToCustomerBaseFolder(leadObj, customer);
+
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
                 foreach (var noteObj in allLeadsNotes)
                 {
                     noteObj.LeadId = 0;
                     noteObj.CustomerId = newCustomer.Id;
                     await notesRepository.Update(noteObj);
+                }
+
+                var allLeadsOffers = await offerRepository.GetMultiple(x => x.LeadId == id);
+                foreach (var offerObj in allLeadsOffers)
+                {
+                    offerObj.LeadId = 0;
+                    offerObj.Customer_Id = newCustomer.Id;
+                    await offerRepository.Update(offerObj);
                 }
 
                 var allLeadsAppointments = await appointmentRepository.GetMultiple(x => x.LeadId == id);
@@ -387,6 +412,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@statusIds", statusIds);
 
+            var secondaryStatusIds = string.Empty;
+            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Count > 0)
+            {
+                secondaryStatusIds = JsonConvert.SerializeObject(paginationRequest.SecondaryStatusIds);
+            }
+            parameters.Add("@secondaryStatusIds", secondaryStatusIds);
+
             var responsibleIds = string.Empty;
             if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
             {
@@ -394,11 +426,26 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
+            var secondaryResponsibleIds= string.Empty;
+            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
+            {
+                secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
+            }
+            parameters.Add("@secondaryResponsibleIds", secondaryResponsibleIds);
+
             parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
             parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
 
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
+
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
+            parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
+            parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
+            parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
+            parameters.Add("@userId", _authServices.GetUserId());
 
             return parameters;
         }
@@ -413,7 +460,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (updateableRecords != null && updateableRecords.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0)
+                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0 || bulkUpdate.SecondaryStatusId != 0)
                     {
                         foreach (var model in updateableRecords)
                         {
@@ -421,6 +468,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (bulkUpdate.ResponsibleId != 0) model.Responsible = bulkUpdate.ResponsibleId;
                             if (bulkUpdate.SecondaryResponsibleId != 0) model.SecondaryResponsibleId = bulkUpdate.SecondaryResponsibleId;
                             if (bulkUpdate.StatusId != 0) model.Status = bulkUpdate.StatusId;
+                            if (bulkUpdate.SecondaryStatusId != 0) model.SecondaryStatus = bulkUpdate.SecondaryStatusId;
                             model.UpdatedBy = userId;
                             model.UpdatedOn = DateTime.Now;
                             var newObj = await _commonManipulations.Update(model);
@@ -449,7 +497,12 @@ namespace Avalia.Urdal.API.Controllers
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
+                
+                //sync to sharepoint
+                newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
+
                 await _commonManipulations.Update(updateDataModel);
+
 
                 await _leadServices.AddHistoryAsync(newObj, oldObj);
 
@@ -524,7 +577,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (!string.IsNullOrEmpty(obj.Phone))
                         {
-                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
+                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
                             smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });

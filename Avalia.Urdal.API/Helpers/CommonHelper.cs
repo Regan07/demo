@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
@@ -1091,7 +1092,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             string tempDir = CommonHelper.GetTempFolderPath();
 
-            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             if (string.IsNullOrEmpty(fileTitle)) fileTitle = $"{configuration["SystemName"]} Rapport";
 
@@ -1114,6 +1115,62 @@ namespace Avalia.Urdal.API.Helpers
             PdfConvert.Convert(settings);
 
             return filePath;
+        }
+
+        public static bool IsContentContainsHtmlStructure(string htmlContent) // for now checking only DOCTYPE
+        {
+            try
+            {
+                var doc = new HtmlDocument();
+                doc.LoadHtml(htmlContent);
+
+                // Check for essential tags
+                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                /*var htmlNode = doc.DocumentNode.SelectSingleNode("//html");
+                var headNode = doc.DocumentNode.SelectSingleNode("//head");
+                var bodyNode = doc.DocumentNode.SelectSingleNode("//body");*/
+
+                // Check if all essential tags are present
+                if (doctypeNode != null) //  && htmlNode != null && headNode != null && bodyNode != null
+                {
+                    return true;
+                }
+                return false;
+            }
+            catch (Exception)
+            {
+                throw new Exception("Content is not valid html");
+            }
+        }
+
+        public static string CreateValidHtmlStructure(string htmlString)
+        {
+            // Use a verbatim string literal for conciseness
+            return $@"
+            <!DOCTYPE html>
+            <html lang=""en"">
+            <head>
+                <meta charset=""UTF-8"">
+                <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
+            </head>
+            <body>
+                {htmlString}
+            </body>
+            </html>";
+        }
+
+        public static bool IsHtmlValid (string htmlContent)
+        {
+            try
+            {
+                var doc = new HtmlDocument();
+                doc.LoadHtml(htmlContent);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
     }

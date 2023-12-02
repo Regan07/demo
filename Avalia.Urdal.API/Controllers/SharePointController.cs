@@ -191,9 +191,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id)
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id, string sortColumn, string sortOrder)
         {
-            return await _sharePointGraphServices.GetFolderItems(id);
+            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder);
         }
 
         [HttpGet]
@@ -212,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
-            int id)
+            int id, string sortOrder, string sortColumn)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var orderObj = await orderRepository.GetById(id);
@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Controllers
                             equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                         }
                     }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds);
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
                 }
             }
 
@@ -253,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
-            int id)
+            int id, string sortOrder, string sortColumn)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var productionObj = await productionOrderRepository.GetById(id);
@@ -268,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(productionObj.SharePoint_Id))
                 {
                     List<string> spIds = new List<string>();
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds);
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds, sortColumn, sortOrder);
                 }
 
             }
@@ -282,7 +282,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
-            int id)
+            int id, string sortOrder, string sortColumn)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var offerObj = await offerRepository.GetById(id);
@@ -306,7 +306,7 @@ namespace Avalia.Urdal.API.Controllers
                             equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                         }
                     }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds);
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
                 }
             }
 
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetCustomerDocumentsAndFields(
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
-            int id)
+            int id, string sortOrder, string sortColumn)
         {
             SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
             var customerObj = await customerRepository.GetById(id);
@@ -331,7 +331,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
                 }
-                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds);
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
             }
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
@@ -498,12 +498,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
-            [FromServices] IDBRepository<Expense> expenseRepo)
+            [FromServices] IDBRepository<Expense> expenseRepo,
+            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository)
         {
             string parentId = string.Empty;
             var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
             int module = 0;
             int recordId = 0;
+            bool addToInvoiceAttachment = false;
             if (Request.Form.ContainsKey("parent_id"))
             {
                 if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
@@ -523,6 +525,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
+                }
+            }
+            if(Request.Form.ContainsKey("add_to_invoice_attachment"))
+            {
+                if (bool.TryParse(Request.Form["add_to_invoice_attachment"], out addToInvoiceAttachment))
+                {
+
                 }
             }
             if (string.IsNullOrEmpty(parentId) && setting != null)
@@ -563,7 +572,7 @@ namespace Avalia.Urdal.API.Controllers
 
             List<SharePointDocument> documents = await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
             // If it is expenses then store the details to be shown on the edit page!
-            if (module == 16 && recordId != 0)
+            if (module == (int)ModuleIdConstants.Invoice && recordId != 0)
             {
                 var expenses = await expenseRepo.GetById(recordId);
                 if (expenses != null && documents != null && documents[0] != null)
@@ -574,6 +583,19 @@ namespace Avalia.Urdal.API.Controllers
                     await expenseRepo.Update(expenses);
                 }
             }
+
+            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0 && addToInvoiceAttachment)
+            {
+                foreach (var doc in documents)
+                {
+                    ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
+                    productInvoiceAttachment.ProductId = recordId;
+                    productInvoiceAttachment.FileName = doc.Name;
+                    productInvoiceAttachment.FileStorageReference = doc.Id;
+                    productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                }
+            }
+
             return documents;
         }
 

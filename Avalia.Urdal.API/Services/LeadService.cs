@@ -282,9 +282,17 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Check for existing by the ID and as well as by the Name!
-                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == leadName);
+                    var isLeadExists = existingLeads.FirstOrDefault(x => x.Name == leadName);
+                    if (isLeadExists != null)
+                    {
+                        skippedDuplicates.Add(leadName);
+                        continue;
+                    }
 
-                    if (importOnlyNew && existingObj != null) continue; // Skip this existing lead when importing only new!
+                    // Check for existing by the ID and as well as by the Name!
+                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id);
+
+                    // if (importOnlyNew && existingObj != null) continue; // Skip this existing lead when importing only new!
 
                     existingObj ??= new Lead();
 
@@ -293,7 +301,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Description = item.Description;
                     if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
                     {
-                        existingObj.Phone_Dialcode = "+47";
+                        existingObj.Phone_Dialcode = Constants.DEFAULT_PHONE_DIAL_CODE;
                     }
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;

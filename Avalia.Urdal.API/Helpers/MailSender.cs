@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Helpers
             if(string.IsNullOrEmpty(body))
             {
                 body = "<p></p>";
+                body = CommonHelper.CreateValidHtmlStructure(body);
             }
 
             newMail.html_body = body;

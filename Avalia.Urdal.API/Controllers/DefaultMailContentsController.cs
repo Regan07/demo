@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -109,7 +110,26 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_body_content")]
         public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
         {
-            if (obj != null) return await _defaultMailContentServices.GetBodyContent(obj);
+            if (obj != null)
+            {
+                var bodyContent = await _defaultMailContentServices.GetBodyContent(obj);
+                if (!string.IsNullOrEmpty(bodyContent))
+                {
+                    bool isValidHtmlStructure = CommonHelper.IsContentContainsHtmlStructure(bodyContent);
+                    if (!isValidHtmlStructure)
+                    {
+                        bodyContent = CommonHelper.CreateValidHtmlStructure(bodyContent);
+                        if (CommonHelper.IsHtmlValid(bodyContent))
+                        {
+                            return bodyContent;
+                        } else
+                        {
+                            throw new Exception("Email body is not valid!");
+                        }
+                    }
+                }
+                return bodyContent;
+            }
             else return NotFound();
         }
 

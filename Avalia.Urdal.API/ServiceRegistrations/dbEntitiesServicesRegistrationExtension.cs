@@ -779,6 +779,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<LeadStatus>, DBRepository<LeadStatus>>();
             services.AddScoped<IPDOData<LeadStatus>, PDOData<LeadStatus>>();
 
+            services.AddScoped<IDBRepository<LeadSecondaryStatus>, DBRepository<LeadSecondaryStatus>>();
+            services.AddScoped<IPDOData<LeadSecondaryStatus>, PDOData<LeadSecondaryStatus>>();
+
             services.AddScoped<IDBRepository<LeadAppointmentOutcome>, DBRepository<LeadAppointmentOutcome>>();
             services.AddScoped<IPDOData<LeadAppointmentOutcome>, PDOData<LeadAppointmentOutcome>>();
 
@@ -844,6 +847,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<AppointmentOccurrence>, DBRepository<AppointmentOccurrence>>();
             services.AddScoped<IPDOData<AppointmentOccurrence>, PDOData<AppointmentOccurrence>>();
+
+            services.AddScoped<IDBRepository<ProductInvoiceAttachment>, DBRepository<ProductInvoiceAttachment>>();
+            services.AddScoped<IPDOData<ProductInvoiceAttachment>, PDOData<ProductInvoiceAttachment>>();
         }
     }
 }

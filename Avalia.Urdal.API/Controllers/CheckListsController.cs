@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CheckList> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
@@ -156,116 +157,13 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
-         [HttpPost]
+        [HttpPost]
         [Route("module_checklists_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<AllModuleChecklistPagiantionModel>>> ModuleChecklistsPaginateAndFilter(
-            [FromServices] IAuthServices authServices,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            DynamicParameters parameters = new DynamicParameters();
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            parameters.Add("@search", searchTerm);
-
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            if (offset < 0) offset = 0;
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-            parameters.Add("@user_id", authServices.GetUserId());
-
-            // Category filter
-            var categoryIds = string.Empty;
-            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
-            {
-                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
-            }
-            parameters.Add("@categoryIds", categoryIds);
-
-            // Period filter
-            var periodIds = string.Empty;
-            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
-            {
-                periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
-            }
-            parameters.Add("@periodIds", periodIds);
-
-            // Created by filter
-            var createdByIds = string.Empty;
-            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
-            {
-                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
-            }
-            parameters.Add("@createdByIds", createdByIds);
-
-            // Updated by filter
-            var updatedByIds = string.Empty;
-            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
-            {
-                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
-            }
-            parameters.Add("@updatedByIds", updatedByIds);
-
-            // Asigned tofilter
-            var assignedToIds = string.Empty;
-            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
-            {
-                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
-            }
-            parameters.Add("@assignedToIds", assignedToIds);
-
-            // Date filter: Created on
-            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            // Date filter: Created on
-            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            // Date filter: Created on
-            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            var checklistStatus = -1;
-            if (paginationRequest.Status > 0)
-            {
-                checklistStatus = paginationRequest.Status;
-            }
-            parameters.Add("@status", checklistStatus);
-            parameters.Add("@module", paginationRequest.Module);
-            
-            // Module Record Id 
-            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
-
-            // Checklist template based checklist filter
-            var checklistTemplateIds = string.Empty;
-            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
-            {
-                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
-            }
-            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+            var parameters = ConstructPaginateParameters(paginationRequest);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
@@ -615,7 +513,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (string.IsNullOrEmpty(fileName))
             {
-                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             }
             string filePath = Path.Combine(filesLocation, fileName);
             string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
@@ -654,6 +552,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return copied;
         }
+
         [HttpPost]
         [Route("copy_checklist_forms")]
         public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
@@ -665,6 +564,124 @@ namespace Avalia.Urdal.API.Controllers
                 copied = await checklistServices.CopyChecklistsForms(ids.ids);
             }
             return copied;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> Export([FromServices] IChecklistServices checklistServices,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ChecklistPaginationRequest paginationRequest)
+        {
+            var parameters = ConstructPaginateParameters(paginationRequest);
+            var filePath = await checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, await dBProcedureRepository.PaginateModuleChecklists(parameters), paginationRequest.Locale);
+            return Path.GetFileName(filePath);
+        }
+
+        private DynamicParameters ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = "DESC";
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+            DynamicParameters parameters = new DynamicParameters();
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            parameters.Add("@search", searchTerm);
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@user_id", _authServices.GetUserId());
+
+            // Category filter
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            // Period filter
+            var periodIds = string.Empty;
+            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
+            {
+                periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
+            }
+            parameters.Add("@periodIds", periodIds);
+
+            // Created by filter
+            var createdByIds = string.Empty;
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            // Updated by filter
+            var updatedByIds = string.Empty;
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
+            {
+                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
+            }
+            parameters.Add("@updatedByIds", updatedByIds);
+
+            // Asigned tofilter
+            var assignedToIds = string.Empty;
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
+            {
+                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
+            }
+            parameters.Add("@assignedToIds", assignedToIds);
+
+            // Date filter: Created on
+            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            var checklistStatus = -1;
+            if (paginationRequest.Status > 0)
+            {
+                checklistStatus = paginationRequest.Status;
+            }
+            parameters.Add("@status", checklistStatus);
+            parameters.Add("@module", paginationRequest.Module);
+
+            // Module Record Id 
+            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
+
+            // Checklist template based checklist filter
+            var checklistTemplateIds = string.Empty;
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            {
+                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
+            }
+            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+            return parameters;
         }
     }
 }

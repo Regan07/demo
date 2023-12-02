@@ -1095,7 +1095,7 @@ namespace Avalia.Urdal.API.Controllers
                 //delete the older files
                 CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
 
-                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
 
                 byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
 

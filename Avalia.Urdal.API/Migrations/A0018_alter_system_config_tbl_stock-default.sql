@@ -1,0 +1,1 @@
+﻿UPDATE SystemConfiguration SET EnableProductStockItem = 0;

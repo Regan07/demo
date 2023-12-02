@@ -93,6 +93,14 @@ namespace Avalia.Urdal.API.Services
             throw new Exception("Could not initialize Graph Api!");
         }
 
+        private string formatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
+        {
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            var dateFormatted = date.ToString(format, provider);
+
+            return dateFormatted;
+        }
+
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
@@ -263,7 +271,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.StartAt))
                 {
-                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{order.StartDate.Value.ToString("yyyy-MM-dd")}T{order.StartAt}:00");
+                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.StartDate.Value, "yyyy-MM-dd")}T{order.StartAt}:00");
                 }
 
                 if (order.EndDate == null)
@@ -273,7 +281,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.EndAt))
                 {
-                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{order.EndDate.Value.ToString("yyyy-MM-dd")}T{order.EndAt}:00");
+                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.EndDate.Value, "yyyy-MM-dd")}T{order.EndAt}:00");
                 }
 
                 if ((DateTime)order.StartDate > (DateTime)order.EndDate)
@@ -286,13 +294,13 @@ namespace Avalia.Urdal.API.Services
                 CultureInfo provider = CultureInfo.InvariantCulture;
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
+                    DateTime = formatDate(order.StartDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
+                    DateTime = formatDate(order.EndDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -389,13 +397,13 @@ namespace Avalia.Urdal.API.Services
 
                 occuranceEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(occuranceObj.StartDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 occuranceEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(occuranceObj.EndDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -404,9 +412,9 @@ namespace Avalia.Urdal.API.Services
                 if (eventOccuranceObj != null)
                 {
                     var parameters = new Dictionary<string, object>();
-                    parameters.Add("startdate", occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
-                    parameters.Add("enddate", occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
-                    parameters.Add("name", occuranceObj.Name);
+                    parameters.Add("startdate", formatDate(occuranceObj.StartDate.Value));
+                    parameters.Add("enddate", formatDate(occuranceObj.EndDate.Value));
+                    parameters.Add("name", occuranceObj.Name); 
                     parameters.Add("description", occuranceObj.Description);
                     parameters.Add("status", appointmentObj.Status);
                     parameters.Add("meetinglocation", appointmentObj.MeetingLocation);
@@ -692,11 +700,11 @@ namespace Avalia.Urdal.API.Services
                         DateTime? eventEnd = null;
 
                         string recurrentUntil = string.Empty;
-                        string inputString1 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        string inputString1 = formatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
                         {
-                            recurrentUntil = inputString1 + parsedTime1.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            recurrentUntil = inputString1 + formatDate(parsedTime1, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventStart = parsedDateTime2;
@@ -704,11 +712,11 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         string recurrentUntil1 = string.Empty;
-                        string inputString2 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        string inputString2 = formatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
                         {
-                            recurrentUntil1 = inputString2 + parsedTime2.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            recurrentUntil1 = inputString2 + formatDate(parsedTime2, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventEnd = parsedDateTime2;
@@ -751,16 +759,6 @@ namespace Avalia.Urdal.API.Services
         {
             if (mainEvent.Recurrence != null)
             {
-                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
-                var eventOccuranceForAppointments = eventOccuranceForAppointmentsEnum.ToList();
-                if (eventOccuranceForAppointments == null)
-                {
-                    eventOccuranceForAppointments = new List<AppointmentOccurrence>();
-                }
-
-                //var seriesStartDate = mainEvent.Recurrence.Range.StartDate;
-                //var sereiesEndDate = mainEvent.Recurrence.Range.EndDate;
-
                 var outlookOccurences = await ReadAllOccurrences(mainEvent, username);
 
                 TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
@@ -772,8 +770,12 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                List<int> allExistingIds = new List<int>();
+                // List<int> allExistingIds = new List<int>();
+                List<int> newOccurenceIds = new List<int>();
 
+                var userId = _authServices.GetUserId();
+
+                var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
                 {
                     DateTime? eventStartDateTime = null;
@@ -795,71 +797,38 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
-                    if (existingObj == null)
+                    // Outlook creates a new set of occurrence events based on the modifications made
+                    var recurrance = new AppointmentOccurrence
                     {
-                        AppointmentOccurrence recurrance = new AppointmentOccurrence();
-                        recurrance.Name = eventObj.Subject;
-                        if (eventObj.Body != null)
-                        {
-                            recurrance.Description = eventObj.Body.Content ?? recurrance.Description;
-                        }
-                        recurrance.AppointmentId = appointment.Id;
-                        recurrance.OutlookEventId = eventObj.Id;
-                        recurrance.StartDate = eventStartDateTime.Value;
-                        recurrance.EndDate = eventEndDateTime.Value;
-                        recurrance.CreatedOn = DateTime.Now;
-                        recurrance.Status = appointment.Status;
-                        recurrance.MeetingLocation = appointment.MeetingLocation;
-                        recurrance.UpdatedOn = DateTime.Now;
-                        recurrance.CreatedBy = _authServices.GetUserId();
-                        recurrance.UpdatedBy = _authServices.GetUserId();
-                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
-                        eventOccuranceForAppointments.Add(recurrance);
-                        allExistingIds.Add(recurrance.Id);
+                        Name = eventObj.Subject,
+                        Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
+                        AppointmentId = appointment.Id,
+                        OutlookEventId = eventObj.Id,
+                        StartDate = eventStartDateTime.Value,
+                        EndDate = eventEndDateTime.Value,
+                        CreatedOn = DateTime.Now,
+                        Status = appointment.Status,
+                        MeetingLocation = appointment.MeetingLocation,
+                        UpdatedOn = DateTime.Now,
+                        CreatedBy = userId,
+                        UpdatedBy = userId
+                    };
 
-                    }
-                    else
-                    {
-                        existingObj.Name = eventObj.Subject;
-                        if (eventObj.Body != null)
-                        {
-                            existingObj.Description = eventObj.Body.Content ?? existingObj.Description;
-                        }
-                        existingObj.StartDate = eventStartDateTime.Value;
-                        existingObj.EndDate = eventEndDateTime.Value;
-                        if (eventObj.Locations != null)
-                        {
-                            var locationObj = eventObj.Locations.FirstOrDefault();
-                            if (locationObj != null)
-                            {
-                                existingObj.MeetingLocation = locationObj.DisplayName;
-                            }
-                        }
-                        existingObj.CreatedOn = DateTime.Now;
-                        existingObj.UpdatedOn = DateTime.Now;
-                        existingObj.CreatedBy = _authServices.GetUserId();
-                        existingObj.UpdatedBy = _authServices.GetUserId();
-                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
-
-                        allExistingIds.Add(existingObj.Id);
-                    }
+                    newRecurrences.Add(recurrance);
                 }
 
-                // Remove events when it is changed on UI!
-
-                if (eventOccuranceForAppointments != null)
+                // delete old occurences
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
+                if (oldOccurences != null && oldOccurences.Any())
                 {
-                    var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
-                    if (deletableRecords != null && deletableRecords.Count() > 0)
+                    foreach (var oldOccurence in oldOccurences)
                     {
-                        foreach (var item in deletableRecords)
-                        {
-                            await _appointmentRecurrentRepository.Delete(item);
-                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
-                        }
+                        await _appointmentRecurrentRepository.Delete(oldOccurence);
+                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
                     }
                 }
+
+                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
             }
             else
             {
@@ -883,12 +852,12 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(appointment.StartAt))
                 {
-                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{appointment.StartDate.Value.ToString("yyyy-MM-dd")}T{appointment.StartAt}:00");
+                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(appointment.StartDate.Value, "yyyy-MM-dd")}T{appointment.StartAt}:00");
                 }
 
                 if (!string.IsNullOrEmpty(appointment.EndAt))
                 {
-                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{endDate.ToString("yyyy-MM-dd")}T{appointment.EndAt}:00");
+                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(endDate, "yyyy-MM-dd")}T{appointment.EndAt}:00");
                 }
 
                 if ((DateTime)appointment.StartDate > endDate)
@@ -899,13 +868,13 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = appointment.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(appointment.StartDate.Value, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = endDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(endDate, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -1080,8 +1049,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", formatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", formatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

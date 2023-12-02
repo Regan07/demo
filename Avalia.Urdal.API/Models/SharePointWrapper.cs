@@ -163,6 +163,7 @@ namespace Avalia.Urdal.API.Models
         // For Task Order/project
         public bool? isOrder { get; set; }
         public bool? isProject { get; set; }
+        public bool? IsReorderable { get; set; }
     }
 
     public class SharePointFoldersAndFields

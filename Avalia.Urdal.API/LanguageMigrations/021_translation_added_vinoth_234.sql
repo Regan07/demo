@@ -2195,3 +2195,162 @@ BEGIN
 )
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'originalInvoiceDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'originalInvoiceDate',
+    N'Original invoice date',
+    N'Opprinnelig fakturadato',
+    N'Opprinnelig fakturadato',
+    N'Opprinnelig fakturadato'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'originalInvoiceDueDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'originalInvoiceDueDate',
+    N'Original invoice duedate',
+    N'Opprinnelig forfallsdato',
+    N'Opprinnelig forfallsdato',
+    N'Opprinnelig forfallsdato'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'reminderInvoiceTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'reminderInvoiceTitle',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse',
+    N'Betalingspåminnelse'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'reminderDueDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'reminderDueDate',
+    N'Reminder due date',
+    N'Påminnelse forfallsdato',
+    N'Påminnelse forfallsdato',
+    N'Påminnelse forfallsdato'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'senderName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'senderName',
+    N'Sender name',
+    N'Sender name',
+    N'Sender name',
+    N'Sender name'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'mainStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'mainStatus', N'Main status', N'Main status', N'Main status', N'Main status')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'secondaryStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'secondaryStatus', N'Secondary status', N'Secondary status', N'Secondary status', N'Secondary status')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'leadMainStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'leadMainStatus',
+    N'Lead main status',
+    N'Lead main status',
+    N'Lead main status',
+    N'Lead main status'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'leadSecondaryStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'leadSecondaryStatus',
+    N'Lead secondary status',
+    N'Lead secondary status',
+    N'Lead secondary status',
+    N'Lead secondary status'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showLeadsWhereIAmResponsibleFor')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showLeadsWhereIAmResponsibleFor',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for',
+    N'Show leads where I am responsible for'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showCustomersWhereIAmResponsibleFor')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showCustomersWhereIAmResponsibleFor',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for',
+    N'Show customers where I am responsible for'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'primary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'primary',
+    N'Primary',
+    N'Primary',
+    N'Primary',
+    N'Primary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'secondary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'secondary',
+    N'Secondary',
+    N'Secondary',
+    N'Secondary',
+    N'Secondary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'primaryOrSecondary')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'primaryOrSecondary',
+    N'Primary or secondary',
+    N'Primary or secondary',
+    N'Primary or secondary',
+    N'Primary or secondary'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showAvailable',
+    N'Show available',
+    N'Vis TILGJENGELIG',
+    N'Vis TILGJENGELIG',
+    N'Vis TILGJENGELIG'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'showOnlyAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'showOnlyAvailable',
+    N'Show only available',
+    N'Show only available',
+    N'Show only available',
+    N'Show only available'
+)
+END; -- Vis kun tilgjengelig
