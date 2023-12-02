@@ -1125,7 +1125,10 @@ namespace Avalia.Urdal.API.Helpers
                 doc.LoadHtml(htmlContent);
 
                 // Check for essential tags
-                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                // var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'doctype')]");
+
+
                 /*var htmlNode = doc.DocumentNode.SelectSingleNode("//html");
                 var headNode = doc.DocumentNode.SelectSingleNode("//head");
                 var bodyNode = doc.DocumentNode.SelectSingleNode("//body");*/
@@ -1137,7 +1140,7 @@ namespace Avalia.Urdal.API.Helpers
                 }
                 return false;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 throw new Exception("Content is not valid html");
             }
