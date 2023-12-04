@@ -469,7 +469,6 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Hour entry can not be added without user.");
             }
 
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             var userId = _authServices.GetUserId();
             obj.Created_At = DateTime.Now;
             obj.Updated_At = obj.Created_At;
@@ -508,15 +507,8 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
-                if (string.IsNullOrEmpty(newObj.Tripletex_Id))
-                {
-                    // if the hours are approved, sync it to tripletex!
-                    if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                    {
-                        await _syncForIntegrations.SyncTheApprovedHour(newObj);
-                    }
-                }
+                // if the hours are approved, sync it to tripletex!
+                await _syncForIntegrations.SyncTheApprovedHour(newObj);
             }
 
             return newObj;
@@ -531,7 +523,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
                 var userId = _authServices.GetUserId();
                 decimal? oldToInvoice = obj.To_Invoice;
@@ -577,22 +568,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
                     
-                    if (string.IsNullOrEmpty(newObj.Tripletex_Id))
-                    {
-                        // if the hours are approved, sync it to tripletex!
-                        if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                        {
-                            await _syncForIntegrations.SyncTheApprovedHour(newObj);
-                        }
-                    }
+                    // if the hours are approved, sync it to tripletex!
+                    await _syncForIntegrations.SyncTheApprovedHour(newObj);
                 }
                 else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                 {
                     // if the hour is not approved, delete it from tripletex!
-                    if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                    {
-                        await _syncForIntegrations.RemoveTheHourEntry(newObj);
-                    }
+                    await _syncForIntegrations.RemoveTheHourEntry(newObj);
                 }
                 return newObj;
             }
@@ -680,7 +662,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<Hour>();
             var userId = _authServices.GetUserId();
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             foreach (var hour in hours)
             {
                 var obj = CommonHelper.Clone(hour);
@@ -727,23 +708,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
                 {
                     await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
-                    if (string.IsNullOrEmpty(newObj.Tripletex_Id))
-                    {
-                        // if the hours are approved, sync it to tripletex!
-                        if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                        {
-                            await _syncForIntegrations.SyncTheApprovedHour(newObj);
-                        }
-                    }
+                    // if the hours are approved, sync it to tripletex!
+                    await _syncForIntegrations.SyncTheApprovedHour(newObj);
                 } 
                 else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                 {
                     // if the hour is not approved, delete it from tripletex!
-                    if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                    {
-                        await _syncForIntegrations.RemoveTheHourEntry(newObj);
-                    }
+                    await _syncForIntegrations.RemoveTheHourEntry(newObj);
                 }
 
                 result.Add(newObj);
@@ -808,14 +779,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         newObj = await _dBRepository.Update(newObj);
 
-                        if (string.IsNullOrEmpty(newObj.Tripletex_Id))
-                        {
-                            // if the hours are approved, sync it to tripletex!
-                            if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                            {
-                                await _syncForIntegrations.SyncTheApprovedHour(newObj);
-                            }
-                        }
+                        // if the hours are approved, sync it to tripletex!
+                        await _syncForIntegrations.SyncTheApprovedHour(newObj);
 
                         if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
                         {
@@ -826,10 +791,7 @@ namespace Avalia.Urdal.API.Controllers
                     else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                     {
                         // if the hour is not approved, delete it from tripletex!
-                        if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                        {
-                            await _syncForIntegrations.RemoveTheHourEntry(newObj);
-                        }
+                        await _syncForIntegrations.RemoveTheHourEntry(newObj);
                     }
                 }
 

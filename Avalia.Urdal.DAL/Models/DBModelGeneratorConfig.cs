@@ -704,6 +704,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Consumer_Token { get; set; }
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+        public virtual bool? SyncApprovedHoursToTripletex { get; set; }
     }
 
     /// <summary>

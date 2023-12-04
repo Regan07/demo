@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
         }
 
-        private async Task<TripletexSetting> getTripletexConfiguration()
+        public async Task<TripletexSetting> getTripletexConfiguration()
         {
             var tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
             return tripletexConfiguration;
