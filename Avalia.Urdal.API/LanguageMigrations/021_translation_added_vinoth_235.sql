@@ -2354,3 +2354,14 @@ BEGIN
     N'Show only available'
 )
 END; -- Vis kun tilgjengelig
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'waitingForClarificationInvoicesOnlyListedhere')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'waitingForClarificationInvoicesOnlyListedhere',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!'
+)
+END;
