@@ -765,34 +765,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport(ReportsOfferRequestModel request)
         {
-            DynamicParameters parameters = new DynamicParameters();
-
-            string customerIds = string.Empty;
-            if (request.Customers != null && request.Customers.Count > 0)
-            {
-                customerIds = JsonConvert.SerializeObject(request.Customers);
-            }
-            parameters.Add("@customerIds", customerIds);
-
-            var createdByIds = string.Empty;
-            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
-            {
-                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
-            }
-            parameters.Add("@createdByIds", createdByIds);
-
-            var status = string.Empty;
-            if (request.Status != null && request.Status.Count > 0)
-            {
-                status = JsonConvert.SerializeObject(request.Status);
-            }
-            parameters.Add("@status", status);
-
-            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
-            parameters.Add("@typeId", request.Type_Id ?? 0);
-
-            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
-            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            var parameters = ConstructReportParameter(request);
 
             IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
             return resultOffers;
@@ -804,6 +777,29 @@ namespace Avalia.Urdal.API.Controllers
         {
             var results = await FilterOffersForReport(filter);
             return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+        }
+
+        [HttpPost]
+        [Route("generate_report_per_product")]
+        public async Task<List<OfferPerProdctReportViewModel>> GetOfferReportPerProduct(
+            ReportsOfferRequestModel request)
+        {
+            var parameters = ConstructReportParameter(request);
+            List<OfferPerProdctReportViewModel> offerPerProdctReportViewModels = new List<OfferPerProdctReportViewModel>();
+            IEnumerable<OfferPerProduct> offerProductResult = await _dBProcedureRepository.GetOfferReportPerProduct(parameters);
+            if (offerProductResult != null && offerProductResult.Count() > 0)
+            {
+                // Group by Product_Id and OfferStatus
+                var productsGroupedByStatus = offerProductResult
+                    .GroupBy(o => new { o.OfferStatus })
+                    .Select(g => new
+                    {
+                        Status = g.Key.OfferStatus,
+                        Products = g.ToList()
+                    });
+            }
+
+            return offerPerProdctReportViewModels;
         }
 
         [HttpPost]
@@ -973,6 +969,39 @@ namespace Avalia.Urdal.API.Controllers
                     await _offerEarningAndDiscountRepository.AddMultiple(offerEarningAndDiscounts);
                 }
             }
+        }
+
+        private DynamicParameters ConstructReportParameter (ReportsOfferRequestModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            string customerIds = string.Empty;
+            if (request.Customers != null && request.Customers.Count > 0)
+            {
+                customerIds = JsonConvert.SerializeObject(request.Customers);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            var createdByIds = string.Empty;
+            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            var status = string.Empty;
+            if (request.Status != null && request.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(request.Status);
+            }
+            parameters.Add("@status", status);
+
+            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
+            parameters.Add("@typeId", request.Type_Id ?? 0);
+
+            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            return parameters;
         }
     }
 }

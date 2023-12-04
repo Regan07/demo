@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -46,6 +47,32 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal Total_Cost { get; set; }
         public decimal Total_Db { get; set; }
 
+    }
+
+    public class OfferPerProduct
+    {
+        public int? OfferStatus { get; set; }
+        public int? Product_Id { get; set; }
+        public string Description { get; set; }
+        public string Number { get; set; }
+        public decimal Price { get; set; } // Sum incl.vat
+    }
+    public class OfferPerProdctReportViewModel
+    {
+        public int? Product_Id { get; set; }
+        public string Description { get; set; }
+        public string Number { get; set; }
+        public decimal TotalPrice { get; set; }
+        public List<ProductPriceByStatus> PriceByStatusList { get; set; }
+
+    }
+    public class ProductPriceByStatus
+    {
+        public int StatusId { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
+        public decimal Price { get; set; }
+        public decimal Percentage { get; set; } // percentage from total
     }
 
 }
