@@ -64,8 +64,6 @@ namespace Avalia.Urdal.API.Controllers
             return await warehouseServices.GetWarehouseOrderItemsByOrderId(id);
         }
 
-
-
         [HttpGet]
         [Route("get_by_order_for_report/{id}")]
         public async Task<ActionResult<List<WarehouseOrderItemViewModel>>> GetByOrderForReport(
