@@ -231,12 +231,14 @@ namespace Avalia.Urdal.API.Models
         public string number { get; set; }
         public string reference { get; set; }
         public string orderDate { get; set; }
-        public string invoiceComment { get; set; }
+       // public string invoiceComment { get; set; }
 
         public int invoicesDueIn { get; set; }
         // public string invoicesDueInType { get; set; }
         public bool isClosed { get; set; }
         public string deliveryDate { get; set; }
+
+        public bool isPrioritizeAmountsIncludingVat { get; set; }
 
         public TripletexEntity project { get; set; }
     }
@@ -257,7 +259,7 @@ namespace Avalia.Urdal.API.Models
         public string reference { get; set; }
         public TripletexEmployee ourContactEmployee { get; set; }
         public string orderDate { get; set; }
-        public string invoiceComment { get; set; }
+        //public string invoiceComment { get; set; }
 
         public int invoicesDueIn { get; set; }
         public string invoicesDueInType { get; set; }
@@ -300,13 +302,13 @@ namespace Avalia.Urdal.API.Models
         public TripletexEntity customer { get; set; }
         public string invoiceDueDate { get; set; }
         public string kid { get; set; }
-        public string invoiceComment { get; set; }
+      //  public string invoiceComment { get; set; }
         public string comment { get; set; }
         public List<TripletexOrderWithOrderLines> orders { get; set; }
 
-        public string deliveryDate { get; set; }
+       // public string deliveryDate { get; set; }
 
-        public string ehfSendStatus { get; set; }//DO_NOT_SEND, SEND, SENT, SEND_FAILURE_RECIPIENT_NOT_FOUND
+       // public string ehfSendStatus { get; set; }//DO_NOT_SEND, SEND, SENT, SEND_FAILURE_RECIPIENT_NOT_FOUND
     }
 
     public class TripletexWorktype : TripletexEntity

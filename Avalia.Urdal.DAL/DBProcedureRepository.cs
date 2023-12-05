@@ -761,19 +761,36 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId)
+        public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId,
+                                                            string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime)
         {
+            if(!string.IsNullOrEmpty(subject))
+            {
+                subject = subject.Trim();
+            }
+            if(!string.IsNullOrEmpty(organizerEmailAddress)) 
+            {
+                organizerEmailAddress = organizerEmailAddress.Trim();
+            }
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
                 string _query = string.Empty;
-                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE ICalUId = @iCalUid) 
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference 
+                                                            WHERE (ICalUId = @iCalUid) 
+                                                                    OR (OutlookEventReference.ModuleId = 19 AND OutlookEventReference.Organizer = @organizerEmailAddress
+AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointment WHERE LTRIM(RTRIM(Appointment.Name)) = @subject AND FORMAT(Appointment.StartDate, 'yyyy-MM-dd') = @startDate AND Appointment.StartAt = @startAt AND Appointment.EndAt = @endAt )
+                                                                    )
+                                                ) 
                                 BEGIN 
                                     INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId, ICalUId) 
                                     OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId, @iCalUid) 
                                 END ELSE 
-                                    SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE ICalUId = @iCalUid
+                                    SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE (ICalUId = @iCalUid) 
+                                                                    OR (OutlookEventReference.ModuleId = 19 AND OutlookEventReference.Organizer = @organizerEmailAddress
+AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointment WHERE LTRIM(RTRIM(Appointment.Name)) = @subject AND FORMAT(Appointment.StartDate, 'yyyy-MM-dd') = @startDate AND Appointment.StartAt = @startAt AND Appointment.EndAt = @endAt )
+                                                                    )
                                 END";
 
                 DynamicParameters parameters = new DynamicParameters();
@@ -782,6 +799,13 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@recordId", recordId);
                 parameters.Add("@outlookEventId", outlookEventId);
                 parameters.Add("@iCalUid", iCalUid);
+
+                parameters.Add("@organizerEmailAddress", organizerEmailAddress);
+                parameters.Add("@subject", subject);
+                parameters.Add("@startDate", startDate.ToString("yyyy-MM-dd"));
+                parameters.Add("@startAt", startTime);
+                parameters.Add("@endAt", endTime);
+
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }

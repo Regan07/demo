@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -42,17 +43,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
+        [Route("get_view/{offer_id}")]
         public async Task<IEnumerable<OfferOrderOverview>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
-            int order_id, int invoicedFilter)
+            int offer_id)
         {
             //DynamicParameters parameters = new DynamicParameters();
-            //parameters.Add("@order_id", order_id);
-            var _list = await dBProcedureRepository.GetOverView(order_id);
+            //parameters.Add("@offer_id", offer_id);
+            var _list = await dBProcedureRepository.GetOverView(offer_id);
 
             return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
+            //return _orderOverviewServices.GetOverView(offer_id);
         }
 
         [HttpPost]
@@ -180,6 +181,97 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("copy_overviews")]
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _offerOrderRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    var newOrderOverViews = new List<OfferOrderOverview>();
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        var orderOverViewClone = CommonHelper.Clone(orderOverview);
+                        orderOverViewClone.Id = 0;
+                        orderOverViewClone.Entry_Id = 0;
+                        orderOverViewClone.Invoice_Id = 0;
+                        orderOverViewClone.Invoice_Item_Id = 0;
+                        orderOverViewClone.Created_By = userId;
+                        orderOverViewClone.Created_On = DateTime.Now;
+                        orderOverViewClone.Modified_By = userId;
+                        orderOverViewClone.Modified_On = DateTime.Now;
+                        orderOverViewClone.Tripletex_Id = null;
+                        orderOverViewClone.Tripletex_Url = null;
+                        orderOverViewClone.VismaBusiness_Id = null;
+
+                        newOrderOverViews.Add(orderOverViewClone);
+                    }
+
+                    await _offerOrderRepository.AddMultiple(newOrderOverViews);
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_overviews_to_another_offer/{offer_id}")]
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int offer_id, [FromBody] List<int> orderOverViewIds, bool isMove)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _offersRepository.GetById(offer_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Offer not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _offerOrderRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        if (isMove)
+                        {
+                            orderOverview.Offer_Id = targetOrderObj.Id;
+                            orderOverview.Modified_By = userId;
+                            orderOverview.Modified_On = DateTime.Now;
+                            await _offerOrderRepository.Update(orderOverview);
+                        }
+                        else
+                        {
+                            var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                            newOrderlineObj.Offer_Id = targetOrderObj.Id;
+                            newOrderlineObj.Modified_By = userId;
+                            newOrderlineObj.Modified_On = DateTime.Now;
+                            newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+
+                            newOrderlineObj.Invoice_Id = null;
+                            newOrderlineObj.Invoice_Item_Id = null;
+                            newOrderlineObj.Tripletex_Id = null;
+                            newOrderlineObj.Tripletex_Url = null;
+                            newOrderlineObj.VismaBusiness_Id = null;
+                            newOrderlineObj.Entry_Id = 0;
+                            newOrderlineObj.CopiedToOfferId = 0;
+
+                            await _offerOrderRepository.Add(newOrderlineObj);
+
+                            orderOverview.CopiedToOfferId = targetOrderObj.Id;
+                            await _offerOrderRepository.Update(orderOverview);
+                        }
+                    }
+                }
+
+
+            }
+            return true;
+        }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)

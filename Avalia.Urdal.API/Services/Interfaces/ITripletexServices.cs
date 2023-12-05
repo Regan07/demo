@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITripletexServices
     {
+        Task<TripletexSetting> getTripletexConfiguration();
         Task<List<TripletexEmployee>> GetTripletexEmployees();
         Task<TripletexProductSyncResult> SyncProduct(Product product);
         Task DeleteProduct(Product product);

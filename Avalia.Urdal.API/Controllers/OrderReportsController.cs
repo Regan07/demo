@@ -287,7 +287,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
                 reportFileName = model.FileName;
@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
             {
                 string tempDir = CommonHelper.GetTempFolderPath();
-                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
                 string pdfPath = tempDir + reportFileName;
 
                 if (System.IO.File.Exists(pdfPath))
@@ -499,7 +499,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
                 reportFileName = model.FileName;

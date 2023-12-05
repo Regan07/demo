@@ -327,14 +327,6 @@ namespace Avalia.Urdal.API.Services
                                 if (orderObj != null)
                                 {
 
-                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
-                                    if (rentalEquipmentOrderLines != null && rentalEquipmentOrderLines.Any())
-                                    {
-                                        var firstLineQty = rentalEquipmentOrderLines.FirstOrDefault().Qty ?? 0;
-                                        equipment.IsQtyVaries = !rentalEquipmentOrderLines.All(x => x.Qty == firstLineQty);
-                                        equipment.Total = rentalEquipmentOrderLines.Sum(x => x.Sum_Ex_Vat ?? 0);
-                                    }
-
                                     equipment.OrderId = orderObj.Id;
                                     equipment.OrderNumber = orderObj.Number;
                                     equipment.OrderSharepointId = orderObj.SharePoint_Id;
@@ -373,6 +365,31 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                                 var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
+
+                                var rentalEquipmentOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
+                                if (rentalEquipmentOrderOverviews != null && rentalEquipmentOrderOverviews.Any())
+                                {
+                                    equipment.Total = rentalEquipmentOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 20428, 20668
+
+                                    if (rentalEquipmentProducts != null && rentalEquipmentProducts.Any())
+                                    {
+                                        var rentalEquipmentRecurringProducts = rentalEquipmentProducts.Where(x => x.IsRecurring == true);
+
+                                        if (rentalEquipmentRecurringProducts != null && rentalEquipmentRecurringProducts.Any())
+                                        {
+                                            var rentalEquipmentRecurringProductIds = rentalEquipmentRecurringProducts.Select(x => x.Id).ToList();
+
+                                            var rentalEquipmentRecurringProductOrderOverviews = rentalEquipmentOrderOverviews.Where(x => x.EquipmentRentalProductId != null && rentalEquipmentRecurringProductIds.Contains(x.EquipmentRentalProductId ?? 0));
+
+                                            if (rentalEquipmentRecurringProductOrderOverviews != null && rentalEquipmentRecurringProductOrderOverviews.Any())
+                                            {
+                                                var firstLineQty = rentalEquipmentRecurringProductOrderOverviews.FirstOrDefault().Qty ?? 0;
+                                                equipment.IsQtyVaries = !rentalEquipmentRecurringProductOrderOverviews.All(x => x.Qty == firstLineQty); // 20668
+                                            }
+                                        }
+                                    }
+                                }
+
                                 if (rentalEquipmentProducts != null)
                                 {
                                     var groupByRentalType = rentalEquipmentProducts.OrderBy(x => x.RentalType).GroupBy(x => x.RentalType);
@@ -393,7 +410,7 @@ namespace Avalia.Urdal.API.Services
                                         var getTypeObj = rentalType.FirstOrDefault();
                                         if (getTypeObj != null)
                                         {
-                                            if (getTypeObj.IsRecurring != null && (bool)getTypeObj.IsRecurring)
+                                            if (getTypeObj.IsRecurring == true)
                                             {
                                                 decimal totalPerDay = 0;
                                                 foreach (var item in rentalType)

@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -79,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _commonSettingsRepository = commonSettingsRepository;
             _projectsRepository = projectsRepository;
             _orderHistoryRepository = orderHistoryRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -139,7 +142,7 @@ namespace Avalia.Urdal.API.Services
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
-            var canCreateInvoice = await CanCreateInvoice(order_id);
+            var canCreateInvoice = await CanCreateInvoice(order_id, specificOrderLines);
             if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
@@ -152,6 +155,15 @@ namespace Avalia.Urdal.API.Services
                 if (order == null)
                 {
                     return invoice;
+                }
+
+                if (order.Status != null && order.Status > 0)
+                {
+                    var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == order.Status);
+                    if (statusObj != null && statusObj.RestrictInvoiceCreation == true)
+                    {
+                        throw new Exception("Order's status didn't allow to create invoice!");
+                    }
                 }
 
                 invoice = await constructNewInvoiceObj(order, invoiceDate);
@@ -676,7 +688,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Order is not found!");
             }
 
-            var canCreateInvoice = await CanCreateInvoice(order_id);
+            var canCreateInvoice = await CanCreateInvoice(order_id, specificOrderLineIds);
             if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
@@ -1261,6 +1273,7 @@ namespace Avalia.Urdal.API.Services
         {
             int numStarts = 0;
 
+            //NOTE: if tripletex, make sure an invoice exists in tripletex always, only then it will work
             int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
             if (lastNumberFromERP > 0)
             {
@@ -1593,7 +1606,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> CanCreateInvoice(int order_id)
+        public async Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines)
         {
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -1601,6 +1614,12 @@ namespace Avalia.Urdal.API.Services
                                                 && (x.Is_Excluded != true)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
+
+            if (specificOrderLines != null && specificOrderLines.Count > 0)
+            {
+                orderOverviewsResult = orderOverviewsResult.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
             var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {

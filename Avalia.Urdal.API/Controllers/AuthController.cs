@@ -59,150 +59,22 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IWebHostEnvironment _hostingEnvironment,
-            [FromServices] ITwentyFourSevenServices twentyFourSevenServices,
-            [FromServices] ISmtp2GoServices smtp2GoServices,
-            [FromServices] IChecklistServices checklistPdfMappingServices,
-            //[FromServices] IDBRepository<Customer> customersRepository
-            [FromServices] IOutlookServices outlookServices
 
             )//
         {
             try
             {
-              //  var occurences = await outlookServices.ReadAllOccurrences("AAMkADUzYTYxZDY4LTY4MTktNDIwYy1hY2I0LTkyOWViMGE3OWRiNwBGAAAAAACTATsvhARUTIl6R64LhTDFBwAHlypNuq_OTp02ShswBY0DAAAAAAENAAAHlypNuq_OTp02ShswBY0DAAAKDECdAAA=", "ruban@processdrive.com");
-
-
-              //  var test = occurences;
-                //string filePath = "C:\\Users\\Ruban\\Downloads\\Bestillingsskjema for Damebunadmal v4 (1).pdf";
-                //string destMappedPdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), "test1.pdf");
-
-                //var fields = new List<ChecklistPdfTemplateFieldDataSet>();
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "customer", Type = FieldTypes.TEXT, Value = "Customer Tronder" });
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "address", Type = FieldTypes.TEXT, Value = "1876, Oslo" });
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "ordernr", Type = FieldTypes.TEXT, Value = "10007" });
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "orderdate", Type = FieldTypes.TEXT, Value = "20.10.2023" });
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "Contact", Type = FieldTypes.TEXT, Value = "Ruban Joshva" });
-                //fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "Checkboxxl", Type = FieldTypes.CHECKBOX, Value = true, selecttype = 2 });
-
-                //destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, fields);
-
-                //string htmlContent = "<p>&nbsp;</p><p><strong>Order:</strong></p><p>edited by rosy</p><p><strong>Standard order text</strong></p><p>&nbsp;</p><figure class=\"image\"><img src=\"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxITEhESEhMVFhUWFhYVFRYXGBcXFRIVGBYXFxgYFhUYHSggGBolHRcWITEhJikrLi4vFx8zODMsNygtLisBCgoKDg0OGxAQGy0/9k=\"></figure>";
-                //var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
-
-                //// Match base64 images in the HTML content
-                //var matches = base64Regex.Matches(htmlContent);
-
-                //// Iterate through matched images
-                //foreach (Match match in matches)
-                //{
-                //    var imageType = match.Groups["type"].Value;
-                //    var base64Data = match.Groups["data"].Value;
-
-                //    // Convert base64 data to binary
-                //    var binaryData = Convert.FromBase64String(base64Data);
-
-                //    // Generate a unique file name for the image
-                //    //var fileName = $"{Guid.NewGuid()}.{imageType}";
-
-                //    //// Upload the image to Azure Blob Storage
-                //    //UploadImageToBlobStorage(binaryData, fileName);
-
-                //    //// Replace the base64 image in the HTML with the URL of the uploaded image
-                //    //var imageUrl = GetImageUrl(fileName);
-                //    //htmlContent = htmlContent.Replace(match.Value, imageUrl);
-                //}
-
-
-                //// Your Azure Storage connection string
-                //string connectionString = "DefaultEndpointsProtocol=https;AccountName=blobprocessdrive;AccountKey=KVx60Cs2yuAC7eyCZugHoMv19QxV1/zH/N8+gZcCuGdaNabdSLhUSHZxJqOgc4jJy7o8IQUH+cr/+ASty/IUlg==;EndpointSuffix=core.windows.net";
-                //string containerName = "digitool-dev";
-
-                //// Create a BlobServiceClient
-                //BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
-
-                //// Get a BlobContainerClient for your container
-                //BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient("");
-
-                ////BlobUploadOptions options = new BlobUploadOptions
-                ////{
-                ////    HttpHeaders = new BlobHttpHeaders
-                ////    {
-                ////        ContentType = "image/jpeg" // Set the appropriate content type for your image
-                ////    }
-                ////};
-                //// Upload the image
-                //using FileStream fs = System.IO.File.OpenRead("C:\\Users\\Ruban\\Desktop\\processed.jpeg");
-                //BlobClient blobClient = new BlobClient(connectionString, containerName, "processed.jpeg");
-                //// Specify the content type as a blob HTTP header
-                ////blobClient.SetHttpHeaders(new BlobHttpHeaders
-                ////{
-                ////    ContentType = "image/jpeg" // Set the appropriate content type for your image
-                ////});
-
-                //// Specify the content type and content disposition
-                //BlobUploadOptions options = new BlobUploadOptions
-                //{
-
-                //    HttpHeaders = new BlobHttpHeaders
-                //    {
-                //        ContentType = "image/jpeg", // Set the appropriate content type for your image
-                //        ContentDisposition = "inline" // Set to "inline" for browser display
-                //    }
-                //};
-
-                //await blobClient.UploadAsync(fs, options: options);
-
-                //Uri blobUri = blobClient.Uri;
-                //string imageUrl = blobUri.ToString();
+                string mailcontent = $@"<p>test</p>";
+                CommonHelper.IsContentContainsHtmlStructure(mailcontent);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex.Message);
             }
-
-            // var test = smtp2GoServices.GetEmailStatuses("1qiWST-wSHRQt-1w");
-
-            // string ehfFile = @"C:\Users\Ruban\Desktop\Invoice_926918281_30172.xml";
-            //string digicareToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw";
-
-            //using (var httpClient = new HttpClient())
-            //using (var formData = new MultipartFormDataContent())
-            //{
-            //    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{digicareToken}");
-            //    // Add a file to the request
-            //   // var fileContent = new StreamContent(System.IO.File.OpenRead(ehfFile));
-            //    byte[] fileBytes = System.IO.File.ReadAllBytes(ehfFile);
-            //    ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
-            //    formData.Add(fileContent, "file", "Invoice_926918281_30172.xml");
-
-            //    // Make the POST request
-            //    var response = await httpClient.PostAsync("https://ap-prod.digicare.no/api/invoices", formData);
-            //    var result = await response.Content.ReadAsStringAsync();
-
-            //    if (response.IsSuccessStatusCode)
-            //    {
-            //        Console.WriteLine("File uploaded successfully.");
-            //    }
-            //    else
-            //    {
-            //        Console.WriteLine($"Error: {response.StatusCode}");
-            //    }
-            //}
-
-            //var client = new HttpClient();
-            //var request = new HttpRequestMessage(HttpMethod.Post, "https://ap-prod.digicare.no/api/invoices");
-            //request.Headers.Add("Authorization", "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUxMDkwNjAsImV4cCI6MTY5NTExOTA2MCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiJCMDhBMjIwNjBCN0NEQzBDN0VGMEIwQUQ1MjM4Q0EyRSIsImlhdCI6MTY5NTEwOTA2MCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.U09jdd1-V9GJjj3IKfT0nIkNHMsrJJHQlicotk5FoM85lU8MeRQbzvgPOhM6zs-izbgWSYyOsbiG1qjdtJFH0AQ4XLslNEZdySKRk0eFQu21bfrkZAsbGLGHN_BCx1WsL6NKvOAoaXp5jhaZG0RrqB1yyXLepRjzjCr9RnJQAtvuAVJh4Nv9dHoJlkPXw2aaj_TriR-kti7u4vwQVKdkfyWxTG_CF-7l8F5QgtSVORtS_8LwH6QzNUdPyMiIY08Gcwr2T_M7-g7k9rh6eV-lBm69YN-mcz46dev98yprirmuejB-NbI6fStJvlpjePJSPhdkefzYMfnFt7JaHaSvSw");
-            //var content = new MultipartFormDataContent();
-            //content.Add(new StreamContent(System.IO.File.OpenRead(ehfFile)), "file", Path.GetFileName(ehfFile));
-            //request.Content = content;
-            //var response = await client.SendAsync(request);
-            //response.EnsureSuccessStatusCode();
-            //var result = await response.Content.ReadAsStringAsync();
 
 
             return true;
