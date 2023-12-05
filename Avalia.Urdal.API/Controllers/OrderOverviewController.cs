@@ -481,172 +481,172 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet("get_contents_of_nested/{orderId}/{id}")]
-        public async Task<ActionResult<List<OverviewNestedPackageView>>> GetPackageProducts(int orderId, int id,
-            [FromServices] IDBRepository<Product> productRepo,
-            [FromServices] IDBRepository<ProductPackage> productPackageRepo,
-            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepo,
-            [FromServices] IDBRepository<Currency> currencyRepo)
-        {
+        //[HttpGet("get_contents_of_nested/{orderId}/{id}")]
+        //public async Task<ActionResult<List<OverviewNestedPackageView>>> GetPackageProducts(int orderId, int id,
+        //    [FromServices] IDBRepository<Product> productRepo,
+        //    [FromServices] IDBRepository<ProductPackage> productPackageRepo,
+        //    [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepo,
+        //    [FromServices] IDBRepository<Currency> currencyRepo)
+        //{
 
-            List<OverviewNestedPackageView> listOfProducts = new List<OverviewNestedPackageView>();
-            var orderObj = await _ordersRepository.GetById(orderId);
-            decimal exchangeRate = 1;
-            if (orderObj != null)
-            {
-                if (orderObj.InvoiceCurrencyId > 0)
-                {
-                    var getList = await currencyRepo.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-                    getList = getList.OrderByDescending(x => x.ValidFrom).ToList();
-                    var getRate = getList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
-                    if (getRate != null)
-                    {
-                        exchangeRate = getRate.ExchangeRate;
-                    }
-                }
+        //    List<OverviewNestedPackageView> listOfProducts = new List<OverviewNestedPackageView>();
+        //    var orderObj = await _ordersRepository.GetById(orderId);
+        //    decimal exchangeRate = 1;
+        //    if (orderObj != null)
+        //    {
+        //        if (orderObj.InvoiceCurrencyId > 0)
+        //        {
+        //            var getList = await currencyRepo.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+        //            getList = getList.OrderByDescending(x => x.ValidFrom).ToList();
+        //            var getRate = getList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+        //            if (getRate != null)
+        //            {
+        //                exchangeRate = getRate.ExchangeRate;
+        //            }
+        //        }
 
-                var objs = await productPackageRepo.GetAll();
-                var productWorkFlows = await productWorkflowRepo.GetAllWithProjection<DTO_ProductWorkflowSimplifiedModel>();
-                var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelForNestedPackage>();
-                int paddingIndex = 1;
+        //        var objs = await productPackageRepo.GetAll();
+        //        var productWorkFlows = await productWorkflowRepo.GetAllWithProjection<DTO_ProductWorkflowSimplifiedModel>();
+        //        var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelForNestedPackage>();
+        //        int paddingIndex = 1;
 
-                await NestedPackaeges(listOfProducts, products.ToList(), objs.ToList(), productWorkFlows.ToList(), id, paddingIndex, exchangeRate, true);
+        //        await NestedPackaeges(listOfProducts, products.ToList(), objs.ToList(), productWorkFlows.ToList(), id, paddingIndex, exchangeRate, true);
 
-                listOfProducts = await getEarningAndDiscountValue(orderId, listOfProducts);
-            }
-            return listOfProducts;
-        }
+        //        listOfProducts = await getEarningAndDiscountValue(orderId, listOfProducts);
+        //    }
+        //    return listOfProducts;
+        //}
 
-        private async Task<bool> NestedPackaeges(List<OverviewNestedPackageView> listOfProducts, List<DTO_ProductSimplifiedModelForNestedPackage> products,
-            List<ProductPackage> productPackage, List<DTO_ProductWorkflowSimplifiedModel> workflows, int packageId, int paddingIndex, decimal exchangeRate, bool isMain)
-        {
-            var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
-            var isSameContent = true;
-            for (int i = 0; i < contents.Count; i++)
-            {
-                OverviewNestedPackageView product = new OverviewNestedPackageView();
-                var getProduct = products.FirstOrDefault(x => x.Id == contents[i].ProductId);
-                if (getProduct != null)
-                {
-                    if (!isMain && i == 0 && isSameContent)
-                    {
-                        paddingIndex = paddingIndex + 1;
-                    }
-                    else
-                    {
-                        isSameContent = false;
-                    }
+        //private async Task<bool> NestedPackaeges(List<OverviewNestedPackageView> listOfProducts, List<DTO_ProductSimplifiedModelForNestedPackage> products,
+        //    List<ProductPackage> productPackage, List<DTO_ProductWorkflowSimplifiedModel> workflows, int packageId, int paddingIndex, decimal exchangeRate, bool isMain)
+        //{
+        //    var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
+        //    var isSameContent = true;
+        //    for (int i = 0; i < contents.Count; i++)
+        //    {
+        //        OverviewNestedPackageView product = new OverviewNestedPackageView();
+        //        var getProduct = products.FirstOrDefault(x => x.Id == contents[i].ProductId);
+        //        if (getProduct != null)
+        //        {
+        //            if (!isMain && i == 0 && isSameContent)
+        //            {
+        //                paddingIndex = paddingIndex + 1;
+        //            }
+        //            else
+        //            {
+        //                isSameContent = false;
+        //            }
 
-                    product.Id = getProduct.Id;
-                    product.Number = getProduct.Number;
-                    product.Name = getProduct.Name;
+        //            product.Id = getProduct.Id;
+        //            product.Number = getProduct.Number;
+        //            product.Name = getProduct.Name;
 
-                    List<string> productMeta = new List<string>() { getProduct.Number, getProduct.Name };
-                    productMeta = productMeta.Where(x => x != null).ToList();
-                    product.NameWithNumber = string.Join(" - ", productMeta);
+        //            List<string> productMeta = new List<string>() { getProduct.Number, getProduct.Name };
+        //            productMeta = productMeta.Where(x => x != null).ToList();
+        //            product.NameWithNumber = string.Join(" - ", productMeta);
 
-                    product.Qty = contents[i].Qty;
-                    product.PaddingIndex = paddingIndex;
+        //            product.Qty = contents[i].Qty;
+        //            product.PaddingIndex = paddingIndex;
 
-                    product.CostPrice = ((contents[i].UnitCost ?? 0) / exchangeRate);
-                    product.SalesPrice = ((contents[i].SalesPrice ?? 0) / exchangeRate);
-                    product.Group_Id = getProduct.Group_Id ?? 0;
-                    product.StockItem = getProduct.StockItem;
+        //            product.CostPrice = ((contents[i].UnitCost ?? 0) / exchangeRate);
+        //            product.SalesPrice = ((contents[i].SalesPrice ?? 0) / exchangeRate);
+        //            product.Group_Id = getProduct.Group_Id ?? 0;
+        //            product.StockItem = getProduct.StockItem;
 
-                    // to calculate discountpercentage and earning percentage!
-                    product.EarningGroupId = getProduct.EarningGroupId;
-                    product.SetNoDiscountAndEarning = getProduct.SetNoDiscountAndEarning;
+        //            // to calculate discountpercentage and earning percentage!
+        //            product.EarningGroupId = getProduct.EarningGroupId;
+        //            product.SetNoDiscountAndEarning = getProduct.SetNoDiscountAndEarning;
 
-                    // warehouse related
-                    bool isGenerateWIN = false;
-                    var workflowObj = workflows.FirstOrDefault(x => x.Id == getProduct.Workflow_Id);
-                    if (workflowObj != null)
-                    {
-                        isGenerateWIN = workflowObj.Is_Generate_WIN ?? false;
-                    }
-                    product.BatchRequired = getProduct.BatchRequired || isGenerateWIN;
-                    product.WarehouseId = 0;
-                    product.LocationId = 0;
-                    if (product.StockItem == true)
-                    {
-                        // Get warehouse details!
-                        var warehouseList = await _stockServices.GetProductStock(product.Id, 0, 0);
-                        warehouseList = warehouseList.OrderBy(x => x.On_Stock).ToList();
-                        if (warehouseList != null)
-                        {
-                            foreach (var itemObj in warehouseList)
-                            {
-                                if (itemObj.On_Stock != null)
-                                {
-                                    string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
-                                    itemObj.Warehouse_Name = $"{itemObj.Warehouse_Name} ({onStock})";
-                                }
-                                itemObj.Id = itemObj.Warehouse_Id ?? 0;
-                            }
-                            product.Warehouses = warehouseList;
+        //            // warehouse related
+        //            bool isGenerateWIN = false;
+        //            var workflowObj = workflows.FirstOrDefault(x => x.Id == getProduct.Workflow_Id);
+        //            if (workflowObj != null)
+        //            {
+        //                isGenerateWIN = workflowObj.Is_Generate_WIN ?? false;
+        //            }
+        //            product.BatchRequired = getProduct.BatchRequired || isGenerateWIN;
+        //            product.WarehouseId = 0;
+        //            product.LocationId = 0;
+        //            if (product.StockItem == true)
+        //            {
+        //                // Get warehouse details!
+        //                var warehouseList = await _stockServices.GetProductStock(product.Id, 0, 0);
+        //                warehouseList = warehouseList.OrderBy(x => x.On_Stock).ToList();
+        //                if (warehouseList != null)
+        //                {
+        //                    foreach (var itemObj in warehouseList)
+        //                    {
+        //                        if (itemObj.On_Stock != null)
+        //                        {
+        //                            string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+        //                            itemObj.Warehouse_Name = $"{itemObj.Warehouse_Name} ({onStock})";
+        //                        }
+        //                        itemObj.Id = itemObj.Warehouse_Id ?? 0;
+        //                    }
+        //                    product.Warehouses = warehouseList;
 
-                            var defaultWarehouse = product.Warehouses.FirstOrDefault(x => x.IsDefault == true);
-                            if (defaultWarehouse != null)
-                            {
-                                product.WarehouseId = defaultWarehouse.Warehouse_Id;
-                                // Get location details!
-                                var locations = await _stockServices.GetLocationByOverview(product.Id, (product.WarehouseId ?? 0), 0, 0, string.Empty, false, 0);
-                                locations = locations.OrderBy(x => x.On_Stock).ToList();
-                                foreach (var itemObj in locations)
-                                {
-                                    if (itemObj.On_Stock != null)
-                                    {
-                                        string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
-                                        itemObj.Location_Name = $"{itemObj.Location_Name} ({onStock})";
-                                    }
-                                    itemObj.Id = itemObj.LocationId ?? 0;
-                                }
-                                product.Locations = locations;
-                                var defaultLocation = locations.FirstOrDefault(x => x.IsDefault == true);
-                                if (defaultLocation != null)
-                                {
-                                    product.LocationId = defaultLocation.LocationId;
-                                    // batch details!
-                                    if (product.BatchRequired)
-                                    {
-                                        var batches = await GetBatchnumberForLocation(product.Id, product.LocationId ?? 0);
-                                        foreach (var itemObj in batches)
-                                        {
-                                            if (itemObj.OnStock != null)
-                                            {
-                                                string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.OnStock.Value, true);
-                                               itemObj.BatchNumber_Ref = $"{itemObj.BatchNumber} ({onStock})";
-                                            }
-                                            else
-                                            {
-                                                itemObj.BatchNumber_Ref = itemObj.BatchNumber;
-                                            }
-                                        }
-                                        product.BatchNumbers = batches;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        product.Warehouses = new List<ProductInStockModel>();
-                        product.Locations = new List<ProductInStockModel>();
-                        product.BatchNumbers = new List<ReceivedOrderWrapper>();
-                    }
+        //                    var defaultWarehouse = product.Warehouses.FirstOrDefault(x => x.IsDefault == true);
+        //                    if (defaultWarehouse != null)
+        //                    {
+        //                        product.WarehouseId = defaultWarehouse.Warehouse_Id;
+        //                        // Get location details!
+        //                        var locations = await _stockServices.GetLocationByOverview(product.Id, (product.WarehouseId ?? 0), 0, 0, string.Empty, false, 0);
+        //                        locations = locations.OrderBy(x => x.On_Stock).ToList();
+        //                        foreach (var itemObj in locations)
+        //                        {
+        //                            if (itemObj.On_Stock != null)
+        //                            {
+        //                                string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+        //                                itemObj.Location_Name = $"{itemObj.Location_Name} ({onStock})";
+        //                            }
+        //                            itemObj.Id = itemObj.LocationId ?? 0;
+        //                        }
+        //                        product.Locations = locations;
+        //                        var defaultLocation = locations.FirstOrDefault(x => x.IsDefault == true);
+        //                        if (defaultLocation != null)
+        //                        {
+        //                            product.LocationId = defaultLocation.LocationId;
+        //                            // batch details!
+        //                            if (product.BatchRequired)
+        //                            {
+        //                                var batches = await GetBatchnumberForLocation(product.Id, product.LocationId ?? 0);
+        //                                foreach (var itemObj in batches)
+        //                                {
+        //                                    if (itemObj.OnStock != null)
+        //                                    {
+        //                                        string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.OnStock.Value, true);
+        //                                       itemObj.BatchNumber_Ref = $"{itemObj.BatchNumber} ({onStock})";
+        //                                    }
+        //                                    else
+        //                                    {
+        //                                        itemObj.BatchNumber_Ref = itemObj.BatchNumber;
+        //                                    }
+        //                                }
+        //                                product.BatchNumbers = batches;
+        //                            }
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //            else
+        //            {
+        //                product.Warehouses = new List<ProductInStockModel>();
+        //                product.Locations = new List<ProductInStockModel>();
+        //                product.BatchNumbers = new List<ReceivedOrderWrapper>();
+        //            }
 
-                    product.Products = new List<ProductSearchModel>();
-                    product.Products.Add(product);
+        //            product.Products = new List<ProductSearchModel>();
+        //            product.Products.Add(product);
 
-                    listOfProducts.Add(product);
-                    if (getProduct.IsPackage)
-                    {
-                        await NestedPackaeges(listOfProducts, products, productPackage, workflows, contents[i].ProductId, paddingIndex, exchangeRate, false);
-                    }
-                }
-            }
-            return true;
-        }
+        //            listOfProducts.Add(product);
+        //            if (getProduct.IsPackage)
+        //            {
+        //                await NestedPackaeges(listOfProducts, products, productPackage, workflows, contents[i].ProductId, paddingIndex, exchangeRate, false);
+        //            }
+        //        }
+        //    }
+        //    return true;
+        //}
 
         private async Task<List<ReceivedOrderWrapper>> GetBatchnumberForLocation(int product_id, int location_id)
         {
