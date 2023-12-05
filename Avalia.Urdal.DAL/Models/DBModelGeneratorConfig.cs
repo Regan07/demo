@@ -784,6 +784,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
+        public virtual string OutlookEmailAddress { get; set; }
     }
 
     /// <summary>
