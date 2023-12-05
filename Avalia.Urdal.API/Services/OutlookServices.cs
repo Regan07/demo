@@ -780,6 +780,7 @@ namespace Avalia.Urdal.API.Services
                 List<int> newOccurenceIds = new List<int>();
 
                 var userId = _authServices.GetUserId();
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
 
                 var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
@@ -804,7 +805,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Outlook creates a new set of occurrence events based on the modifications made
-                    var recurrance = new AppointmentOccurrence
+                    var newOcurrance = new AppointmentOccurrence
                     {
                         Name = eventObj.Subject,
                         Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
@@ -820,11 +821,22 @@ namespace Avalia.Urdal.API.Services
                         UpdatedBy = userId
                     };
 
-                    newRecurrences.Add(recurrance);
+                    if (eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+                    {
+                        newOcurrance.MeetingLocation = eventObj.Location.DisplayName;
+                    }
+
+                    // exist in old occurence
+                    var oldOccurence = oldOccurences.FirstOrDefault(x => x.StartDate.Value.Date == eventStartDateTime.Value.Date);
+                    if (oldOccurence != null)
+                    {
+                        newOcurrance.Status = oldOccurence.Status;
+                    }
+
+                    newRecurrences.Add(newOcurrance);
                 }
 
                 // delete old occurences
-                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
                 if (oldOccurences != null && oldOccurences.Any())
                 {
                     foreach (var oldOccurence in oldOccurences)
