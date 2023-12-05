@@ -2059,3 +2059,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderStatus', N'restrictInvoiceCreation', N'Restrict invoice creation', N'Restrict invoice creation', N'Restrict invoice creation', N'Restrict invoice creation')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tripletex' AND [Key] = 'syncApprovedHoursToTripletex')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'tripletex', N'syncApprovedHoursToTripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex')
+END;

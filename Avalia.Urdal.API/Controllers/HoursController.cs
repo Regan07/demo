@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
                 // if the hours are approved, sync it to tripletex!
-                await _syncForIntegrations.SyncTheApprovedHour(newObj);
+                await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
             }
 
             return newObj;
@@ -569,12 +569,12 @@ namespace Avalia.Urdal.API.Controllers
                     await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
                     
                     // if the hours are approved, sync it to tripletex!
-                    await _syncForIntegrations.SyncTheApprovedHour(newObj);
+                    await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
                 }
                 else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                 {
                     // if the hour is not approved, delete it from tripletex!
-                    await _syncForIntegrations.RemoveTheHourEntry(newObj);
+                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
                 }
                 return newObj;
             }
@@ -709,12 +709,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
                     // if the hours are approved, sync it to tripletex!
-                    await _syncForIntegrations.SyncTheApprovedHour(newObj);
+                    await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
                 } 
                 else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                 {
                     // if the hour is not approved, delete it from tripletex!
-                    await _syncForIntegrations.RemoveTheHourEntry(newObj);
+                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
                 }
 
                 result.Add(newObj);
@@ -743,6 +743,9 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 var hasHourWOUser = objs.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
                 if (hasHourWOUser != null) throw new Exception("Hour entry can not be added without user.");
+
+                var approvedHoursToSyncOnTripletex = new List<Hour>();
+                var removeHoursFromTripletex = new List<Hour>();
 
                 foreach (var obj in objs)
                 {
@@ -779,21 +782,24 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         newObj = await _dBRepository.Update(newObj);
 
-                        // if the hours are approved, sync it to tripletex!
-                        await _syncForIntegrations.SyncTheApprovedHour(newObj);
-
+                        
                         if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
                         {
                             newObj.To_Invoice = 0;
                         }
                         result.Add(newObj);
+                        
+                        approvedHoursToSyncOnTripletex.Add(newObj);
                     }
                     else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
                     {
-                        // if the hour is not approved, delete it from tripletex!
-                        await _syncForIntegrations.RemoveTheHourEntry(newObj);
+                        removeHoursFromTripletex.Add(newObj);
                     }
                 }
+
+                // sync approved hours, to tripletex!
+                await _syncForIntegrations.SyncTheApprovedHour(approvedHoursToSyncOnTripletex);
+                await _syncForIntegrations.RemoveTheHourEntry(removeHoursFromTripletex);
 
                 //sync to order overview
                 await orderOverviewServices.AdddOrUpdateFromHour(result);

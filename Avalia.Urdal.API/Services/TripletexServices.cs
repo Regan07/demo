@@ -1307,9 +1307,22 @@ namespace Avalia.Urdal.API.Services
                 var worktypeObj = await _worktypeRepository.GetById(hour.Work_Id ?? 0);
                 if (worktypeObj != null)
                 {
+                    // if the worktype not synced, then sync it to tripletex
+                    if (string.IsNullOrEmpty(worktypeObj.Tripletex_Id))
+                    {
+                        var workType = await SyncWorktypeToTripletexActivity(worktypeObj);
+                        if (workType != null)
+                        {
+                            worktypeObj.Tripletex_Id = workType.id.ToString();
+                            worktypeObj.Tripletex_Url = workType.url;
+                            worktypeObj = await _worktypeRepository.Update(worktypeObj);
+                        }
+                    }
+
                     int activityTripletexId = CommonHelper.ParseStringToInt(worktypeObj.Tripletex_Id);
                     tripletexTimeEntry.activity = new TripletexEntity() { id = activityTripletexId, url = worktypeObj.Tripletex_Url };
                 }
+
                 // setting up employee!
                 var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
                 if (userObj != null)
