@@ -217,6 +217,11 @@ namespace Avalia.Urdal.API.Services
                     defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)defaultSaleAccount.VatId);
                 }
 
+                // for setting default warehouse and location
+                var allWarehouses = await _warehousesRepository.GetAll();
+                var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+
                 foreach (var orderProduct in orderProducts)
                 {
                     orderId = orderProduct.OrderId;
@@ -232,7 +237,8 @@ namespace Avalia.Urdal.API.Services
                                 int paddingIndex = (parentRow.PaddingIndex ?? 0) + 1;
                                 int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                                 orderIndex = orderIndex + 1;
-                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndex);
+                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems,
+                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndex);
 
                                 // Update parent package prices
                                 if (currentPackageChildren != null && currentPackageChildren.Count > 0)
@@ -252,7 +258,8 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             // adding a package!
-                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, results, 0, 0);
+                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems,
+                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, 0, 0);
                         }
                     }
                     else
@@ -271,7 +278,8 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, results, false);
+                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, 
+                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
                             // calculate total prices for the package!
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
@@ -288,7 +296,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, results, false);
+                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems,
+                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
                         }
                     }
                 }
@@ -348,11 +357,20 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct, OrderOverview parentRow,
-            List<OrderOverview> orderOverviews, Order orderObj, ProductUnit defaultUnit, ProductTax defaultVat,
-            SalesAccount defaultSaleAccount, CustomerSaleType customerSaleType, IEnumerable<OrderHourPricing> fixesSalePriceItems,
-            decimal exchangeRate, bool fromVismaLakksSync,
-            List<OrderOverview> recentlyAdded, int paddingIndex, int orderIndex)
+        private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
+                                                                        OrderOverview parentRow,
+                                                                        List<OrderOverview> orderOverviews,
+                                                                        Order orderObj,
+                                                                        ProductUnit defaultUnit,
+                                                                        ProductTax defaultVat,
+                                                                        SalesAccount defaultSaleAccount,
+                                                                        CustomerSaleType customerSaleType, 
+                                                                        IEnumerable<OrderHourPricing> fixesSalePriceItems,
+                                                                        IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations,
+                                                                        IEnumerable<Warehouse> allWarehouses,
+                                                                        IEnumerable<WarehouseLocation> allWarehouseLocations,
+                                                                        decimal exchangeRate, bool fromVismaLakksSync,
+                                                                        List<OrderOverview> recentlyAdded, int paddingIndex, int orderIndex)
         {
             if (orderProduct.IsPackage)
             {
@@ -381,11 +399,13 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndex);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems,
+                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndex);
                                 }
                                 else
                                 {
-                                    var addedContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                                    var addedContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems,
+                                                                                                allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
                                     if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
                                     {
                                         orderOverviews.Add(addedContent);
@@ -411,7 +431,8 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews) + 1;
                         orderIndex = (orderProduct.OrderIndex ?? 0);
                     }
-                    var addedContent = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                    var addedContent = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems,
+                                                                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
                     addedContent.IsPackage = true;
                     paddingIndex = paddingIndex + 1;
                     if (parentRow != null)
@@ -461,11 +482,13 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndex);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems,
+                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndex);
                                 }
                                 else
                                 {
-                                    var addedChildContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                                    var addedChildContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleType, fixesSalePriceItems,
+                                                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
                                     addedChildContent.PaddingIndex = paddingIndex;
                                     addedChildContent.PackageId = addedContent.Id;
 
@@ -560,10 +583,18 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<OrderOverview> constructProductFromOrderOverview(
             List<OrderOverview> orderOverviews,
-            OrderProduct orderProduct, Order orderObj, 
-            ProductUnit defaultUnit, ProductTax defaultVat, SalesAccount defaultSaleAccount,
-            CustomerSaleType customerSaleTypeObj, IEnumerable<OrderHourPricing> fixedSalePriceItems,
-            decimal exchangeRate, bool fromVismaLakksSync,
+            OrderProduct orderProduct, 
+            Order orderObj, 
+            ProductUnit defaultUnit, 
+            ProductTax defaultVat, 
+            SalesAccount defaultSaleAccount,
+            CustomerSaleType customerSaleTypeObj, 
+            IEnumerable<OrderHourPricing> fixedSalePriceItems,
+            IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations,
+            IEnumerable<Warehouse> allWarehouses, 
+            IEnumerable<WarehouseLocation> allWarehouseLocations,
+            decimal exchangeRate, 
+            bool fromVismaLakksSync,
             List<OrderOverview> recentlyAddedRows,
             bool skipOrderProduct)
         {
@@ -721,6 +752,18 @@ namespace Avalia.Urdal.API.Services
             orderOverview.BatchNumber = orderProduct.BatchNumber;
             orderOverview.WarehouseId = orderProduct.WarehouseId;
             orderOverview.LocationId = orderProduct.LocationId;
+
+            // set the default warehouse and location, if not set from web
+            if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0) 
+                    && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
+            {
+                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                if (defaultWarehouseAndLocation != null)
+                {
+                    orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                    orderOverview.LocationId = defaultWarehouseAndLocation.LocationId;
+                }
+            }
 
             if (orderOverview.Id == 0)
             {
@@ -1009,32 +1052,6 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Modified_On = DateTime.Now;
                 orderOverview.Modified_By = parentOrderOverview.Modified_By;
 
-                ////set warehouse and location
-                //var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id);
-                //if (productWarehouseLocation != null)
-                //{
-                //    orderOverview.WarehouseId = productWarehouseLocation.WarehouseId;
-                //    orderOverview.LocationId = productWarehouseLocation.LocationId;
-                //}
-                //else
-                //{
-                //    Warehouse defaultWarehouse = await _warehousesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                //    if (defaultWarehouse != null)
-                //    {
-                //        var currentWarehouseLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
-                //        if (currentWarehouseLocations != null)
-                //        {
-                //            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                //            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                //            if (warehouseLocation != null)
-                //            {
-                //                orderOverview.WarehouseId = defaultWarehouse.Id;
-                //                orderOverview.LocationId = warehouseLocation.Id;
-                //            }
-                //        }
-                //    }
-                //}
-
                 if (orderOverview.Id == 0)
                 {
                     await _orderOverviewRepository.Add(orderOverview);
@@ -1094,35 +1111,11 @@ namespace Avalia.Urdal.API.Services
                             orderProduct = await getProductEarningAndDiscount(orderProduct);
                         }
 
-                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
-                        if (productWarehouseLocation != null)
+                        var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        if (defaultWarehouseAndLocation != null)
                         {
-                            orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                            orderProduct.LocationId = productWarehouseLocation.LocationId;
-                        }
-                        else
-                        {
-                            //set default warehouse and location
-                            if (allWarehouses != null)
-                            {
-                                Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-
-                                if (defaultWarehouse != null)
-                                {
-                                    var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                                    if (currentWarehouseLocations != null)
-                                    {
-                                        var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                                        if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                                        if (warehouseLocation != null)
-                                        {
-                                            orderProduct.WarehouseId = defaultWarehouse.Id;
-                                            orderProduct.LocationId = warehouseLocation.Id;
-                                        }
-                                    }
-                                }
-                            }
+                            orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                            orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
                         }
 
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
@@ -1133,6 +1126,53 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        private ProductWarehouseLocation getProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
+        {
+            ProductWarehouseLocation result = null;
+
+            if (productId > 0)
+            {
+                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId);
+                if (productWarehouseLocation != null)
+                {
+                    result = new ProductWarehouseLocation
+                    {
+                        WarehouseId = productWarehouseLocation.WarehouseId,
+                        LocationId = productWarehouseLocation.LocationId
+                    };
+                }
+                else
+                {
+                    //set default warehouse and location
+                    if (allWarehouses != null && allWarehouses.Any())
+                    {
+                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault == true);
+                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
+                        if (defaultWarehouse != null)
+                        {
+                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                            if (currentWarehouseLocations != null)
+                            {
+                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                if (warehouseLocation != null)
+                                {
+                                    result = new ProductWarehouseLocation
+                                    {
+                                        WarehouseId = defaultWarehouse.Id,
+                                        LocationId = warehouseLocation.Id
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
         }
 
         private async Task<OrderProduct> getProductEarningAndDiscount(OrderProduct orderProduct)
@@ -1829,40 +1869,17 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
-                List<WarehouseLocation> allWarehouseLocations)
+        public async Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses, List<WarehouseLocation> allWarehouseLocations)
         {
             orderProduct = await getProductEarningAndDiscount(orderProduct);
 
-            var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderProduct.ProductId);
-            if (productWarehouseLocation != null)
+            var productWarehouseLocation = await _productWarehouseLocationRepository.GetMultiple(x => x.ProductId == orderProduct.ProductId);
+            
+            var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(productWarehouseLocation, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+            if (defaultWarehouseAndLocation != null)
             {
-                orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                orderProduct.LocationId = productWarehouseLocation.LocationId;
-            }
-            else
-            {
-                //set default warehouse and location
-                if (allWarehouses != null)
-                {
-                    Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-
-                    if (defaultWarehouse != null)
-                    {
-                        var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                        if (currentWarehouseLocations != null)
-                        {
-                            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                            if (warehouseLocation != null)
-                            {
-                                orderProduct.WarehouseId = defaultWarehouse.Id;
-                                orderProduct.LocationId = warehouseLocation.Id;
-                            }
-                        }
-                    }
-                }
+                orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
             }
 
             return orderProduct;
@@ -2707,38 +2724,12 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Comments = equipmentProduct.Comments;
 
 
-                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
-                        if (productWarehouseLocation != null)
+                        var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        if (defaultWarehouseAndLocation != null)
                         {
-                            orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                            orderProduct.LocationId = productWarehouseLocation.LocationId;
+                            orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                            orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
                         }
-                        else
-                        {
-                            //set default warehouse and location
-                            if (allWarehouses != null)
-                            {
-                                var defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-
-                                if (defaultWarehouse != null)
-                                {
-                                    var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                                    if (currentWarehouseLocations != null)
-                                    {
-                                        var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault); ;
-                                        if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-
-                                        if (warehouseLocation != null)
-                                        {
-                                            orderProduct.WarehouseId = defaultWarehouse.Id;
-                                            orderProduct.LocationId = warehouseLocation.Id;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
 
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);
