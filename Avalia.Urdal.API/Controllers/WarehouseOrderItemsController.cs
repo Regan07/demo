@@ -64,8 +64,6 @@ namespace Avalia.Urdal.API.Controllers
             return await warehouseServices.GetWarehouseOrderItemsByOrderId(id);
         }
 
-
-
         [HttpGet]
         [Route("get_by_order_for_report/{id}")]
         public async Task<ActionResult<List<WarehouseOrderItemViewModel>>> GetByOrderForReport(
@@ -513,52 +511,52 @@ namespace Avalia.Urdal.API.Controllers
             else return new WarehouseOrder();
         }
 
-        [HttpPost]
-        [Route("create_order_from_material/{id}/{type}")]
-        public async Task<ActionResult<bool>> CreateSupplierOrderFromMaterials(int id, int type,
-            [FromServices] IDBRepository<Order> customerOrderRepo,
-            [FromServices] IDBRepository<Product> productRepo,
-            [FromServices] IWarehouseServices warehouseServices,
-            [FromServices] IDBRepository<Warehouse> warehouseRepo,
-            [FromServices] IDBRepository<OrderOverview> customerOrderMaterialsRepo,
-            [FromServices] IDBRepository<ProductSupplier> productSuppliersRepo,
-            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepo)
-        {
-            var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithType>();
-            var defaultWarehouse = await warehouseRepo.GetSingle(x => x.IsActive && x.Id > 0);
-            var getCustomerOrder = await customerOrderRepo.GetById(id);
-            var orderMaterials = await customerOrderMaterialsRepo.GetMultiple(x => x.Order_Id == id && x.Product_Id != null);
-            var materialProductIds = orderMaterials.Select(x => x.Product_Id).ToList();
-            var unitMatrix = await unitMatrixRepo.GetAll();
-            var productSuppliers = await productSuppliersRepo.GetAll();
-            var workProducts = products.Where(x => materialProductIds.Contains(x.Id) && x.Type == Constants.PRODUCT_TYPE_WORK).Select(x => x.Id).ToList();
-            // create order for all products
-            orderMaterials = orderMaterials.Where(x => (x.IsPackage == null || (x.IsPackage != null && !(bool)x.IsPackage)) && !workProducts.Contains(x.Product_Id ?? 0) && (x.SupplierOrderItemId == null || x.SupplierOrderItemId <= 0) && x.Invoice_Id == null && (x.IsFreight == null || (x.IsFreight != null && !(bool)x.IsFreight))).ToList();
-            if (type == 2)
-            {
-                // create order for not enough stock products
-                orderMaterials = orderMaterials.Where(x => getProductsNotOnStock(products.FirstOrDefault(y => y.Id == x.Product_Id))).ToList();
-            }
-            var supplierProducts = orderMaterials.GroupBy(x => x.SupplierId).ToList();
-            foreach (var supplier in supplierProducts)
-            {
-                if (supplier.Key != null && supplier.Key.Value > 0)
-                {
-                    var getSupplierOrderNumber = await warehouseServices.GetOrderNumber();
-                    var order = await createSupplierOrder(supplier.Key.Value, getSupplierOrderNumber);
-                    foreach (var product in supplier)
-                    {
-                        var unitObj = unitMatrix.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsSupplier != null && (bool)x.IsSupplier);
-                        var productSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsMain);
-                        var getOrderItem = createSupplierOrderItems(order, product, defaultWarehouse.Id, unitObj, productSupplier);
-                        product.SupplierOrderId = order.Id;
-                        product.SupplierOrderItemId = getOrderItem.Id;
-                        await customerOrderMaterialsRepo.Update(product);
-                    }
-                }
-            }
-            return true;
-        }
+        //[HttpPost]
+        //[Route("create_order_from_material/{id}/{type}")]
+        //public async Task<ActionResult<bool>> CreateSupplierOrderFromMaterials(int id, int type,
+        //    [FromServices] IDBRepository<Order> customerOrderRepo,
+        //    [FromServices] IDBRepository<Product> productRepo,
+        //    [FromServices] IWarehouseServices warehouseServices,
+        //    [FromServices] IDBRepository<Warehouse> warehouseRepo,
+        //    [FromServices] IDBRepository<OrderOverview> customerOrderMaterialsRepo,
+        //    [FromServices] IDBRepository<ProductSupplier> productSuppliersRepo,
+        //    [FromServices] IDBRepository<UnitMatrix> unitMatrixRepo)
+        //{
+        //    var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithType>();
+        //    var defaultWarehouse = await warehouseRepo.GetSingle(x => x.IsActive && x.Id > 0);
+        //    var getCustomerOrder = await customerOrderRepo.GetById(id);
+        //    var orderMaterials = await customerOrderMaterialsRepo.GetMultiple(x => x.Order_Id == id && x.Product_Id != null);
+        //    var materialProductIds = orderMaterials.Select(x => x.Product_Id).ToList();
+        //    var unitMatrix = await unitMatrixRepo.GetAll();
+        //    var productSuppliers = await productSuppliersRepo.GetAll();
+        //    var workProducts = products.Where(x => materialProductIds.Contains(x.Id) && x.Type == Constants.PRODUCT_TYPE_WORK).Select(x => x.Id).ToList();
+        //    // create order for all products
+        //    orderMaterials = orderMaterials.Where(x => (x.IsPackage == null || (x.IsPackage != null && !(bool)x.IsPackage)) && !workProducts.Contains(x.Product_Id ?? 0) && (x.SupplierOrderItemId == null || x.SupplierOrderItemId <= 0) && x.Invoice_Id == null && (x.IsFreight == null || (x.IsFreight != null && !(bool)x.IsFreight))).ToList();
+        //    if (type == 2)
+        //    {
+        //        // create order for not enough stock products
+        //        orderMaterials = orderMaterials.Where(x => getProductsNotOnStock(products.FirstOrDefault(y => y.Id == x.Product_Id))).ToList();
+        //    }
+        //    var supplierProducts = orderMaterials.GroupBy(x => x.SupplierId).ToList();
+        //    foreach (var supplier in supplierProducts)
+        //    {
+        //        if (supplier.Key != null && supplier.Key.Value > 0)
+        //        {
+        //            var getSupplierOrderNumber = await warehouseServices.GetOrderNumber();
+        //            var order = await createSupplierOrder(supplier.Key.Value, getSupplierOrderNumber);
+        //            foreach (var product in supplier)
+        //            {
+        //                var unitObj = unitMatrix.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsSupplier != null && (bool)x.IsSupplier);
+        //                var productSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == product.Product_Id && x.IsMain);
+        //                var getOrderItem = createSupplierOrderItems(order, product, defaultWarehouse.Id, unitObj, productSupplier);
+        //                product.SupplierOrderId = order.Id;
+        //                product.SupplierOrderItemId = getOrderItem.Id;
+        //                await customerOrderMaterialsRepo.Update(product);
+        //            }
+        //        }
+        //    }
+        //    return true;
+        //}
 
         private async Task<WarehouseOrder> createSupplierOrder(int supplierId, string orderNumber)
         {

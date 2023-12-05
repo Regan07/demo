@@ -2225,12 +2225,14 @@ namespace Avalia.Urdal.API.Services
             return productInStockModels;
         }
 
-        public async Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
+        public async Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
             var productDefaultWarehouseLocation = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
+
+            
 
             if (forpwa)
             {

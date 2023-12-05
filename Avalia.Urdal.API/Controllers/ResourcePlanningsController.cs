@@ -316,11 +316,20 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
 
-                            if (appointmentView.IsRecurrent)
+                            bool isRecurrent = appointmentView.IsRecurrent;
+                            var listOfOccurancesForAppointment = new List<AppointmentOccurrence>();
+
+                            if (isRecurrent)
+                            {
+                                listOfOccurancesForAppointment = getOnlyOccurrancesByFilteredDate.Where(x => x.AppointmentId == appointmentView.Id).ToList();
+
+                                isRecurrent = listOfOccurancesForAppointment != null && listOfOccurancesForAppointment.Any();
+                            }
+
+                            if (isRecurrent)
                             {
                                 appointmentView.Duration = GetDurationForPeriod(appointment.StartAt, appointment.EndAt);
 
-                                var listOfOccurancesForAppointment = getOnlyOccurrancesByFilteredDate.Where(x => x.AppointmentId == appointmentView.Id);
                                 foreach (var occurance in listOfOccurancesForAppointment)
                                 {
                                     AppointmentView appointmentOccuranceView = new AppointmentView();

@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content, bool isLandscape = false)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             var pdfSettings = new PdfConversionSettings

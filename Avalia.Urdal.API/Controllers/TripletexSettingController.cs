@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.Api_Url = obj.Api_Url;
                 existingObj.Consumer_Token = obj.Consumer_Token;
                 existingObj.Employee_Token = obj.Employee_Token;
+                existingObj.SyncApprovedHoursToTripletex = obj.SyncApprovedHoursToTripletex;
                 await _commonManipulations.Update(existingObj);
             }
             return existingObj;

@@ -233,11 +233,7 @@ namespace Avalia.Urdal.API.Controllers
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             start = paginationRequest.page;
             length = paginationRequest.rowsPerPage;
@@ -249,6 +245,7 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@customerid", paginationRequest.CustomerId);
+            parameters.Add("@leadId", paginationRequest.LeadId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
             parameters.Add("@createdOnFrom", paginationRequest.CreatedOnFrom);
@@ -286,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
@@ -408,6 +405,8 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _offerRepository.GetById(id);
             if (obj != null)
             {
+                int oldCustomerId = existingObj.Customer_Id ?? 0;
+
                 obj.Updated_By = _authServices.GetUserId();
                 obj.Updated_On = DateTime.Now;
 
@@ -416,6 +415,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(newObj);
+
+                if (newObj.Customer_Id != null && newObj.Customer_Id > 0 && oldCustomerId != newObj.Customer_Id)
+                {
+                    // move the order folder to new customer
+                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newObj.Customer_Id ?? 0, newObj.SharePoint_Id, (int)ModuleIdConstants.OFFER);
+                }
 
                 return newObj;
             }
@@ -808,7 +813,7 @@ namespace Avalia.Urdal.API.Controllers
             ShareOfferReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (shareReportModel.FileSendType == 1)//pdf only
             {

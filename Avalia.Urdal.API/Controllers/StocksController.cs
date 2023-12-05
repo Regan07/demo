@@ -276,11 +276,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_product_by_warehouse_for_orderoverview")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(
-            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            int product_id, int warehouse_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
+            int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
         {
-            return await _stockServices.GetLocationByOverview(product_id, warehouse_id, search_term, forpwa, existing_location_id);
+            return await _stockServices.GetLocationByOverview(product_id, warehouse_id, order_id, orderoverview_id, search_term, forpwa, existing_location_id);
         }
 
         [HttpGet]

@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
 
         Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj);
-        Task SyncTheApprovedHour(Hour hour);
-        Task RemoveTheHourEntry(Hour hour);
+        Task SyncTheApprovedHour(List<Hour> hour);
+        Task RemoveTheHourEntry(List<Hour> hour);
     }
 }

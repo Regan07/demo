@@ -54,6 +54,28 @@ namespace Avalia.Urdal.API.Helpers
             return name;
         }
 
+        public static string GetLeadFolderName(Lead obj, string type)
+        {
+            string name = string.Empty;
+            //if (type == Constants.CUSTOMER_CREATION_BY_NUMBER_NAME)
+            //{
+            //    if (obj.Custom_Number != null)
+            //    {
+            //        name = obj.Custom_Number.ToString();
+            //    }
+            //    if (!string.IsNullOrEmpty(obj.Name))
+            //    {
+            //        name = $"{name}-{obj.Name}";
+            //    }
+            //}
+            //else 
+            if (!string.IsNullOrEmpty(obj.Name))
+            {
+                name = obj.Name;
+            }
+            return name;
+        }
+
         public static string GetProductionFolderName(ProductionOrder obj)
         {
             string name = string.Empty;

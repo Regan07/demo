@@ -208,8 +208,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (tenantObj != null)
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_backgroundJobClient,
-                            _configuration, _smtpConfiguration);
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_backgroundJobClient, _configuration, _smtpConfiguration);
                         var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
                         if (noticationView != null)
                         {
@@ -224,7 +223,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            await _outlookServices.CreateOrUpdateRecurrentEvents(newObj);
+            // await _outlookServices.CreateOrUpdateRecurrentEvents(newObj);
             return newObj;
         }
 
@@ -294,7 +293,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             updateDataModel = await _commonManipulations.Update(updateDataModel);
 
-            await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
+            // await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
 
             //Update synced appointment to Outlook!
             await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
@@ -444,6 +443,8 @@ namespace Avalia.Urdal.API.Controllers
             Appointment appointment = occuranceView.Appointment;
             AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
 
+            var userId = _authServices.GetUserId();
+
             if (type == Constants.THIS_EVENT_ONLY)
             {
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
@@ -477,29 +478,53 @@ namespace Avalia.Urdal.API.Controllers
                     await _appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), statusParameters);
                 }
             }
-            else
+            else if (type == Constants.UPCOMING_EVENTS)
             {
-                var newAppointmentObj = CommonHelper.Clone(appointment);
-                newAppointmentObj.Id = 0;
-                newAppointmentObj.ICalUId = null;
-                newAppointmentObj.OutlookEventId = null;
-                if (newAppointmentObj != null)
+                if (obj.StartDate.Value.Date == appointment.StartDate.Value.Date)
                 {
-                    newAppointmentObj.CreatedOn = DateTime.Now;
-                    newAppointmentObj.CreatedBy = _authServices.GetUserId();
-                    newAppointmentObj.UpdatedOn = DateTime.Now;
-                    newAppointmentObj.UpdatedBy = _authServices.GetUserId();
+                    // do the same logic in ALL_EVENTS_IN_SERIES
+                    var appointmentId = appointment.Id;
+                    var appointmentObj = await _commonManipulations.GetSingle(x => x.Id == appointmentId);
+                    var appointmentCloneObj = CommonHelper.Clone(appointmentObj);
+                    if (appointmentObj != null)
+                    {
+                        appointmentObj = appointment;
+                        appointmentObj.Id = appointmentId;
+                        // this all day, so take the start from the actual appointment!
+                        appointmentObj.StartDate = appointmentCloneObj.StartDate;
+                        var updatedModelObj = await _commonManipulations.Update(appointmentObj);
+
+                        await UpdateAppointmentSync(appointmentObj, updatedModelObj, domain);
+                    }
+
+                } else
+                {
+                    var newAppointmentObj = CommonHelper.Clone(appointment);
+                    newAppointmentObj.Id = 0;
+                    newAppointmentObj.ICalUId = null;
+                    newAppointmentObj.OutlookEventId = null;
+                    if (newAppointmentObj != null)
+                    {
+                        newAppointmentObj.CreatedOn = DateTime.Now;
+                        newAppointmentObj.CreatedBy = userId;
+                        newAppointmentObj.UpdatedOn = DateTime.Now;
+                        newAppointmentObj.UpdatedBy = userId;
+                    }
+                    var newObj = await _commonManipulations.Add(newAppointmentObj);
+                    await AddAppointmentSync(newObj, domain);
+
+                    // Update the following event!
+                    DateTime date = (DateTime)appointment.StartDate;
+                    DateTime reducedDate = date.AddDays(-1);
+                    obj.RecurrentUntil = reducedDate;
+                    if (obj.StartDate > obj.RecurrentUntil)
+                    {
+                        obj.RecurrentUntil = obj.StartDate;
+                    }
+                    var updatedModel = await _commonManipulations.Update(obj);
+
+                    await UpdateAppointmentSync(obj, updatedModel, domain);
                 }
-                var newObj = await _commonManipulations.Add(newAppointmentObj);
-                await AddAppointmentSync(newObj, domain);
-
-                // Update the following event!
-                DateTime date = (DateTime)appointment.StartDate;
-                DateTime reducedDate = date.AddDays(-1);
-                obj.RecurrentUntil = reducedDate;
-                var updatedModel = await _commonManipulations.Update(obj);
-
-                await UpdateAppointmentSync(obj, updatedModel, domain);
             }
             return obj;
         }

@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DAL
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
         private readonly string _connString;
+        private readonly int _userId = -1;
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -36,12 +37,16 @@ namespace Avalia.Urdal.DAL
 
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = tenantDbContextService;
+
+            _userId = _tenantProvider.GetUserId();
         }
 
         public DBRepository(
             IConfiguration configuration,
-            string dbName)
+            string dbName, int userId = -1)
         {
+            _userId = userId; // try to pass user id here
+
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
@@ -88,11 +93,30 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).CountAsync();
         }
 
+        public async Task AddToBin(SqlConnection _con, List<T> objs)
+        {
+            foreach (var obj in objs)
+            {
+                Bin bin = new Bin();
+                bin.ModuleId = -1;
+                bin.TableName = typeof(T).Name.ToLower();
+                bin.Data = JsonConvert.SerializeObject(obj);
+                bin.DeletedOn = System.DateTime.Now;
+                bin.DeletedBy = _userId;
+
+                await _con.InsertAsync(bin);
+            }
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
+
+                // add to bin before delete
+                await AddToBin(_con, new List<T>() { obj });
+
                 await _con.DeleteAsync(obj);
                 return true;
             }
@@ -105,6 +129,10 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var records = await _con.FindAsync<T>();
                 records = records.Where(condition);
+
+                // add to bin before delete
+                await AddToBin(_con, records.ToList());
+
                 foreach (var item in records)
                 {
                     await _con.DeleteAsync(item);
@@ -112,15 +140,6 @@ namespace Avalia.Urdal.DAL
                 return true;
             }
         }
-
-        //public async Task AddToBin(SqlConnection _con, object obj)
-        //{
-        //    Bin bin = new Bin();
-        //    bin.Data = JsonConvert.SerializeObject(obj);
-        //    bin.DeletedOn = DateTime.Now;
-        //    bin.DeletedBy = 
-        //    var records = await _con.InsertAsync<Bin>();
-        //}
 
         public async Task<T> GetById(int id)
         {

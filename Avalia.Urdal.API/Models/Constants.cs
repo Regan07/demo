@@ -402,6 +402,10 @@ namespace Avalia.Urdal.API.Models
         public const string UPCOMING_EVENTS = "upcoming_events";
         public const string ALL_EVENTS_IN_SERIES = "all_events_in_series";
 
+        // Invoice Payment type
+        public const string BANK = "bank";
+        public const string CASHIER = "cashier";
+
 
     }
 }
