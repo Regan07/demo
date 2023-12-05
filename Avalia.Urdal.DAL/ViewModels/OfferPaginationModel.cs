@@ -62,9 +62,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Product_Id { get; set; }
         public string Description { get; set; }
         public string Number { get; set; }
-        public decimal TotalPrice { get; set; }
-        public List<ProductPriceByStatus> PriceByStatusList { get; set; }
-
+        public decimal PriceTotalSum { get; set; }
+        public Dictionary<int, decimal> TotalByStatus { get; set; }
     }
     public class ProductPriceByStatus
     {

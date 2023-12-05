@@ -24,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -782,23 +783,34 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_report_per_product")]
         public async Task<List<OfferPerProdctReportViewModel>> GetOfferReportPerProduct(
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
             ReportsOfferRequestModel request)
         {
             var parameters = ConstructReportParameter(request);
             List<OfferPerProdctReportViewModel> offerPerProdctReportViewModels = new List<OfferPerProdctReportViewModel>();
-            IEnumerable<OfferPerProduct> offerProductResult = await _dBProcedureRepository.GetOfferReportPerProduct(parameters);
-            if (offerProductResult != null && offerProductResult.Count() > 0)
+            var queryResult = await _dBProcedureRepository.GetOfferReportPerProduct(parameters);
+            if (queryResult.Any())
             {
-                // Group by Product_Id and OfferStatus
-                var productsGroupedByStatus = offerProductResult
-                    .GroupBy(o => new { o.OfferStatus })
-                    .Select(g => new
-                    {
-                        Status = g.Key.OfferStatus,
-                        Products = g.ToList()
-                    });
-            }
+                var statusList = await offerStatusListRepository.GetAll();
+                foreach (var row in queryResult)
+                {
+                    OfferPerProdctReportViewModel offerProduct = new OfferPerProdctReportViewModel();
+                    offerProduct.Product_Id = row.Product_Id;
+                    offerProduct.Number = row.Number;
+                    offerProduct.Description = row.Description;
+                    offerProduct.PriceTotalSum = row.PriceTotalSum;
 
+                    // Iterate Status to set total by each status
+                    // Access dynamic columns using dynamic keyword
+                    offerProduct.TotalByStatus = new Dictionary<int, decimal>();
+                    foreach (var status in statusList)
+                    {
+                        var key = $"S{status.Id}";
+                        offerProduct.TotalByStatus.Add(status.Id, GetPropertyValue(row, key));
+                    }
+                }
+
+            }
             return offerPerProdctReportViewModels;
         }
 
@@ -1002,6 +1014,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
             parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
             return parameters;
+        }
+
+        private static object GetPropertyValue(object obj, string propertyName)
+        {
+            Type type = obj.GetType();
+            PropertyInfo propertyInfo = type.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            if (propertyInfo != null)
+            {
+                return propertyInfo.GetValue(obj);
+            }
+
+            return null;
         }
     }
 }
