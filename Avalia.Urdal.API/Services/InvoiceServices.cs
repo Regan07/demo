@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Services
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
-            var canCreateInvoice = await CanCreateInvoice(order_id);
+            var canCreateInvoice = await CanCreateInvoice(order_id, specificOrderLines);
             if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Services
                     var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == order.Status);
                     if (statusObj != null && statusObj.RestrictInvoiceCreation == true)
                     {
-                        throw new Exception("Order's status didn't allow to create invoice");
+                        throw new Exception("Order's status didn't allow to create invoice!");
                     }
                 }
 
@@ -688,7 +688,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Order is not found!");
             }
 
-            var canCreateInvoice = await CanCreateInvoice(order_id);
+            var canCreateInvoice = await CanCreateInvoice(order_id, specificOrderLineIds);
             if (!canCreateInvoice)
             {
                 throw new Exception("No items found to create invoice.");
@@ -1606,7 +1606,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> CanCreateInvoice(int order_id)
+        public async Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines)
         {
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -1614,6 +1614,12 @@ namespace Avalia.Urdal.API.Services
                                                 && (x.Is_Excluded != true)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
+
+            if (specificOrderLines != null && specificOrderLines.Count > 0)
+            {
+                orderOverviewsResult = orderOverviewsResult.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
             var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {

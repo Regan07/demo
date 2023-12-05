@@ -1675,7 +1675,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("update_status/{id}")]
-        public async Task<ActionResult<Order>> UpdateStatus(int id, int status)
+        public async Task<ActionResult<Order>> UpdateStatus(
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
+            int id, int status)
         {
             var order = await _dBRepository.GetById(id);
             if (order != null)
@@ -1697,6 +1699,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var newObj = await _dBRepository.Update(order);
+
+                var oldResponsibleStatus = !string.IsNullOrEmpty(order.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status) : null;
+                var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
 
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
@@ -1771,6 +1776,26 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     newObj.Status = state;
+                }
+
+
+                // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
+                if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0)
+                {
+                    var statusChanged = true;
+                    if (oldResponsibleStatus != null && oldResponsibleStatus.state == responsibleStatus.state)
+                    {
+                        statusChanged = false;
+                    }
+
+                    if (statusChanged)
+                    {
+                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                        if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
+                        {
+                            newObj.Status = responsibleStatus.state;
+                        }
+                    }
                 }
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)

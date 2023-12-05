@@ -22,6 +22,11 @@ namespace Avalia.Urdal.DTO.Projections
         public string UserName { get; set; }
     }
 
+    public class DTO_UserSimpliedModelWithUserNameAndOutlookEmail : DTO_UserSimplifiedModelWithUserName
+    { 
+        public string OutlookEmailAddress { get; set; }
+    }
+
     public class DTO_UserSimplifiedModelWithUserNameAndEmail : DTO_UserSimplifiedModelWithUserName
     {
         public string Email { get; set; }

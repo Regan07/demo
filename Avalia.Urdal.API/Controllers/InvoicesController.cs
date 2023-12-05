@@ -548,7 +548,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("can_create_invoice/{order_id}")]
         public async Task<ActionResult<bool>> CanCreateInvoice(int order_id)
         {
-            return await _invoiceServices.CanCreateInvoice(order_id);
+            return await _invoiceServices.CanCreateInvoice(order_id, null);
         }
 
 
