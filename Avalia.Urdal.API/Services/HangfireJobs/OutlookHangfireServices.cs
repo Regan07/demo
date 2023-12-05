@@ -267,10 +267,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     {
                                         //update the icalUId once 
                                         refObj.ICalUId = outlookEvent.ICalUId;
+                                        refObj.OutlookEventId = outlookEvent.Id;
                                         await outlookObjReferecenRepository.Update(refObj);
 
                                         //set the new icalUId in the appointment as well
                                         appointmentObj.ICalUId = outlookEvent.ICalUId;
+                                        appointmentObj.OutlookEventId = outlookEvent.Id;
                                     }
 
                                     await appointmentRepository.Update(appointmentObj);
