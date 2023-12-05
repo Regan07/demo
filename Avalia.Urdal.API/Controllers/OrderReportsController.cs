@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Controllers
                     ProductGroups = null
                 };
 
-                var parameters = orderOverviewServices.GetOrderOverviewProcedureParams(0, orderOverviewGetViewFilter);
+                var parameters = orderOverviewServices.GetOrderOverviewProcedureParams(orderObj.Id, orderOverviewGetViewFilter);
 
                 //DynamicParameters parameters = new DynamicParameters();
                 //parameters.Add("@order_id", orderObj.Id);
