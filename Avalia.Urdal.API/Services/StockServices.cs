@@ -2359,6 +2359,7 @@ namespace Avalia.Urdal.API.Services
                         productInStock.Location_Name = locationObj.Name;
                     }
                     productInStock.IsDefault = true;
+                    productInStock.On_Stock = item.OnStock;
                     productInStockModel.Add(productInStock);
                 }
                 return productInStockModel;

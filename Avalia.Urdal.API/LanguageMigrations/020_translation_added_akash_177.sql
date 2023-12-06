@@ -2064,3 +2064,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tripl
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'tripletex', N'syncApprovedHoursToTripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'createSupplierOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'warehouse', N'createSupplierOrder', N'Create supplier order', N'Create supplier order', N'Create supplier order', N'Create supplier order')
+END;

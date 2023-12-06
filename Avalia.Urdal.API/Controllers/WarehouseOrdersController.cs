@@ -958,9 +958,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_supplier_order_from_sale_order/{sale_order_id}")]
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(int sale_order_id)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] MultipleIntIds data, int sale_order_id)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id, data.ids);
         }
 
         [HttpGet("get_respective_view/{value}")]
