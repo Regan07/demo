@@ -5846,6 +5846,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CustomerAddress table.
+    /// </summary>
+    [Table("LeadAddress", Schema = "dbo")]
+    public partial class LeadAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Lead_Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsMain { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the IframeDashboard table.
     /// </summary>
     [Table("IframeDashboard", Schema = "dbo")]
