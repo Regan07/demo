@@ -36,3 +36,4 @@ BEGIN
 	AND (@customerIds = '' OR (Records.Customer_Id IN (SELECT value FROM OPENJSON(@customerIds)))) -- customer filter
 
 END
+Go
