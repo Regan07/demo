@@ -24,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -795,34 +796,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport(ReportsOfferRequestModel request)
         {
-            DynamicParameters parameters = new DynamicParameters();
-
-            string customerIds = string.Empty;
-            if (request.Customers != null && request.Customers.Count > 0)
-            {
-                customerIds = JsonConvert.SerializeObject(request.Customers);
-            }
-            parameters.Add("@customerIds", customerIds);
-
-            var createdByIds = string.Empty;
-            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
-            {
-                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
-            }
-            parameters.Add("@createdByIds", createdByIds);
-
-            var status = string.Empty;
-            if (request.Status != null && request.Status.Count > 0)
-            {
-                status = JsonConvert.SerializeObject(request.Status);
-            }
-            parameters.Add("@status", status);
-
-            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
-            parameters.Add("@typeId", request.Type_Id ?? 0);
-
-            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
-            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            var parameters = ConstructReportParameter(request);
 
             IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
             return resultOffers;
@@ -834,6 +808,40 @@ namespace Avalia.Urdal.API.Controllers
         {
             var results = await FilterOffersForReport(filter);
             return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+        }
+
+        [HttpPost]
+        [Route("generate_report_per_product")]
+        public async Task<List<OfferPerProdctReportViewModel>> GetOfferReportPerProduct(
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
+            ReportsOfferRequestModel request)
+        {
+            var parameters = ConstructReportParameter(request);
+            List<OfferPerProdctReportViewModel> offerPerProdctReportViewModels = new List<OfferPerProdctReportViewModel>();
+            var queryResult = await _dBProcedureRepository.GetOfferReportPerProduct(parameters);
+            if (queryResult.Any())
+            {
+                var statusList = await offerStatusListRepository.GetAll();
+                foreach (var row in queryResult)
+                {
+                    OfferPerProdctReportViewModel offerProduct = new OfferPerProdctReportViewModel();
+                    offerProduct.Product_Id = row.Product_Id;
+                    offerProduct.Number = row.Number;
+                    offerProduct.Description = row.Description;
+                    offerProduct.PriceTotalSum = row.PriceTotalSum;
+
+                    // Iterate Status to set total by each status
+                    // Access dynamic columns using dynamic keyword
+                    offerProduct.TotalByStatus = new Dictionary<int, decimal>();
+                    foreach (var status in statusList)
+                    {
+                        var key = $"S{status.Id}";
+                        offerProduct.TotalByStatus.Add(status.Id, GetPropertyValue(row, key));
+                    }
+                }
+
+            }
+            return offerPerProdctReportViewModels;
         }
 
         [HttpPost]
@@ -1003,6 +1011,52 @@ namespace Avalia.Urdal.API.Controllers
                     await _offerEarningAndDiscountRepository.AddMultiple(offerEarningAndDiscounts);
                 }
             }
+        }
+
+        private DynamicParameters ConstructReportParameter (ReportsOfferRequestModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            string customerIds = string.Empty;
+            if (request.Customers != null && request.Customers.Count > 0)
+            {
+                customerIds = JsonConvert.SerializeObject(request.Customers);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            var createdByIds = string.Empty;
+            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            var status = string.Empty;
+            if (request.Status != null && request.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(request.Status);
+            }
+            parameters.Add("@status", status);
+
+            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
+            parameters.Add("@typeId", request.Type_Id ?? 0);
+
+            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            return parameters;
+        }
+
+        private static object GetPropertyValue(object obj, string propertyName)
+        {
+            Type type = obj.GetType();
+            PropertyInfo propertyInfo = type.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            if (propertyInfo != null)
+            {
+                return propertyInfo.GetValue(obj);
+            }
+
+            return null;
         }
     }
 }
