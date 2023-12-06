@@ -59,6 +59,6 @@ namespace Avalia.Urdal.DTO
         public string LeadNoteContent { get; set; }
         public virtual int? SecondaryResponsibleId { get; set; }
         public string SecondaryResponsibleName { get; set; }
-
+        public virtual int? IntervalVisit { get; set; }
     }
 }
