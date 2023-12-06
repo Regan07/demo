@@ -1341,33 +1341,36 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds)
         {
+            orderlineIds ??= new List<int>();
+
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
             if (saleOrderObj != null)
             {
 
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null
-                                        && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
+                var orderLines = await _orderOverviewManipulations.GetMultiple(x =>  orderlineIds.Contains(x.Id)
+                                                                                    && x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null
+                                                                                    && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
 
-                int defaultWarehouseId = 0;
-                var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                if (defaultWarehouseObj != null)
+                if (orderLines != null && orderLines.Any())
                 {
-                    defaultWarehouseId = defaultWarehouseObj.Id;
-                }
+                    int defaultWarehouseId = 0;
+                    var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultWarehouseObj != null)
+                    {
+                        defaultWarehouseId = defaultWarehouseObj.Id;
+                    }
 
-                var unitMatrixes = await _unitMatrixManipulations.GetAll();
+                    //int defaultLocationId = 0;
+                    //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
+                    //if(defaultLocationObj != null)
+                    //{
+                    //    defaultLocationId = defaultLocationObj.Id;
+                    //}
 
-                //int defaultLocationId = 0;
-                //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
-                //if(defaultLocationObj != null)
-                //{
-                //    defaultLocationId = defaultLocationObj.Id;
-                //}
+                    var unitMatrixes = await _unitMatrixManipulations.GetAll();
 
-                if (orderLines != null && orderLines.Count() > 0)
-                {
                     var groupedBySupplierList = orderLines.GroupBy(x => new { x.SupplierId, x.WarehouseId });
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
@@ -1390,7 +1393,8 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
                         if (saleOrderObj.Number != null)
                         {
-                            warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                            // warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                            warehouseOrder.SalesReference = saleOrderObj.Number.Value.ToString();
                         }
 
                         warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
@@ -1427,6 +1431,9 @@ namespace Avalia.Urdal.API.Services
 
                     }
 
+                } else
+                {
+                    throw new Exception("No products are found to create supplier order");
                 }
             }
 
