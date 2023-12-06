@@ -1280,8 +1280,8 @@ namespace Avalia.Urdal.API.Services
                                         var orderOverViewWithLocation = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId == receivedOrder.LocationId);
                                         if (orderOverViewWithLocation != null)
                                         {
-                                            orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
-                                            orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
+                                           // orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
+                                           // orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
@@ -1303,8 +1303,8 @@ namespace Avalia.Urdal.API.Services
                                                 var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                                 if (orderOverviewObj != null)
                                                 {
-                                                    orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
-                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
+                                                   // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    //orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
