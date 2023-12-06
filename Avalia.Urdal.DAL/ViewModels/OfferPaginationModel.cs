@@ -51,11 +51,13 @@ namespace Avalia.Urdal.DAL.ViewModels
 
     public class OfferPerProduct
     {
-        public int? OfferStatus { get; set; }
+        public int Id { get; set; }
+        public int OfferId { get; set; }
         public int? Product_Id { get; set; }
-        public string Description { get; set; }
         public string Number { get; set; }
-        public decimal Price { get; set; } // Sum incl.vat
+        public string Description { get; set; }
+        public decimal Price { get; set; }
+        public int StatusId { get; set; }
     }
     public class OfferPerProdctReportViewModel
     {
@@ -63,13 +65,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Description { get; set; }
         public string Number { get; set; }
         public decimal PriceTotalSum { get; set; }
-        public Dictionary<int, decimal> TotalByStatus { get; set; }
+        public Dictionary<int, PriceAndPercentage> TotalByStatus { get; set; }
     }
-    public class ProductPriceByStatus
+    public class PriceAndPercentage
     {
-        public int StatusId { get; set; }
-        public string Status_Name { get; set; }
-        public string Status_Color { get; set; }
         public decimal Price { get; set; }
         public decimal Percentage { get; set; } // percentage from total
     }

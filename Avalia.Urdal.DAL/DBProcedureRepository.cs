@@ -60,12 +60,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<dynamic>> GetOfferReportPerProduct(DynamicParameters parameters)
+        public async Task<IEnumerable<OfferPerProduct>> GetOfferReportPerProduct(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryAsync($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
+                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
         }

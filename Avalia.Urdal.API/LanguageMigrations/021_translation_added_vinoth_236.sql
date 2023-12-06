@@ -2354,3 +2354,56 @@ BEGIN
     N'Show only available'
 )
 END; -- Vis kun tilgjengelig
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'waitingForClarificationInvoicesOnlyListedhere')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'waitingForClarificationInvoicesOnlyListedhere',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!',
+    N'Supplier invoices that are <span class="font-weight-bold">Waitting for clarification</span> only listed here!'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'productNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'productNumber',
+    N'Product number',
+    N'Product number',
+    N'Product number',
+    N'Product number'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'productName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'productName',
+    N'Product name',
+    N'Product name',
+    N'Product name',
+    N'Product name'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'totalPercentage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'totalPercentage',
+    N'% of total',
+    N'% of total',
+    N'% of total',
+    N'% of total'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'total')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'total',
+    N'Total',
+    N'Totalt',
+    N'Totalt',
+    N'Totalt'
+)
+END;
