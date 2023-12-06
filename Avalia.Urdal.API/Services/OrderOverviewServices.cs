@@ -1695,7 +1695,7 @@ namespace Avalia.Urdal.API.Services
                 var overviewItem = await _orderOverviewRepository.GetSingle(x => x.Order_Id == orderId && x.Product_Id == equipmentProduct.ProductId && !(x.IsTaxRow ?? false));
                 if (overviewItem != null) orderOverviews.Add(overviewItem);
             }
-            if (orderOverviews != null && orderOverviews.Count > 0)
+            if (orderOverviews != null && orderOverviews.Any())
             {
                 var orderObj = await _ordersRepository.GetById(orderId);
                 foreach (var orderOverview in orderOverviews)
@@ -2678,7 +2678,7 @@ namespace Avalia.Urdal.API.Services
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
-            if (equipmentProducts != null && equipmentProducts.Count() > 0)
+            if (equipmentProducts != null && equipmentProducts.Any())
             {
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
                 foreach (var equipmentProduct in equipmentProducts)

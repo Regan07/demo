@@ -324,6 +324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual string Value { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
     }
 
     /// <summary>
@@ -447,6 +449,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HSEProcess_Base_Folder_Id { get; set; }
         public virtual string CustomerFolderProperty { get; set; }
         public virtual string Lead_Base_Folder_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RentalSettings table.
+    /// </summary>
+    [Table("RentalSettings", Schema = "dbo")]
+    public partial class RentalSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string CalendarNameChoices { get; set; }
+        public virtual bool? EnableSkipWeekends { get; set; }
+        public virtual bool? EnableSkipHolidays { get; set; }
     }
 
     /// <summary>
@@ -856,6 +872,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
         public virtual bool IsRentalProduct { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
@@ -915,6 +935,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductName { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
@@ -5831,6 +5855,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerAddress table.
+    /// </summary>
+    [Table("LeadAddress", Schema = "dbo")]
+    public partial class LeadAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Lead_Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsMain { get; set; }
     }
 
     /// <summary>

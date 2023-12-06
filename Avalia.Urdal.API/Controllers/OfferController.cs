@@ -514,8 +514,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_offer_in_detail/{id}")]
         public async Task<ActionResult<OfferDetailViewModel>> GetOfferDetail(
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Lead> leadsRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
+            [FromServices] IDBRepository<LeadContact> leadContactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
+            [FromServices] IDBRepository<LeadAddress> leadsAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IDBRepository<Project> projectRepository,
             int id
@@ -535,21 +538,48 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@Offer_Id", id);
             viewModel.OfferOverviews = await _dBProcedureRepository.GetOfferOverviewView(dynamicParameters);
+
             if (offer.Customer_Id != null)
             {
                 viewModel.Customer = await customersRepository.GetById(offer.Customer_Id ?? 0);
                 if (viewModel.Customer != null)
                 {
-                    viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
-                    if (viewModel.CustomerAddress == null)
+                    viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Id == offer.DeliveryAddress);
+                    if (viewModel.CustomerAddress == null )
                     {
-                        viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (viewModel.CustomerAddress == null)
+                        {
+                            viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        }
+                    }
+                }
+            }
+            if (offer.LeadId != null)
+            {
+                viewModel.Lead = await leadsRepository.GetById(offer.LeadId ?? 0);
+                if (viewModel.Lead != null)
+                {
+                    viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Id == offer.DeliveryAddress);
+                    if (viewModel.LeadAddress == null)
+                    {
+                        viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (viewModel.LeadAddress == null)
+                        {
+                            viewModel.LeadAddress = await leadsAddressRepository.GetSingle(x => x.Lead_Id == viewModel.Lead.Id);
+                        }
                     }
                 }
             }
             if (offer.Contact_Id != null)
             {
-                viewModel.Contact = await contactsRepository.GetById(offer.Contact_Id ?? 0);
+                if (offer.LeadId != null && offer.LeadId > 0)
+                {
+                    viewModel.LeadContact = await leadContactsRepository.GetById(offer.Contact_Id ?? 0);
+                } else
+                {
+                    viewModel.Contact = await contactsRepository.GetById(offer.Contact_Id ?? 0);
+                }
             }
             if (offer.Our_Reference != null)
             {

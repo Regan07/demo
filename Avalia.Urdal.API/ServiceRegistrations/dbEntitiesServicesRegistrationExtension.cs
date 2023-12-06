@@ -127,6 +127,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerAddress>, DBRepository<CustomerAddress>>();
             services.AddScoped<IPDOData<CustomerAddress>, PDOData<CustomerAddress>>();
 
+            services.AddScoped<IDBRepository<LeadAddress>, DBRepository<LeadAddress>>();
+            services.AddScoped<IPDOData<LeadAddress>, PDOData<LeadAddress>>();
+
             services.AddScoped<IDBRepository<City>, DBRepository<City>>();
             services.AddScoped<IPDOData<City>, PDOData<City>>();
 
@@ -850,6 +853,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductInvoiceAttachment>, DBRepository<ProductInvoiceAttachment>>();
             services.AddScoped<IPDOData<ProductInvoiceAttachment>, PDOData<ProductInvoiceAttachment>>();
+
+            services.AddScoped<IDBRepository<RentalSetting>, DBRepository<RentalSetting>>();
+            services.AddScoped<IPDOData<RentalSetting>, PDOData<RentalSetting>>();
+
         }
     }
 }

@@ -195,6 +195,11 @@ namespace Avalia.Urdal.API.Models
         public const string ATTACHMENT_SALE = "SALE";
         public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
 
+        // product insurance cost type 
+        public const string INSURANCE_COST_TYPE_PRICE = "price";
+        public const string INSURANCE_COST_TYPE_PERCENTAGE = "percentage";
+
+
         /*************** Warehouse part ***************/
 
         public const string WAREHOUSE = "warehouse";

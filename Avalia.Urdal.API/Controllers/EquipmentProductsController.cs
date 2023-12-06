@@ -1,13 +1,16 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -32,12 +35,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EquipmentProduct>> Get(int id)
+        public async Task<ActionResult<EquipmentProductWithInsurance>> Get(int id)
         {
+            EquipmentProductWithInsurance result = null;
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return obj;
+                result = JsonConvert.DeserializeObject<EquipmentProductWithInsurance>(JsonConvert.SerializeObject(obj));
+                var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == obj.Id);
+                if (insuranceRow != null)
+                {
+                    result.InsuranceProduct_Id = insuranceRow.ProductId;
+                    result.InsuranceProduct_Value = insuranceRow.InsuranceValue;
+                    result.InsuranceProduct_CostType = insuranceRow.InsuranceCostType;
+                }
+
+                return result;
             }
             else
             {
@@ -56,27 +69,116 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<EquipmentProduct>> Post(EquipmentProduct obj)
+        public async Task<ActionResult<EquipmentProduct>> Post(EquipmentProductWithInsurance obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await createEquipmentProduct(obj);
+
             return newObj;
         }
+
+        private async Task<EquipmentProduct> createEquipmentProduct(EquipmentProductWithInsurance obj)
+        {
+            var insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+            var newObj = await _commonManipulations.Add(obj);
+
+            if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+            {
+                insuranceRow.Id = 0;
+                insuranceRow.IsInsurance = true;
+                insuranceRow.IsRentalProduct = true;
+                insuranceRow.Qty = 1;
+                insuranceRow.ParentId = newObj.Id;
+                insuranceRow.Comments = string.Empty;
+                insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+
+                if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                {
+                    insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                }
+
+                insuranceRow = await _commonManipulations.Add(insuranceRow);
+            }
+
+            return newObj;
+        }
+
+        private async Task<EquipmentProduct> updateEquipmentProduct(EquipmentProductWithInsurance obj)
+        {
+            var equipmentProduct = await _commonManipulations.GetById(obj.Id);
+
+            if (equipmentProduct != null)
+            {
+                equipmentProduct = await _commonManipulations.Update(obj);
+
+                var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
+
+                if (insuranceRow != null)
+                {
+                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+                    {
+
+                        insuranceRow.IsInsurance = true;
+                        insuranceRow.IsRentalProduct = true;
+                        insuranceRow.ParentId = equipmentProduct.Id;
+                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+
+                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                        {
+                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                        }
+
+                        insuranceRow = await _commonManipulations.Update(insuranceRow);
+
+                    } else
+                    {
+                        await _commonManipulations.Delete(insuranceRow);
+                    }
+                } else
+                {
+                    insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+                    insuranceRow.Id = 0;
+                    insuranceRow.IsInsurance = true;
+                    insuranceRow.Qty = 1;
+                    insuranceRow.IsRentalProduct = true;
+                    insuranceRow.ParentId = equipmentProduct.Id;
+                    insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                    insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                    insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+
+                    if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                    {
+                        insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                    }
+
+                    insuranceRow = await _commonManipulations.Add(insuranceRow);
+                }
+            }
+
+            return equipmentProduct;
+        }
+
+
+
         [HttpPost("bulk_save/{id}")]
-        public async Task<IEnumerable<EquipmentProduct>> Post(int id, [FromBody] List<EquipmentProduct> equipmentProducts)
+        public async Task<IEnumerable<EquipmentProduct>> Post(int id, [FromBody] List<EquipmentProductWithInsurance> equipmentProducts)
         {
             var result = new List<EquipmentProduct>();
 
-            foreach (var x in equipmentProducts)
+            foreach (var item in equipmentProducts)
             {
-                x.Equipment_Id = id;
-                if (x.Id > 0)
+                item.Equipment_Id = id;
+                if (item.Id > 0)
                 {
-                    var obj = await _commonManipulations.Update(x);
+                    var obj = await updateEquipmentProduct(item);
                     result.Add(obj);
                 }
                 else
                 {
-                    var obj = await _commonManipulations.Add(x);
+                    var obj = await createEquipmentProduct(item);
                     result.Add(obj);
                 }
             }
@@ -84,18 +186,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<EquipmentProduct>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<EquipmentProduct>> Put(int id, [FromBody] EquipmentProductWithInsurance obj)
         {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
-            {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
-            }
-            else
+            var equipmentProduct = await updateEquipmentProduct(obj);
+
+            if (equipmentProduct == null)
             {
                 return NotFound();
             }
+
+            return equipmentProduct;
         }
 
         [HttpDelete("{id}")]
@@ -104,7 +204,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                await _commonManipulations.Delete(obj);
+
+                // delete its child rows as well
+                await _commonManipulations.DeleteMultiple(x => x.ParentId == obj.Id);
+
+                return true;
             }
             else
             {
@@ -118,7 +223,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                // delete its child rows as well
+                await _commonManipulations.DeleteMultiple(x => x.ParentId != null && x.ParentId > 0 && ids.ids.Contains(x.ParentId ?? 0));
+
+                return true;
             }
             else
             {
