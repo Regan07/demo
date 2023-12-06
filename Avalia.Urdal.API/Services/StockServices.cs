@@ -2170,7 +2170,7 @@ namespace Avalia.Urdal.API.Services
             //check if any reserved is available
             if (order_id != 0 && orderoverview_id != 0)
             {
-                var reservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+                var reservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(order_id, orderoverview_id);
                 if(reservedStockForSaleOrders != null && reservedStockForSaleOrders.Count > 0)
                 {
                     foreach (var item in reservedStockForSaleOrders)
