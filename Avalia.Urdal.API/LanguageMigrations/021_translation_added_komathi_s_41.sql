@@ -414,3 +414,23 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'Insurance product', N'Insurance product', N'Insurance product', N'Insurance product', N'Insurance product')
 END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'rentalCalendarHeader')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'rentalCalendarHeader', N'Choose name combination for rental calendar', N'Choose name combination for rental calendar', N'Choose name combination for rental calendar', N'Choose name combination for rental calendar')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'rentalEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'rentalEquipment', N'Rental Equipment', N'Rental Equipment', N'Rental Equipment', N'Rental Equipment')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'enableSkipWeekends')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'enableSkipWeekends', N'Enable skip weekends', N'Enable skip weekends', N'Enable skip weekends', N'Enable skip weekends')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'enableSkipHolidays')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'enableSkipHolidays', N'Enable skip holidays', N'Enable skip holidays', N'Enable skip holidays', N'Enable skip holidays')
+END
