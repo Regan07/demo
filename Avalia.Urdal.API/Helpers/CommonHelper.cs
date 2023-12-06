@@ -575,7 +575,7 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList)
+        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList, string locale = "")
         {
             string stateText = "";
             if (state > 0)
@@ -585,10 +585,11 @@ namespace Avalia.Urdal.API.Helpers
                 if (statusObj != null)
                 {
                     stateText = statusObj.Name;
-
-                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey("No_Value") && statusObj.TranslationObj["No_Value"] != null)
+                    var lang = "No";
+                    if (!string.IsNullOrEmpty(locale)) lang = FirstCharToUpper(locale);
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey($"{lang}_Value") && statusObj.TranslationObj[$"{lang}_Value"] != null)
                     {
-                        stateText = statusObj.TranslationObj["No_Value"].ToString();
+                        stateText = statusObj.TranslationObj[$"{lang}_Value"].ToString();
                     }  
                 }
 

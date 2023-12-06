@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Models
         public int? ProjectLeadId { get; set; }
         public List<string> Columns { get; set; }
         public int ReportType { get; set; } // 1-default offer list, 2-Offer per product
+        public string Locale { get; set; } // 1-default offer list, 2-Offer per product
     }
 
     public class ShareOfferReportModel : ReportsOfferRequestModel
