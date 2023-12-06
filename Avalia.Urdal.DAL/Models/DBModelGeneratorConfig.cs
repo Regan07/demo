@@ -5446,6 +5446,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? AdditionalTaxRateProductId { get; set; }
         public virtual string StandardOfferText { get; set; }
+        public virtual bool? IsEquipmentCreated { get; set; }
     }
 
     /// <summary>

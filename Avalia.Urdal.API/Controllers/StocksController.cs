@@ -430,9 +430,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_product_stock_count")]
-        public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(int product_id, int? warehouse_id, int? location_id)
+        public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
         {
-            return await _stockServices.GetProductStock(product_id, warehouse_id, location_id);
+            return await _stockServices.GetProductStock(product_id, warehouse_id, location_id, order_id, orderoverview_id);
         }
 
         [HttpGet]

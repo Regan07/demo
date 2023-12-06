@@ -121,4 +121,14 @@ namespace Avalia.Urdal.API.Models
         public decimal OrderQty { get; set; }
         public decimal MonthsUsage { get; set; }
     }
+
+    public class WarehouseReservedStockForSaleOrder
+    {
+        public int OrderId { get; set; }
+        public int OrderOverviewId { get; set; }
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public decimal OnStock { get; set; }
+    }
 }

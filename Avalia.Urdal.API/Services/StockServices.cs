@@ -9,6 +9,7 @@ using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -2161,9 +2162,45 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id)
+        public async Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
         {
             List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
+            var warehouses = await _warehouseManipulations.GetMultiple(x => x.IsActive);
+
+            //check if any reserved is available
+            if (order_id != 0 && orderoverview_id != 0)
+            {
+                var reservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+                if(reservedStockForSaleOrders != null && reservedStockForSaleOrders.Count > 0)
+                {
+                    foreach (var item in reservedStockForSaleOrders)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Warehouse_Id = item.WarehouseId;
+                        productInStock.LocationId = item.LocationId;
+                        productInStock.Id = product_id;
+                        productInStock.IsDefault = true;
+
+                        var warehouseObj = warehouses.FirstOrDefault(x => x.Id == item.WarehouseId);
+                        if (warehouseObj != null)
+                        {
+                            productInStock.Warehouse_Name = warehouseObj.Name;
+                        }
+                        productInStock.On_Stock = item.OnStock;
+                        productInStockModels.Add(productInStock);
+                    }
+                    return productInStockModels;
+                }
+            }
+
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = null;
+            if (order_id != 0)
+            {
+                //if order_id is not 0 , it means the request has come from orderoverview, so take the reserved 
+                warehouseReservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+            }
+            
+
             var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product_id);
             var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
@@ -2174,7 +2211,6 @@ namespace Avalia.Urdal.API.Services
             var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                         || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
-            var warehouses = await _warehouseManipulations.GetMultiple(x => x.IsActive);
             var defaultWarehouse = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
 
             if (warehouse_id != null && warehouse_id != 0)
@@ -2220,19 +2256,123 @@ namespace Avalia.Urdal.API.Services
                     On_Stock = On_Stock - onCustomerOrderQty;
                 }
                 stockModel.On_Stock = On_Stock;
+
+                if(warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+                {
+                    var reservedStockObjs = warehouseReservedStockForSaleOrders.Where(x => x.WarehouseId == stockModel.Warehouse_Id);
+                    if(reservedStockObjs != null && reservedStockObjs.Count() > 0)
+                    {
+                        var onStockReserved = reservedStockObjs.Sum(x => x.OnStock);
+                        if(onStockReserved != 0)
+                        {
+                            stockModel.On_Stock = stockModel.On_Stock - onStockReserved;
+                        }
+                    }
+                }
+
                 productInStockModels.Add(stockModel);
             }
             return productInStockModels;
         }
 
+        private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int? order_id, int? orderoverview_id)
+        {
+            IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems = null;
+            if (order_id != null && order_id != 0)
+            {
+                reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id);
+            }
+            else if (order_id != null && order_id != 0 && orderoverview_id != null && orderoverview_id != 0)
+            {
+                reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+            }
+            else
+            {
+                reservedWarehoueOrderItems = await _orderItemsManipulations.GetAllWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>();
+            }
+
+            if (reservedWarehoueOrderItems != null && reservedWarehoueOrderItems.Count() > 0)
+            {
+                return await constructWarehouseReservedStockForSaleOrders(reservedWarehoueOrderItems, order_id, orderoverview_id);
+            }
+            return null;
+        }
+
+        private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int productId)
+        {
+            var reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == productId);
+            
+            if (reservedWarehoueOrderItems != null && reservedWarehoueOrderItems.Count() > 0)
+            {
+                return await constructWarehouseReservedStockForSaleOrders(reservedWarehoueOrderItems, null, null);
+            }
+            return null;
+        }
+
+        private async Task<List<WarehouseReservedStockForSaleOrder>> constructWarehouseReservedStockForSaleOrders(IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems, int? order_id, int? orderoverview_id)
+        {
+            var orderItemsIds = reservedWarehoueOrderItems.Select(x => x.Id).ToList();
+            //this orderline has stock reserved, so we need to handle it
+            var receivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => orderItemsIds.Contains(x.OrderItemId));
+
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = new List<WarehouseReservedStockForSaleOrder>();
+            var receivedOrderItemsGroupedByWarehouseAndLocation = receivedOrderItems.GroupBy(x => new { x.WarehouseId, x.LocationId });
+            foreach (var grouped in receivedOrderItemsGroupedByWarehouseAndLocation)
+            {
+                var onStock = grouped.Sum(x => x.ReceivedQty + (x.AdjustedQty ?? 0));
+                if (onStock != 0)
+                {
+                    var firstRecord = grouped.FirstOrDefault();
+                    WarehouseReservedStockForSaleOrder warehouseReservedStockForSaleOrder = new WarehouseReservedStockForSaleOrder();
+                    warehouseReservedStockForSaleOrder.OrderOverviewId = orderoverview_id ?? 0;
+                    warehouseReservedStockForSaleOrder.OrderId = order_id ?? 0;
+                    warehouseReservedStockForSaleOrder.ProductId = firstRecord.ProductId;
+                    warehouseReservedStockForSaleOrder.WarehouseId = firstRecord.WarehouseId;
+                    warehouseReservedStockForSaleOrder.LocationId = firstRecord.LocationId;
+                    warehouseReservedStockForSaleOrder.OnStock = grouped.Sum(x => x.ReceivedQty + (x.AdjustedQty ?? 0));
+
+                    warehouseReservedStockForSaleOrders.Add(warehouseReservedStockForSaleOrder);
+                }
+            }
+            return warehouseReservedStockForSaleOrders;
+        }
+
         public async Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
-            var stocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
-            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
-            var productDefaultWarehouseLocation = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
 
-            
+            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
+
+            var reservedStocksForSaleOrderForCurrentOrderLine = await GetWarehouseReservedStocksForSaleOrder(order_id, orderoverview_id);
+            if (reservedStocksForSaleOrderForCurrentOrderLine != null && reservedStocksForSaleOrderForCurrentOrderLine.Count > 0)
+            {
+                //if the stock reserved is found the take it and return only that
+                foreach (var item in reservedStocksForSaleOrderForCurrentOrderLine)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Warehouse_Id = item.WarehouseId;
+                    productInStock.LocationId = item.LocationId;
+                    productInStock.Id = product_id;
+                    var locationObj = warehouseLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                    if(locationObj != null)
+                    {
+                        productInStock.Location_Name = locationObj.Name;
+                    }
+                    productInStock.IsDefault = true;
+                    productInStockModel.Add(productInStock);
+                }
+                return productInStockModel;
+            }
+
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = null;
+            if (order_id != 0)
+            {
+                //if order_id is not 0 , it means the request has come from orderoverview, so take the reserved 
+                warehouseReservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+            }
+
+            var stocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var productDefaultWarehouseLocation = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
 
             if (forpwa)
             {
@@ -2268,13 +2408,13 @@ namespace Avalia.Urdal.API.Services
             {
                 if (warehouseLocations.Count() > 0)
                 {
-                    var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+                    var invoicesInDraft = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModel>(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
                     List<int> draftInvoices = new List<int>();
                     if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
                     {
                         draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
                     }
-                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
                                                                                 && ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                     || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
@@ -2286,6 +2426,7 @@ namespace Avalia.Urdal.API.Services
                         productInStock.Id = product_id;
                         productInStock.Location_Name = location.Name;
                         productInStock.IsDefault = location.IsDefault;
+
                         var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
                         productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
 
@@ -2303,6 +2444,19 @@ namespace Avalia.Urdal.API.Services
                         {
                             var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                             productInStock.On_Stock = productInStock.On_Stock - onCustomerQty;
+                        }
+
+                        if (warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+                        {
+                            var reservedStockObjs = warehouseReservedStockForSaleOrders.Where(x => x.WarehouseId == productInStock.Warehouse_Id && x.LocationId == productInStock.LocationId);
+                            if (reservedStockObjs != null && reservedStockObjs.Count() > 0)
+                            {
+                                var onStockReserved = reservedStockObjs.Sum(x => x.OnStock);
+                                if (onStockReserved != 0)
+                                {
+                                    productInStock.On_Stock = productInStock.On_Stock - onStockReserved;
+                                }
+                            }
                         }
 
                         productInStockModel.Add(productInStock);
