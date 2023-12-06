@@ -2278,13 +2278,13 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int? order_id, int? orderoverview_id)
         {
             IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems = null;
-            if (order_id != null && order_id != 0)
-            {
-                reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id);
-            }
-            else if (order_id != null && order_id != 0 && orderoverview_id != null && orderoverview_id != 0)
+            if (order_id != null && order_id != 0 && orderoverview_id != null && orderoverview_id != 0)
             {
                 reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+            }
+            else if (order_id != null && order_id != 0)
+            {
+                reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id);
             }
             else
             {
