@@ -2407,7 +2407,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
                     }
-                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Id != orderoverview_id && x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
                                                                                 && ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                     || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
