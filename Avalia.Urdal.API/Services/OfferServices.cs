@@ -986,7 +986,93 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
+        public async Task<string> GenerateExcelReportPerProduct(string reportName, List<OfferPerProdctReportViewModel> records, ReportsOfferRequestModel filter)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;
+            FileInfo file = new FileInfo(filePath);
 
+            var offerStatusList = await GetOfferStatusWithTranslationText();
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 1; // Status Row
+                var statusColumn = 2;
+                foreach (OfferStatusWithTranslationText status in offerStatusList)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}"].Value = CommonHelper.GetOfferStatus(status.Id, offerStatusList);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}"].Style.Font.Bold = true;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}:{Constants.EXCEL_COLUMNS[statusColumn + 1]}{row}"].Merge = true;
+
+                    statusColumn += 2;
+                }
+
+                row++; // Product row
+                int productColumnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex ]}{row}"].Value = "Product number";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                productColumnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex ]}{row}"].Value = "Product name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                productColumnIndex++;
+
+                foreach (OfferStatusWithTranslationText status in offerStatusList)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = "NOK";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                    productColumnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = "% of total";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                    productColumnIndex++;
+                }
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = "Total";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                if (records != null && records.Count != 0)
+                {
+                    row++; // product resul
+                    foreach (var product in records)
+                    {
+                        int productItemColumnIndex = 0;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.Number;
+                        productItemColumnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.Description;
+                        productItemColumnIndex++;
+
+                        foreach (OfferStatusWithTranslationText status in offerStatusList)
+                        {
+                            string statusPrice = string.Empty;
+                            string percentageOfpricePerStatus = string.Empty;
+
+                            var totalByStatus = product.TotalByStatus.GetValueOrDefault(status.Id, new PriceAndPercentage());
+                            if (totalByStatus != null)
+                            {
+                                statusPrice = CommonHelper.FormatNumberToNorwegianFormat(totalByStatus.Price, false);
+                                percentageOfpricePerStatus = CommonHelper.FormatNumberToNorwegianFormat(totalByStatus.Percentage, false);
+                            }
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = statusPrice;
+                            productItemColumnIndex++;
+
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = percentageOfpricePerStatus;
+                            productItemColumnIndex++;
+                        }
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.PriceTotalSum;
+                        row++;
+                    }
+                }
+                worksheet.Cells.AutoFitColumns();
+
+                package.Save();
+            }
+            return filePath;
+        }
         public async Task<List<OfferStatusWithTranslationText>> GetOfferStatusWithTranslationText()
         {
 
