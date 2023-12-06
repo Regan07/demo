@@ -1365,6 +1365,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool ShowFaciltiesAddress { get; set; }
         public virtual bool InitialStockEnabled { get; set; }
         public virtual bool EnableProductStockItem { get; set; }
+        public virtual bool? Enable_Only_PO_To_Digitool_Sync { get; set; }
 
     }
 
