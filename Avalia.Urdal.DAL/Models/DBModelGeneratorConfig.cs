@@ -856,6 +856,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
         public virtual bool IsRentalProduct { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
@@ -915,6 +919,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductName { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
