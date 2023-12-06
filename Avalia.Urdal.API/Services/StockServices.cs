@@ -2199,7 +2199,6 @@ namespace Avalia.Urdal.API.Services
                 //if order_id is not 0 , it means the request has come from orderoverview, so take the reserved 
                 warehouseReservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
             }
-            
 
             var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product_id);
             var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
@@ -2223,6 +2222,16 @@ namespace Avalia.Urdal.API.Services
             {
                 stocks = stocks.Where(x => x.LocationId == location_id).ToList();
                 orderMaterials = orderMaterials.Where(x => x.LocationId == location_id).ToList();
+            }
+
+            if (warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+            {
+                //exclude the orderlines that are already in warehouseReservedStockForSaleOrders, otherwise two times stock will be reduced
+                var orderOverviewIds = warehouseReservedStockForSaleOrders.Where(x => x.OrderOverviewId != 0).Select(x => x.OrderOverviewId);
+                if (orderOverviewIds.Count() > 0)
+                {
+                    orderMaterials = orderMaterials.Where(x => !orderOverviewIds.Contains(x.Id));
+                }
             }
 
             var groupedByWarehouse = stocks.GroupBy(x => x.WarehouseId);
@@ -2249,7 +2258,7 @@ namespace Avalia.Urdal.API.Services
                         stockModel.IsDefault = true;
                     }
                 }
-                var getCustomerOrderInStock = orderMaterials.Where(x => x.WarehouseId == warehouse.Id).ToList();
+                var getCustomerOrderInStock = orderMaterials.Where(x => x.Id != orderoverview_id && x.WarehouseId == warehouse.Id).ToList();
                 if (getCustomerOrderInStock != null && getCustomerOrderInStock.Count() > 0)
                 {
                     var onCustomerOrderQty = getCustomerOrderInStock.Sum(x => x.Qty ?? 0);
