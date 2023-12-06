@@ -1349,9 +1349,10 @@ namespace Avalia.Urdal.API.Services
             if (saleOrderObj != null)
             {
 
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x =>  orderlineIds.Contains(x.Id)
-                                                                                    && x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null
-                                                                                    && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
+                var orderLines = await _orderOverviewManipulations.GetMultiple(x =>  orderlineIds.Contains(x.Id) && x.Order_Id == saleOrderObj.Id 
+                                                                                    && x.Product_Id != null && x.Product_Id != 0
+                                                                                    && x.SupplierId != null && x.SupplierId != 0
+                                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
 
                 if (orderLines != null && orderLines.Any())
                 {
