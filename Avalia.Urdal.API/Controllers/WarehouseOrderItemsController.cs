@@ -201,11 +201,21 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_batchnumbers_by_location")]
         public async Task<ActionResult<List<ReceivedOrderWrapper>>> GetBatchNumbersByLocation(
             // [FromServices]IDBRepository<OrderMaterial> _orderMaterialsRepository,
-            int product_id, int location_id)
+            int product_id, int location_id, int order_id, int orderoverview_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
             // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
             var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+
+            if(order_id != 0 && orderoverview_id != 0)
+            {
+                var warehouseOrderItems = await _commonManipulations.GetMultiple(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+                if(warehouseOrderItems != null && warehouseOrderItems.Count() > 0)
+                {
+                    var orderItemIds = warehouseOrderItems.Select(x => x.Id);
+                    getBatchNumbers = getBatchNumbers.Where(x => orderItemIds.Contains(x.OrderItemId));
+                }
+            }
 
             var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
             foreach (var groupedByBatchNumber in groupedByBatchNumberList)
