@@ -2354,3 +2354,14 @@ BEGIN
     N'Show only available'
 )
 END; -- Vis kun tilgjengelig
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'numberOfEmployees')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'numberOfEmployees',
+    N'Number of employees',
+    N'Number of employees',
+    N'Number of employees',
+    N'Number of employees'
+)
+END;
