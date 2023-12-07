@@ -442,6 +442,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
+            parameters.Add("@employeescountfrom", paginationRequest.EmployeesCountFrom != null && paginationRequest.EmployeesCountFrom > 0 ? paginationRequest.EmployeesCountFrom : 0);
+            parameters.Add("@employeescounttill", paginationRequest.EmployeesCountTill != null && paginationRequest.EmployeesCountTill > 0 ? paginationRequest.EmployeesCountTill : 0);
+
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
