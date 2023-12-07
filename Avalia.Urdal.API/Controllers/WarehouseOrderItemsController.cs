@@ -209,11 +209,21 @@ namespace Avalia.Urdal.API.Controllers
 
             if(order_id != 0 && orderoverview_id != 0)
             {
-                var warehouseOrderItems = await _commonManipulations.GetMultiple(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+                var warehouseOrderItems = await _commonManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
                 if(warehouseOrderItems != null && warehouseOrderItems.Count() > 0)
                 {
                     var orderItemIds = warehouseOrderItems.Select(x => x.Id);
                     getBatchNumbers = getBatchNumbers.Where(x => orderItemIds.Contains(x.OrderItemId));
+                }
+                else
+                {
+                    //return only those items which are not reserved
+                    var reservedwarehouseOrderItems = await _commonManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.ProductId == product_id && x.SaleOrderId != null && x.SaleOrderlineId != null);
+                    if (reservedwarehouseOrderItems != null && reservedwarehouseOrderItems.Count() > 0)
+                    {
+                        var orderItemIds = reservedwarehouseOrderItems.Select(x => x.Id);
+                        getBatchNumbers = getBatchNumbers.Where(x => !orderItemIds.Contains(x.OrderItemId));//return only those items which are not reserved
+                    }
                 }
             }
 
