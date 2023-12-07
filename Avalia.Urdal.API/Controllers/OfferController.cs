@@ -24,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -795,34 +796,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport(ReportsOfferRequestModel request)
         {
-            DynamicParameters parameters = new DynamicParameters();
-
-            string customerIds = string.Empty;
-            if (request.Customers != null && request.Customers.Count > 0)
-            {
-                customerIds = JsonConvert.SerializeObject(request.Customers);
-            }
-            parameters.Add("@customerIds", customerIds);
-
-            var createdByIds = string.Empty;
-            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
-            {
-                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
-            }
-            parameters.Add("@createdByIds", createdByIds);
-
-            var status = string.Empty;
-            if (request.Status != null && request.Status.Count > 0)
-            {
-                status = JsonConvert.SerializeObject(request.Status);
-            }
-            parameters.Add("@status", status);
-
-            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
-            parameters.Add("@typeId", request.Type_Id ?? 0);
-
-            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
-            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            var parameters = ConstructReportParameter(request);
 
             IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
             return resultOffers;
@@ -830,16 +804,39 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
+            ReportsOfferRequestModel filter)
         {
-            var results = await FilterOffersForReport(filter);
-            return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            if (filter.ReportType == 2)
+            {
+                var offerStatuses = await offerStatusListRepository.GetAll();
+                var offerPerProdctReportViewModels = await GetProductListOfferReportPerProduct(filter, offerStatuses);
+                return Path.GetFileName(await _offerServices.GenerateExcelReportPerProduct("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", offerPerProdctReportViewModels, filter));
+            }
+            else
+            {
+                var results = await FilterOffersForReport(filter);
+                return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_report_per_product")]
+        public async Task<List<OfferPerProdctReportViewModel>> GetOfferReportPerProduct(
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
+            ReportsOfferRequestModel request)
+        {
+            var offerStatuses = await offerStatusListRepository.GetAll();
+            var offerPerProdctReportViewModels = await GetProductListOfferReportPerProduct(request, offerStatuses);
+            return offerPerProdctReportViewModels;
         }
 
         [HttpPost]
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
             ShareOfferReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -855,8 +852,17 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = string.Empty;
+                if (shareReportModel.ReportType == 2)
+                {
+                    var offerStatuses = await offerStatusListRepository.GetAll();
+                    var results = await GetProductListOfferReportPerProduct(shareReportModel, offerStatuses);
+                    await _offerServices.GenerateExcelReportPerProduct("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel);
+                } else
+                {
+                    var results = await FilterOffersForReport(shareReportModel);
+                    await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                }
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -869,8 +875,19 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+
+                string xlsxFile = string.Empty;
+                if (shareReportModel.ReportType == 2)
+                {
+                    var offerStatuses = await offerStatusListRepository.GetAll();
+                    var results = await GetProductListOfferReportPerProduct(shareReportModel, offerStatuses);
+                    xlsxFile = await _offerServices.GenerateExcelReportPerProduct("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel);
+                }
+                else
+                {
+                    var results = await FilterOffersForReport(shareReportModel);
+                    xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                }
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -1003,6 +1020,74 @@ namespace Avalia.Urdal.API.Controllers
                     await _offerEarningAndDiscountRepository.AddMultiple(offerEarningAndDiscounts);
                 }
             }
+        }
+
+        private DynamicParameters ConstructReportParameter (ReportsOfferRequestModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            string customerIds = string.Empty;
+            if (request.Customers != null && request.Customers.Count > 0)
+            {
+                customerIds = JsonConvert.SerializeObject(request.Customers);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            var createdByIds = string.Empty;
+            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            var status = string.Empty;
+            if (request.Status != null && request.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(request.Status);
+            }
+            parameters.Add("@status", status);
+
+            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
+            parameters.Add("@typeId", request.Type_Id ?? 0);
+
+            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+            return parameters;
+        }
+
+        private async Task<List<OfferPerProdctReportViewModel>> GetProductListOfferReportPerProduct(ReportsOfferRequestModel request, IEnumerable<OfferStatusList> offerStatuses)
+        {
+            var parameters = ConstructReportParameter(request);
+            List<OfferPerProdctReportViewModel> offerPerProdctReportViewModels = new List<OfferPerProdctReportViewModel>();
+            IEnumerable<OfferPerProduct> listOfproducts = await _dBProcedureRepository.GetOfferReportPerProduct(parameters);
+
+            if (listOfproducts != null && listOfproducts.Count() > 0)
+            {
+                var offerStatusIds = offerStatuses.Select(x => x.Id).ToList();
+
+
+                offerPerProdctReportViewModels = listOfproducts
+                .GroupBy(p => new { p.Product_Id, p.Description })
+                .Select(group => new OfferPerProdctReportViewModel
+                {
+                    Product_Id = group.Key.Product_Id,
+                    Number = group.FirstOrDefault().Number,
+                    Description = group.Key.Description,
+                    PriceTotalSum = group.Sum(p => p.Price),
+                    TotalByStatus = group.GroupBy(p => p.StatusId)
+                                        .ToDictionary(
+                                            g => g.Key,
+                                            g => new PriceAndPercentage
+                                            {
+                                                Price = g.Sum(p => p.Price),
+                                                Percentage = group.Sum(p => p.Price) != 0
+                                                    ? Math.Round((g.Sum(p => p.Price) / group.Sum(p => p.Price)) * 100, 2, MidpointRounding.AwayFromZero)
+                                                    : 0
+                                            })
+                })
+                .ToList();
+            }
+            return offerPerProdctReportViewModels;
         }
     }
 }

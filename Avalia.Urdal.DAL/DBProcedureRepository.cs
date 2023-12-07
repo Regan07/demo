@@ -60,6 +60,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OfferPerProduct>> GetOfferReportPerProduct(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
+                return result;
+            }
+        }
+
         public async Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1333,6 +1343,5 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return result;
             }
         }
-
     }
 }
