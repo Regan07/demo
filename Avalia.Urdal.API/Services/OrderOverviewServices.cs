@@ -2771,11 +2771,19 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("@productgroup_ids", productGroupIds);
 
             var zoneValues = string.Empty;
+            bool noZoneFilterApplied = false;
             if (filter.ZonesFilter != null && filter.ZonesFilter.Any())
             {
+                if (filter.ZonesFilter.Contains("no_zone"))
+                {
+                    noZoneFilterApplied = true;
+                }
+
                 zoneValues = JsonConvert.SerializeObject(filter.ZonesFilter);
             }
+
             parameters.Add("@zonevalues", zoneValues);
+            parameters.Add("@noZoneFilterApplied", noZoneFilterApplied);
 
             return parameters;
         }
