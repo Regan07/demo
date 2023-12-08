@@ -744,7 +744,7 @@ namespace Avalia.Urdal.API.Services
             //    orderOverview.Discount = 0;
             //}
             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
-            orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
+            orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
             orderOverview.Modified_On = DateTime.Now;
             orderOverview.Modified_By = orderProduct.UserId;

@@ -409,8 +409,9 @@ namespace Avalia.Urdal.API.Services
         {
             var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    && (x.Is_Excluded != true)
-                                                    && (x.Is_Excluded_From_Invoice != true)
+                                                    && x.Is_Excluded != true
+                                                    && x.Is_Excluded_From_Invoice != true
+                                                    && (x.PackageId == null || x.PackageId == 0)
                                                     );
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
