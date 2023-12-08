@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             ICurrencyServices currencyServices,
             IMapper mapper
             )
@@ -93,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyServices = currencyServices;
             _mapper = mapper;
             _hostingEnvironment = hostingEnvironment;
-
+            _commonSettingRepository = commonSettingRepository;
             userId = _authServices.GetUserId();
         }
 
@@ -733,56 +735,54 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("get_offer_preview/{id}")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, string locale,
+            [FromServices] IAuthServices authServices, HtmlContentModel htmlContent)
+        {
+            var offerObj = await _offerRepository.GetById(id);
+            if (offerObj == null)
+            {
+                return NotFound();
+            }
+            string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{ DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
+            fileName += ".pdf";
+            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent, true);
 
+            var domain = authServices.GetDomain();
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(invoidePdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+            }
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+            InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+            return invoicePreviewModal;
+        }
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IDBRepository<Customer> customerRepository,
-            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
-            int id,
-            HtmlContentModel htmlContent)
+        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
         {
-            var obj = await _offerRepository.GetById(id);
-            if (obj != null)
-            {
-                string offerNumber = string.Empty;
-                if (obj.Number != null)
-                {
-                    offerNumber = obj.Number.ToString();
-                }
-
-                var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
-                /*Adding Terms content header part*/
-                var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
-                string headerString = string.Empty;
-                if (System.IO.File.Exists(headerTemplatepath))
-                {
-                    headerString = System.IO.File.ReadAllText(headerTemplatepath);
-                }
-                if (!string.IsNullOrEmpty(headerString))
-                {
-                    string label = string.Empty;
-                    string customerName = string.Empty;
-                    var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
-                    if (customerObj != null)
-                    {
-                        customerName = customerObj.Name;
-                    }
-                    headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
-                    headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
-                    headerString = headerString.Replace("{{customer_name}}", customerName);
-                    headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
-                }
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
-            }
-            else
+            var offerObj = await _offerRepository.GetById(id);
+            if (offerObj == null)
             {
                 return NotFound();
+            } else
+            {
+                return await GeneratePdfWithContent(offerObj, htmlContent, false);
             }
         }
 
@@ -1088,6 +1088,48 @@ namespace Avalia.Urdal.API.Controllers
                 .ToList();
             }
             return offerPerProdctReportViewModels;
+        }
+        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent, bool pdfPath)
+        {
+            string offerNumber = string.Empty;
+            if (obj.Number != null)
+            {
+                offerNumber = obj.Number.ToString();
+            }
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+            /*Adding Terms content header part*/
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                string label = string.Empty;
+                string customerName = string.Empty;
+                var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
+                if (customerObj != null)
+                {
+                    customerName = customerObj.Name;
+                }
+                headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
+                headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
+                headerString = headerString.Replace("{{customer_name}}", customerName);
+                headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
+            }
+            if (pdfPath == true)
+            {
+                return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
+            } else
+            {
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
+            }
         }
     }
 }
