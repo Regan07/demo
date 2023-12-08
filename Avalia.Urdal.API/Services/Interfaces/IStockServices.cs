@@ -14,7 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel);
         Task<List<ProductUsageResponse>> GetProductUsageData(List<int> ProductGroupIds);
         Task<string> ExportTurnoverData(InventoryRequestModel model);
-        Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct);
+        Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct, bool orderItemCostUpdated = false);
         Task<string> ExportMonthUsageData(List<int> productGroupIds);
         Task<bool> QuickChangeLocationOnStock(WarehouseOrder warehouseOrder, QuickLocationChange locationChange);
         Task<bool> CreateInitialStockForProduct(InitialStockWrapper initialStock);
