@@ -100,6 +100,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         #region WarehouseProcedures
 
         Task<IEnumerable<WarehouseOrderPaginationModel>> PaginateWarehouseOrders(DynamicParameters parameters);
+        Task<int> GetWarehouseOrdersPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<SupplierOrderModel>> GetSupplierOrderWithQty(DynamicParameters parameters);
         Task<int> GetSupplierOrderCount();
         Task<int> GetTransferOrderCount();

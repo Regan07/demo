@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -40,7 +41,9 @@ namespace Avalia.Urdal.API.Controllers
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
-            IConfiguration configuration, IAuthServices authServices,
+            IDBProcedureRepository dBProcedureRepository,
+            IConfiguration configuration, 
+            IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IWarehouseServices warehouseServices)
         {
@@ -48,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
@@ -84,85 +88,49 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices] IDBProcedureRepository procedureRepo,
-            WarehouseOrderPaginationRequest paginationRequest)
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter(WarehouseOrderPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-            string municipality = string.Empty;
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+            var parameters = constructProductPaginationParams(paginationRequest);
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            var parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@status", paginationRequest.status);
-            parameters.Add("@type", paginationRequest.type);
-
-            string ids = string.Empty;
-            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
-            {
-                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
-            }
-
-            parameters.Add("@ids", ids);
-
-            if (length < 0) length = Int32.MaxValue;
-
-            if (length == 0) length = 1;//for safety
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
+            var results = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
                 Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
                 Items = results
             };
+
+            var paginateItemsCount = results != null && results.Any() ? results.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                // to remove the last item from list
+                var list = results.ToList();
+                list.RemoveAt(list.Count - 1);
+                finalResult.Items = list.AsEnumerable();
+            }
+
             return finalResult;
         }
 
-
         [HttpPost]
-        [Route("export_orders")]
-        public async Task<ActionResult<string>> ExportOrders([FromServices] IDBProcedureRepository procedureRepo,
-            WarehouseOrderPaginationRequest paginationRequest)
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(WarehouseOrderPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            return await _dBProcedureRepository.GetWarehouseOrdersPaginationCount(parameters);
+        }
+
+        private DynamicParameters constructProductPaginationParams(WarehouseOrderPaginationRequest paginationRequest)
+        {
             string searchTerm = string.Empty;
             string municipality = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            int  start = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -171,29 +139,42 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = new DynamicParameters();
             parameters.Add("@search", searchTerm);
-            parameters.Add("@status", paginationRequest.status);
-            parameters.Add("@type", paginationRequest.type);
+            parameters.Add("@status", paginationRequest.status ?? string.Empty);
+            parameters.Add("@type", paginationRequest.type ?? string.Empty);
 
             string ids = string.Empty;
-            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
+            if (paginationRequest.ids != null && paginationRequest.ids.Any())
             {
-                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
+                ids = JsonConvert.SerializeObject(ids);
             }
 
             parameters.Add("@ids", ids);
 
-            length = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
-            int offset = 0;
+            int offset = (start * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
+            parameters.Add("@limit", rowsPerPage);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
-            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
+            return parameters;
+        }
+
+
+        [HttpPost]
+        [Route("export_orders")]
+        public async Task<ActionResult<string>> ExportOrders(WarehouseOrderPaginationRequest paginationRequest)
+        {
+            paginationRequest.page = 1;
+            paginationRequest.rowsPerPage = -1;
+
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            var results = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
             var finalResult = new WarehouseOrderPaginationResponse
             {
                 Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
@@ -206,17 +187,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplierorder_with_qty")]
-        public async Task<ActionResult<PaginationResponse<SupplierOrderModel>>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest pagination)//, Query query
+        public async Task<ActionResult<PaginationResponse<SupplierOrderModel>>> GetSupplierWithQty(PaginationRequest pagination)//, Query query
         {
             PaginationResponse<SupplierOrderModel> paginationResponse = new PaginationResponse<SupplierOrderModel>();
-            int start = 0;
-            int length = 6;
 
-            start = pagination.page;
-            length = pagination.rowsPerPage;
-
-            // var recordsCount = await dBProcedureRepository.GetSupplierOrderCount();
+            int start = pagination.page;
+            int length = pagination.rowsPerPage;
 
             if (length < 0) length = Int32.MaxValue;
 
@@ -229,22 +205,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            paginationResponse.items = await _dBProcedureRepository.GetSupplierOrderWithQty(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_transfer_orders")]
-        public async Task<ActionResult<PaginationResponse<TransferOrderModel>>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest pagination)
+        public async Task<ActionResult<PaginationResponse<TransferOrderModel>>> GetTransferOrder(PaginationRequest pagination)
         {
             PaginationResponse<TransferOrderModel> paginationResponse = new PaginationResponse<TransferOrderModel>();
-            int start = 0;
-            int length = 6;
 
-            start = pagination.page;
-            length = pagination.rowsPerPage;
+            int start = pagination.page;
+            int length = pagination.rowsPerPage;
 
             // var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
 
@@ -259,22 +232,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            paginationResponse.items = await _dBProcedureRepository.GetTransferOrderForPWA(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
             return paginationResponse;
         }
 
         [HttpPost]
         [Route("get_adjustment_orders")]
-        public async Task<ActionResult<PaginationResponse<AdjustmentOrderModel>>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest pagination)
+        public async Task<ActionResult<PaginationResponse<AdjustmentOrderModel>>> GetAdjustmentOrder(PaginationRequest pagination)
         {
             PaginationResponse<AdjustmentOrderModel> paginationResponse = new PaginationResponse<AdjustmentOrderModel>();
-            int start = 0;
-            int length = 6;
 
-            start = pagination.page;
-            length = pagination.rowsPerPage;
+            int start = pagination.page;
+            int length = pagination.rowsPerPage;
 
             // var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
 
@@ -289,21 +259,20 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            paginationResponse.items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            paginationResponse.items = await _dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
             return paginationResponse;
         }
 
         [HttpGet]
         [Route("get_products_by_order/{order_id}")]
-        public async Task<ActionResult<List<ProductByOrder>>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
-            int order_id)
+        public async Task<ActionResult<List<ProductByOrder>>> GetProductByOrder(int order_id)
         {
             if (order_id > 0)
             {
                 var parameters = new DynamicParameters();
                 parameters.Add("@order_id", order_id);
-                var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
+                var result = await _dBProcedureRepository.GetProductByOrderWithQty(parameters);
                 return result.ToList();
             }
             else
