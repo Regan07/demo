@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _eventRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
@@ -38,7 +40,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<DashboardWidget> dashboardWidgetRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IAllChartsProcedureRepository dBChartsProcedureRepository)
+            IAllChartsProcedureRepository dBChartsProcedureRepository,
+            IDBRepository<LeadStatus> leadStatusRepository,
+            IDBRepository<User> usersRepository)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -49,6 +53,8 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
+            _leadStatusRepository = leadStatusRepository;
+            _usersRepository = usersRepository;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -266,6 +272,59 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("sale_by_product_enddate", pcKasseFilterModel.Sale_By_Product_Enddate != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_By_Product_Enddate) : "9999-01-01 00:00:00");
             var records = await _dBProcedureRepository.GetDashboardDataForPcKasse(parameters);
             return records;
+        }
+
+        public async Task<Base_ChartJsonData> GetLeadsChartDataForUserAndAdmin(UserFilter filter)
+        {
+            var allLeadStatuses = await _leadStatusRepository.GetAll();
+            var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0) {
+                allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
+            }
+            var listOfStatuses = allLeadStatuses.ToList();
+            listOfStatuses.Add(new LeadStatus() { Name = "Staus not set", Color = "#808080" });
+            List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
+            leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
+            // Group by Responsible and LeadStatusName
+            var groupedData = leadResult.GroupBy(x => new { x.Responsible, x.ResponsibleName, x.LeadStatusName, x.LeadStatusColor })
+                                              .Select(group => new
+                                              {
+                                                  Responsible = group.Key.Responsible,
+                                                  ResponsibleName = group.Key.ResponsibleName,
+                                                  LeadStatusName = group.Key.LeadStatusName ?? "Staus not set",
+                                                  LeadStatusColor = group.Key.LeadStatusColor ?? "#808080",
+                                                  Count = group.Count()
+                                              })
+                                              .ToList();
+
+            // Create the Base_ChartJsonData object
+            var chartData = new Base_ChartJsonData
+            {
+                series = new List<Base_Chart_SeriesData>(),
+                categories = allUsers.OrderBy(x => x.Name).Select(user => user.Name).ToList()
+                // groupedData.Select(x => x.ResponsibleName ?? "unassigned").Distinct().ToList()
+            };
+
+            // Create series data
+            foreach (var leadStatus in listOfStatuses)
+            {
+                var seriesData = new Base_Chart_SeriesData
+                {
+                    name = leadStatus.Name,
+                    color = leadStatus.Color,
+                    data = new List<decimal>()
+                };
+
+                foreach (var responsible in chartData.categories)
+                {
+                    var count = groupedData.FirstOrDefault(x => x.ResponsibleName == responsible && x.LeadStatusName == leadStatus.Name)?.Count ?? 0;
+                    seriesData.data.Add(count);
+                }
+
+                chartData.series.Add(seriesData);
+            }
+            return chartData;
         }
 
         private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
