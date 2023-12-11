@@ -8,7 +8,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -1081,7 +1080,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@Offer_Id", offer_Id);
-            var _list = await _dBProcedureRepository.GetOfferOverviewView(parameters);
+            var _list = await _dBProcedureRepository.GetOfferOverviewView(parameters, true);
             if (_list != null)
             {
                 if (invoicedFilter == 1)//Invoiced

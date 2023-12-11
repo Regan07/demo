@@ -2667,6 +2667,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
         public virtual int? CopiedToOfferId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? AlignIndex { get; set; }
+        public virtual string ZoneValue { get; set; }
+        public virtual decimal? OriginalQty { get; set; }
+        public virtual bool IsPackage { get; set; }
     }
 
     /// <summary>
@@ -2762,6 +2769,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual decimal? Vat { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual bool HasOnlyContent { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -2776,6 +2789,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual string FileOriginalName { get; set; }
         public virtual string FileGuid { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductOrderAttachment table.
+    /// </summary>
+    [Table("ProductOfferAttachment", Schema = "dbo")]
+    public partial class ProductOfferAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileStorageReference { get; set; }
+        public virtual string FileName { get; set; }
     }
 
     /// <summary>

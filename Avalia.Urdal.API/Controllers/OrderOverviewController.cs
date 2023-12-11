@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
             
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
             return list;
         }
