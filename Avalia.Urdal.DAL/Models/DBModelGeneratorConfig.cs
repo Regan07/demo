@@ -2651,6 +2651,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
         public virtual int? CopiedToOfferId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? AlignIndex { get; set; }
+        public virtual string ZoneValue { get; set; }
+        public virtual decimal? OriginalQty { get; set; }
+        public virtual bool IsPackage { get; set; }
     }
 
     /// <summary>
@@ -2746,6 +2753,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual decimal? Vat { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual bool HasOnlyContent { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
