@@ -168,6 +168,13 @@ namespace Avalia.Urdal.API.Services
             }
             var allOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => allOrderIds.Contains(x.OrderId));
 
+            IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehouseOrderItems = null;
+            if(filter.ProductId != null && filter.ProductId != 0)
+            {
+                //it is enough to take this only when filter is applied for a particular product
+                reservedWarehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == filter.ProductId && x.SaleOrderId != null && x.SaleOrderId != 0 && x.SaleOrderlineId != null && x.SaleOrderlineId != 0);
+            }
+
             var availableStocks = procedureStocks;
             if (availableStocks != null && availableStocks.Count > 0)
             {
@@ -231,16 +238,88 @@ namespace Avalia.Urdal.API.Services
                                             // }
                                         }
                                     }
+
+                                    List<int> saleOrderIdsToReadNumbers = new List<int>();
+                                    //do this logic only when filter is applied for a single product
+                                    if(filter.ProductId != null && filter.ProductId != 0 && reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0)
+                                    {
+                                        foreach (var reservedWarehouseOrderItem in reservedWarehouseOrderItems)
+                                        {
+                                            var receivedOrderItems = listOfBatches.Where(x => x.OrderItemId == reservedWarehouseOrderItem.Id);
+                                            if (receivedOrderItems != null && receivedOrderItems.Count() > 0)
+                                            {
+                                                var sumOfStock = receivedOrderItems.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                                if(sumOfStock != null && sumOfStock != 0)
+                                                {
+                                                    var itemsWithoutBatch = receivedOrderItems.Where(x => string.IsNullOrEmpty(x.BatchNumber));
+                                                    if(itemsWithoutBatch != null && itemsWithoutBatch.Count() > 0)
+                                                    {
+                                                        var sumOfStockForItemsWithoutBatch = itemsWithoutBatch.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                                        if(sumOfStockForItemsWithoutBatch != null && sumOfStockForItemsWithoutBatch != 0)
+                                                        {
+                                                            var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Order_Id == reservedWarehouseOrderItem.SaleOrderId && x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
+                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
+
+                                                            var receivedOrderPerSaleOrder = new ReceivedOrderWrapper { SaleOrderId = reservedWarehouseOrderItem.SaleOrderId, OnStock = sumOfStockForItemsWithoutBatch, OnCustomerOrder = onCustomerQtyPerBatch };
+                                                            if(stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
+                                                            {
+                                                                stockPerLocation.ReceivedOrderWithSaleOrderReferences = new List<ReceivedOrderWrapper>();
+                                                            }
+                                                            stockPerLocation.ReceivedOrderWithSaleOrderReferences.Add(receivedOrderPerSaleOrder);
+                                                            saleOrderIdsToReadNumbers.Add((int)reservedWarehouseOrderItem.SaleOrderId);
+                                                        }
+                                                    }
+                                                    var itemsWithBatchNumber = receivedOrderItems.Where(x => !string.IsNullOrEmpty(x.BatchNumber));
+                                                    if (itemsWithBatchNumber != null && itemsWithBatchNumber.Count() > 0 && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
+                                                    {
+                                                        var groupedByBatchNumberList = itemsWithBatchNumber.GroupBy(x => x.BatchNumber);
+                                                        foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                                        {
+                                                            var stockPerPerlocationObj = stockPerLocation.ReceivedOrderWithBatches.FirstOrDefault(x => x.BatchNumber == groupedByBatchNumber.Key);
+                                                            if(stockPerPerlocationObj != null)
+                                                            {
+                                                                stockPerPerlocationObj.SaleOrderId = reservedWarehouseOrderItem.SaleOrderId;
+                                                                saleOrderIdsToReadNumbers.Add((int)reservedWarehouseOrderItem.SaleOrderId);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    //set sale order number for reserved stock items
+                                    if(saleOrderIdsToReadNumbers != null && saleOrderIdsToReadNumbers.Count > 0)
+                                    {
+                                        var saleOrderObjs = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => saleOrderIdsToReadNumbers.Contains(x.Id));
+                                        foreach (var saleOrderObj in saleOrderObjs)
+                                        {
+                                            if(stockPerLocation.ReceivedOrderWithSaleOrderReferences != null && stockPerLocation.ReceivedOrderWithSaleOrderReferences.Count > 0)
+                                            {
+                                                var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithSaleOrderReferences.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
+                                                foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
+                                                {
+                                                    saleOrderReferenceStock.SaleOrderNumber = saleOrderObj.Number;
+                                                }
+                                            }
+                                            if(stockPerLocation.ReceivedOrderWithBatches != null && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
+                                            {
+                                                var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithBatches.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
+                                                foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
+                                                {
+                                                    saleOrderReferenceStock.SaleOrderNumber = saleOrderObj.Number;
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     var getOnStockOnLocation = itemByWarehouse.Sum(x => x.OnStock);
-                                    // if (getOnStockOnLocation > 0)
-                                    //  {
                                     stockPerLocation.OnStock = getOnStockOnLocation;
                                     var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                     var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                                     stockPerLocation.OnCustomerOrder = onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
-                                    //  }
                                 }
                             }
                         }
@@ -424,13 +503,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             // _logger.LogInfo("After calculating on_order" + DateTime.Now.ToString());
-
-            //apply search term filter
-            // if (!string.IsNullOrEmpty(filter.SearchTerm))
-            // {
-            //    var term = filter.SearchTerm.ToLower();
-            //    stocks = stocks.Where(x => (x.ProductNumber != null && x.ProductNumber.ToLower().Contains(term)) || x.Description.ToLower().Contains(term)).ToList();
-            // }
 
             foreach (var item in stocks)
             {
