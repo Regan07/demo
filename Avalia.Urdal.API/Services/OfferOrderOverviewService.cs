@@ -28,6 +28,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
+        private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentRepository;
 
         public OfferOrderOverviewService(
             IConfiguration configuration,
@@ -42,7 +44,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Currency> currencyRepository,
-            IDBRepository<CustomerSaleType> customerSaleTypesRepository)
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository,
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentRepository)
         {
             _configuration = configuration;
             _offersRepository = offersRepository;
@@ -56,6 +60,8 @@ namespace Avalia.Urdal.API.Services
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _currencyRepository = currencyRepository;
             _customerSaleTypesRepository = customerSaleTypesRepository;
+            _productOfferAttachmentRepository = productOfferAttachmentRepository;
+            _offerAttachmentRepository = offerAttachmentRepository;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -73,10 +79,36 @@ namespace Avalia.Urdal.API.Services
             throw new NotImplementedException();
         }
 
+        private async Task autoAddProductAttachmentsAsOfferAttachments(int offerId, List<int> productIds)
+        {
+            if (productIds != null && productIds.Any())
+            {
+                var productAttachments = await _productOfferAttachmentRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+                if (productAttachments != null && productAttachments.Any())
+                {
+                    var existingAttachments = await _offerAttachmentRepository.GetMultiple(x => x.Offer_Id == offerId);
+                    foreach (var item in productAttachments)
+                    {
+                        var attachmentExists = existingAttachments.FirstOrDefault(x => x.FilePath == item.FileStorageReference);
+                        if (attachmentExists == null)
+                        {
+                            OfferAttachmentFile invoiceAttachment = new OfferAttachmentFile();
+                            invoiceAttachment.Offer_Id = offerId;
+                            invoiceAttachment.FileName = item.FileName;
+                            invoiceAttachment.FilePath = item.FileStorageReference;
+                            invoiceAttachment = await _offerAttachmentRepository.Add(invoiceAttachment);
+                        }
+                    }
+                }
+            }
+        }
+
         public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false)
         {
-            if (orderProducts != null && orderProducts.Count > 0)
+            if (orderProducts != null && orderProducts.Any())
             {
+                var orderProductIds = orderProducts.Select(x => x.ProductId ?? 0).Where(x => x > 0).ToList();
+
                 int offerId = orderProducts.FirstOrDefault().OrderId;
                 var offerObj = await _offersRepository.GetById(offerId);
                 CustomerSaleType customerSaleTypeObj = null;
@@ -236,6 +268,8 @@ namespace Avalia.Urdal.API.Services
                 }
                 //set order index
                 //SetOrderIndex(orderOverviews);
+
+                await autoAddProductAttachmentsAsOfferAttachments(offerId, orderProductIds);
 
                 if (isOfferUpdated)
                 {
