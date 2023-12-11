@@ -499,13 +499,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
             [FromServices] IDBRepository<Expense> expenseRepo,
-            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository)
+            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository
+            )
         {
             string parentId = string.Empty;
             var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
             int module = 0;
             int recordId = 0;
-            bool addToInvoiceAttachment = false;
+           
             if (Request.Form.ContainsKey("parent_id"))
             {
                 if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
@@ -527,13 +529,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if(Request.Form.ContainsKey("add_to_invoice_attachment"))
-            {
-                if (bool.TryParse(Request.Form["add_to_invoice_attachment"], out addToInvoiceAttachment))
-                {
 
-                }
-            }
+            var addToInvoiceAttachment = Request.Form.ContainsKey("add_to_invoice_attachment") ? CommonHelper.ParseStringToBoolean(Request.Form["add_to_invoice_attachment"]) : false;
+            var addToOfferAttachment = Request.Form.ContainsKey("add_to_offer_attachment") ? CommonHelper.ParseStringToBoolean(Request.Form["add_to_offer_attachment"]) : false;
+           
             if (string.IsNullOrEmpty(parentId) && setting != null)
             {
                 parentId = setting.Crm_Base_Folder_Id;
@@ -584,15 +583,30 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0 && addToInvoiceAttachment)
+            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0)
             {
-                foreach (var doc in documents)
+                if (addToInvoiceAttachment)
                 {
-                    ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
-                    productInvoiceAttachment.ProductId = recordId;
-                    productInvoiceAttachment.FileName = doc.Name;
-                    productInvoiceAttachment.FileStorageReference = doc.Id;
-                    productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                    foreach (var doc in documents)
+                    {
+                        ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
+                        productInvoiceAttachment.ProductId = recordId;
+                        productInvoiceAttachment.FileName = doc.Name;
+                        productInvoiceAttachment.FileStorageReference = doc.Id;
+                        productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                    }
+                }
+
+                if (addToOfferAttachment)
+                {
+                    foreach (var doc in documents)
+                    {
+                        ProductOfferAttachment productOfferAttachment = new ProductOfferAttachment();
+                        productOfferAttachment.ProductId = recordId;
+                        productOfferAttachment.FileName = doc.Name;
+                        productOfferAttachment.FileStorageReference = doc.Id;
+                        productOfferAttachment = await productOfferAttachmentRepository.Add(productOfferAttachment);
+                    }
                 }
             }
 

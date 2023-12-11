@@ -2763,6 +2763,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductOrderAttachment table.
+    /// </summary>
+    [Table("ProductOfferAttachment", Schema = "dbo")]
+    public partial class ProductOfferAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileStorageReference { get; set; }
+        public virtual string FileName { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the BuildingAddress table.
     /// </summary>
     [Table("BuildingAddress", Schema = "dbo")]
