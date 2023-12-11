@@ -2,7 +2,6 @@
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
-using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
@@ -63,8 +62,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
-        Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters);
-        Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters);
+        Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
+        Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
         Task<IEnumerable<OrderImageModel>> GetOrderImages(ModuleImageSearchFilter filter);
         Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(ModuleImageSearchFilter filter);

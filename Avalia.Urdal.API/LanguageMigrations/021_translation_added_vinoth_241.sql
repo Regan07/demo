@@ -2459,3 +2459,67 @@ BEGIN
     N'Number of employees'
 )
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'batchNumbers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'batchNumbers',
+    N'Batch numbers',
+    N'Batch numbers',
+    N'Batch numbers',
+    N'Batch numbers'
+)
+END;
+
+/* Department settings translations */
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'departments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'departments',
+    N'Departments',
+    N'Departments',
+    N'Departments',
+    N'Departments'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'departments' AND [Key] = 'addDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'departments', N'addDepartment',
+    N'Add department',
+    N'Add department',
+    N'Add department',
+    N'Add department'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'departments' AND [Key] = 'updateDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'departments', N'updateDepartment',
+    N'Update department',
+    N'Update department',
+    N'Update department',
+    N'Update department'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'departments' AND [Key] = 'selectDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'departments', N'selectDepartment',
+    N'Select department',
+    N'Select department',
+    N'Select department',
+    N'Select department'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'departments' AND [Key] = 'selectDepartments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'departments', N'selectDepartments',
+    N'Select departments',
+    N'Select departments',
+    N'Select departments',
+    N'Select departments'
+)
+END;

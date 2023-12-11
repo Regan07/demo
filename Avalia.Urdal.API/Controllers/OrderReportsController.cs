@@ -273,6 +273,11 @@ namespace Avalia.Urdal.API.Controllers
                 //parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
+
+                //DOnt allow the child content/package in reports
+                overviews = overviews.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+
                 reportInfo.OrderOverviews = overviews.ToList();
 
                 // Get order equipment rental list!
