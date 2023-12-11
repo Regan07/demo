@@ -644,7 +644,7 @@ namespace Avalia.Urdal.API.Controllers
                     offerNumber = obj.Number.ToString();
                 }
 
-                var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
+                var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
@@ -653,7 +653,7 @@ namespace Avalia.Urdal.API.Controllers
                 var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
 
                 string customerName = string.Empty;
-                var customerObj = await customerRepository.GetById(obj.Customer_Id ?? 0);
+                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
                 if (customerObj != null)
                 {
                     customerName = customerObj.Name;
@@ -703,18 +703,36 @@ namespace Avalia.Urdal.API.Controllers
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
-                //include the attachments from sharepoint
-                if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
+                ////include the attachments from sharepoint
+                //if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
+                //{
+                //    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
+                //    if (documents != null && documents.Count > 0)
+                //    {
+                //        foreach (var document in documents)
+                //        {
+                //            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
+                //            if (System.IO.File.Exists(docPath))
+                //            {
+                //                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
+                //                attachments.Add(spAttachment);
+                //            }
+                //        }
+                //    }
+                //}
+
+                // 20882 Get AttachmentFiles
+                var _attachmentFiles = await GetInvoiceAttachmentFile(model.OfferId);
+                if (_attachmentFiles != null && _attachmentFiles.Any())
                 {
-                    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
-                    if (documents != null && documents.Count > 0)
+                    foreach (var item in _attachmentFiles)
                     {
-                        foreach (var document in documents)
+                        if (!string.IsNullOrEmpty(item.FileId))
                         {
-                            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
-                            if (System.IO.File.Exists(docPath))
+                            var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                            if (System.IO.File.Exists(filePath))
                             {
-                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
                                 attachments.Add(spAttachment);
                             }
                         }
@@ -951,6 +969,23 @@ namespace Avalia.Urdal.API.Controllers
 
                 return false;
             }
+        }
+
+        private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId)
+        {
+            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
+            var _datas = await _offerAttachmentFileRepository.GetMultiple(x => x.Offer_Id == offerId);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                attachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return attachments;
         }
 
         private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int offerId)
