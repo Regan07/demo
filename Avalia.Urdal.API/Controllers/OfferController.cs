@@ -142,9 +142,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("get_view/{id}")]
         public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
-            [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<Event> eventsRepository,
+            [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             int id)
         {
@@ -160,16 +160,27 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (result.Customer_Id != null && result.Customer_Id > 0)
                 {
-                    var customerObj = await customerRepository.GetSingle(x => x.Id == result.Customer_Id);
+                    var customerObj = await _customerRepository.GetById(result.Customer_Id ?? 0);
                     if (customerObj != null)
                     {
                         result.CustomerName = customerObj.Name;
+                        result.CustomerEmail = customerObj.Email;
+                    }
+                }
+
+                if (result.Contact_Id != null && result.Contact_Id > 0)
+                {
+                    var contactObj = await contactsRepository.GetById(result.Contact_Id ?? 0);
+                    if (contactObj != null)
+                    {
+                        result.ContactName = contactObj.FirstName;
+                        result.ContactEmail = contactObj.Email;
                     }
                 }
 
                 if (result.Created_By != null && result.Created_By > 0)
                 {
-                    var createdByUser = await _usersRepository.GetSingle(x => x.Id == result.Created_By);
+                    var createdByUser = await _usersRepository.GetById(result.Created_By ?? 0);
                     if (createdByUser != null)
                     {
                         result.CreatedBy_Initial = createdByUser.Initial;
@@ -179,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (result.ParentOrderId != null && result.ParentOrderId > 0)
                 {
-                    var parentOrderObj = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
+                    var parentOrderObj = await orderRepository.GetById(result.ParentOrderId ?? 0);
                     if (parentOrderObj != null)
                     {
                         result.Parent_OrderName = parentOrderObj.Name;
@@ -189,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (result.ChildOrderId != null && result.ChildOrderId > 0)
                 {
-                    var childOrderObj = await orderRepository.GetSingle(x => x.Id == result.ChildOrderId);
+                    var childOrderObj = await orderRepository.GetById(result.ChildOrderId ?? 0);
                     if (childOrderObj != null)
                     {
                         result.Child_OrderName = childOrderObj.Name;
@@ -220,6 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                result.AttachmentsCount = await _offerAttachmentFileRepository.GetTotalCount(x => x.Offer_Id == id);
 
                 return result;
             }
