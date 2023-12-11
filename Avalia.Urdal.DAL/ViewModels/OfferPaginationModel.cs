@@ -14,7 +14,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Type_Name { get; set; }
         public string ProjectLead_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
+        
+        public string ContactName { get; set; }
+        public string ContactEmail { get; set; }
+
         public string CustomerName { get; set; }
+        public string CustomerEmail { get; set; }
+        
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public bool IsActive { get; set; }
@@ -29,6 +35,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string DeliveryAddress_City { get; set; }
         public string DeliveryAddress_Country { get; set; }
         public string DeliveryAddress_PostCode { get; set; }
+
+        public int? AttachmentsCount { get; set; }
 
         public int? Total { get; set; }
     }

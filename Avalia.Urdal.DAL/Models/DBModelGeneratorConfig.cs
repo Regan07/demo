@@ -2583,6 +2583,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferAttachmentFile table.
+    /// </summary>
+    [Table("OfferAttachmentFile", Schema = "dbo")]
+    public partial class OfferAttachmentFile
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? Offer_Id { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the OfferOrderOverview table.
     /// </summary>
     [Table("OfferOrderOverview", Schema = "dbo")]

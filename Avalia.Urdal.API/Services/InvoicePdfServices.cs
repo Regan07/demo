@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services
                 _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
             }
             
-            if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
+            if (_attachmentFiles != null && _attachmentFiles.Any())
             {
                 foreach (var item in _attachmentFiles)
                 {
