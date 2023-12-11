@@ -36,15 +36,18 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OfferController : Controller
     {
-        private readonly IDBRepository<Offer> _offerRepository;
         private readonly IOfferServices _offerServices;
+        private readonly ICurrencyServices _currencyServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
+
+        private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
@@ -52,19 +55,24 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
-        private readonly ICurrencyServices _currencyServices;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        
         private readonly IMapper _mapper;
         private int userId = 0;
-        public OfferController(IDBRepository<Offer> offerRepository,
-            IAuthServices authServices,
+        public OfferController(
             IModuleFolderServices sharePointFolderServices,
-            IWebHostEnvironment hostingEnvironment,
             IOfferServices offerServices,
             IOfferOrderOverviewService offerOrderOverviewService,
             IDBProcedureRepository dBProcedureRepository,
-            IDBRepository<User> usersRepository,
+            ICurrencyServices currencyServices,
+            
+            IAuthServices authServices,
+            IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
+            
+            IDBRepository<Offer> offerRepository,
+            IDBRepository<User> usersRepository,
             IDBRepository<OfferHistory> offerHistoriesRepository,
             IDBRepository<OfferBuilding> offerBuildingRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
@@ -72,31 +80,36 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            ICurrencyServices currencyServices,
+            
             IMapper mapper
             )
         {
-            _configuration = configuration;
-            _offerRepository = offerRepository;
-            _authServices = authServices;
+            _currencyServices = currencyServices;
             _offerServices = offerServices;
-            _usersRepository = usersRepository;
-            _sharePointFolderServices = sharePointFolderServices;
-            _offerOrderOverviewService = offerOrderOverviewService;
             _dBProcedureRepository = dBProcedureRepository;
+            _offerOrderOverviewService = offerOrderOverviewService;
+            _sharePointFolderServices = sharePointFolderServices;
+
+            _configuration = configuration;
+            _authServices = authServices;
+            _hostingEnvironment = hostingEnvironment;
+
+            _offerRepository = offerRepository;
+            _usersRepository = usersRepository;
             _offerBuildingRepository = offerBuildingRepository;
             _offerEquipmentsRepository = offerEquipmentsRepository;
             _offerHistoriesRepository = offerHistoriesRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _customerRepository = customerRepository;
+            _offerAttachmentFileRepository = offerAttachmentFileRepository;
             _currencyListRepository = currencyListRepository;
-            _currencyServices = currencyServices;
-            _mapper = mapper;
-            _hostingEnvironment = hostingEnvironment;
             _commonSettingRepository = commonSettingRepository;
+
             userId = _authServices.GetUserId();
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -899,6 +912,63 @@ namespace Avalia.Urdal.API.Controllers
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_attachments")]
+        public async Task<List<ModuleAttachments>> GetOfferAttachments(int offerId)
+        {
+            List<ModuleAttachments> offerAttachments = new List<ModuleAttachments>();
+            var _datas = await _offerAttachmentFileRepository.GetMultiple(x => x.Offer_Id == offerId);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                offerAttachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return offerAttachments;
+        }
+
+        [HttpPost]
+        [Route("save_attachments")]
+        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
+        {
+            try
+            {
+                if (request.Attachments != null)
+                {
+                    await SaveInvoiceAttachments(request.Attachments, request.RecordId);
+                }
+
+                return true;
+            }
+            catch
+            {
+
+                return false;
+            }
+        }
+
+        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int offerId)
+        {
+            await _offerAttachmentFileRepository.DeleteMultiple(x => x.Offer_Id == offerId);
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                await _offerAttachmentFileRepository.Add(new OfferAttachmentFile
+                {
+                    FileName = item.FileName,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                    Offer_Id = offerId,
+                    Position = _position,
+                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                });
+                _position = _position + 1;
+            }
         }
 
         private string GeneratePdfReport(string content, string offerNumber, string headerString = "")//, CommonSetting commonSetting
