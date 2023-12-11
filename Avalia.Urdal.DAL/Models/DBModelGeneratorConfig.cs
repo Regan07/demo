@@ -802,6 +802,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
+        public virtual int? DepartmentId { get; set; }
     }
 
     /// <summary>
@@ -969,6 +970,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserRole table.
+    /// </summary>
+    [Table("Department", Schema = "dbo")]
+    public partial class Department
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
 
@@ -2012,6 +2027,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SyncToOpencart { get; set; }
         public virtual bool? SyncToShopbox { get; set; }
+        public virtual string DepartmentIds { get; set; }
     }
 
     /// <summary>
