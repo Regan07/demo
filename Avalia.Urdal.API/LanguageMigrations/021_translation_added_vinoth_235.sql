@@ -2356,6 +2356,39 @@ BEGIN
 END; -- Vis kun tilgjengelig
 
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadSellerChart')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadSellerChart',
+    N'Lead chart',
+    N'Lead chart',
+    N'Lead chart',
+    N'Lead chart'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCountByUserAndStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCountByUserAndStatus',
+    N'Leads count by user and status',
+    N'Leads count by user and status',
+    N'Leads count by user and status',
+    N'Leads count by user and status'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'numberOfLeadsInEachStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'numberOfLeadsInEachStatus',
+    N'Number of leads in each status',
+    N'Number of leads in each status',
+    N'Number of leads in each status',
+    N'Number of leads in each status'
+)
+END;
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'numberOfEmployees')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'numberOfEmployees',

@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services.Charts;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DTO.Charts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,11 +50,21 @@ namespace Avalia.Urdal.API.Controllers
         {
             return _orderChartsService.GetSalePerformanceChartData(language);
         }
+
         [HttpGet]
         [Route("get_top_products_sale_chart_data")]
         public ActionResult<Base_DonutChartJsonData> GetTopProductsSaleChartData()
         {
             return _orderChartsService.GetTopProductsSaleChartData();
+        }
+
+        [HttpPost]
+        [Route("get_lead_seller_admin_chart_data")]
+        public async Task<ActionResult<Base_ChartJsonData>> GetLeadsChartReport(
+            [FromServices] IDashboardServices dashboardServices,
+            UserFilter filter) // Grouped by User, Status
+        {
+            return await dashboardServices.GetLeadsChartDataForUserAndAdmin(filter);
         }
     }
 }
