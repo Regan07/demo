@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyRepository = currencyRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
+            _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _stockServices = stockServices;
 
             //delete temp files older than 1 hr
@@ -858,9 +861,12 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
+
                 await deleteRelatedTaxRow(obj);
 
                 await deleteRespectiveOrderProducts(new List<OrderOverview> { obj });
+
+                await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
 
                 return true;
             }
@@ -901,6 +907,9 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
+
+                await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
+
                 await deleteRespectiveOrderProducts(deletedLines);
             }
             return true;
@@ -1009,7 +1018,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
         {
-            if (orderOverviews != null && orderOverviews.Count > 0)
+            if (orderOverviews != null && orderOverviews.Any())
             {
                 List<int> orderProductIds = new List<int>();
                 foreach (var orderOverview in orderOverviews)
@@ -1019,7 +1028,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProductIds.Add(orderOverview.Entry_Id);
                     }
                 }
-                if (orderProductIds.Count > 0)
+                if (orderProductIds.Any())
                 {
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
                     foreach (var orderProduct in orderProducts)
@@ -1029,6 +1038,27 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
+
+        private async Task removeReferencesFromRespectiveSupplierOrderItems(List<OrderOverview> orderOverviews)
+        {
+            if (orderOverviews != null && orderOverviews.Any())
+            {
+                var supplierOrderItemIds = orderOverviews.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0).Select(x => x.SupplierOrderItemIdRef).ToList();
+               
+                if (supplierOrderItemIds != null && supplierOrderItemIds.Any())
+                {
+                    var supplierOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
+                    foreach (var supplierOrderItem in supplierOrderItems)
+                    {
+                        supplierOrderItem.SaleOrderId = null;
+                        supplierOrderItem.SaleOrderlineId = null;
+
+                        await _warehouseOrderItemRepository.Update(supplierOrderItem);
+                    }
+                }
+            }
+        }
+
         [HttpPost]
         [Route("generate_sale_report")]
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
@@ -1110,7 +1140,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dateTill", request.DateTill);
 
             var saleAccountIds = string.Empty;
-            if (request.SaleAccountIds != null && request.SaleAccountIds.Count > 0)
+            if (request.SaleAccountIds != null && request.SaleAccountIds.Any())
             {
                 saleAccountIds = JsonConvert.SerializeObject(request.SaleAccountIds);
             }

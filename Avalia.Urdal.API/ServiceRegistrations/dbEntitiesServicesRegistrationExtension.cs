@@ -370,6 +370,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InvoiceAttachmentFile>, DBRepository<InvoiceAttachmentFile>>();
             services.AddScoped<IPDOData<InvoiceAttachmentFile>, PDOData<InvoiceAttachmentFile>>();
 
+            services.AddScoped<IDBRepository<OfferAttachmentFile>, DBRepository<OfferAttachmentFile>>();
+            services.AddScoped<IPDOData<OfferAttachmentFile>, PDOData<OfferAttachmentFile>>();
+
             services.AddScoped<IDBRepository<InvoiceSetting>, DBRepository<InvoiceSetting>>();
             services.AddScoped<IPDOData<InvoiceSetting>, PDOData<InvoiceSetting>>();
 

@@ -1354,8 +1354,29 @@ namespace Avalia.Urdal.API.Services
                                         var orderOverViewWithLocation = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId == receivedOrder.LocationId);
                                         if (orderOverViewWithLocation != null)
                                         {
-                                           // orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
-                                           // orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
+                                            // orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
+                                            // orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
+                                            if (!string.IsNullOrEmpty(receivedOrder.BatchNumber))
+                                            {
+                                                var batchNumbers = new List<string>();
+                                                try
+                                                {
+                                                    batchNumbers = JsonConvert.DeserializeObject<List<string>>(orderOverViewWithLocation.BatchNumber);
+                                                } catch
+                                                {
+                                                }
+
+                                                if (batchNumbers == null)
+                                                {
+                                                    batchNumbers = new List<string>();
+                                                }
+
+                                                batchNumbers.Add(receivedOrder.BatchNumber);
+
+                                                orderOverViewWithLocation.BatchNumber = JsonConvert.SerializeObject(batchNumbers);
+                                            }
+
+
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
@@ -1389,6 +1410,27 @@ namespace Avalia.Urdal.API.Services
                                             var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                             if (orderOverviewObj != null)
                                             {
+                                                if (!string.IsNullOrEmpty(receivedOrder.BatchNumber))
+                                                {
+                                                    var batchNumbers = new List<string>();
+                                                    try
+                                                    {
+                                                        batchNumbers = JsonConvert.DeserializeObject<List<string>>(orderOverViewWithLocation.BatchNumber);
+                                                    }
+                                                    catch
+                                                    {
+                                                    }
+
+                                                    if (batchNumbers == null)
+                                                    {
+                                                        batchNumbers = new List<string>();
+                                                    }
+
+                                                    batchNumbers.Add(receivedOrder.BatchNumber);
+
+                                                    orderOverViewWithLocation.BatchNumber = JsonConvert.SerializeObject(batchNumbers);
+                                                }
+
                                                 if (orderOverviewObj.Qty == receivedOrder.ReceivedQty)
                                                 {
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
