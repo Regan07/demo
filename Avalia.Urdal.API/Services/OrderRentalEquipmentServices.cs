@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if(string.IsNullOrEmpty(obj.RentalPeriod))
                 {
-                    obj.RentalPeriod = Models.Constants.RENTAL_PRICE_PERIOD_DAY;
+                    obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
@@ -579,7 +579,12 @@ namespace Avalia.Urdal.API.Services
 
                     rentalEquipment.RentalDays = totalDays;
 
-                } else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                }
+                else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
+                {
+                    rentalEquipment.RentalDays = CommonHelper.GetNumberOfWeeks(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
+                }
+                else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                 {
                     rentalEquipment.RentalDays = CommonHelper.GetNumberOfMonths(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
                 }
