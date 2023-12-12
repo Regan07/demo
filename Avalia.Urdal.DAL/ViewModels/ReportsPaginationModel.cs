@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -50,6 +51,39 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? TotalSum { get; set; }
         public string SaleAccountName { get; set; }
         public string SaleAccountNumber { get; set; }
+
+    }
+    public class EquipmentKickbackReportRequest
+    {
+        public List<int> CustomerIds { get; set; }
+        public List<int> CategoryIds { get; set; }
+        public List<int> TypeIds { get; set; }
+        public List<int> Fabricates { get; set; }
+        public decimal? KickBackFrom { get; set; }
+        public decimal? KickBackTo { get; set; }
+    }
+
+    public class EquipmentKickbackReportShareModel : EquipmentKickbackReportRequest
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
+
+    public class EquipmentKickbackResult
+    {
+        public int Id { get; set; }
+        public string EquipmentName { get; set; }
+        public string CustomerName { get; set; }
+        public string SerialNumber { get; set; }
+        public int? FabricateId { get; set; }
+        public string FabricateName { get; set; }
+        public int? TypeId { get; set; }
+        public string TypeName { get; set; }
+        public int? CategoryId { get; set; }
+        public string CategoryName { get; set; }
+        public decimal? Kickback { get; set; }
 
     }
 }
