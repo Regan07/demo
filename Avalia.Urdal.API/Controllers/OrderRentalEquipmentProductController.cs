@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ParentId = newObj.Id;
                 insuranceRow.Comments = string.Empty;
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue; // need to confirm
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
                 
                 insuranceRow.ProductName = string.Empty;
@@ -134,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                 } 
                 else
                 {
-                    insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                    insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                 }
 
                 insuranceRow = await _commonManipulations.Add(insuranceRow);
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.IsInsurance = true;
                         insuranceRow.ParentId = equipmentProduct.Id;
                         insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
                         insuranceRow.ProductName = string.Empty;
@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                         }
 
                         insuranceRow = await _commonManipulations.Update(insuranceRow);
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.IsInsurance = true;
                         insuranceRow.ParentId = equipmentProduct.Id;
                         insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
                         insuranceRow.ProductName = string.Empty;
@@ -230,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                         }
 
                         insuranceRow = await _commonManipulations.Add(insuranceRow);
