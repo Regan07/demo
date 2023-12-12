@@ -130,16 +130,16 @@ namespace Avalia.Urdal.API.Services
                     //as mentioned in #19140, if the product is recurring the make sure the rental/price period is same
                     equipmentProducts = equipmentProducts.Where(x => x.IsRecurring != true || (x.IsRecurring == true && x.PricePeriod == newObj.RentalPeriod));
 
-                    foreach (var product in equipmentProducts)
+                    foreach (var equipmentProduct in equipmentProducts)
                     {
                         // loop the parent rows only
-                        if (product.ParentId == null || product.ParentId == 0)
+                        if (equipmentProduct.ParentId == null || equipmentProduct.ParentId == 0)
                         {
                             
-                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, product, null, allProducts);
+                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, equipmentProduct, null, allProducts);
                             rentalProducts.Add(rentalProduct);
 
-                            var childRows = equipmentProducts.Where(x => x.ParentId == product.Id);
+                            var childRows = equipmentProducts.Where(x => x.ParentId == equipmentProduct.Id);
                             if (childRows != null && childRows.Any())
                             {
                                 foreach (var childProduct in childRows) 
