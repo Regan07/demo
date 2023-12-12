@@ -326,6 +326,12 @@ namespace Avalia.Urdal.API.Services
                 //need to copy the orderproducts && orderoverviews
                 var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
                 var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+
+                var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
                 foreach (var offerOverviewObj in offerOverviews)
                 {
                     //add overview
@@ -393,7 +399,15 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
 
-                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                    if (orderOverview.IsPackage == true)
+                    {
+                        // copy it's nested as well!
+                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId);
+                    }
+                    else
+                    {
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                    }
                 }
             }
 
@@ -460,6 +474,54 @@ namespace Avalia.Urdal.API.Services
             offerObj.ChildOrderId = order.Id;
             await _offersRepository.Update(offerObj);
             return order;
+        }
+
+        private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        {
+            var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowData(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _orderOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {   
+                    var childItemObj = _mapper.Map<OrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowData(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _orderOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OrderOverview clearOrderRowData(OrderOverview orderOverview, int orderId)
+        {
+            orderOverview.Order_Id = orderId;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            orderOverview.Invoice_Id = null;
+            orderOverview.Invoice_Item_Id = null;
+            orderOverview.Is_Excluded = null;
+            return orderOverview;
         }
 
         public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
@@ -551,6 +613,11 @@ namespace Avalia.Urdal.API.Services
                 //need to copy the orderproducts && orderoverviews
                 var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == orderId);
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+
+                var overviewPackageContents = orderOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     //add overview
@@ -581,8 +648,16 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Id = null;
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
-
-                    orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                    
+                    if (orderOverview.IsPackage == true)
+                    {
+                        // copy it's nested as well!
+                        await copyNestedItemFromOrder(overviewPackageContents, orderOverviewObj, 0, offer.Id, userId);
+                    }
+                    else
+                    {
+                        orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                    }
                 }
 
             }
@@ -648,6 +723,54 @@ namespace Avalia.Urdal.API.Services
             await _ordersRepository.Update(orderObj);
 
             return offer;
+        }
+
+        private async Task copyNestedItemFromOrder(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        {
+            var newOrderlineObj = _mapper.Map<OfferOrderOverview>(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowDataForOffer(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _offerOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _offerOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOrder(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OfferOrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowDataForOffer(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _offerOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OfferOrderOverview clearOrderRowDataForOffer(OfferOrderOverview orderOverview, int offerId)
+        {
+            orderOverview.Offer_Id = offerId;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            orderOverview.Invoice_Id = null;
+            orderOverview.Invoice_Item_Id = null;
+            orderOverview.Is_Excluded = null;
+            return orderOverview;
         }
 
         private async Task<int> getNumber()
