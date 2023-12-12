@@ -375,6 +375,15 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentKickbackResult>("P_GetEquipmentKickbackReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetOrderOverviewSaleReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
