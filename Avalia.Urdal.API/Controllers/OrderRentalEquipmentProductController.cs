@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ParentId = newObj.Id;
                 insuranceRow.Comments = string.Empty;
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue; // need to confirm
+                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value; // need to confirm
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
                 
                 insuranceRow.ProductName = string.Empty;
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.IsInsurance = true;
                         insuranceRow.ParentId = equipmentProduct.Id;
                         insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
                         insuranceRow.ProductName = string.Empty;
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.IsInsurance = true;
                         insuranceRow.ParentId = equipmentProduct.Id;
                         insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value ?? obj.InsuranceValue;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
                         insuranceRow.ProductName = string.Empty;
