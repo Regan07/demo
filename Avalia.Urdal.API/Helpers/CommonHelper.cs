@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Helpers
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
 
             //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
-            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month + 1, 1).AddDays(-1);
+            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
             if (lastDateOfTheMonth == endDate)
             {
                 endDate = endDate.AddDays(1);
@@ -86,6 +86,14 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return monthsBetween;
+        }
+
+        public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
+        {
+            TimeSpan timeSpan = endDate - startDate;
+            int numberOfWeeks = timeSpan.Days / 7;
+
+            return numberOfWeeks;
         }
 
         public static T Clone<T>(this T source)

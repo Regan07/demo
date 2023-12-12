@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OrderRentalEquipmentProduct> _commonManipulations;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         public OrderRentalEquipmentProductController(IDBRepository<OrderRentalEquipmentProduct> commonManipulations,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
 
             _equipmentsRepository = equipmentsRepository;
+            _productRepository = productRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
 
@@ -107,8 +110,18 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ParentId = newObj.Id;
                 insuranceRow.Comments = string.Empty;
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value; // need to confirm
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                
+                insuranceRow.ProductName = string.Empty;
+                insuranceRow.ProductNumber = string.Empty;
+
+                var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                if (insuranceProductObj != null)
+                {
+                    insuranceRow.ProductName = insuranceProductObj.Name;
+                    insuranceRow.ProductNumber = insuranceProductObj.Number;
+                }
 
                 if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                 {
@@ -121,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                 } 
                 else
                 {
-                    insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                    insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                 }
 
                 insuranceRow = await _commonManipulations.Add(insuranceRow);
@@ -152,6 +165,16 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
+                        insuranceRow.ProductName = string.Empty;
+                        insuranceRow.ProductNumber = string.Empty;
+
+                        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                        if (insuranceProductObj != null)
+                        {
+                            insuranceRow.ProductName = insuranceProductObj.Name;
+                            insuranceRow.ProductNumber = insuranceProductObj.Number;
+                        }
+
                         if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                         {
                             insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
@@ -163,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                         }
 
                         insuranceRow = await _commonManipulations.Update(insuranceRow);
@@ -186,6 +209,16 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
+                        insuranceRow.ProductName = string.Empty;
+                        insuranceRow.ProductNumber = string.Empty;
+
+                        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                        if (insuranceProductObj != null)
+                        {
+                            insuranceRow.ProductName = insuranceProductObj.Name;
+                            insuranceRow.ProductNumber = insuranceProductObj.Number;
+                        }
+
                         if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                         {
                             insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
@@ -197,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (obj.InsuranceProduct_Value ?? 0)) / 100;
+                            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
                         }
 
                         insuranceRow = await _commonManipulations.Add(insuranceRow);
@@ -268,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
                             var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
                             if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
                             {
-                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
+                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
 
                                 foreach (var pauseData in pauseForRental)
                                 {
@@ -279,21 +312,7 @@ namespace Avalia.Urdal.API.Controllers
                                 totalDays = (totalDays - pausedDays);
                             }
 
-                            var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
-                            //skip holidays in the rental period
-                            if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
-                            {
-                                var holidaysCount = filterHolidayDates(allDatesBetweenStartAndEnd, allHolidays).Count();
-
-                                totalDays = totalDays - holidaysCount;
-                            }
-
-                            //skip weekends in the rental period
-                            if (rentalEquipment.SkipWeekends == true)
-                            {
-                                var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
-                                totalDays = totalDays - weekendsCount;
-                            }
+                            totalDays = removeHolidaysAndWeekendDaysCount(totalDays, rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, allHolidays, skipHolidays, skipWeekends);
 
                             int currentProductTotalDays = totalDays;
                             if (newObj.FromDate != null || newObj.UntilDate != null)
@@ -328,6 +347,27 @@ namespace Avalia.Urdal.API.Controllers
 
                             //then set values from days qty
                             orderProduct.Qty = currentProductTotalDays;
+                        }
+                        else if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
+                        {
+                            decimal actualQty = newObj.Qty ?? 0;
+                            decimal price = newObj.PriceExVat ?? 0;
+                            price = price * actualQty;
+
+                            orderProduct.Cost = price;
+                            orderProduct.Price = price;
+
+                            int totalWeeks = CommonHelper.GetNumberOfWeeks(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            if (totalWeeks == 0)
+                            {
+                                totalWeeks = 1;
+                            }
+
+                            //then set values from days qty
+                            orderProduct.Qty = totalWeeks;
+
+                            actualStartDate = rentalApproval.StartDate.Value.Date;
+                            actualEndDate = rentalApproval.EndDate.Value.Date;
                         }
                         else if(newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                         {
