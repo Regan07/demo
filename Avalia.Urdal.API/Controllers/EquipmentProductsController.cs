@@ -139,22 +139,25 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 } else
                 {
-                    insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
-                    insuranceRow.Id = 0;
-                    insuranceRow.IsInsurance = true;
-                    insuranceRow.Qty = 1;
-                    insuranceRow.IsRentalProduct = true;
-                    insuranceRow.ParentId = equipmentProduct.Id;
-                    insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                    insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                    insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-
-                    if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
                     {
-                        insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                    }
+                        insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+                        insuranceRow.Id = 0;
+                        insuranceRow.IsInsurance = true;
+                        insuranceRow.Qty = 1;
+                        insuranceRow.IsRentalProduct = true;
+                        insuranceRow.ParentId = equipmentProduct.Id;
+                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
-                    insuranceRow = await _commonManipulations.Add(insuranceRow);
+                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                        {
+                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                        }
+
+                        insuranceRow = await _commonManipulations.Add(insuranceRow);
+                    }
                 }
             }
 
