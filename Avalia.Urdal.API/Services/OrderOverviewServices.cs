@@ -242,6 +242,7 @@ namespace Avalia.Urdal.API.Services
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndex);
 
                                 // Update parent package prices
+                                currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                                 {
                                     var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
@@ -279,8 +280,12 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, 
+                            var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, 
                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
+                            if (newProduct != null)
+                            {
+                                currentPackageChildren.Add(newProduct);
+                            }
                             // calculate total prices for the package!
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {

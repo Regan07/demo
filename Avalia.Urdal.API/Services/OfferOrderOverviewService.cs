@@ -157,6 +157,7 @@ namespace Avalia.Urdal.API.Services
                                 orderIndex = orderIndex + 1;
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, customerSaleTypeObj, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndex);
 
+                                currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 // Update parent package prices
                                 if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                                 {
@@ -194,7 +195,11 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fromVismaLakksSync, false);
+                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fromVismaLakksSync, false);
+                            if (newProduct != null)
+                            {
+                                currentPackageChildren.Add(newProduct);
+                            }
                             // calculate total prices for the package!
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
