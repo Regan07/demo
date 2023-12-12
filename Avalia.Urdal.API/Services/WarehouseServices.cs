@@ -145,6 +145,27 @@ namespace Avalia.Urdal.API.Services
             return new List<Warehouse>();
         }
 
+        public async Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations()
+        {
+            List<WarehouseWithLocations> listOfWarehouseWithLocations = new List<WarehouseWithLocations>();
+            var warehouses = await GetMyWarehouses();
+            if (warehouses != null && warehouses.Count() > 0)
+            {
+                foreach (var warehouse in warehouses)
+                {
+                    WarehouseWithLocations warehouseWithLocations = new WarehouseWithLocations();
+                    warehouseWithLocations.Warehouse = warehouse;
+                    var locations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouse.Id);
+                    if (locations != null && locations.Count() > 0)
+                    {
+                        warehouseWithLocations.WarehouseLocation = locations.ToList();
+                    }
+                    listOfWarehouseWithLocations.Add(warehouseWithLocations);
+                }
+            }
+            return listOfWarehouseWithLocations;
+        }
+
         public async Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations)
         {
             return await ConstructLocationsXlsx(locations);
