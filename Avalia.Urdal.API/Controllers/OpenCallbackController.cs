@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -21,12 +22,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
 
         public OpenCallbackController(ILoggerManager logger,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMapper mapper)
         {
             _logger = logger;
             _configuration = configuration;
+            _mapper = mapper;
         }
 
         [HttpPost]
