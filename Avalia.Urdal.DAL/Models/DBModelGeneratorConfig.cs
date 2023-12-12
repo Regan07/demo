@@ -3764,6 +3764,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TrackingDevice_Type { get; set; }
         public virtual DateTime? TrackingDevice_SosDate { get; set; }
         public virtual string TrackingDevice_Sos_Data { get; set; }
+        public virtual decimal? Kickback { get; set; }
+
     }
 
     /// <summary>
