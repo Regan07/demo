@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -31,14 +33,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly IAdminDBRepository<DigiCareApiConfiguration> _digiCareConfigRepo;
-       // private readonly IAdminDBRepository<Tenant> _tenantRepo;
+        private readonly IDigicareServices _digicareServices;
 
         public DigicareController(IConfiguration configuration,
-                                  IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo
-                                //  IAdminDBRepository<Tenant> tenantRepo
+                                  IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo,
+                                  IDigicareServices digicareServices
                                 )
         {
             _configuration = configuration;
+            _digicareServices = digicareServices;
             _digiCareConfigRepo = digiCareConfigRepo;
         }
 
@@ -52,71 +55,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (digicareConfig != null)
                 {
-                    var response = await getAccessToken(digicareConfig);
+                    var response = await _digicareServices.GetAccessToken(digicareConfig);
 
                     return response;
                 }
             }
             return Unauthorized();
-        }
-
-
-        private async Task<DigicareAuthResponse> getAccessToken(DigiCareApiConfiguration digiCareApiConfiguration)
-        {
-            var httpClient = new HttpClient();
-            var requestUri = new Uri(digiCareApiConfiguration.AuthUrl);
-
-            var urlencoded = new Dictionary<string, string>();
-            urlencoded.Add("grant_type", "client_credentials");
-            urlencoded.Add("client_id", digiCareApiConfiguration.ClientId);
-            urlencoded.Add("client_secret", digiCareApiConfiguration.ClientSecret);
-            var content = new FormUrlEncodedContent(urlencoded);
-            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
-
-            var response = await httpClient.PostAsync(requestUri, content);
-            var result = await response.Content.ReadAsStringAsync();
-
-            var authResponse = JsonConvert.DeserializeObject<DigicareAuthResponse>(result);
-
-            return authResponse;
-        }
-
-
-        private async Task<List<DigicareReceiptWithTenantInfo>> readAllReceipts(DigiCareApiConfiguration digiCareApiConfiguration, string accessToken)
-        {
-            var receipts = new List<DigicareReceiptWithTenantInfo>();
-
-            var page = 1;
-            var recordsPerPage = 1000;
-            var hasNaxtPage = true;
-
-            // var tokenObj = await getAccessToken(digiCareApiConfiguration);
-
-
-            while (hasNaxtPage)
-            {
-                var httpClient = new HttpClient();
-                var requestUri = new Uri(digiCareApiConfiguration.BaseUrl + $"receipts?page={page}&per_page={recordsPerPage}");
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-
-                var response = await httpClient.GetAsync(requestUri);
-                var result = await response.Content.ReadAsStringAsync();
-
-                var listItems = JsonConvert.DeserializeObject<List<DigicareReceiptWithTenantInfo>>(result);
-
-                page += 1;
-
-                if (listItems != null && listItems.Count > 0)
-                {
-                    receipts.AddRange(listItems);
-                }
-                else
-                {
-                    hasNaxtPage = false;
-                }
-            }
-
-            return receipts;
         }
 
         [HttpGet]
@@ -140,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var currentTime = DateTime.Now;
 
-                var receipts = await readAllReceipts(digicareConfig, accessToken);
+                var receipts = await _digicareServices.ReadAllReceipts(digicareConfig, accessToken);
                 List<Tenant> allTenants = new List<Tenant>();
                 {
                     //get digitool tenants

@@ -437,6 +437,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;
@@ -462,7 +463,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.Name ?? "" } : " + ex.ToString());
+                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.Name ?? ""} : " + ex.ToString());
                 }
             }
         }

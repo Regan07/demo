@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IWarehouseServices
     {
+        Task<List<Warehouse>> GetMyWarehouses();
         Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations);
         Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order, WarehouseOrderReportRequestModel requestModel);
         Task<bool> ImportLocations(string filePath);
@@ -18,5 +19,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
         Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds);
         Task<string> GetTypeOfOrderOrProduct(string value);
+        Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations();
     }
 }

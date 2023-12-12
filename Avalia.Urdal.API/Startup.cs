@@ -174,6 +174,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IVismaEAccountingAPIConfiguration>(Configuration.GetSection("VismaEAccountingAPIConfiguration").Get<VismaEAccountingAPIConfiguration>());
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
+            services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
 
             services.AddScoped<WebVersionCheckingFilter>();
 
