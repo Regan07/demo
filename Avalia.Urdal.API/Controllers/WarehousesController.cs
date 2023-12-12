@@ -144,6 +144,13 @@ namespace Avalia.Urdal.API.Controllers
             return warehouses;
         }
 
+        [HttpGet]
+        [Route("get_my_warehouse_with_locations")]
+        public async Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations([FromServices] IWarehouseServices warehousServices)
+        {
+            return await warehousServices.GetMyWarehousesWithLocations();
+        }
+
         private async Task UpdateDefaultListItem(Warehouse obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
