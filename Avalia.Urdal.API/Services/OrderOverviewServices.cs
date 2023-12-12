@@ -1106,6 +1106,8 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = _authServices.GetUserId();
                         orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
+                        orderProduct.IsPackage = item.IsPackage;
+                        orderProduct.HasOnlyContent = false;
 
                         if (item.SetNoDiscountAndEarning == null || item.SetNoDiscountAndEarning == false)
                         {

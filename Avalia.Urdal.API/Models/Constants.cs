@@ -318,6 +318,7 @@ namespace Avalia.Urdal.API.Models
         public const string BUDGET_TYPE_QUARTERLY = "quarterly";
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
+        public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };

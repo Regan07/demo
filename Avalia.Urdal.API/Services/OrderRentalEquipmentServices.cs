@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if(string.IsNullOrEmpty(obj.RentalPeriod))
                 {
-                    obj.RentalPeriod = Models.Constants.RENTAL_PRICE_PERIOD_DAY;
+                    obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
@@ -130,16 +130,16 @@ namespace Avalia.Urdal.API.Services
                     //as mentioned in #19140, if the product is recurring the make sure the rental/price period is same
                     equipmentProducts = equipmentProducts.Where(x => x.IsRecurring != true || (x.IsRecurring == true && x.PricePeriod == newObj.RentalPeriod));
 
-                    foreach (var product in equipmentProducts)
+                    foreach (var equipmentProduct in equipmentProducts)
                     {
                         // loop the parent rows only
-                        if (product.ParentId == null || product.ParentId == 0)
+                        if (equipmentProduct.ParentId == null || equipmentProduct.ParentId == 0)
                         {
                             
-                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, product, null, allProducts);
+                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, equipmentProduct, null, allProducts);
                             rentalProducts.Add(rentalProduct);
 
-                            var childRows = equipmentProducts.Where(x => x.ParentId == product.Id);
+                            var childRows = equipmentProducts.Where(x => x.ParentId == equipmentProduct.Id);
                             if (childRows != null && childRows.Any())
                             {
                                 foreach (var childProduct in childRows) 
@@ -579,7 +579,12 @@ namespace Avalia.Urdal.API.Services
 
                     rentalEquipment.RentalDays = totalDays;
 
-                } else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                }
+                else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
+                {
+                    rentalEquipment.RentalDays = CommonHelper.GetNumberOfWeeks(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
+                }
+                else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                 {
                     rentalEquipment.RentalDays = CommonHelper.GetNumberOfMonths(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
                 }
