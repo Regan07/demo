@@ -64,9 +64,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_my_warehouses")]
-        public async Task<ActionResult<List<Warehouse>>> GetWarehouses()
+        public async Task<ActionResult<List<Warehouse>>> GetWarehouses(
+            [FromServices] IWarehouseServices warehousServices
+            )
         {
-            return await GetMyWarehouses();
+            return await warehousServices.GetMyWarehouses();
         }
 
         [HttpPost]
@@ -124,7 +126,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_warehouse_for_ccsheet_creation")]
         public async Task<IEnumerable<Warehouse>> GetWarehouseForCCSheetCreation(
-            [FromServices] IDBRepository<CCSheet> ccSheetRepo
+            [FromServices] IDBRepository<CCSheet> ccSheetRepo,
+            [FromServices] IWarehouseServices warehousServices
             )
         {
             var ongoingSheets = await ccSheetRepo.GetMultiple(x => (x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING)
@@ -136,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ongoingWarehouseIds = ongoingSheets.Select(x => x.WarehouseId).ToList();
             }
-            var warehouses = await GetMyWarehouses();
+            var warehouses = await warehousServices.GetMyWarehouses();
             warehouses = warehouses.Where(x => !ongoingWarehouseIds.Contains(x.Id)).ToList();
             return warehouses;
         }
@@ -157,18 +160,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
-        private async Task<List<Warehouse>> GetMyWarehouses ()
-        {
-            var result = await _commonManipulations.GetMultiple(x => x.IsActive);
-            var currentUserId = _authServices.GetUserId();
-            var userObj = await _userManipulations.GetSingle(x => x.Id == currentUserId);
-            if (userObj != null && userObj.DepartmentId != null)
-            {
-                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Contains((int)userObj.DepartmentId));
-                return result.OrderBy(x => x.Name).ToList();
-            }
 
-            return new List<Warehouse>();
-        }
+        
     }
 }

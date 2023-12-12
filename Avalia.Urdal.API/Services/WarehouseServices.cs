@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IAuthServices _authServices;
         private readonly Object _lockObject = new object();
 
         public WarehouseServices(
@@ -92,7 +93,8 @@ namespace Avalia.Urdal.API.Services
              IMapper mapper,
              ILoggerManager logger,
              IConfiguration configuration,
-             ISmtpMailboxServices smtpMailboxServices)
+             ISmtpMailboxServices smtpMailboxServices,
+             IAuthServices authServices)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehouseLocationGroupRepository = warehouseLocationGroupRepository;
@@ -126,6 +128,21 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _smtpMailboxServices = smtpMailboxServices;
+            _authServices = authServices;
+        }
+
+        public async Task<List<Warehouse>> GetMyWarehouses()
+        {
+            var result = await _warehouseManipulations.GetMultiple(x => x.IsActive);
+            var currentUserId = _authServices.GetUserId();
+            var userObj = await _userRepository.GetSingle(x => x.Id == currentUserId);
+            if (userObj != null && userObj.DepartmentId != null)
+            {
+                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Contains((int)userObj.DepartmentId));
+                return result.OrderBy(x => x.Name).ToList();
+            }
+
+            return new List<Warehouse>();
         }
 
         public async Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations)
@@ -738,11 +755,11 @@ namespace Avalia.Urdal.API.Services
                             {
                                 string subject = $"Order report {order.Number}";
                                 string body = "Vennlig hilsen / Best regards<br/>";
-                                body = body + "Ditt Kilab team<br/>";
-                                body = body + $"<img src='{_configuration["NosoImageForMailProfile"]}'/><br/>";
-                                body = body + "T: +47 411 60 930<br/>";
-                                body = body + "post@nosoas.no<br/>";
-                                body = body + "www.nosoas.no";
+                                body = body + "Ditt Digitool team<br/>";
+                              //  body = body + $"<img src='{_configuration["NosoImageForMailProfile"]}'/><br/>";
+                              //  body = body + "T: +47 411 60 930<br/>";
+                               // body = body + "post@nosoas.no<br/>";
+                               // body = body + "www.avalia.no";
                                 MailSender.SendMailAsync(_smtpConfiguration, customerObj.Email, new List<string> { customerObj.Email }, null, null, subject, body, new List<AttachmentModel>() { new AttachmentModel { OriginalFileName = Path.GetFileName(pdfFilePath), PhysicalPath = pdfFilePath } });
                             }
                         }

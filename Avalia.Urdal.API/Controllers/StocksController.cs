@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetPaginateStocksCount(parameters);
         }
 
-        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest)
+        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest, List<Warehouse> myWarehouses)
         {
             string searchTerm = string.Empty;
 
