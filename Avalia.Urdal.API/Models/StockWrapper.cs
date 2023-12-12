@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Models
         public decimal OnCustomerOrder { get; set; }
         public decimal Available { get; set; }
         public List<ReceivedOrderWrapper> ReceivedOrderWithBatches { get; set; }
+        public List<ReceivedOrderWrapper> ReceivedOrderWithSaleOrderReferences { get; set; }
         public List<int> WarehouseOrderIds { get; set; }
     }
 

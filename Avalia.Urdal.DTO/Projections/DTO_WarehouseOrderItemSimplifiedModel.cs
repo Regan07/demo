@@ -20,4 +20,5 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? SaleOrderId { get; set; }
         public virtual int? SaleOrderlineId { get; set; }
     }
+
 }

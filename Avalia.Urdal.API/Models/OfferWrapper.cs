@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 

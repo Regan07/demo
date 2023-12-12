@@ -1,10 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
@@ -20,9 +22,15 @@ namespace Avalia.Urdal.API.Controllers
     public class WarehousesController : ControllerBase
     {
         private readonly IDBRepository<Warehouse> _commonManipulations;
-        public WarehousesController(IDBRepository<Warehouse> commonManipulations)
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<User> _userManipulations;
+        public WarehousesController(IDBRepository<Warehouse> commonManipulations,
+            IAuthServices authServices,
+            IDBRepository<User> userManipulations)
         {
             _commonManipulations = commonManipulations;
+            _userManipulations = userManipulations;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -52,6 +60,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_my_warehouses")]
+        public async Task<ActionResult<List<Warehouse>>> GetWarehouses()
+        {
+            return await GetMyWarehouses();
         }
 
         [HttpPost]
@@ -121,7 +136,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ongoingWarehouseIds = ongoingSheets.Select(x => x.WarehouseId).ToList();
             }
-            var warehouses = await _commonManipulations.GetMultiple(x => !ongoingWarehouseIds.Contains(x.Id));
+            var warehouses = await GetMyWarehouses();
+            warehouses = warehouses.Where(x => !ongoingWarehouseIds.Contains(x.Id)).ToList();
             return warehouses;
         }
 
@@ -140,6 +156,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+        }
+        private async Task<List<Warehouse>> GetMyWarehouses ()
+        {
+            var result = await _commonManipulations.GetMultiple(x => x.IsActive);
+            var currentUserId = _authServices.GetUserId();
+            var userObj = await _userManipulations.GetSingle(x => x.Id == currentUserId);
+            if (userObj != null && userObj.DepartmentId != null)
+            {
+                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Contains((int)userObj.DepartmentId));
+                return result.OrderBy(x => x.Name).ToList();
+            }
+
+            return new List<Warehouse>();
         }
     }
 }
