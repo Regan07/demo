@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OrderRentalEquipmentProduct> _commonManipulations;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         public OrderRentalEquipmentProductController(IDBRepository<OrderRentalEquipmentProduct> commonManipulations,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
 
             _equipmentsRepository = equipmentsRepository;
+            _productRepository = productRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
 
@@ -109,6 +112,16 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
                 insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                
+                insuranceRow.ProductName = string.Empty;
+                insuranceRow.ProductNumber = string.Empty;
+
+                var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                if (insuranceProductObj != null)
+                {
+                    insuranceRow.ProductName = insuranceProductObj.Name;
+                    insuranceRow.ProductNumber = insuranceProductObj.Number;
+                }
 
                 if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                 {
@@ -152,6 +165,16 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
+                        insuranceRow.ProductName = string.Empty;
+                        insuranceRow.ProductNumber = string.Empty;
+
+                        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                        if (insuranceProductObj != null)
+                        {
+                            insuranceRow.ProductName = insuranceProductObj.Name;
+                            insuranceRow.ProductNumber = insuranceProductObj.Number;
+                        }
+
                         if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                         {
                             insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
@@ -185,6 +208,16 @@ namespace Avalia.Urdal.API.Controllers
                         insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
                         insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                         insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+
+                        insuranceRow.ProductName = string.Empty;
+                        insuranceRow.ProductNumber = string.Empty;
+
+                        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                        if (insuranceProductObj != null)
+                        {
+                            insuranceRow.ProductName = insuranceProductObj.Name;
+                            insuranceRow.ProductNumber = insuranceProductObj.Number;
+                        }
 
                         if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                         {
