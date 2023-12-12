@@ -443,6 +443,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _offerOrderRepository.Delete(obj);
                 await deleteRelatedTaxRow(obj);
+                if (obj.IsPackage)
+                {
+                    await deleteRelatedPackageItems(obj);
+                    var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var item in packageItems)
+                        {
+                            await _offerOrderRepository.Delete(item);
+                        }
+                    }
+                }
                 return true;
             }
             else
@@ -462,6 +474,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _offerOrderRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
+                    if (obj.IsPackage)
+                    {
+                        await deleteRelatedPackageItems(obj);
+                        var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
+                        if (packageItems != null && packageItems.Count() > 0)
+                        {
+                            foreach (var item in packageItems)
+                            {
+                                await _offerOrderRepository.Delete(item);
+                            }
+                        }
+                    }
                 }
                 return true;
             }
@@ -532,6 +556,29 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _offerOrderRepository.Delete(taxObj);
             }
+        }
+
+        private async Task<bool> deleteRelatedPackageItems(OfferOrderOverview obj)
+        {
+            var getNestedPackage = await _offerOrderRepository.GetMultiple(x => x.IsPackage && x.MainPackageId == obj.Id);
+            if (getNestedPackage != null)
+            {
+                foreach (var item in getNestedPackage)
+                {
+                    var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == item.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var packageItem in packageItems)
+                        {
+                            await _offerOrderRepository.Delete(packageItem);
+                        }
+                    }
+
+                    await _offerOrderRepository.Delete(item);
+                    await deleteRelatedPackageItems(item);
+                }
+            }
+            return true;
         }
     }
 }

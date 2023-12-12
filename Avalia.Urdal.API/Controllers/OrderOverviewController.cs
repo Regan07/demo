@@ -1032,6 +1032,19 @@ namespace Avalia.Urdal.API.Controllers
 
                 await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
 
+                if (obj.IsPackage == true)
+                {
+                    await deleteRelatedPackageItems(obj);
+                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var item in packageItems)
+                        {
+                            await _dBRepository.Delete(item);
+                        }
+                    }
+                }
+
                 return true;
             }
             else
@@ -1053,6 +1066,19 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
+
+                    if (obj.IsPackage == true)
+                    {
+                        await deleteRelatedPackageItems(obj);
+                        var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
+                        if (packageItems != null && packageItems.Count() > 0)
+                        {
+                            foreach (var item in packageItems)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+                    }
 
                     deletedLines.Add(obj);
 
@@ -1311,6 +1337,29 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@saleAccountIds", saleAccountIds);
 
             return parameters;
+        }
+
+        private async Task<bool> deleteRelatedPackageItems(OrderOverview obj)
+        {
+            var getNestedPackage = await _dBRepository.GetMultiple(x => x.IsPackage == true && x.MainPackageId == obj.Id);
+            if (getNestedPackage != null)
+            {
+                foreach (var item in getNestedPackage)
+                {
+                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == item.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var packageItem in packageItems)
+                        {
+                            await _dBRepository.Delete(packageItem);
+                        }
+                    }
+
+                    await _dBRepository.Delete(item);
+                    await deleteRelatedPackageItems(item);
+                }
+            }
+            return true;
         }
     }
 }
