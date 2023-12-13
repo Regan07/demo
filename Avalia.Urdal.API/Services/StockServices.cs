@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services
             var allOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => allOrderIds.Contains(x.OrderId));
 
             IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehouseOrderItems = null;
-            if(filter.ProductId != null && filter.ProductId != 0)
+            if (filter.ProductId != null && filter.ProductId != 0)
             {
                 //it is enough to take this only when filter is applied for a particular product
                 reservedWarehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == filter.ProductId && x.SaleOrderId != null && x.SaleOrderId != 0 && x.SaleOrderlineId != null && x.SaleOrderlineId != 0);
@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Services
 
                                     List<int> saleOrderIdsToReadNumbers = new List<int>();
                                     //do this logic only when filter is applied for a single product
-                                    if(filter.ProductId != null && filter.ProductId != 0 && reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0)
+                                    if (filter.ProductId != null && filter.ProductId != 0 && reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0)
                                     {
                                         foreach (var reservedWarehouseOrderItem in reservedWarehouseOrderItems)
                                         {
@@ -249,19 +249,19 @@ namespace Avalia.Urdal.API.Services
                                             if (receivedOrderItems != null && receivedOrderItems.Count() > 0)
                                             {
                                                 var sumOfStock = receivedOrderItems.Sum(x => x.ReceivedQty + x.AdjustedQty);
-                                                if(sumOfStock != null && sumOfStock != 0)
+                                                if (sumOfStock != null && sumOfStock != 0)
                                                 {
                                                     var itemsWithoutBatch = receivedOrderItems.Where(x => string.IsNullOrEmpty(x.BatchNumber));
-                                                    if(itemsWithoutBatch != null && itemsWithoutBatch.Count() > 0)
+                                                    if (itemsWithoutBatch != null && itemsWithoutBatch.Count() > 0)
                                                     {
                                                         var sumOfStockForItemsWithoutBatch = itemsWithoutBatch.Sum(x => x.ReceivedQty + x.AdjustedQty);
-                                                        if(sumOfStockForItemsWithoutBatch != null && sumOfStockForItemsWithoutBatch != 0)
+                                                        if (sumOfStockForItemsWithoutBatch != null && sumOfStockForItemsWithoutBatch != 0)
                                                         {
                                                             var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Order_Id == reservedWarehouseOrderItem.SaleOrderId && x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                                             var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
 
                                                             var receivedOrderPerSaleOrder = new ReceivedOrderWrapper { SaleOrderId = reservedWarehouseOrderItem.SaleOrderId, OnStock = sumOfStockForItemsWithoutBatch, OnCustomerOrder = onCustomerQtyPerBatch };
-                                                            if(stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
+                                                            if (stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
                                                             {
                                                                 stockPerLocation.ReceivedOrderWithSaleOrderReferences = new List<ReceivedOrderWrapper>();
                                                             }
@@ -276,7 +276,7 @@ namespace Avalia.Urdal.API.Services
                                                         foreach (var groupedByBatchNumber in groupedByBatchNumberList)
                                                         {
                                                             var stockPerPerlocationObj = stockPerLocation.ReceivedOrderWithBatches.FirstOrDefault(x => x.BatchNumber == groupedByBatchNumber.Key);
-                                                            if(stockPerPerlocationObj != null)
+                                                            if (stockPerPerlocationObj != null)
                                                             {
                                                                 stockPerPerlocationObj.SaleOrderId = reservedWarehouseOrderItem.SaleOrderId;
                                                                 saleOrderIdsToReadNumbers.Add((int)reservedWarehouseOrderItem.SaleOrderId);
@@ -289,12 +289,12 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                     //set sale order number for reserved stock items
-                                    if(saleOrderIdsToReadNumbers != null && saleOrderIdsToReadNumbers.Count > 0)
+                                    if (saleOrderIdsToReadNumbers != null && saleOrderIdsToReadNumbers.Count > 0)
                                     {
                                         var saleOrderObjs = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => saleOrderIdsToReadNumbers.Contains(x.Id));
                                         foreach (var saleOrderObj in saleOrderObjs)
                                         {
-                                            if(stockPerLocation.ReceivedOrderWithSaleOrderReferences != null && stockPerLocation.ReceivedOrderWithSaleOrderReferences.Count > 0)
+                                            if (stockPerLocation.ReceivedOrderWithSaleOrderReferences != null && stockPerLocation.ReceivedOrderWithSaleOrderReferences.Count > 0)
                                             {
                                                 var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithSaleOrderReferences.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
                                                 foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
@@ -302,7 +302,7 @@ namespace Avalia.Urdal.API.Services
                                                     saleOrderReferenceStock.SaleOrderNumber = saleOrderObj.Number;
                                                 }
                                             }
-                                            if(stockPerLocation.ReceivedOrderWithBatches != null && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
+                                            if (stockPerLocation.ReceivedOrderWithBatches != null && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
                                             {
                                                 var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithBatches.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
                                                 foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
@@ -1398,7 +1398,7 @@ namespace Avalia.Urdal.API.Services
                                                 var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                                 if (orderOverviewObj != null)
                                                 {
-                                                   // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
                                                     //orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
@@ -2305,7 +2305,12 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
         {
             List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
-            var warehouses = await _warehouseManipulations.GetMultiple(x => x.IsActive);
+            var warehouses = await _warehouseServices.GetMyWarehouses();
+
+            if (warehouses == null || warehouses.Count == 0)
+            {
+                return productInStockModels;
+            }
 
             //check if any reserved is available
             if (order_id != 0 && orderoverview_id != 0)
