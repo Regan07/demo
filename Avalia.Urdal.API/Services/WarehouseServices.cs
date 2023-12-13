@@ -1465,6 +1465,7 @@ namespace Avalia.Urdal.API.Services
 
                             //update the orderitem ref in orderline
                             item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
+                            item.SupplierOrderId = warehouseOrder.Id;
                             await _orderOverviewManipulations.Update(item);
                         }
 
