@@ -2992,27 +2992,49 @@ namespace Avalia.Urdal.API.Services
         private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, OrderOverview item, decimal qtyToAdjust,
              List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
-            WarehouseReceivedOrder getExistingItem = null;
             var getWorkFlow = allWorkflows.Find(x => x.Id == productObj.Workflow_Id);
+
+            List<string> batchNumbers = new List<string>();
+            if(!string.IsNullOrEmpty(item.BatchNumber))
+            {
+                batchNumbers = JsonConvert.DeserializeObject<List<string>>(item.BatchNumber);
+            }
+            if(batchNumbers == null)
+            {
+                batchNumbers = new List<string>();
+            }
+            IEnumerable<WarehouseReceivedOrder> getExistingItemAsync = null;
             if (productObj != null && productObj.BatchRequired)
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && x.BatchNumber != null
-                                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                                                            && batchNumbers.Contains(x.BatchNumber) && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             }
             else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && x.BatchNumber != null
-                                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                                                            && batchNumbers.Contains(x.BatchNumber) && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             }
             else
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            }
+
+            WarehouseReceivedOrder getExistingItem = null;
+            if (getExistingItemAsync != null && getExistingItemAsync.Count() > 0)
+            {
+                if(item.SupplierOrderItemIdRef != null && item.SupplierOrderItemIdRef != 0)
+                {
+                    //this means this orderoverview has some reserved stocks which need to be removed first, so sort the received items accordingly
+                    getExistingItem = getExistingItemAsync.OrderByDescending(x => x.OrderItemId == item.SupplierOrderItemIdRef).ThenBy(x => x.ReceivedOn).FirstOrDefault();
+                }
+                else
+                {
+                    //or do normal sorting
+                    getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                }
             }
 
             //logic for allowing stock in negative
