@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IDigicareServices, DigicareServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
+            services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();

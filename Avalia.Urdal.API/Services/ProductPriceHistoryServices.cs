@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -17,6 +18,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<ProductPackage> _productPackageRepository;
         private readonly IDBRepository<Product> _productRepository;
+        private readonly IMapper _mapper;
 
         public ProductPriceHistoryServices(IConfiguration configuration, string dbName)
         {
@@ -84,7 +86,8 @@ namespace Avalia.Urdal.API.Services
                     newObject.SalesPrice = oldObject.SalesPrice;
                     newObject.SalesPriceIncVat = oldObject.SalesPriceIncVat;
                     newObject = await _productRepository.Update(newObject);
-                } else
+                } 
+                else
                 {
                     await UpdatePackagePrices(newObject);
                 }
@@ -102,33 +105,40 @@ namespace Avalia.Urdal.API.Services
         {
             // all the package where this product involved!
             var productIncludedToPackage = await _productPackageRepository.GetMultiple(x => x.ProductId == product.Id);
-            var groupedItems = productIncludedToPackage.GroupBy(x => x.PackageId);
-
-            var allPackageIds = productIncludedToPackage.Select(x => x.PackageId).ToList();
-            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModel>(x => allPackageIds.Contains(x.Id));
-            
-            if (groupedItems != null)
+            if(productIncludedToPackage != null && productIncludedToPackage.Count() > 0)
             {
-                foreach (var groupItem in groupedItems)
-                {
-                    foreach (var productPackageItem in groupItem)
-                    {
-                        productPackageItem.UnitCost = product.CostPrice;
-                        productPackageItem.SalesPrice = product.SalesPrice;
+                var groupedItems = productIncludedToPackage.GroupBy(x => x.PackageId);
 
-                        await _productPackageRepository.Update(productPackageItem);
-                    }
-                    var parentPackageObj = allProducts.FirstOrDefault(x => x.Id == groupItem.Key);
-                    if (parentPackageObj != null)
+                var allPackageIds = productIncludedToPackage.Select(x => x.PackageId).ToList();
+                var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModel>(x => allPackageIds.Contains(x.Id));
+
+                if (groupedItems != null)
+                {
+                    foreach (var groupItem in groupedItems)
                     {
-                        await CalculateParentPackagePricesAsync(parentPackageObj);
+                        foreach (var productPackageItem in groupItem)
+                        {
+                            productPackageItem.UnitCost = product.CostPrice;
+                            productPackageItem.SalesPrice = product.SalesPrice;
+
+                            await _productPackageRepository.Update(productPackageItem);
+                        }
+                        var parentPackageObj = allProducts.FirstOrDefault(x => x.Id == groupItem.Key);
+                        if (parentPackageObj != null)
+                        {
+                            var upatedProduct = await CalculateParentPackagePricesAsync(parentPackageObj);
+
+                            //call the UpdatePackagePrices again since the current product might also be content of another package
+                            await UpdatePackagePrices(upatedProduct);
+                        }
                     }
                 }
             }
+            
             return true;
         }
 
-        private async Task CalculateParentPackagePricesAsync(DTO_ProductSimplifiedModel parentPackageObj)
+        private async Task<Product> CalculateParentPackagePricesAsync(DTO_ProductSimplifiedModel parentPackageObj)
         {
             var productObj = await _productRepository.GetSingle(x => x.Id == parentPackageObj.Id);
 
@@ -156,6 +166,7 @@ namespace Avalia.Urdal.API.Services
             productObj.GrosMargin = grossMargin;
             productObj.SalesPriceIncVat = salesPriceIncVat;
             await _productRepository.Update(productObj);
+            return productObj;
         }
     }
 }
