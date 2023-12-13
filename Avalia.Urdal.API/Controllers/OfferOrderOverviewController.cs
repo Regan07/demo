@@ -42,15 +42,16 @@ namespace Avalia.Urdal.API.Controllers
             _currencyRepository = currencyRepository;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("get_view/{offer_id}")]
         public async Task<IEnumerable<OfferOverviewModel>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
-            int offer_id)
+            int offer_id,
+            [FromBody] List<string> zones)
         {
             //DynamicParameters parameters = new DynamicParameters();
             //parameters.Add("@offer_id", offer_id);
-            var _list = await dBProcedureRepository.GetOverView(offer_id);
+            var _list = await dBProcedureRepository.GetOverView(offer_id, zones);
 
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(offer_id);
