@@ -412,6 +412,6 @@ namespace Avalia.Urdal.API.Models
         public const string BANK = "bank";
         public const string CASHIER = "cashier";
 
-
+        public const string OFFER_FILTER_NO_ZONE = "no_zone";
     }
 }
