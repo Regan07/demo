@@ -1391,6 +1391,8 @@ namespace Avalia.Urdal.API.Services
                                                                                     && x.SupplierId != null && x.SupplierId != 0
                                                                                     && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
 
+                orderLines = orderLines.Where(x => x.IsPackage == null || (x.IsPackage != null && !(bool)x.IsPackage));
+
                 if (orderLines != null && orderLines.Any())
                 {
                     int defaultWarehouseId = 0;
