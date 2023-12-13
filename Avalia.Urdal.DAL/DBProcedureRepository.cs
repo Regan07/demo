@@ -955,11 +955,11 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 			    and  ord.StartDate is not null  {startDateQuery}";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear  ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {
@@ -995,11 +995,11 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 			                    and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear    ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {

@@ -282,7 +282,7 @@ namespace Avalia.Urdal.API.Controllers
             int product_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
-            var allOrderMaterials = await _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == product_id);
+            //var allOrderMaterials = await _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == product_id);
             var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id);
 
             var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);

@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
@@ -94,6 +95,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -128,6 +130,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _productPackagesRepository = productPackagesRepository;
+            _productSupplierRepository = productSupplierRepository;
 
             _logger = logger;
             _authServices = authServices;
@@ -242,6 +245,7 @@ namespace Avalia.Urdal.API.Services
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndex);
 
                                 // Update parent package prices
+                                currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                                 {
                                     var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
@@ -279,8 +283,12 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, 
+                            var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, 
                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
+                            if (newProduct != null)
+                            {
+                                currentPackageChildren.Add(newProduct);
+                            }
                             // calculate total prices for the package!
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
@@ -622,6 +630,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.VismaBusiness_Id = orderProduct.VismaBusiness_Id;
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
+            orderOverview.SupplierId = orderProduct.Supplier_Id;
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             int additionalRateTaxProductId = 0;
             if (productObj != null)
@@ -660,6 +669,17 @@ namespace Avalia.Urdal.API.Services
                 if (orderOverview.Vat == null)
                 {
                     orderOverview.Vat = 25;
+                }
+
+                if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
+                {
+                    orderOverview.ProductGroupId = productObj.Group_Id;
+                }
+                // set main supplier in the order overview!
+                var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
+                if (mainSupplier != null && (orderOverview.SupplierId == null || orderOverview.SupplierId == 0))
+                {
+                    orderOverview.SupplierId = mainSupplier.SupplierId;
                 }
             }
             else
@@ -749,7 +769,6 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Modified_On = DateTime.Now;
             orderOverview.Modified_By = orderProduct.UserId;
 
-            orderOverview.SupplierId = orderProduct.Supplier_Id;
             orderOverview.BatchNumber = orderProduct.BatchNumber;
             orderOverview.WarehouseId = orderProduct.WarehouseId;
             orderOverview.LocationId = orderProduct.LocationId;
@@ -1604,7 +1623,7 @@ namespace Avalia.Urdal.API.Services
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
             // Currency logic should work only when we add Product
-            if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate > 0) && activeCurrencyExchangeRate != 0)
+            if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
             {
                 // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
                 if (previousCurrencyExchangeRate != 0)
@@ -2987,27 +3006,49 @@ namespace Avalia.Urdal.API.Services
         private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, OrderOverview item, decimal qtyToAdjust,
              List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
-            WarehouseReceivedOrder getExistingItem = null;
             var getWorkFlow = allWorkflows.Find(x => x.Id == productObj.Workflow_Id);
+
+            List<string> batchNumbers = new List<string>();
+            if(!string.IsNullOrEmpty(item.BatchNumber))
+            {
+                batchNumbers = JsonConvert.DeserializeObject<List<string>>(item.BatchNumber);
+            }
+            if(batchNumbers == null)
+            {
+                batchNumbers = new List<string>();
+            }
+            IEnumerable<WarehouseReceivedOrder> getExistingItemAsync = null;
             if (productObj != null && productObj.BatchRequired)
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && x.BatchNumber != null
-                                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                                                            && batchNumbers.Contains(x.BatchNumber) && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             }
             else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && x.BatchNumber != null
-                                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                                                            && batchNumbers.Contains(x.BatchNumber) && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             }
             else
             {
-                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            }
+
+            WarehouseReceivedOrder getExistingItem = null;
+            if (getExistingItemAsync != null && getExistingItemAsync.Count() > 0)
+            {
+                if(item.SupplierOrderItemIdRef != null && item.SupplierOrderItemIdRef != 0)
+                {
+                    //this means this orderoverview has some reserved stocks which need to be removed first, so sort the received items accordingly
+                    getExistingItem = getExistingItemAsync.OrderByDescending(x => x.OrderItemId == item.SupplierOrderItemIdRef).ThenBy(x => x.ReceivedOn).FirstOrDefault();
+                }
+                else
+                {
+                    //or do normal sorting
+                    getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                }
             }
 
             //logic for allowing stock in negative
