@@ -1609,7 +1609,7 @@ namespace Avalia.Urdal.API.Services
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
             // Currency logic should work only when we add Product
-            if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate > 0) && activeCurrencyExchangeRate != 0)
+            if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
             {
                 // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
                 if (previousCurrencyExchangeRate != 0)
