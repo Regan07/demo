@@ -758,13 +758,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 MailSender.SendMailAsync(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
+                obj.Status = Constants.OFFER_STATE_SENT;
+
                 if (model.ForApproval)
                 {
-                    obj.Status = Constants.OFFER_STATE_SENT;
                     obj.IsUserActionSubmitted = null;
-                    await _offerRepository.Update(obj);
                 }
 
+                 await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
                 await addHistory(obj, "Sent", receipents);
