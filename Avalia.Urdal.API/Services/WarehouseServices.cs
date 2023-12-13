@@ -1382,7 +1382,6 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds)
         {
             orderlineIds ??= new List<int>();
-
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
             if (saleOrderObj != null)
             {
@@ -1469,10 +1468,10 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
-
-                } else
+                }
+                else
                 {
-                    throw new Exception("No products are found to create supplier order");
+                    throw new Exception("No supplier is selected on supplier column!");
                 }
             }
 

@@ -521,17 +521,22 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                obj.UpdatedBy = _authServices.GetUserId();
                 var oldStatus = findOrderStatusTextByValue(obj.Status);
-                obj.UpdatedOn = DateTime.Now;
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                var newStatus = findOrderStatusTextByValue(newObj.Status);
+
+                var updateDataModel = CommonHelper.Clone(newObj);
+                updateDataModel.UpdatedOn = DateTime.Now;
+                updateDataModel.UpdatedBy = _authServices.GetUserId();
+
+                updateDataModel = await _commonManipulations.Update(updateDataModel);
+
+                var newStatus = findOrderStatusTextByValue(updateDataModel.Status);
                 if (oldStatus != newStatus)
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
                     await addWarehouseOrderTrackingActivity(id, action, null);
                 }
-                return newObj;
+                return updateDataModel;
             }
             else
             {

@@ -775,9 +775,21 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<OfferOverviewModel>> GetOverView(int offer_id)
+        public async Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones)
         {
             var result = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offer_id);
+            if (zones != null && zones.Any())
+            {
+                bool noZone = zones.Any(x => x == Constants.OFFER_FILTER_NO_ZONE);
+                if (noZone)
+                { 
+                    result = result.Where(x => zones.Contains(x.ZoneValue) || string.IsNullOrEmpty(x.ZoneValue));
+                }
+                else
+                {
+                    result = result.Where(x => zones.Contains(x.ZoneValue));
+                }
+            }
 
             List<OfferOverviewModel> models = new List<OfferOverviewModel>();
             
