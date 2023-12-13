@@ -450,6 +450,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
             parameters.Add("@userId", _authServices.GetUserId());
 
+            parameters.Add("@lastUpdatedOnFrom", paginationRequest.LastUpdatedOnFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastUpdatedOnTill", paginationRequest.LastUpdatedOnTill != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnTill) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
             return parameters;
         }
 

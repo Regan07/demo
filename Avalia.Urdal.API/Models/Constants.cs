@@ -406,6 +406,8 @@ namespace Avalia.Urdal.API.Models
         public const string BANK = "bank";
         public const string CASHIER = "cashier";
 
+        // lead constants
+        public const string LEAD_STATUS_CHANGED = "status_changed";
 
     }
 }

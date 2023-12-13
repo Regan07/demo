@@ -414,6 +414,7 @@ namespace Avalia.Urdal.API.Services
                 leadHistory.NewStatus = newObj.Status;
                 leadHistory.CreatedOn = DateTime.Now;
                 leadHistory.Comments = "Updated!";
+                leadHistory.Type = Constants.LEAD_STATUS_CHANGED;
                 leadHistory.CreatedBy = _authServices.GetUserId();
                 await _leadHistoryRepo.Add(leadHistory);
             }

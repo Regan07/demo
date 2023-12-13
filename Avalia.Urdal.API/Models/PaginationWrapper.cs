@@ -313,6 +313,9 @@ namespace Avalia.Urdal.API.Models
         public bool ShowOnlyAvailable { get; set; }
         public int? EmployeesCountFrom { get; set; }
         public int? EmployeesCountTill { get; set; }
+
+        public DateTime? LastUpdatedOnFrom { get; set; }
+        public DateTime? LastUpdatedOnTill { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest
