@@ -316,6 +316,7 @@ namespace Avalia.Urdal.API.Models
 
         public DateTime? LastUpdatedOnFrom { get; set; }
         public DateTime? LastUpdatedOnTill { get; set; }
+        public List<int> LeadIds { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest
