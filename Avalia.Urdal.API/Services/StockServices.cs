@@ -148,7 +148,7 @@ namespace Avalia.Urdal.API.Services
 
             var allReceivedOrders = await _receivedOrdersManipulations.GetAllWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>();
 
-            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0);
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
             var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelWithWarehouseId>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -173,6 +173,12 @@ namespace Avalia.Urdal.API.Services
             {
                 //it is enough to take this only when filter is applied for a particular product
                 reservedWarehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == filter.ProductId && x.SaleOrderId != null && x.SaleOrderId != 0 && x.SaleOrderlineId != null && x.SaleOrderlineId != 0);
+                if(reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0 && getAllOrderMaterials != null && getAllOrderMaterials.Count() > 0)
+                {
+                    //apply this logic to omit the invoiced orderlines from showing on stock
+                    var orderOverviewIds = getAllOrderMaterials.Select(x => x.Id);
+                    reservedWarehouseOrderItems = reservedWarehouseOrderItems.Where(x => orderOverviewIds.Contains((int)x.SaleOrderlineId));
+                }
             }
 
             var availableStocks = procedureStocks;
