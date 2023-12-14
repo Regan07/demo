@@ -2356,6 +2356,7 @@ BEGIN
 END; -- Vis kun tilgjengelig
 
 
+<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_242.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadChartByStatus')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadChartByStatus',
@@ -2366,6 +2367,8 @@ BEGIN
 )
 END;
 
+=======
+>>>>>>> feature/aks_cases/13_12_2023:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_237_2.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadSellerChart')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadSellerChart',
@@ -2395,6 +2398,105 @@ BEGIN
     N'Number of leads in each status',
     N'Number of leads in each status',
     N'Number of leads in each status'
+<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_242.sql
+=======
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'numberOfEmployees')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'numberOfEmployees',
+    N'Number of employees',
+    N'Number of employees',
+    N'Number of employees',
+    N'Number of employees'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'appointmentFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'appointmentFrom',
+    N'From',
+    N'Fra',
+    N'From',
+    N'From'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'appointmentTill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'appointmentTill',
+    N'To',
+    N'Til',
+    N'To',
+    N'To'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'from')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'from',
+    N'From',
+    N'Fra',
+    N'From',
+    N'From'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'to')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'to',
+    N'To',
+    N'Til',
+    N'To',
+    N'To'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'oldMainStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'oldMainStatus',
+    N'Old main status',
+    N'Old main status',
+    N'Old main status',
+    N'Old main status'
+)
+END;
+
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'showManageColumns')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'showManageColumns',
+    N'Show manage columns',
+    N'Show manage columns',
+    N'Show manage columns',
+    N'Show manage columns'
+)
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'showExportAction')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'showExportAction',
+    N'Show export action',
+    N'Show export action',
+    N'Show export action',
+    N'Show export action'
+)
+END;
+
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'showImportAction')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'showImportAction',
+    N'Show import action',
+    N'Show import action',
+    N'Show import action',
+    N'Show import action'
+>>>>>>> feature/aks_cases/13_12_2023:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_237_2.sql
 )
 END;
 
