@@ -61,6 +61,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public List<int> Fabricates { get; set; }
         public decimal? KickBackFrom { get; set; }
         public decimal? KickBackTo { get; set; }
+        public bool? IsKickback { get; set; }
     }
 
     public class EquipmentKickbackReportShareModel : EquipmentKickbackReportRequest

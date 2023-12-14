@@ -171,9 +171,31 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export(MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(LeadPaginationRequest paginationRequest,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IMapper mapper)
         {
-            string filePath = await _leadServices.ExportLeads(ids.ids);
+            List<LeadPaginationModel> leadsListToExport = new List<LeadPaginationModel>();
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                var selectedLeadsToExport = await _commonManipulations.GetMultiple(x => paginationRequest.LeadIds.Contains(x.Id));
+                if (selectedLeadsToExport != null && selectedLeadsToExport.Count() > 0)
+                {
+                    leadsListToExport = mapper.Map<List<LeadPaginationModel>>(selectedLeadsToExport.ToList());
+                }
+            }
+            else
+            {
+                if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+                var parameters = constructPaginationParams(paginationRequest, true);
+                var result = await dBProcedureRepository.PaginateLeads(parameters);
+                if (result != null && result.Count() > 0)
+                {
+                    leadsListToExport = result.ToList();
+                }
+            }
+
+            string filePath = await _leadServices.ExportLeads(leadsListToExport);
             return Path.GetFileName(filePath);
         }
 
@@ -385,7 +407,7 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetPaginateLeadsCount(parameters);
         }
 
-        private DynamicParameters constructPaginationParams(LeadPaginationRequest paginationRequest)
+        private DynamicParameters constructPaginationParams(LeadPaginationRequest paginationRequest, bool isForExport = false)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
@@ -394,6 +416,11 @@ namespace Avalia.Urdal.API.Controllers
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
+            if (isForExport)
+            {
+                page = 1;
+                rowsPerPage = -1;
+            }
             if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
             int offset = (page * rowsPerPage) - rowsPerPage;
@@ -452,6 +479,16 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
             parameters.Add("@userId", _authServices.GetUserId());
+
+            parameters.Add("@lastUpdatedOnFrom", paginationRequest.LastUpdatedOnFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastUpdatedOnTill", paginationRequest.LastUpdatedOnTill != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnTill) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            /*string leadIds = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                leadIds = JsonConvert.SerializeObject(paginationRequest.LeadIds);
+            }
+            parameters.Add("@leadIds", leadIds);*/
 
             return parameters;
         }

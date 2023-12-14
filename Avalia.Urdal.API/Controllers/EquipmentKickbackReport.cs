@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@kickbackfrom", request.KickBackFrom ?? 0);
             parameters.Add("@kickbackto", request.KickBackTo ?? 0);
+            parameters.Add("@iskickback", request.IsKickback);
 
             var results = await _dBProcedureRepository.GetEquipmentKickbackReport(parameters);
 
