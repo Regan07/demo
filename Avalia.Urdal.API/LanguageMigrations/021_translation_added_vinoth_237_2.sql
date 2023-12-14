@@ -2356,7 +2356,6 @@ BEGIN
 END; -- Vis kun tilgjengelig
 
 
-<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_242.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadChartByStatus')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadChartByStatus',
@@ -2367,8 +2366,6 @@ BEGIN
 )
 END;
 
-=======
->>>>>>> feature/aks_cases/13_12_2023:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_237_2.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadSellerChart')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadSellerChart',
@@ -2397,10 +2394,7 @@ BEGIN
     N'Number of leads in each status',
     N'Number of leads in each status',
     N'Number of leads in each status',
-    N'Number of leads in each status'
-<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_242.sql
-=======
-)
+    N'Number of leads in each status')
 END;
 
 
@@ -2495,9 +2489,7 @@ BEGIN
     N'Show import action',
     N'Show import action',
     N'Show import action',
-    N'Show import action'
->>>>>>> feature/aks_cases/13_12_2023:Avalia.Urdal.API/LanguageMigrations/021_translation_added_vinoth_237_2.sql
-)
+    N'Show import action')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'waitingForClarificationInvoicesOnlyListedhere')
