@@ -2079,3 +2079,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'autoAddToOffer', N'Auto add to offer', N'Auto add to offer', N'Auto add to offer', N'Auto add to offer')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'liveCurrencyExchangeRate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'dashboard', N'liveCurrencyExchangeRate', N'Live currency exch. rates', N'Live currency exch. rates', N'Live currency exch. rates', N'Live currency exch. rates')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'liveExchangeRate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'liveExchangeRate', N'Live exch. rates', N'Live exch. rates', N'Live exch. rates', N'Live exch. rates')
+END;
