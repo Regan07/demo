@@ -2348,6 +2348,7 @@ namespace Avalia.Urdal.API.Services
                 neworderOverview.IsPacked = null;
                 neworderOverview.SupplierOrderId = null;
                 neworderOverview.SupplierOrderItemId = null;
+                neworderOverview.SupplierOrderItemIdRef = null;
                 neworderOverview.Supplier_InvoiceId = null;
                 neworderOverview.Supplier_InvoiceNumber = null;
                 neworderOverview.Tripletex_Id = null;
@@ -2365,7 +2366,6 @@ namespace Avalia.Urdal.API.Services
                 neworderOverview.ExpenseId = null;
                 neworderOverview.CopiedFromOrderOverviewId = null;
                 neworderOverview.CopiedToOrderId = null;
-                neworderOverview.SupplierOrderItemIdRef = null;
 
                 await _orderOverviewRepository.Add(neworderOverview);
             }
