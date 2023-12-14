@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IAuthServices _authServices;
 
         public OfferOrderOverviewService(
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerSaleType> customerSaleTypesRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IAuthServices authServices)
         {
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _customerSaleTypesRepository = customerSaleTypesRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _offerAttachmentRepository = offerAttachmentRepository;
+            _productSupplierRepository = productSupplierRepository;
 
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
@@ -518,6 +521,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
+            orderOverview.SupplierId = orderProduct.Supplier_Id;
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             // decimal productTax = 0;
             if (productObj != null)
@@ -562,6 +566,17 @@ namespace Avalia.Urdal.API.Services
                 var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
                 orderOverview.Unit_Id = productUnitId;
                 orderOverview.Vat = 25;
+            }
+
+            if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
+            {
+                orderOverview.ProductGroupId = productObj.Group_Id;
+            }
+            // set main supplier in the order overview!
+            var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
+            if (mainSupplier != null && (orderOverview.SupplierId == null || orderOverview.SupplierId == 0))
+            {
+                orderOverview.SupplierId = mainSupplier.SupplierId;
             }
 
             if (fromVismaLakksSync == true)
@@ -796,6 +811,7 @@ namespace Avalia.Urdal.API.Services
             //var productIds = await _productsRepository.GetMultiple();
             if (result != null)
             {
+                var allUnits = await _unitsRepository.GetAll();
                 var productIds = result.Select(x => x.Product_Id);
                 var products = new List<Product>();
                 if (productIds != null)
@@ -816,6 +832,11 @@ namespace Avalia.Urdal.API.Services
                         {
                             offerOverview.IsOpenStructure = productObj.OpenStructure ?? false;
                         }
+                    }
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                    if (unitObj != null)
+                    {
+                        offerOverview.UnitName = unitObj.Name;
                     }
                     models.Add(offerOverview);
                 }
