@@ -2675,6 +2675,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ZoneValue { get; set; }
         public virtual decimal? OriginalQty { get; set; }
         public virtual bool IsPackage { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
