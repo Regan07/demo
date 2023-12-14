@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Services
             return newObject;
         }
     
-        private async Task<bool> UpdatePackagePrices(Product product)
+        public async Task<bool> UpdatePackagePrices(Product product)
         {
             // all the package where this product involved!
             var productIncludedToPackage = await _productPackageRepository.GetMultiple(x => x.ProductId == product.Id);

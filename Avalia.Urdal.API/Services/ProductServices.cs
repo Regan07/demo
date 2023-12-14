@@ -21,70 +21,49 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
-        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<Currency> _currencyManipulations;
         private readonly IDBRepository<CurrencyList> _currencyNamesRepository;
-        private readonly IDBRepository<GrossMargin> _grossMarginRepository;
-        private readonly IDBRepository<SalesAccount> _saleAccountRepository;
-        private readonly ILoggerManager _logger;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<DiscountGroup> _discountGroupsRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
-        private readonly IDBRepository<WorkflowState> _workflowStatesRepository;
-        private readonly IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository;
-        private readonly IDBRepository<WorkOrderColumn> _workOrderColumnsRepository;
+
+        private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
-        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IProductHangfireServices _productHangfireServices;
 
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductUnit> productUnitRepository,
-            IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<Currency> currencyManipulations,
             IDBRepository<CurrencyList> currencyNamesRepository,
-            IDBRepository<GrossMargin> grossMarginRepository,
-            IDBRepository<SalesAccount> saleAccountRepository,
-            IDBRepository<WorkflowState> workflowStatesRepository,
-            IDBRepository<ProductWorkFlow> productWorkflowStatesRepository,
-            IDBRepository<WorkOrderColumn> workOrderColumnsRepository,
-            ILoggerManager logger,
-            IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<DiscountGroup> discountGroupsRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             IDBRepository<CustomerNetPrice> customerNetPricesRepository,
+
+            ILoggerManager logger,
             IAuthServices authServices,
             IProductPriceHistoryServices productPriceServices,
-            ISyncForIntegrations syncForIntegrations,
             IProductHangfireServices productHangfireServices)
         {
             _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
             _productUnitRepository = productUnitRepository;
-            _unitMatrixRepository = unitMatrixRepository;
             _currencyManipulations = currencyManipulations;
             _currencyNamesRepository = currencyNamesRepository;
-            _grossMarginRepository = grossMarginRepository;
-            _saleAccountRepository = saleAccountRepository;
-            _workflowStatesRepository = workflowStatesRepository;
-            _productWorkflowStatesRepository = productWorkflowStatesRepository;
-            _workOrderColumnsRepository = workOrderColumnsRepository;
-            _logger = logger;
-            _usersRepository = usersRepository;
             _customersRepository = customersRepository;
             _discountGroupsRepository = discountGroupsRepository;
             _productGroupsRepository = productGroupsRepository;
             _productPriceHistoryRepository = productPriceHistoryRepository;
             _customerNetPricesRepository = customerNetPricesRepository;
+
+            _logger = logger;
             _authServices = authServices;
             _productPriceServices = productPriceServices;
-            _syncForIntegrations = syncForIntegrations;
             _productHangfireServices = productHangfireServices;
         }
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
@@ -472,8 +451,10 @@ namespace Avalia.Urdal.API.Services
                                     var vatValue = product.VATId;
                                     decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                                     product.SalesPriceIncVat = salesPriceIncVat;
-                                    await _productRepository.Update(product);
+                                    var newObj = await _productRepository.Update(product);
 
+                                    // add the logics to update package as well
+                                    await _productPriceServices.UpdatePackagePrices(newObj);
                                 }
 
                                 //add the price history
