@@ -407,47 +407,79 @@ namespace Avalia.Urdal.API.Services
         {
             if (currency.ExchangeRate != 0)
             {
+                var userId = _authServices.GetUserId();
+
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
 
-                IEnumerable<int?> productSuppliersId = allProductSuppliers.Select(x => x.ProductId);
-                if (productSuppliersId == null) productSuppliersId = new List<int?>();
+                var productIds = allProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+                if (productIds == null) productIds = new List<int>();
 
-                var allProducts = await _productRepository.GetMultiple(x => productSuppliersId.Contains(x.Id));
+                var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                var todaysDate = DateTime.Now.Date;
+                var allProductHistories = await _productPriceHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId) 
+                                                                                                && x.PriceValidFrom <= todaysDate); // can add isUpdated check to improve performance
 
                 foreach (var item in allProductSuppliers)
                 {
                     if (item.RealCost != null)
                     {
-                        item.RealCostNOK = item.RealCost * currency.ExchangeRate;
-                        await _productSupplierRepository.Update(item);
+                        bool canDoThePricesUpdateNow = currency.ValidFrom.Date <= todaysDate;
+
+                        bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
+
+
+                        if (canDoThePricesUpdateNow)
+                        {
+                            // have to make sure this was the recent date
+                            var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
+                            if (productHistories.Any())
+                            {
+                                var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
+                                if (currency.ValidFrom.Date < recentPriceValidFromDate)
+                                {
+                                    canDoThePricesUpdateNow = false;
+                                }
+                            }
+
+                        }
+
+                        if (canDoThePricesUpdateNow)
+                        {
+                            // update supplier cost
+                            item.RealCostNOK = item.RealCost * currency.ExchangeRate;
+                            await _productSupplierRepository.Update(item);
+                        }
 
                         if (item.IsMain)
                         {
                             var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                             if (product != null)
                             {
-                                product.CostPrice = item.RealCostNOK;
-                                decimal salesPrice;
-                                // calculate the sales_price based on updated gross margin
-                                if (product.GrosMargin > 0)
+                                if (canDoThePricesUpdateNow)
                                 {
-                                    salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                    product.CostPrice = item.RealCostNOK;
+                                    decimal salesPrice = product.CostPrice ?? 0;
+                                    
+                                    // calculate the sales_price based on updated gross margin
+                                    if (product.GrosMargin > 0)
+                                    {
+                                        salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                    }
+
+                                    product.SalesPrice = salesPrice;
+                                    // calculate the sales_price_including_vat based on updated gross margin
+                                    var vatValue = product.VATId;
+                                    decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                    product.SalesPriceIncVat = salesPriceIncVat;
+                                    await _productRepository.Update(product);
+
                                 }
-                                else
-                                {
-                                    salesPrice = product.CostPrice ?? 0;
-                                }
-                                product.SalesPrice = salesPrice;
-                                // calculate the sales_price_including_vat based on updated gross margin
-                                var vatValue = product.VATId;
-                                decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
-                                product.SalesPriceIncVat = salesPriceIncVat;
-                                await _productRepository.Update(product);
 
                                 //add the price history
                                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                                 productPriceHistory.ProductId = product.Id;
-                                productPriceHistory.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom.Value.Date : DateTime.Now.Date;
+                                productPriceHistory.PriceValidFrom = currency.ValidFrom;
                                 productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                                 productPriceHistory.CostPrice = product.CostPrice;
                                 productPriceHistory.GrosMargin = product.GrosMargin;
@@ -461,8 +493,8 @@ namespace Avalia.Urdal.API.Services
                                 productPriceHistory.RealCostNOK = item.RealCostNOK;
 
                                 //add product price history
-                                productPriceHistory.IsUpdated = true;
-                                productPriceHistory.UpdatedBy = _authServices.GetUserId();
+                                productPriceHistory.IsUpdated = currencyDateInPastOrTodaysDate;
+                                productPriceHistory.UpdatedBy = userId;
                                 productPriceHistory.CreatedAt = DateTime.Now;
                                 await _productPriceHistoryRepository.Add(productPriceHistory);
                             }
