@@ -364,7 +364,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 packageContent.Invoice_Id = invoice.Id;
                                 //packageContent.Invoice_Item_Id = invoiceItem.Id;
-                                await _orderOverviewRepository.Add(packageContent);
+                                await _orderOverviewRepository.Update(packageContent);
                             }
                         }
 
