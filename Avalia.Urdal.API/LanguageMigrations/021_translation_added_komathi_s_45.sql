@@ -439,3 +439,18 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'supplierOrderCreated', N'Supplier order created', N'Supplier order created', N'Supplier order created', N'Supplier order created')
 END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'supplierOrderCreated')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'supplierOrderCreated', N'Supplier order created', N'Supplier order created', N'Supplier order created', N'Supplier order created')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'isKickback')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'isKickback', N'Is kickback', N'Is kickback', N'Is kickback', N'Is kickback')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'inputProductNumberOrBarcode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'inputProductNumberOrBarcode', N'Input product number or barcode', N'Input product number or barcode', N'Input product number or barcode', N'Input product number or barcode')
+END

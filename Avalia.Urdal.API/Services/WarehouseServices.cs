@@ -1385,16 +1385,30 @@ namespace Avalia.Urdal.API.Services
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
             if (saleOrderObj != null)
             {
+                var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id);
 
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x =>  orderlineIds.Contains(x.Id) && x.Order_Id == saleOrderObj.Id 
-                                                                                    && x.Product_Id != null && x.Product_Id != 0
+                var orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
                                                                                     && x.SupplierId != null && x.SupplierId != 0
-                                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
+                                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0)).ToList();
 
-                orderLines = orderLines.Where(x => x.IsPackage == null || (x.IsPackage != null && !(bool)x.IsPackage));
-
+                List<OrderOverview> allOverviews = new List<OrderOverview>();
                 if (orderLines != null && orderLines.Any())
                 {
+                    List<OrderOverview> allChildren = new List<OrderOverview>();
+                    foreach (var orderLine in orderLines)
+                    {
+                        // remove the package and create order only for the children!
+                        if (orderLine.IsPackage == true)
+                        {
+                            await getAllTheContentInThePackage(allOrderLines.ToList(), orderLine.Id, allChildren);
+                        } else
+                        {
+                            allOverviews.Add(orderLine);
+                        }
+                    }
+
+                    allOverviews.AddRange(allChildren);
+
                     int defaultWarehouseId = 0;
                     var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                     if (defaultWarehouseObj != null)
@@ -1411,7 +1425,7 @@ namespace Avalia.Urdal.API.Services
 
                     var unitMatrixes = await _unitMatrixManipulations.GetAll();
 
-                    var groupedBySupplierList = orderLines.GroupBy(x => new { x.SupplierId, x.WarehouseId });
+                    var groupedBySupplierList = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).GroupBy(x => new { x.SupplierId, x.WarehouseId });
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
                         WarehouseOrder warehouseOrder = new WarehouseOrder();
@@ -1479,6 +1493,27 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)
+        {
+            // copy it's content as well!
+            var children = overviewPackageContents.Where(x => x.PackageId == actualId || x.MainPackageId == actualId);
+            if (children != null)
+            {
+                foreach (var item in children)
+                {
+                    if (item.IsPackage == true)
+                    {
+                        // nested!
+                        await getAllTheContentInThePackage(overviewPackageContents, item.Id, allChildren);
+                    }
+                    else
+                    {
+                        allChildren.Add(item);
+                    }
+                }
+            }
         }
 
         public async Task<string> GetTypeOfOrderOrProduct(string value)
