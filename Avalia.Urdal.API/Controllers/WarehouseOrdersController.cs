@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Controllers
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
             {
-                ids = JsonConvert.SerializeObject(ids);
+                ids = JsonConvert.SerializeObject(paginationRequest.ids);
             }
 
             parameters.Add("@ids", ids);
