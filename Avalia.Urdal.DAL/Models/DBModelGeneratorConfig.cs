@@ -1406,6 +1406,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool InitialStockEnabled { get; set; }
         public virtual bool EnableProductStockItem { get; set; }
         public virtual int? ProductionModuleLayout { get; set; }
+        public virtual bool? ShowOnlyMyDepartmentUsers { get; set; }
 
     }
 
