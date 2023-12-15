@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
                 var overviewPackageContents = orderOverviewList.Where(x => (x.PackageId != null || x.MainPackageId != null));
                 overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
 
-                int orderIndex = getLastOrderIndexOnThisOffer(orderOverviewList.ToList());
+                var orderIndexObj = getLastOrderIndexOnThisOffer(orderOverviewList.ToList());
 
                 if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
@@ -209,14 +209,14 @@ namespace Avalia.Urdal.API.Controllers
                         orderOverViewClone = clearReferences(orderOverViewClone, userId);
 
                         // newOrderOverViews.Add(orderOverViewClone);
-                        orderIndex++;
+                        orderIndexObj.order_index++;
                         if (orderOverview.IsPackage)
                         {
-                            await copyNestedContentToOffer(overviewPackageContents, orderOverViewClone, orderOverview.Id, userId, orderIndex);
+                            await copyNestedContentToOffer(overviewPackageContents, orderOverViewClone, orderOverview.Id, userId, orderIndexObj);
                         }
                         else
                         {
-                            orderOverViewClone.Order_Index = orderIndex;
+                            orderOverViewClone.Order_Index = orderIndexObj.order_index;
                             await _offerOrderRepository.Add(orderOverViewClone);
                         }
                     }
@@ -227,20 +227,22 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private int getLastOrderIndexOnThisOffer(List<OfferOrderOverview> orderOverviews)
+        private OrderIndexReference getLastOrderIndexOnThisOffer(List<OfferOrderOverview> orderOverviews)
         {
+            OrderIndexReference orderIndexObj = new OrderIndexReference();
             var lastOrderRow = orderOverviews.OrderByDescending(x => x.Order_Index).FirstOrDefault();
             int orderIndex = 0;
             if (lastOrderRow != null)
             {
                 orderIndex = (lastOrderRow.Order_Index ?? 0);
             }
-            return orderIndex;
+            orderIndexObj.order_index = orderIndex;
+            return orderIndexObj;
         }
 
-        private async Task copyNestedContentToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverViewClone, int actualId, int userId, int orderIndex)
+        private async Task copyNestedContentToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverViewClone, int actualId, int userId, OrderIndexReference orderIndexObj)
         {
-            orderOverViewClone.Order_Index = orderIndex;
+            orderOverViewClone.Order_Index = orderIndexObj.order_index;
             var addedRow = await _offerOrderRepository.Add(orderOverViewClone);
             // copy it's content as well!
             var children = overviewPackageContents.Where(x => x.PackageId == actualId || x.MainPackageId == actualId);
@@ -250,17 +252,17 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var childrenClone = CommonHelper.Clone(item);
                     childrenClone = clearReferences(childrenClone, userId);
-                    orderIndex++;
+                    orderIndexObj.order_index++;
                     if (item.IsPackage)
                     {
                         childrenClone.MainPackageId = addedRow.Id;
                         // nested!
-                        await copyNestedContentToOffer(overviewPackageContents, childrenClone, item.Id, userId, orderIndex);
+                        await copyNestedContentToOffer(overviewPackageContents, childrenClone, item.Id, userId, orderIndexObj);
                     } 
                     else
                     {
                         childrenClone.PackageId = addedRow.Id;
-                        childrenClone.Order_Index = orderIndex;
+                        childrenClone.Order_Index = orderIndexObj.order_index;
                         await _offerOrderRepository.Add(childrenClone);
                     }
                 }
@@ -306,31 +308,31 @@ namespace Avalia.Urdal.API.Controllers
 
                 // get target offer order index!
                 var targetOrderOverviewList = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offer_id);
-                int orderIndex = getLastOrderIndexOnThisOffer(targetOrderOverviewList.ToList());
+                var orderIndexObj = getLastOrderIndexOnThisOffer(targetOrderOverviewList.ToList());
 
                 if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
                     foreach (var orderOverview in orderOverViews)
                     {
-                        orderIndex++;
+                        orderIndexObj.order_index++;
                         if (isMove)
                         {
                             orderOverview.Offer_Id = targetOrderObj.Id;
                             orderOverview.Modified_By = userId;
                             orderOverview.Modified_On = DateTime.Now;
-                            orderOverview.Order_Index = orderIndex;
+                            orderOverview.Order_Index = orderIndexObj.order_index;
                             await _offerOrderRepository.Update(orderOverview);
 
                             if (orderOverview.IsPackage)
                             {
-                                await moveNestedItemToo(overviewPackageContents, orderOverview, targetOrderObj.Id, userId, orderIndex);
+                                await moveNestedItemToo(overviewPackageContents, orderOverview, targetOrderObj.Id, userId, orderIndexObj);
                             }
                         }
                         else
                         {
                             if (orderOverview.IsPackage)
                             {
-                                await copyNestedItemToo(overviewPackageContents, orderOverview, 0, targetOrderObj.Id, userId, orderIndex);
+                                await copyNestedItemToo(overviewPackageContents, orderOverview, 0, targetOrderObj.Id, userId, orderIndexObj);
                             }
                             else
                             {
@@ -339,7 +341,7 @@ namespace Avalia.Urdal.API.Controllers
                                 newOrderlineObj.Modified_By = userId;
                                 newOrderlineObj.Modified_On = DateTime.Now;
                                 newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
-                                newOrderlineObj.Order_Index = orderIndex;
+                                newOrderlineObj.Order_Index = orderIndexObj.order_index;
 
                                 newOrderlineObj = clearOfferRowData(newOrderlineObj);
 
@@ -355,34 +357,34 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async Task moveNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverview, int offerId, int userId, int orderIndex)
+        private async Task moveNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverview, int offerId, int userId, OrderIndexReference orderIndexObj)
         {
             var children = overviewPackageContents.Where(x => x.PackageId == orderOverview.Id || x.MainPackageId == orderOverview.Id);
             // move nested as well!
             foreach (var childItem in children)
             {
-                orderIndex++;
+                orderIndexObj.order_index++;
                 childItem.Offer_Id = offerId;
                 childItem.Modified_By = userId;
                 childItem.Modified_On = DateTime.Now;
-                childItem.Order_Index = orderIndex;
+                childItem.Order_Index = orderIndexObj.order_index;
                 await _offerOrderRepository.Update(childItem);
 
                 if (childItem.IsPackage)
                 {
-                    await moveNestedItemToo(overviewPackageContents, childItem, offerId, userId, orderIndex);
+                    await moveNestedItemToo(overviewPackageContents, childItem, offerId, userId, orderIndexObj);
                 }
             }
         }
 
-        private async Task copyNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId, int orderIndex)
+        private async Task copyNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId, OrderIndexReference orderIndexObj)
         {
             var newOrderlineObj = CommonHelper.Clone(ownOfferOverview);
             newOrderlineObj.Offer_Id = targetOfferId;
             newOrderlineObj.Modified_By = userId;
             newOrderlineObj.Modified_On = DateTime.Now;
             newOrderlineObj.CopiedFromOrderOverviewId = ownOfferOverview.Id;
-            newOrderlineObj.Order_Index = orderIndex;
+            newOrderlineObj.Order_Index = orderIndexObj.order_index;
 
             newOrderlineObj = clearOfferRowData(newOrderlineObj);
 
@@ -401,11 +403,11 @@ namespace Avalia.Urdal.API.Controllers
             // move nested as well!
             foreach (var childItem in children)
             {
-                orderIndex++;
+                orderIndexObj.order_index++;
                 var childItemObj = CommonHelper.Clone(childItem);
                 if (childItemObj.IsPackage)
                 {
-                    await copyNestedItemToo(overviewPackageContents, childItemObj, addedRow.Id, targetOfferId, userId, orderIndex);
+                    await copyNestedItemToo(overviewPackageContents, childItemObj, addedRow.Id, targetOfferId, userId, orderIndexObj);
                 }
                 else
                 {
@@ -413,7 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                     childItemObj.Modified_By = userId;
                     childItemObj.Modified_On = DateTime.Now;
                     childItemObj.CopiedFromOrderOverviewId = childItem.Id;
-                    childItemObj.Order_Index = orderIndex;
+                    childItemObj.Order_Index = orderIndexObj.order_index;
                     childItemObj.PackageId = addedRow.Id;
                     childItemObj = clearOfferRowData(childItemObj);
                     await _offerOrderRepository.Add(childItemObj);

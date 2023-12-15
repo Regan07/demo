@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -86,6 +87,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
@@ -141,6 +143,7 @@ namespace Avalia.Urdal.API.Services
             _offerImagesRepository = offerImagesRepository;
             _currencyListRepository = currencyListRepository;
             _customersRepository = customersRepository;
+            _salesAccountsRepository = salesAccountsRepository;
 
             _translationRepository = translationRepository;
 
@@ -320,6 +323,7 @@ namespace Avalia.Urdal.API.Services
             var allWarehouses = await _warehousesRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+            SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             if (copySubModuleRecordsSelect.copy_products)
             {
@@ -402,7 +406,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
-                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId);
+                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount);
                     }
                     else
                     {
@@ -476,11 +480,18 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId,
+                IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses,
+                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount)
         {
             var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
             newOrderlineObj.Id = 0;
             newOrderlineObj = clearOrderRowData(newOrderlineObj, targetOrderId);
+            newOrderlineObj = setWarehouseIdAndLocationId(newOrderlineObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
+            if (defaultSaleAccount != null)
+            {
+                newOrderlineObj.SaleAccountId = defaultSaleAccount.Id;
+            }
 
             var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
             if (rowParentId > 0)
@@ -496,7 +507,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (childItem.IsPackage == true)
                 {
-                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount);
                 }
                 else
                 {   
@@ -504,9 +515,78 @@ namespace Avalia.Urdal.API.Services
                     childItemObj.Id = 0;
                     childItemObj = clearOrderRowData(childItemObj, targetOrderId);
                     childItemObj.PackageId = addedRow.Id;
+                    childItemObj = setWarehouseIdAndLocationId(childItemObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
+                    if (defaultSaleAccount != null)
+                    {
+                        childItemObj.SaleAccountId = defaultSaleAccount.Id;
+                    }
                     await _orderOverviewRepository.Add(childItemObj);
                 }
             }
+        }
+
+        private OrderOverview setWarehouseIdAndLocationId(OrderOverview orderOverview,
+            IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations)
+        {
+            // set the default warehouse and location, if not set from web
+            if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
+                    && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
+            {
+                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderOverview.Product_Id ?? 0);
+                if (defaultWarehouseAndLocation != null)
+                {
+                    orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                    orderOverview.LocationId = defaultWarehouseAndLocation.LocationId;
+                }
+            }
+            return orderOverview;
+        }
+
+        private ProductWarehouseLocation getProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
+        {
+            ProductWarehouseLocation result = null;
+
+            if (productId > 0)
+            {
+                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId);
+                if (productWarehouseLocation != null)
+                {
+                    result = new ProductWarehouseLocation
+                    {
+                        WarehouseId = productWarehouseLocation.WarehouseId,
+                        LocationId = productWarehouseLocation.LocationId
+                    };
+                }
+                else
+                {
+                    //set default warehouse and location
+                    if (allWarehouses != null && allWarehouses.Any())
+                    {
+                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault == true);
+                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
+                        if (defaultWarehouse != null)
+                        {
+                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                            if (currentWarehouseLocations != null)
+                            {
+                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                if (warehouseLocation != null)
+                                {
+                                    result = new ProductWarehouseLocation
+                                    {
+                                        WarehouseId = defaultWarehouse.Id,
+                                        LocationId = warehouseLocation.Id
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
         }
 
         private OrderOverview clearOrderRowData(OrderOverview orderOverview, int orderId)
@@ -822,20 +902,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         var offerOverviews = allOfferOverviews.Where(x => x.Offer_Id == currentOffer.Id);
                         var offerProducts = allOfferProducts.Where(x => x.OrderId == currentOffer.Id);
+
+                        var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                        overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                        offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
                         foreach (var offerOverviewObj in offerOverviews)
                         {
                             //add overview
                             var neworderOverview = CommonHelper.Clone(offerOverviewObj);
-                            neworderOverview.Id = 0;
-                            neworderOverview.Offer_Id = newOffer.Id;
-                            neworderOverview.Entry_Id = 0;
-                            neworderOverview.Tripletex_Id = null;
-                            neworderOverview.Tripletex_Url = null;
-                            neworderOverview.Created_On = DateTime.Now;
-                            neworderOverview.Created_By = userId;
-                            neworderOverview.Modified_By = userId;
-                            neworderOverview.Modified_On = DateTime.Now;
-
+                            neworderOverview = clearOfferRowDataForOffer(neworderOverview, newOffer.Id);
                             if (offerOverviewObj.Entry_Id != 0)
                             {
                                 var oldOrderProduct = offerProducts.FirstOrDefault(x => x.Id == offerOverviewObj.Entry_Id);
@@ -853,7 +930,15 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            neworderOverview = await _offerOverviewRepository.Add(neworderOverview);
+                            if (neworderOverview.IsPackage == true)
+                            {
+                                // copy it's nested as well!
+                                await copyNestedItemFromOfferToOffer(overviewPackageContents, offerOverviewObj, 0, newOffer.Id, userId);
+                            }
+                            else
+                            {
+                                neworderOverview = await _offerOverviewRepository.Add(neworderOverview);
+                            }
                         }
                     }
 
@@ -943,6 +1028,53 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        private async Task copyNestedItemFromOfferToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOfferOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOfferRowDataForOffer(newOrderlineObj, targetOfferId);
+
+            var addedRow = await _offerOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _offerOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOfferOverview.Id || x.MainPackageId == ownOfferOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOfferToOffer(overviewPackageContents, childItem, addedRow.Id, targetOfferId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OfferOrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOfferRowDataForOffer(childItemObj, targetOfferId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _offerOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OfferOrderOverview clearOfferRowDataForOffer(OfferOrderOverview orderOverview, int offerId)
+        {
+            orderOverview.Id = 0;
+            orderOverview.Offer_Id = offerId;
+            orderOverview.Entry_Id = 0;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            return orderOverview;
         }
 
         public async Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)

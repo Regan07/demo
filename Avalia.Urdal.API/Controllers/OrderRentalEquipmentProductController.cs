@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
                 {
-                    insuranceRow.PriceExVat = obj.InsuranceProduct_Value;
+                    insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
                 } 
                 else
                 {
@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
                         {
-                            insuranceRow.PriceExVat = obj.InsuranceProduct_Value;
+                            insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
                         }
                         else
                         {
@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
                         {
-                            insuranceRow.PriceExVat = obj.InsuranceProduct_Value;
+                            insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
                         }
                         else
                         {

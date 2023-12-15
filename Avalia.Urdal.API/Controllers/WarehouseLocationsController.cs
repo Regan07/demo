@@ -130,11 +130,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<Stock> stockRepository, 
+            int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                var stockExistsOnLocation = stockRepository.GetSingle(x => x.LocationId == obj.Id && x.OnStock != 0);
+                if (stockExistsOnLocation != null)
+                {
+                    throw new Exception("Cannot delete location as it still contains stock.");
+                }
+
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -145,10 +153,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBRepository<Stock> stockRepository,
+            MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
+                var locationIDs = ids.ids;
+
+                var stockExistsOnLocation = stockRepository.GetSingle(x => locationIDs.Contains(x.LocationId) && x.OnStock != 0);
+                if (stockExistsOnLocation != null)
+                {
+                    throw new Exception("Cannot delete location as it still contains stock.");
+                }
+
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

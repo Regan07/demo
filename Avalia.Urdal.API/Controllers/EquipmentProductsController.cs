@@ -110,55 +110,72 @@ namespace Avalia.Urdal.API.Controllers
 
             if (equipmentProduct != null)
             {
+                if (obj.IsInsurance == true)
+                {
+                    obj.InsuranceCostType = obj.InsuranceProduct_CostType;
+                    
+                    if (string.IsNullOrEmpty(obj.InsuranceCostType))
+                    {
+                        obj.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                    }
+
+                    obj.InsuranceValue = obj.InsuranceProduct_Value;
+                }
                 equipmentProduct = await _commonManipulations.Update(obj);
 
-                var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
+                // on equipment product update, we didn't show both fields
 
-                if (insuranceRow != null)
-                {
-                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
-                    {
+                //if (!isInsuranceRowEdited)
+                //{
+                //    var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
 
-                        insuranceRow.IsInsurance = true;
-                        insuranceRow.IsRentalProduct = true;
-                        insuranceRow.ParentId = equipmentProduct.Id;
-                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                //    if (insuranceRow != null)
+                //    {
+                //        if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+                //        {
 
-                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
-                        {
-                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                        }
+                //            insuranceRow.IsInsurance = true;
+                //            insuranceRow.IsRentalProduct = true;
+                //            insuranceRow.ParentId = equipmentProduct.Id;
+                //            insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                //            insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                //            insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
-                        insuranceRow = await _commonManipulations.Update(insuranceRow);
+                //            if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                //            {
+                //                insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                //            }
 
-                    } else
-                    {
-                        await _commonManipulations.Delete(insuranceRow);
-                    }
-                } else
-                {
-                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
-                    {
-                        insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
-                        insuranceRow.Id = 0;
-                        insuranceRow.IsInsurance = true;
-                        insuranceRow.Qty = 1;
-                        insuranceRow.IsRentalProduct = true;
-                        insuranceRow.ParentId = equipmentProduct.Id;
-                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                //            insuranceRow = await _commonManipulations.Update(insuranceRow);
 
-                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
-                        {
-                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                        }
+                //        } else
+                //        {
+                //            await _commonManipulations.Delete(insuranceRow);
+                //        }
+                //    } else
+                //    {
+                //        if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+                //        {
+                //            insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+                //            insuranceRow.Id = 0;
+                //            insuranceRow.IsInsurance = true;
+                //            insuranceRow.Qty = 1;
+                //            insuranceRow.IsRentalProduct = true;
+                //            insuranceRow.ParentId = equipmentProduct.Id;
+                //            insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                //            insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                //            insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
-                        insuranceRow = await _commonManipulations.Add(insuranceRow);
-                    }
-                }
+                //            if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                //            {
+                //                insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                //            }
+
+                //            insuranceRow = await _commonManipulations.Add(insuranceRow);
+                //        }
+                //    }
+                //}
+
             }
 
             return equipmentProduct;

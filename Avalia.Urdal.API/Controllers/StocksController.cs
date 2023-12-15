@@ -260,8 +260,7 @@ namespace Avalia.Urdal.API.Controllers
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
-            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
-            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+            var getAllLocations = await _warehouseLocationManipulations.GetAll();
             if (stockObj != null)
             {
                 foreach (var stock in stockObj)
@@ -270,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
                     productInStock.Id = product_id;
                     productInStock.Warehouse_Id = warehouse_id;
                     productInStock.LocationId = stock.LocationId;
-                    var getLocation = getAllLocations.Find(x => x.Id == stock.LocationId);
+                    var getLocation = getAllLocations.FirstOrDefault(x => x.Id == stock.LocationId);
                     if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                     else productInStock.Location_Name = "";
                     // Reduce picked qty from Customer Order
