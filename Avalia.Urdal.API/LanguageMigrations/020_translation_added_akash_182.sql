@@ -2094,3 +2094,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'offerConfirmation', N'Offer confirmation', N'Offer confirmation', N'Offer confirmation', N'Offer confirmation')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'noOfOffers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'noOfOffers', N'No. of offers', N'No. of offers', N'No. of offers', N'No. of offers')
+END;
