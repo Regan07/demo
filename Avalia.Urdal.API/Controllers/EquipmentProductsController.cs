@@ -110,55 +110,65 @@ namespace Avalia.Urdal.API.Controllers
 
             if (equipmentProduct != null)
             {
+                bool isInsuranceRowEdited = obj.ParentId != null && obj.ParentId > 0;
+                if (isInsuranceRowEdited)
+                {
+                    obj.InsuranceCostType = obj.InsuranceProduct_CostType;
+                    obj.InsuranceValue = obj.InsuranceProduct_Value;
+                }
                 equipmentProduct = await _commonManipulations.Update(obj);
 
-                var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
-
-                if (insuranceRow != null)
+                if (!isInsuranceRowEdited)
                 {
-                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+                    var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
+
+                    if (insuranceRow != null)
                     {
-
-                        insuranceRow.IsInsurance = true;
-                        insuranceRow.IsRentalProduct = true;
-                        insuranceRow.ParentId = equipmentProduct.Id;
-                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-
-                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                        if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
                         {
-                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+
+                            insuranceRow.IsInsurance = true;
+                            insuranceRow.IsRentalProduct = true;
+                            insuranceRow.ParentId = equipmentProduct.Id;
+                            insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                            insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                            insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+
+                            if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                            {
+                                insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                            }
+
+                            insuranceRow = await _commonManipulations.Update(insuranceRow);
+
+                        } else
+                        {
+                            await _commonManipulations.Delete(insuranceRow);
                         }
-
-                        insuranceRow = await _commonManipulations.Update(insuranceRow);
-
                     } else
                     {
-                        await _commonManipulations.Delete(insuranceRow);
-                    }
-                } else
-                {
-                    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
-                    {
-                        insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
-                        insuranceRow.Id = 0;
-                        insuranceRow.IsInsurance = true;
-                        insuranceRow.Qty = 1;
-                        insuranceRow.IsRentalProduct = true;
-                        insuranceRow.ParentId = equipmentProduct.Id;
-                        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-
-                        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                        if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
                         {
-                            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                        }
+                            insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+                            insuranceRow.Id = 0;
+                            insuranceRow.IsInsurance = true;
+                            insuranceRow.Qty = 1;
+                            insuranceRow.IsRentalProduct = true;
+                            insuranceRow.ParentId = equipmentProduct.Id;
+                            insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                            insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
+                            insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
 
-                        insuranceRow = await _commonManipulations.Add(insuranceRow);
+                            if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                            {
+                                insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                            }
+
+                            insuranceRow = await _commonManipulations.Add(insuranceRow);
+                        }
                     }
                 }
+
             }
 
             return equipmentProduct;

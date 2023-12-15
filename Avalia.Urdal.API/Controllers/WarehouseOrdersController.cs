@@ -410,28 +410,41 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<ProductDefaultLocation>();
             var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == order_id);
             var orderObj = await warehouseorderRepository.GetById(order_id);
-            if (orderObj != null && orderObj.WarehouseId > 0 && orderItems.Count() > 0)
+            if (orderObj != null && orderObj.WarehouseId > 0 && orderItems.Any())
             {
                 var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var warehouseLocactionIds = warehouseLocations.Select(x => x.Id).ToList();
+
                 var productDefaultLocation = await productDefaultRepository.GetAll();
                 var warehouseIdToCheck = orderObj.Type == Constants.ORDER_TYPE_TRANSFER && transfer_receive ? orderObj.DestinationWarehouseId : orderObj.WarehouseId;
                 var stockList = await stockServices.GetMultiple(x => x.WarehouseId == warehouseIdToCheck);
                 foreach (var item in orderItems)
                 {
                     var stockObj = stockList.Where(x => x.ProductId == item.ProductId);
-                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouseIdToCheck && x.ProductId == item.ProductId);
+                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouseIdToCheck 
+                                                                                        && x.ProductId == item.ProductId
+                                                                                        && warehouseLocactionIds.Contains(x.LocationId)); // to prevent when the first record location deleted
                     var location = new ProductDefaultLocation();
+
                     if (defaultLocation != null)
                     {
                         location.OrderItemId = item.Id;
-                        location.Id = defaultLocation.LocationId;
-                        location.Name = warehouseLocations.FirstOrDefault(y => y.Id == location.Id)?.Name;
+                        var locationObj = warehouseLocations.FirstOrDefault(y => y.Id == defaultLocation.LocationId);
+                        if (locationObj != null)
+                        {
+                            location.Id = locationObj.Id;
+                            location.Name = locationObj.Name;
+                        } else
+                        {
+                            // if the location getting deleted
+                            location.Id = 0;
+                        }
 
                     }
                     else if (warehouseIdToCheck != null)
                     {
                         var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouseIdToCheck);
-                        if (warehouseLocationsToSet.Count() > 0)
+                        if (warehouseLocationsToSet.Any())
                         {
                             var defaultwarehouseLocationToSet = warehouseLocationsToSet.FirstOrDefault(x => x.IsActive && x.IsDefault);
                             if (defaultwarehouseLocationToSet != null)
