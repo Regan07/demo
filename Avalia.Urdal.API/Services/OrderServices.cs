@@ -2345,7 +2345,6 @@ namespace Avalia.Urdal.API.Services
                         neworderOverview.Entry_Id = newOrderProduct.Id;
                     }
                 }
-
                 if (neworderOverview.IsPackage == true)
                 {
                     // copy it's nested as well!

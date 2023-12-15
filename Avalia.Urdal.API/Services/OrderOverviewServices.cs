@@ -2881,8 +2881,12 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.SupplierOrderItemId = null;
                             newOrderOverview.Supplier_InvoiceId = null;
                             newOrderOverview.Supplier_InvoiceNumber = null;
+                            newOrderOverview.SupplierOrderItemIdRef = null;
                             newOrderOverview.Tripletex_Id = null;
                             newOrderOverview.Tripletex_Url = null;
+                            newOrderOverview.PcKasse_Id = null;
+                            newOrderOverview.Cordel_Id = null;
+                            newOrderOverview.VismaBusiness_Id = null;
                             newOrderOverview.Entry_Id = 0;
                             await _orderOverviewRepository.Add(newOrderOverview);
 
@@ -2932,10 +2936,14 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.IsPacked = null;
                         newOrderLine.SupplierOrderId = null;
                         newOrderLine.SupplierOrderItemId = null;
+                        newOrderLine.SupplierOrderItemIdRef = null;
                         newOrderLine.Supplier_InvoiceId = null;
                         newOrderLine.Supplier_InvoiceNumber = null;
                         newOrderLine.Tripletex_Id = null;
                         newOrderLine.Tripletex_Url = null;
+                        newOrderLine.PcKasse_Id = null;
+                        newOrderLine.Cordel_Id = null;
+                        newOrderLine.VismaBusiness_Id = null;
                         await _orderOverviewRepository.Add(newOrderLine);
                     }
                 }
