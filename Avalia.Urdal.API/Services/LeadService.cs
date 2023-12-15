@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
@@ -53,21 +54,11 @@ namespace Avalia.Urdal.API.Services
             return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
         }
 
-        public async Task<string> ExportLeads(List<int> leadIds)
+        public async Task<string> ExportLeads(List<LeadPaginationModel> leads)
         {
-            var allLeads = await _leadRepository.GetAll();
             var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModelWithMainContact>();
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allLeadStatus = await _leadStatusRepository.GetAll();
-            List<Lead> leads = new List<Lead>();
-            if (leadIds != null && leadIds.Count > 0)
-            {
-                leads = allLeads.Where(x => leadIds.Contains(x.Id)).ToList();
-            }
-            else
-            {
-                leads = allLeads.ToList();
-            }
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Lead_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -414,6 +405,7 @@ namespace Avalia.Urdal.API.Services
                 leadHistory.NewStatus = newObj.Status;
                 leadHistory.CreatedOn = DateTime.Now;
                 leadHistory.Comments = "Updated!";
+                leadHistory.Type = Constants.LEAD_STATUS_CHANGED;
                 leadHistory.CreatedBy = _authServices.GetUserId();
                 await _leadHistoryRepo.Add(leadHistory);
             }
