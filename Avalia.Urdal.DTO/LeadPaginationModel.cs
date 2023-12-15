@@ -57,8 +57,10 @@ namespace Avalia.Urdal.DTO
         public DateTime? LastMailSentAt { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
         public string LeadNoteContent { get; set; }
-        public virtual int? SecondaryResponsibleId { get; set; }
+        public int? SecondaryResponsibleId { get; set; }
         public string SecondaryResponsibleName { get; set; }
-        public virtual int? IntervalVisit { get; set; }
+        public int? IntervalVisit { get; set; }
+        public string OldStatusName { get; set; }
+        public string OldStatusColor { get; set; }
     }
 }
