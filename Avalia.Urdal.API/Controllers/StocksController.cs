@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             var myWarehouses = await warehousServices.GetMyWarehouses();
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
+                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
                 var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksPagination.ToList();
@@ -523,21 +524,44 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_xlsx_report")]
-        public async Task<ActionResult<string>> GenerateXslxReport([FromServices] IDBProcedureRepository dBProcedureRepository, StockListFilter filter)
+        public async Task<ActionResult<string>> GenerateXslxReport([FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IWarehouseServices warehousServices,
+            StockListFilter filter)
         {
             GenerateStockReport generateStockReport = new GenerateStockReport();
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@searchterm", string.Empty);
-            parameters.Add("@warehouse", 0);
-            parameters.Add("@offset", 0);
-            parameters.Add("@limit", Int32.MaxValue);
-            parameters.Add("@productid", filter.ProductId ?? 0);
-            parameters.Add("@sortcolumn", "productnumber");
-            parameters.Add("@sortOrder", "ASC");
+            var stockRecords = new List<StockWrapper>();
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                List<int> listOfWarehouseIds = new List<int>();
+                if (filter.Warehouse > 0)
+                {
+                    listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
+                }
+                else
+                {
+                    listOfWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+                }
+                filter.WarehouseIds = listOfWarehouseIds;
+                string warehouseIds = string.Empty;
+                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
+                {
+                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
+                }
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@searchterm", string.Empty);
+                parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@offset", 0);
+                parameters.Add("@limit", Int32.MaxValue);
+                parameters.Add("@productid", filter.ProductId ?? 0);
+                parameters.Add("@sortcolumn", "productnumber");
+                parameters.Add("@sortOrder", "ASC");
 
-            var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksResponse.ToList();
-            var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
+                var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksResponse.ToList();
+                await _stockServices.GetStockIndex(filter, stocks);
+            }
+            
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);
         }

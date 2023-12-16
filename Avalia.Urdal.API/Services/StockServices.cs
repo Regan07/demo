@@ -139,13 +139,16 @@ namespace Avalia.Urdal.API.Services
             {
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
             }
-            else
+            else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                allStocks = await _stockManipulations.GetMultiple(x => filter.WarehouseIds.Contains(x.WarehouseId));
+            }
+            else 
             {
                 allStocks = await _stockManipulations.GetAll();
             }
 
             var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
-
             var allReceivedOrders = await _receivedOrdersManipulations.GetAllWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>();
 
             var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0);
@@ -159,6 +162,9 @@ namespace Avalia.Urdal.API.Services
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allOrders = allOrders.Where(x => x.WarehouseId == filter.Warehouse).ToList();
+            } else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                allWarehouse = allWarehouse.Where(x => filter.WarehouseIds.Contains(x.Id));
             }
 
             List<int> allOrderIds = new List<int>();
