@@ -3769,7 +3769,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TrackingDevice_Sos_Data { get; set; }
         public virtual decimal? Kickback { get; set; }
         public virtual bool? IsKickback { get; set; }
-
+        public virtual string Description { get; set; }
     }
 
     /// <summary>
