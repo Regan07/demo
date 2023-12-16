@@ -68,6 +68,7 @@ BEGIN
     Equipment.Machine,
     Equipment.Comment,
     Equipment.Type_Id,
+    Equipment.Location,
     Equipment.IsActive,
     Equipment.IsServiceAgreement,
     Refrigerant.Name as Refrigerant_Name,
@@ -170,6 +171,7 @@ BEGIN
         Machine,
         Comment,
 		IsActive,
+		Location,
         Refrigerant_Name,
         Customer_Id,
         Customer_Name,
@@ -239,6 +241,7 @@ BEGIN
                 Machine,
                 Comment,
 				IsActive,
+				Location,
                 Refrigerant_Name,
                 Customer_Id,
                 Customer_Name,
@@ -298,6 +301,7 @@ BEGIN
                 OR Pnr LIKE ''%''+@search+''%''
                 OR Building_City LIKE ''%''+@search+''%''
                 OR Customer_Name LIKE ''%''+@search+''%''
+                OR Location LIKE ''%''+@search+''%''
                 OR Customer_Email LIKE ''%''+@search+''%''
                 OR Customer_Phone LIKE ''%''+@search+''%''
                 OR Fabricate_Name LIKE ''%''+@search+''%''

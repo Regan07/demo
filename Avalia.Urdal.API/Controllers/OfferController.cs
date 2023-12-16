@@ -619,6 +619,46 @@ namespace Avalia.Urdal.API.Controllers
             viewModel.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
+        [HttpGet]
+        [Route("get_related_equipment_description/{id}")]
+        public async Task<ActionResult<string>> EquipmentDescription([FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+             [FromServices] IDBRepository<Equipment> equipmentRepository,
+            int id)
+        {
+            var offerEquipmentObj = await offerEquipmentRepository.GetSingle(x => x.Offer_Id == id);
+            var equipmentDescription = string.Empty;
+            if (offerEquipmentObj != null)
+            {
+                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == offerEquipmentObj.Equipment_Id);
+                if (equipmentObj != null)
+                {
+                    equipmentDescription = equipmentObj.Description;
+                }
+            }
+            return equipmentDescription;
+        }
+        [HttpGet]
+        [Route("get_overview_products_description/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescription([FromServices] IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
+            [FromServices] IDBRepository<Product> productRepository,
+           int id)
+        {
+            var offerProducts = await offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == id);
+            var equipmentDescription = String.Empty;
+            if (offerProducts.Any())
+            {
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var product in products)
+                    {
+                        equipmentDescription += product.StandardOfferText;
+                    }
+                }
+            }
+            return equipmentDescription;
+        }
 
         [HttpPost]
         [Route("send_the_offer")]
