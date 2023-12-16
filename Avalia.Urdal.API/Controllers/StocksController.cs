@@ -559,7 +559,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();
-                await _stockServices.GetStockIndex(filter, stocks);
+                stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             }
             
             var filePath = generateStockReport.GenerateReport(stockRecords);
