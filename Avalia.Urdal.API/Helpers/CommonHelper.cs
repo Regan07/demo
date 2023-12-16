@@ -69,6 +69,13 @@ namespace Avalia.Urdal.API.Helpers
             return dates;
         }
 
+        public static int GetWeekNumber(DateTime date)
+        {
+            Calendar calendar = CultureInfo.InvariantCulture.Calendar;
+            int weekNumber = calendar.GetWeekOfYear(date, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            return weekNumber;
+        }
+
         public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
         {
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
@@ -90,8 +97,14 @@ namespace Avalia.Urdal.API.Helpers
 
         public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
         {
-            TimeSpan timeSpan = endDate - startDate;
-            int numberOfWeeks = timeSpan.Days / 7;
+            var startWeekNumber = GetWeekNumber(startDate);
+            var endWeekNumber = GetWeekNumber(endDate);
+
+            // Calculate the number of weeks between the dates
+            var numberOfWeeks = endWeekNumber - startWeekNumber + 1;
+
+            //TimeSpan timeSpan = endDate - startDate;
+            //int numberOfWeeks = timeSpan.Days / 7;
 
             return numberOfWeeks;
         }
