@@ -356,6 +356,18 @@ namespace Avalia.Urdal.API.Services
                         item.Invoice_Item_Id = invoiceItem.Id;
                         await _orderOverviewRepository.Update(item);
 
+                        //update content rows if current row is a package
+                        var packageContents = allOrderOverviews.Where(x => x.PackageId == item.Id || x.MainPackageId == item.Id).ToList();
+                        if(packageContents != null && packageContents.Count > 0)
+                        {
+                            foreach (var packageContent in packageContents)
+                            {
+                                packageContent.Invoice_Id = invoice.Id;
+                                //packageContent.Invoice_Item_Id = invoiceItem.Id;
+                                await _orderOverviewRepository.Update(packageContent);
+                            }
+                        }
+
                         invoiceItems.Add(invoiceItem);
 
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
@@ -409,8 +421,10 @@ namespace Avalia.Urdal.API.Services
         {
             var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    && (x.Is_Excluded != true)
-                                                    && (x.Is_Excluded_From_Invoice != true)
+                                                    && x.Is_Excluded != true
+                                                    && x.Is_Excluded_From_Invoice != true
+                                                    && (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0)
                                                     );
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
@@ -1334,7 +1348,6 @@ namespace Avalia.Urdal.API.Services
             }
             await _orderHistoryRepository.Add(orderHistory);
         }
-
 
         public async Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj)
         {

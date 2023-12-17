@@ -324,6 +324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual string Value { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
     }
 
     /// <summary>
@@ -447,6 +449,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HSEProcess_Base_Folder_Id { get; set; }
         public virtual string CustomerFolderProperty { get; set; }
         public virtual string Lead_Base_Folder_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RentalSettings table.
+    /// </summary>
+    [Table("RentalSettings", Schema = "dbo")]
+    public partial class RentalSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string CalendarNameChoices { get; set; }
+        public virtual bool? EnableSkipWeekends { get; set; }
+        public virtual bool? EnableSkipHolidays { get; set; }
     }
 
     /// <summary>
@@ -704,6 +720,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Consumer_Token { get; set; }
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+        public virtual bool? SyncApprovedHoursToTripletex { get; set; }
     }
 
     /// <summary>
@@ -785,6 +802,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
+        public virtual int? DepartmentId { get; set; }
     }
 
     /// <summary>
@@ -855,6 +873,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
         public virtual bool IsRentalProduct { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
@@ -914,6 +936,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductName { get; set; }
+        public virtual bool? IsInsurance { get; set; }
+        public virtual string InsuranceCostType { get; set; }
+        public virtual decimal? InsuranceValue { get; set; }
+        public virtual int? ParentId { get; set; }
     }
 
     /// <summary>
@@ -944,6 +970,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserRole table.
+    /// </summary>
+    [Table("Department", Schema = "dbo")]
+    public partial class Department
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
 
@@ -1365,6 +1405,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool ShowFaciltiesAddress { get; set; }
         public virtual bool InitialStockEnabled { get; set; }
         public virtual bool EnableProductStockItem { get; set; }
+        public virtual int? ProductionModuleLayout { get; set; }
+        public virtual bool? ShowOnlyMyDepartmentUsers { get; set; }
 
     }
 
@@ -1849,6 +1891,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Locked { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual decimal? KickBack { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? AlignIndex { get; set; }
+        public virtual string ZoneValue { get; set; }
 
     }
 
@@ -1958,6 +2005,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual bool HasOnlyContent { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -1976,6 +2029,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SyncToOpencart { get; set; }
         public virtual bool? SyncToShopbox { get; set; }
+        public virtual string DepartmentIds { get; set; }
     }
 
     /// <summary>
@@ -2547,6 +2601,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferAttachmentFile table.
+    /// </summary>
+    [Table("OfferAttachmentFile", Schema = "dbo")]
+    public partial class OfferAttachmentFile
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? Offer_Id { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the OfferOrderOverview table.
     /// </summary>
     [Table("OfferOrderOverview", Schema = "dbo")]
@@ -2598,6 +2669,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
         public virtual int? CopiedToOfferId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? AlignIndex { get; set; }
+        public virtual string ZoneValue { get; set; }
+        public virtual decimal? OriginalQty { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual int? SupplierId { get; set; }
     }
 
     /// <summary>
@@ -2693,6 +2772,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual decimal? Vat { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual bool HasOnlyContent { get; set; }
+        public virtual int? MainPackageId { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? PaddingIndex { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -2707,6 +2792,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual string FileOriginalName { get; set; }
         public virtual string FileGuid { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductOrderAttachment table.
+    /// </summary>
+    [Table("ProductOfferAttachment", Schema = "dbo")]
+    public partial class ProductOfferAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileStorageReference { get; set; }
+        public virtual string FileName { get; set; }
     }
 
     /// <summary>
@@ -3668,6 +3767,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TrackingDevice_Type { get; set; }
         public virtual DateTime? TrackingDevice_SosDate { get; set; }
         public virtual string TrackingDevice_Sos_Data { get; set; }
+        public virtual decimal? Kickback { get; set; }
+        public virtual bool? IsKickback { get; set; }
+        public virtual string Description { get; set; }
     }
 
     /// <summary>
@@ -5434,6 +5536,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? AdditionalTaxRateProductId { get; set; }
         public virtual string StandardOfferText { get; set; }
+        public virtual bool? IsEquipmentCreated { get; set; }
     }
 
     /// <summary>
@@ -5818,6 +5921,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerAddress table.
+    /// </summary>
+    [Table("LeadAddress", Schema = "dbo")]
+    public partial class LeadAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Lead_Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsMain { get; set; }
     }
 
     /// <summary>

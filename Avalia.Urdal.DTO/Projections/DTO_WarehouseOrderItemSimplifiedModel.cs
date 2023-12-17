@@ -14,4 +14,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? ReceivedQty { get; set; }
         public virtual decimal? UnitQty { get; set; }
     }
+
+    public class DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference : DTO_IdEntity
+    {
+        public virtual int? SaleOrderId { get; set; }
+        public virtual int? SaleOrderlineId { get; set; }
+    }
+
 }

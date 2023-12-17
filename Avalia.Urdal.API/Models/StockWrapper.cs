@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Models
         public decimal OnCustomerOrder { get; set; }
         public decimal Available { get; set; }
         public List<ReceivedOrderWrapper> ReceivedOrderWithBatches { get; set; }
+        public List<ReceivedOrderWrapper> ReceivedOrderWithSaleOrderReferences { get; set; }
         public List<int> WarehouseOrderIds { get; set; }
     }
 
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Models
     {
         //public string SearchTerm { get; set; }
         public int? Warehouse { get; set; }
+        public List<int> WarehouseIds { get; set; }
         public int? ProductId { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }
@@ -120,5 +122,15 @@ namespace Avalia.Urdal.API.Models
         public decimal MinimumQty { get; set; }
         public decimal OrderQty { get; set; }
         public decimal MonthsUsage { get; set; }
+    }
+
+    public class WarehouseReservedStockForSaleOrder
+    {
+        public int OrderId { get; set; }
+        public int OrderOverviewId { get; set; }
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public decimal OnStock { get; set; }
     }
 }

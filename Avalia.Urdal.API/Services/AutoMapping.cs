@@ -83,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Lead, Customer>();
             CreateMap<Product, ProductWithDefaultWarehouseAndLocationId>();
             CreateMap<Lead, LeadPaginationModel>();
+            CreateMap<Product, DTO_ProductSimplifiedModelWithPriceAndVat>();
         }
     }
 }

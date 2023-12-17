@@ -382,48 +382,54 @@ namespace Avalia.Urdal.API.Services
             TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
             
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == occuranceModel.Appointment.Id);
-
+            
             var occuranceObj = occuranceModel.AppointmentOccurrence;
             var appointmentObj = occuranceModel.Appointment;
-            var occuranceEvent = await GetEventOnOutlook(occuranceModel.AppointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
-            if (occuranceEvent!= null)
+            if (outlookEventRef != null)
             {
-                occuranceEvent.Subject = occuranceObj.Name;
-                occuranceEvent.Body = new ItemBody
+                var occuranceEvent = await GetEventOnOutlook(occuranceModel.AppointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
+                if (occuranceEvent!= null)
                 {
-                    ContentType = BodyType.Html,
-                    Content = occuranceObj.Description ?? string.Empty
-                };
+                    occuranceEvent.Subject = occuranceObj.Name;
+                    occuranceEvent.Body = new ItemBody
+                    {
+                        ContentType = BodyType.Html,
+                        Content = occuranceObj.Description ?? string.Empty
+                    };
 
-                occuranceEvent.Start = new DateTimeTimeZone
-                {
-                    DateTime = formatDate(occuranceObj.StartDate.Value),
-                    TimeZone = _headerTimeZone.StandardName
-                };
+                    occuranceEvent.Start = new DateTimeTimeZone
+                    {
+                        DateTime = formatDate(occuranceObj.StartDate.Value),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
 
-                occuranceEvent.End = new DateTimeTimeZone
-                {
-                    DateTime = formatDate(occuranceObj.EndDate.Value),
-                    TimeZone = _headerTimeZone.StandardName
-                };
+                    occuranceEvent.End = new DateTimeTimeZone
+                    {
+                        DateTime = formatDate(occuranceObj.EndDate.Value),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
 
-                // Update the occurance values!
-                var eventOccuranceObj = await _appointmentRecurrentRepository.GetSingle(x => x.OutlookEventId == occuranceModel.AppointmentOccurrence.OutlookEventId);
-                if (eventOccuranceObj != null)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("startdate", formatDate(occuranceObj.StartDate.Value));
-                    parameters.Add("enddate", formatDate(occuranceObj.EndDate.Value));
-                    parameters.Add("name", occuranceObj.Name); 
-                    parameters.Add("description", occuranceObj.Description);
-                    parameters.Add("status", appointmentObj.Status);
-                    parameters.Add("meetinglocation", appointmentObj.MeetingLocation);
+                    // Update the occurance values!
+                    var eventOccuranceObj = await _appointmentRecurrentRepository.GetSingle(x => x.OutlookEventId == occuranceModel.AppointmentOccurrence.OutlookEventId);
+                    if (eventOccuranceObj != null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("startdate", formatDate(occuranceObj.StartDate.Value));
+                        parameters.Add("enddate", formatDate(occuranceObj.EndDate.Value));
+                        parameters.Add("name", occuranceObj.Name); 
+                        parameters.Add("description", occuranceObj.Description);
+                        parameters.Add("status", appointmentObj.Status);
+                        parameters.Add("meetinglocation", appointmentObj.MeetingLocation);
 
-                    await _appointmentRecurrentRepository.Update(eventOccuranceObj, parameters);
+                        await _appointmentRecurrentRepository.Update(eventOccuranceObj, parameters);
+                    }
+
+                    // sync this event to outlook!
+                    await UpdateEventOnOutlook(occuranceEvent, occuranceObj.OutlookEventId, outlookEventRef.Organizer);
+
                 }
-
-                // sync this event to outlook!
-                await UpdateEventOnOutlook(occuranceEvent, occuranceObj.OutlookEventId, outlookEventRef.Organizer);
+            } else
+            {
 
             }
         }
@@ -774,6 +780,7 @@ namespace Avalia.Urdal.API.Services
                 List<int> newOccurenceIds = new List<int>();
 
                 var userId = _authServices.GetUserId();
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
 
                 var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
@@ -798,7 +805,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Outlook creates a new set of occurrence events based on the modifications made
-                    var recurrance = new AppointmentOccurrence
+                    var newOcurrance = new AppointmentOccurrence
                     {
                         Name = eventObj.Subject,
                         Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
@@ -814,11 +821,22 @@ namespace Avalia.Urdal.API.Services
                         UpdatedBy = userId
                     };
 
-                    newRecurrences.Add(recurrance);
+                    if (eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+                    {
+                        newOcurrance.MeetingLocation = eventObj.Location.DisplayName;
+                    }
+
+                    // exist in old occurence
+                    var oldOccurence = oldOccurences.FirstOrDefault(x => x.StartDate.Value.Date == eventStartDateTime.Value.Date);
+                    if (oldOccurence != null)
+                    {
+                        newOcurrance.Status = oldOccurence.Status;
+                    }
+
+                    newRecurrences.Add(newOcurrance);
                 }
 
                 // delete old occurences
-                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
                 if (oldOccurences != null && oldOccurences.Any())
                 {
                     foreach (var oldOccurence in oldOccurences)

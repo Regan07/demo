@@ -195,6 +195,11 @@ namespace Avalia.Urdal.API.Models
         public const string ATTACHMENT_SALE = "SALE";
         public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
 
+        // product insurance cost type 
+        public const string INSURANCE_COST_TYPE_PRICE = "price";
+        public const string INSURANCE_COST_TYPE_PERCENTAGE = "percentage";
+
+
         /*************** Warehouse part ***************/
 
         public const string WAREHOUSE = "warehouse";
@@ -313,6 +318,7 @@ namespace Avalia.Urdal.API.Models
         public const string BUDGET_TYPE_QUARTERLY = "quarterly";
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
+        public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
@@ -409,5 +415,6 @@ namespace Avalia.Urdal.API.Models
         // lead constants
         public const string LEAD_STATUS_CHANGED = "status_changed";
 
+        public const string OFFER_FILTER_NO_ZONE = "no_zone";
     }
 }
