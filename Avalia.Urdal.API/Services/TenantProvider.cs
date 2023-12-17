@@ -16,6 +16,11 @@ namespace Avalia.Urdal.API.Services
             return _authServices.GetDbName();
         }
 
+        public string GetDomain()
+        {
+            return _authServices.GetDomain();
+        }
+
         public int GetUserId()
         {
             return _authServices.GetUserId();

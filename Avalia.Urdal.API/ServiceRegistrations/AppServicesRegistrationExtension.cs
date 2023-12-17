@@ -13,6 +13,8 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -27,6 +29,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         {
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
+
+            //cache service
+            services.AddSingleton<RedisConnectionManager>();
+            services.AddScoped<ICacheServices, CacheServices>();
 
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();

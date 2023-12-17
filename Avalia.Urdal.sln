@@ -9,7 +9,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.DAL", "Avalia.
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.DTO", "Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj", "{F5357BE2-C240-4B1D-8E1E-B9512AD42F16}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Avalia.Urdal.Test", "Avalia.Urdal.Test\Avalia.Urdal.Test.csproj", "{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.Test", "Avalia.Urdal.Test\Avalia.Urdal.Test.csproj", "{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Avalia.Urdal.BLL", "Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj", "{90ECC122-90C0-47B5-A307-6B336250D961}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Avalia.Urdal.Cache", "Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj", "{EC403852-E736-4127-8DA2-10544D62E146}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +37,14 @@ Global
 		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6DA891E5-9A76-4B37-8F5F-7880B2AF1FA8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{90ECC122-90C0-47B5-A307-6B336250D961}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90ECC122-90C0-47B5-A307-6B336250D961}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90ECC122-90C0-47B5-A307-6B336250D961}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{90ECC122-90C0-47B5-A307-6B336250D961}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EC403852-E736-4127-8DA2-10544D62E146}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EC403852-E736-4127-8DA2-10544D62E146}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EC403852-E736-4127-8DA2-10544D62E146}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EC403852-E736-4127-8DA2-10544D62E146}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

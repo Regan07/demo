@@ -1,0 +1,17 @@
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.Cache.deps.json
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.Cache.dll
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.Cache.pdb
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.DAL.dll
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.DTO.dll
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.DAL.pdb
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\bin\Debug\net6.0\Avalia.Urdal.DTO.pdb
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.csproj.AssemblyReference.cache
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.GeneratedMSBuildEditorConfig.editorconfig
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.AssemblyInfoInputs.cache
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.AssemblyInfo.cs
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.csproj.CoreCompileInputs.cache
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.csproj.CopyComplete
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.dll
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\refint\Avalia.Urdal.Cache.dll
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\Avalia.Urdal.Cache.pdb
+C:\tfs\UrdalAPI\Avalia.Urdal.Cache\obj\Debug\net6.0\ref\Avalia.Urdal.Cache.dll
