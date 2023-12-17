@@ -561,6 +561,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Vat = 25;
                 }
+
+                if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
+                {
+                    orderOverview.ProductGroupId = productObj.Group_Id;
+                }
+                // set main supplier in the order overview!
+                var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
+                if (mainSupplier != null && (orderOverview.SupplierId == null || orderOverview.SupplierId == 0))
+                {
+                    orderOverview.SupplierId = mainSupplier.SupplierId;
+                }
             }
             else
             {
@@ -570,16 +581,6 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Vat = 25;
             }
 
-            if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
-            {
-                orderOverview.ProductGroupId = productObj.Group_Id;
-            }
-            // set main supplier in the order overview!
-            var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
-            if (mainSupplier != null && (orderOverview.SupplierId == null || orderOverview.SupplierId == 0))
-            {
-                orderOverview.SupplierId = mainSupplier.SupplierId;
-            }
 
             if (fromVismaLakksSync == true)
             {
