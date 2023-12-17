@@ -2304,6 +2304,12 @@ namespace Avalia.Urdal.API.Services
         {
             var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
+
+            var overviewPackageContents = orderOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+            overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+            orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
             foreach (var offerOverviewObj in orderOverviews)
             {
                 //add overview
@@ -2316,6 +2322,8 @@ namespace Avalia.Urdal.API.Services
                     neworderOverview.Entry_Id = 0;
                     neworderOverview.Product_Id = 0;
                 }
+
+                neworderOverview = clearOrderRowDataForOrder(neworderOverview, newOrder.Id);
 
                 if (offerOverviewObj.Entry_Id != 0)
                 {
@@ -2337,40 +2345,84 @@ namespace Avalia.Urdal.API.Services
                         neworderOverview.Entry_Id = newOrderProduct.Id;
                     }
                 }
-
-                neworderOverview.Order_Id = newOrder.Id;
-                neworderOverview.Created_By = userId;
-                neworderOverview.Created_On = DateTime.Now;
-                neworderOverview.Modified_By = userId;
-                neworderOverview.Modified_On = DateTime.Now;
-                neworderOverview.Invoice_Id = null;
-                neworderOverview.Invoice_Item_Id = null;
-                neworderOverview.IsPacked = null;
-                neworderOverview.SupplierOrderId = null;
-                neworderOverview.SupplierOrderItemId = null;
-                neworderOverview.Supplier_InvoiceId = null;
-                neworderOverview.Supplier_InvoiceNumber = null;
-                neworderOverview.Tripletex_Id = null;
-                neworderOverview.Tripletex_Url = null;
-                neworderOverview.VismaBusiness_Id = null;
-                neworderOverview.PcKasse_Id = null;
-                neworderOverview.Is_Locked = null;
-                neworderOverview.RelatedInvoice_OrderOverviewId = null;
-                neworderOverview.ProductionOrderId = null;
-                neworderOverview.ProductionProductId = null;
-                neworderOverview.ExpenseItemId = null;
-                neworderOverview.EquipmentRentalProductId = null;
-                neworderOverview.EquipmentRentalId = null;
-                neworderOverview.Cordel_Id = null;
-                neworderOverview.ExpenseId = null;
-                neworderOverview.CopiedFromOrderOverviewId = null;
-                neworderOverview.CopiedToOrderId = null;
-                neworderOverview.SupplierOrderItemIdRef = null;
-
-                await _orderOverviewRepository.Add(neworderOverview);
+                if (neworderOverview.IsPackage == true)
+                {
+                    // copy it's nested as well!
+                    await copyNestedItemFromOrderToOrder(overviewPackageContents, offerOverviewObj, 0, newOrder.Id, userId);
+                }
+                else
+                {
+                    neworderOverview = await _orderOverviewRepository.Add(neworderOverview);
+                }
             }
 
             return true;
+        }
+
+        private async Task copyNestedItemFromOrderToOrder(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowDataForOrder(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _orderOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOrderToOrder(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowDataForOrder(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _orderOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OrderOverview clearOrderRowDataForOrder(OrderOverview neworderOverview, int orderId)
+        {
+            neworderOverview.Order_Id = orderId;
+            neworderOverview.Created_By = userId;
+            neworderOverview.Created_On = DateTime.Now;
+            neworderOverview.Modified_By = userId;
+            neworderOverview.Modified_On = DateTime.Now;
+            neworderOverview.Invoice_Id = null;
+            neworderOverview.Invoice_Item_Id = null;
+            neworderOverview.IsPacked = null;
+            neworderOverview.SupplierOrderId = null;
+            neworderOverview.SupplierOrderItemId = null;
+            neworderOverview.Supplier_InvoiceId = null;
+            neworderOverview.Supplier_InvoiceNumber = null;
+            neworderOverview.Tripletex_Id = null;
+            neworderOverview.Tripletex_Url = null;
+            neworderOverview.VismaBusiness_Id = null;
+            neworderOverview.PcKasse_Id = null;
+            neworderOverview.Is_Locked = null;
+            neworderOverview.RelatedInvoice_OrderOverviewId = null;
+            neworderOverview.ProductionOrderId = null;
+            neworderOverview.ProductionProductId = null;
+            neworderOverview.ExpenseItemId = null;
+            neworderOverview.EquipmentRentalProductId = null;
+            neworderOverview.EquipmentRentalId = null;
+            neworderOverview.Cordel_Id = null;
+            neworderOverview.ExpenseId = null;
+            neworderOverview.CopiedFromOrderOverviewId = null;
+            neworderOverview.CopiedToOrderId = null;
+            neworderOverview.SupplierOrderItemIdRef = null;
+            return neworderOverview;
         }
 
         private Order validateResponsibleStatus(Order obj)

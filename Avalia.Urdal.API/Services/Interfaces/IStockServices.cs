@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -13,10 +14,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel);
         Task<List<ProductUsageResponse>> GetProductUsageData(List<int> ProductGroupIds);
         Task<string> ExportTurnoverData(InventoryRequestModel model);
-        Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct);
+        Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool isNewProduct, bool orderItemCostUpdated = false);
         Task<string> ExportMonthUsageData(List<int> productGroupIds);
         Task<bool> QuickChangeLocationOnStock(WarehouseOrder warehouseOrder, QuickLocationChange locationChange);
         Task<bool> CreateInitialStockForProduct(InitialStockWrapper initialStock);
+        Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id);
+        Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0);
         // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
         // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
     }

@@ -3,7 +3,6 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
-using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
@@ -57,6 +56,16 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<ReportResultOffer>($"P_GetOffersWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OfferPerProduct>> GetOfferReportPerProduct(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
+                return result;
             }
         }
 
@@ -365,6 +374,15 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentKickbackResult>("P_GetEquipmentKickbackReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetOrderOverviewSaleReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -494,22 +512,35 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters)
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                return records;
             }
         }
 
 
-        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters)
+        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                var records = await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                return records;
             }
         }
 
@@ -924,11 +955,11 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 			    and  ord.StartDate is not null  {startDateQuery}";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear  ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {
@@ -964,11 +995,11 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 			                    and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear    ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {
@@ -1035,6 +1066,18 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return await _con.QueryAsync<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<int> GetWarehouseOrdersPaginationCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetWarehouseOrdersPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
 
         public async Task<IEnumerable<SupplierOrderModel>> GetSupplierOrderWithQty(DynamicParameters parameters)//added
         {
@@ -1333,6 +1376,5 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return result;
             }
         }
-
     }
 }

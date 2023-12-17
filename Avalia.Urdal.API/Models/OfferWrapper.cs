@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 
@@ -17,6 +17,10 @@ namespace Avalia.Urdal.API.Models
         public Customer Customer { get; set; }
         public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
+
+        public Lead Lead { get; set; }
+        public LeadContact LeadContact { get; set; }
+        public LeadAddress LeadAddress { get; set; }
         public CommonSetting CommonSetting { get; set; }
         public User Our_Reference_User { get; set; }
         public Project Project { get; set; }

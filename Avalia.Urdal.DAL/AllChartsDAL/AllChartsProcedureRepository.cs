@@ -2,6 +2,7 @@
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -313,6 +314,38 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             DynamicParameters parameters = new DynamicParameters();
 
             return _con.Query<DashboardSaleModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+
+        public List<LeadAndStatusChartItem> GetLeadsChartDataForUserAndAdmin(UserFilter filter)
+        {
+
+            //TODO : After test, following query will convert in proc
+            string query = @"Select 
+		            [Lead].Responsible,
+		            [Lead].[Status],
+		            [User].Name as ResponsibleName,
+                    [User].IsSystemUser as IsSystemUser,
+		            LeadStatus.Name as LeadStatusName,
+		            LeadStatus.Color as LeadStatusColor
+	            from [Lead]
+	            Left join [User] On [User].Id = [Lead].Responsible
+	            Left join LeadStatus ON LeadStatus.Id = [Lead].Status
+                Where 
+                    (Responsible is not null AND Responsible != 0)
+                    AND 
+                    (IsSystemUser is null or IsSystemUser = 0)
+                    AND
+                    (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds))))";
+
+            DynamicParameters parameters = new DynamicParameters();
+            var userIds = string.Empty;
+            if (filter.UserIds != null && filter.UserIds.Count > 0)
+            {
+                userIds = JsonConvert.SerializeObject(filter.UserIds);
+            }
+            parameters.Add("@userIds", userIds);
+
+            return _con.Query<LeadAndStatusChartItem>(query, parameters, commandType: CommandType.Text).ToList();
         }
     }
 }

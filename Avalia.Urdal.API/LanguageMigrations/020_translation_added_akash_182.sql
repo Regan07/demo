@@ -2059,3 +2059,43 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderStatus', N'restrictInvoiceCreation', N'Restrict invoice creation', N'Restrict invoice creation', N'Restrict invoice creation', N'Restrict invoice creation')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tripletex' AND [Key] = 'syncApprovedHoursToTripletex')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'tripletex', N'syncApprovedHoursToTripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex', N'Sync approved hours to tripletex')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'createSupplierOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'warehouse', N'createSupplierOrder', N'Create supplier order', N'Create supplier order', N'Create supplier order', N'Create supplier order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'nozone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'warehouse', N'nozone', N'No zone', N'No zone', N'No zone', N'No zone')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'autoAddToOffer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'autoAddToOffer', N'Auto add to offer', N'Auto add to offer', N'Auto add to offer', N'Auto add to offer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'liveCurrencyExchangeRate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'dashboard', N'liveCurrencyExchangeRate', N'Live currency exch. rates', N'Live currency exch. rates', N'Live currency exch. rates', N'Live currency exch. rates')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'liveExchangeRate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'liveExchangeRate', N'Live exch. rates', N'Live exch. rates', N'Live exch. rates', N'Live exch. rates')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'offerConfirmation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'offerConfirmation', N'Offer confirmation', N'Offer confirmation', N'Offer confirmation', N'Offer confirmation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'noOfOffers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'noOfOffers', N'No. of offers', N'No. of offers', N'No. of offers', N'No. of offers')
+END;

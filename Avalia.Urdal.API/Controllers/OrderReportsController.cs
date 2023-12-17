@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_confirmation_report_info/{order_id}")]
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -239,23 +240,44 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Equipments = equipments.ToList();
                 }
 
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@order_id", orderObj.Id);
-                parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
-                parameters.Add("@invoicedstatus", 0);
-                parameters.Add("@entry_type", 0);
-                parameters.Add("@exceludedfrominvoice", 0);
-                parameters.Add("@productgroup_ids", string.Empty);
-                parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-                parameters.Add("@hourfilleddate_applied", 0);
-                parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-                parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                var orderOverviewGetViewFilter = new OrderOverviewGetViewFilter()
+                {
+                    ProductHourFilter = 0,
+                    InvoicedFilter = 0,
+                    ExcludedFromInvoiceFilter = 0,
+                    EnabledColumns = new List<string>(),
+                    InvoiceDate_From = null,
+                    InvoiceDate_Till= null,
+                    HourFilledDate_From = null,
+                    HourFilledDate_Till = null,
+                    CreatedDate_From = null,
+                    CreatedDate_Till = null,
+                    ProductGroups = null
+                };
 
+                var parameters = orderOverviewServices.GetOrderOverviewProcedureParams(orderObj.Id, orderOverviewGetViewFilter);
+
+                //DynamicParameters parameters = new DynamicParameters();
+                //parameters.Add("@order_id", orderObj.Id);
+                //parameters.Add("@entry_type", 0);
+                //parameters.Add("@invoicedstatus", 0);
+                //parameters.Add("@exceludedfrominvoice", 0);
+                //parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
+                //parameters.Add("@productgroup_ids", string.Empty);
+                //parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                //parameters.Add("@hourfilleddate_applied", 0);
+                //parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                //parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
+
+                //DOnt allow the child content/package in reports
+                overviews = overviews.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+
                 reportInfo.OrderOverviews = overviews.ToList();
 
                 // Get order equipment rental list!

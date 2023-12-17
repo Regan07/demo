@@ -352,6 +352,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 List<int> newOccurenceIds = new List<int>();
 
                 _logger.LogInfo("Main event id: " + mainEvent.Id);
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
+
                 var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
                 {
@@ -375,9 +377,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             eventEndDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventEndDateTime.Value, _headerTimeZone);
                         }
                     }
-
+                    
                     // Outlook creates a new set of occurrence events based on the modifications made
-                    var recurrance = new AppointmentOccurrence
+                    var newOcurrance = new AppointmentOccurrence
                     {
                         Name = eventObj.Subject,
                         Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
@@ -391,11 +393,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         UpdatedBy = -1
                     };
 
-                    newRecurrences.Add(recurrance);
+                    if (eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+                    {
+                        newOcurrance.MeetingLocation = eventObj.Location.DisplayName;
+                    }
+
+                    // exist in old occurence
+                    var oldOccurence = oldOccurences.FirstOrDefault(x => x.StartDate.Value.Date == eventStartDateTime.Value.Date);
+                    if (oldOccurence != null)
+                    {
+                        newOcurrance.Status = oldOccurence.Status;
+                    }
+
+                    newRecurrences.Add(newOcurrance);
                 }
 
+                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
+                
                 // delete old occurences
-                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
                 if (oldOccurences != null && oldOccurences.Any())
                 {
                     foreach (var oldOccurence in oldOccurences)
@@ -405,7 +420,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                 }
 
-                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
 
             }
             else

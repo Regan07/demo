@@ -39,13 +39,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly ILeadService _leadServices;
+        private readonly IDBRepository<LeadAddress> _leadAddressRepository;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
             IModuleFolderServices moduleFolderServices,
             IAuthServices authServices,
-            ILeadService leadServices)
+            ILeadService leadServices,
+            IDBRepository<LeadAddress> leadAddressRepository)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _leadServices = leadServices;
+            _leadAddressRepository = leadAddressRepository;
         }
 
         [HttpGet]
@@ -168,9 +171,31 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export(MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(LeadPaginationRequest paginationRequest,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IMapper mapper)
         {
-            string filePath = await _leadServices.ExportLeads(ids.ids);
+            List<LeadPaginationModel> leadsListToExport = new List<LeadPaginationModel>();
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                var selectedLeadsToExport = await _commonManipulations.GetMultiple(x => paginationRequest.LeadIds.Contains(x.Id));
+                if (selectedLeadsToExport != null && selectedLeadsToExport.Count() > 0)
+                {
+                    leadsListToExport = mapper.Map<List<LeadPaginationModel>>(selectedLeadsToExport.ToList());
+                }
+            }
+            else
+            {
+                if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+                var parameters = constructPaginationParams(paginationRequest, true);
+                var result = await dBProcedureRepository.PaginateLeads(parameters);
+                if (result != null && result.Count() > 0)
+                {
+                    leadsListToExport = result.ToList();
+                }
+            }
+
+            string filePath = await _leadServices.ExportLeads(leadsListToExport);
             return Path.GetFileName(filePath);
         }
 
@@ -382,7 +407,7 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetPaginateLeadsCount(parameters);
         }
 
-        private DynamicParameters constructPaginationParams(LeadPaginationRequest paginationRequest)
+        private DynamicParameters constructPaginationParams(LeadPaginationRequest paginationRequest, bool isForExport = false)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
@@ -391,6 +416,11 @@ namespace Avalia.Urdal.API.Controllers
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
+            if (isForExport)
+            {
+                page = 1;
+                rowsPerPage = -1;
+            }
             if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
             int offset = (page * rowsPerPage) - rowsPerPage;
@@ -450,6 +480,16 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
             parameters.Add("@userId", _authServices.GetUserId());
 
+            parameters.Add("@lastUpdatedOnFrom", paginationRequest.LastUpdatedOnFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastUpdatedOnTill", paginationRequest.LastUpdatedOnTill != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastUpdatedOnTill) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            /*string leadIds = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                leadIds = JsonConvert.SerializeObject(paginationRequest.LeadIds);
+            }
+            parameters.Add("@leadIds", leadIds);*/
+
             return parameters;
         }
 
@@ -506,7 +546,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _commonManipulations.Update(updateDataModel);
 
-
+                await findLeadAddressAndMakeItAsDefault(newObj);
                 await _leadServices.AddHistoryAsync(newObj, oldObj);
 
                 return updateDataModel;
@@ -624,6 +664,29 @@ namespace Avalia.Urdal.API.Controllers
                     leadHistory.CreatedOn = DateTime.Now;
                     leadHistory.CreatedBy = _authServices.GetUserId();
                     await _leadHistoryRepo.Add(leadHistory);
+                }
+            }
+        }
+
+        private async Task findLeadAddressAndMakeItAsDefault(Lead lead)
+        {
+            if (!string.IsNullOrEmpty(lead.Address))
+            {
+                // sync customer address to customer's default address
+                var custoemrAddresses = await _leadAddressRepository.GetMultiple(x => x.Lead_Id == lead.Id);
+
+                if (custoemrAddresses != null && custoemrAddresses.Any())
+                {
+                    var matchingLeadAddress = custoemrAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1.ToLower().Trim() == lead.Address.ToLower().Trim());
+                    if (matchingLeadAddress != null)
+                    {
+                        foreach (var address in custoemrAddresses)
+                        {
+                            address.IsDefault = address.Id == matchingLeadAddress.Id;
+
+                            await _leadAddressRepository.Update(address);
+                        }
+                    }
                 }
             }
         }

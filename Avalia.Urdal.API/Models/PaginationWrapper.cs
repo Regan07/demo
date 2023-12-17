@@ -193,6 +193,8 @@ namespace Avalia.Urdal.API.Models
         public int? ShowRecordsByResponsibleFor { get; set; }
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
+        public int CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+
     }
 
     public class EventPaginationRequest : PaginationRequest
@@ -313,6 +315,10 @@ namespace Avalia.Urdal.API.Models
         public bool ShowOnlyAvailable { get; set; }
         public int? EmployeesCountFrom { get; set; }
         public int? EmployeesCountTill { get; set; }
+
+        public DateTime? LastUpdatedOnFrom { get; set; }
+        public DateTime? LastUpdatedOnTill { get; set; }
+        public List<int> LeadIds { get; set; }
     }
 
     public class BackgroundJobPaginationRequest : PaginationRequest

@@ -33,4 +33,9 @@ namespace Avalia.Urdal.API.Models
         public bool copy_checklists { get; set; }
     }
 
+    public class OrderIndexReference
+    {
+        public int order_index { get; set; }
+    }
+
 }

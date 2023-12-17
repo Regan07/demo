@@ -1,4 +1,6 @@
-﻿namespace Avalia.Urdal.DTO
+﻿using System.Collections.Generic;
+
+namespace Avalia.Urdal.DTO
 {
     public class ProductSearchModel
     {
@@ -29,5 +31,10 @@
         public string Workflow_States { get; set; }
         public bool? StockItem { get; set; }
         public bool? ProductWorkFlow_Is_Generate_Win { get; set; }
+
+        public string NameWithNumber { get; set; }
+        public int PaddingIndex { get; set; }
+        public decimal? Qty { get; set; }
+        public List<ProductSearchModel> Products { get; set; }
     }
 }

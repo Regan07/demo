@@ -28,6 +28,17 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
             {
                 ProjectResourceCalendar respons = new ProjectResourceCalendar();
                 List<ResourceEvent> resourceEvents = new List<ResourceEvent>();
+                if (string.IsNullOrEmpty(startDate))
+                {
+                    DateTime currentDate = DateTime.Now;
+                    startDate = new DateTime(currentDate.Year, currentDate.Month, 1).ToString("yyyy-MM-dd");
+                }
+                if (string.IsNullOrEmpty(endDate))
+                {
+                    DateTime currentDate = DateTime.Now;
+                    DateTime firstDayOfMonth = new DateTime(currentDate.Year, currentDate.Month, 1);
+                    endDate = firstDayOfMonth.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd");
+                }
                 var result = await _dBProcedureRepository.ProjectResourceCalendarEvents(startDate, endDate);
                 var invalidOrderStatusForCalendar = await _orderStatusRepo.GetMultiple(x => x.ExcludeFromResourceCalendar == true);
                 var invalidOrderStatusIdsForCalendar = invalidOrderStatusForCalendar.Select(x => x.Id).ToList();
@@ -68,6 +79,17 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
             {
                 ProjectResourceCalendar respons = new ProjectResourceCalendar();
                 List<ResourceEvent> resourceEvents = new List<ResourceEvent>();
+                if (string.IsNullOrEmpty(startDate))
+                {
+                    DateTime currentDate = DateTime.Now;
+                    startDate = new DateTime(currentDate.Year, currentDate.Month, 1).ToString("yyyy-MM-dd");
+                }
+                if (string.IsNullOrEmpty(endDate))
+                {
+                    DateTime currentDate = DateTime.Now;
+                    DateTime firstDayOfMonth = new DateTime(currentDate.Year, currentDate.Month, 1);
+                    endDate = firstDayOfMonth.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd");
+                }
                 var result = await _dBProcedureRepository.ProjectResourceCalendarEventsByUser(startDate, endDate, _authServices.GetUserId());
                 var invalidOrderStatusForCalendar = await _orderStatusRepo.GetMultiple(x => x.ExcludeFromResourceCalendar == true);
                 var invalidOrderStatusIdsForCalendar = invalidOrderStatusForCalendar.Select(x => x.Id).ToList();

@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -6,7 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferOrderOverviewService
     {
-        Task<IEnumerable<OfferOrderOverview>> GetOverView(int offer_id);
+        Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones);
         //List<ProductViewModel> GetView(int order_id);
         Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int offer_id);

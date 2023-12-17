@@ -31,6 +31,19 @@ namespace Avalia.Urdal.API.Models
     }
 
 
+    public class EquipmentProductWithInsurance : EquipmentProduct
+    {
+        public int? InsuranceProduct_Id { get; set; }
+        public virtual string InsuranceProduct_CostType { get; set; }
+        public virtual decimal? InsuranceProduct_Value { get; set; }
+    }
+
+    public class OrderRentalEquipmentProductWithInsurance : OrderRentalEquipmentProduct
+    {
+        public int? InsuranceProduct_Id { get; set; }
+        public virtual string InsuranceProduct_CostType { get; set; }
+        public virtual decimal? InsuranceProduct_Value { get; set; }
+    }
 
     public class EquipmentViewWithChecklists
     {

@@ -175,9 +175,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferOrderOverviewService offerOverviewServices,
             int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
         {
-            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Offer_Product_Attachments");
-            string tempStoragePath = CommonHelper.GetTempFolderPath();
-            string shareCoBuilderIdPointId = string.Empty;
             List<string> productIds = new List<string>();
             if (list != null)
             {
@@ -207,10 +204,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 await offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
-
-                //Sync Documents from Co Builder 
-
-
             }
             return true;
         }

@@ -1343,3 +1343,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wareh
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'activateInitialStock', N'Activate initial stock popup', N'Activate initial stock popup', N'Activate initial stock popup', N'Activate initial stock popup')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'zone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'zone', N'Zone', N'Zone', N'Zone', N'Zone')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'freeTextProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'freeTextProduct', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!')
+END;
