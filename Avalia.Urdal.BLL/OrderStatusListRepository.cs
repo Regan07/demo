@@ -76,7 +76,6 @@ namespace Avalia.Urdal.BLL
                 //delete cache
                 await ClearCache();
 
-
                 return newObj;
             }
             else
