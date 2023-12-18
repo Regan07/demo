@@ -100,6 +100,10 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices)
         {
             _configuration = configuration;
+
+            _logger = logger;
+            _authServices = authServices;
+
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
             _orderProductsRepository = orderProductsRepository;
@@ -131,19 +135,18 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = orderHourPricingRepository;
             _productPackagesRepository = productPackagesRepository;
             _productSupplierRepository = productSupplierRepository;
-
-            _logger = logger;
-            _authServices = authServices;
         }
 
-        public OrderOverviewServices(IConfiguration configuration, string dbName)
+        public OrderOverviewServices(IConfiguration configuration, ILoggerManager logger, string dbName)
         {
             _configuration = configuration;
+            _logger = logger;
 
             _ordersRepository = new DBRepository<Order>(_configuration, dbName);
             _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, dbName);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+            _productWorkflowRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _workTypesRepository = new DBRepository<WorkType>(_configuration, dbName);
@@ -155,20 +158,21 @@ namespace Avalia.Urdal.API.Services
             _stockHistoryRepository = new DBRepository<ProductStockHistory>(_configuration, dbName);
             _receivedOrderRepository = new DBRepository<WarehouseReceivedOrder>(_configuration, dbName);
             _orderMaterialStockPickTrackRepository = new DBRepository<OrderMaterialStockPickTrack>(_configuration, dbName);
-            _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
-            _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
             _warehouseLocationRepository = new DBRepository<WarehouseLocation>(_configuration, dbName);
             _warehousesRepository = new DBRepository<Warehouse>(_configuration, dbName);
             _packingListRepository = new DBRepository<PackingList>(_configuration, dbName);
             _packingListItemsRepository = new DBRepository<PackingListItem>(_configuration, dbName);
+            _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
+            _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
             _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
             _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
             _currencyRepository = new DBRepository<Currency>(_configuration, dbName);
             _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            _productWorkflowRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
             _translationRepository = new DBRepository<Translation>(_configuration, dbName);
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, dbName);
+            _productPackagesRepository = new DBRepository<ProductPackage>(_configuration, dbName);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -406,7 +410,7 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Qty = content.Qty ?? 0;
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
-                                contentProduct.UserId = _authServices.GetUserId();
+                                contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
@@ -487,7 +491,7 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Qty = content.Qty ?? 0;
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
-                                contentProduct.UserId = _authServices.GetUserId();
+                                contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
                                 contentProduct.OrderIndex = orderIndexObj.order_index;
 
                                 if (productObj.IsPackage)
@@ -1124,7 +1128,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.ProductGroupId = item.Group_Id;
                         orderProduct.DateUsed = DateTime.Now;
                         orderProduct.OrderId = order.Id;
-                        orderProduct.UserId = _authServices.GetUserId();
+                        orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
                         orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
                         orderProduct.IsPackage = item.IsPackage;
@@ -1314,7 +1318,7 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
-                                    orderOverview.Modified_By = _authServices.GetUserId();
+                                    orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                                     orderOverview.Modified_On = DateTime.Now;
                                     await _orderOverviewRepository.Update(orderOverview);
                                 }
@@ -1443,7 +1447,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
-                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
                     await _orderOverviewRepository.Update(orderOverview);
                 }
@@ -1466,7 +1470,7 @@ namespace Avalia.Urdal.API.Services
                     var orderOverview = CommonHelper.Clone(orderOverviewObj);
                     orderOverview.Base_Price = orderOverview.Net_Price;
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
-                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
                     await _orderOverviewRepository.Update(orderOverview);
                 }
@@ -1479,7 +1483,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (invoiceItems != null && invoiceItems.Count() > 0)
             {
-                var userId = _authServices.GetUserId();
+                var userId = _authServices != null ? _authServices.GetUserId() : -1;
                 var invoiceItemIds = invoiceItems.Select(x => x.Id).ToList();
                 var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && invoiceItemIds.Contains(x.Invoice_Item_Id ?? 0));
                 foreach (var invoiceitem in invoiceItems)
@@ -1599,12 +1603,12 @@ namespace Avalia.Urdal.API.Services
                 orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
                 orderOverview.Modified_On = DateTime.Now;
-                orderOverview.Modified_By = _authServices.GetUserId();
+                orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
 
                 if (orderOverview.Id == 0)
                 {
                     orderOverview.Created_On = DateTime.Now;
-                    orderOverview.Created_By = _authServices.GetUserId();
+                    orderOverview.Created_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Order_Index = Int32.MaxValue;
                     orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
@@ -1872,7 +1876,7 @@ namespace Avalia.Urdal.API.Services
                                     orderProduct.Qty = checklistFormProp.Qty ?? 1;
 
                                     orderProduct.DateUsed = DateTime.Now;
-                                    orderProduct.UserId = _authServices.GetUserId();
+                                    orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
 
                                     orderProduct = await AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
@@ -2828,7 +2832,7 @@ namespace Avalia.Urdal.API.Services
             PackingList packingList = new PackingList();
             packingList.OrderId = orderId;
             packingList.DateOn = DateTime.Now;
-            packingList.PackedBy = _authServices.GetUserId();
+            packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
             packingList = await _packingListRepository.Add(packingList);
 
             if (models != null && models.Count > 0)
@@ -2871,9 +2875,9 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.Qty = restQty;
                             newOrderOverview.To_Invoice = restQty;
                             newOrderOverview.Comments = String.Empty;
-                            newOrderOverview.Created_By = _authServices.GetUserId();
+                            newOrderOverview.Created_By = _authServices != null ? _authServices.GetUserId() : -1;
                             newOrderOverview.Created_On = DateTime.Now.Date;
-                            newOrderOverview.Modified_By = _authServices.GetUserId();
+                            newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                             newOrderOverview.Modified_On = DateTime.Now;
                             newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, (decimal)exchangeRate);
                             newOrderOverview.Invoice_Id = null;
@@ -2929,7 +2933,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.Id = 0;
                         newOrderLine.Entry_Id = newOrderProduct.Id;
                         newOrderLine.Order_Id = newOrder.Id;
-                        newOrderLine.Created_By = _authServices.GetUserId();
+                        newOrderLine.Created_By = _authServices != null ? _authServices.GetUserId() : -1;
                         newOrderLine.Created_On = DateTime.Now;
                         newOrderLine.Modified_By = newOrderLine.Created_By;
                         newOrderLine.Modified_On = DateTime.Now;
