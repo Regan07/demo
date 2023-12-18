@@ -354,35 +354,11 @@ namespace Avalia.Urdal.API.Services
                             
                             if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
                             {
-                                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
-                                if (productWarehouseLocation != null)
+                                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                                if (defaultWarehouseAndLocation != null)
                                 {
-                                    orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                                    orderProduct.LocationId = productWarehouseLocation.LocationId;
-                                }
-                                else
-                                {
-                                    //set default warehouse and location
-                                    if (allWarehouses != null)
-                                    {
-                                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-                                        
-                                        if (defaultWarehouse != null)
-                                        {
-                                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                                            if (currentWarehouseLocations != null)
-                                            {
-                                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                                                if (warehouseLocation != null)
-                                                {
-                                                    orderProduct.WarehouseId = defaultWarehouse.Id;
-                                                    orderProduct.LocationId = warehouseLocation.Id;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                                    orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
                                 }
                             }
                             

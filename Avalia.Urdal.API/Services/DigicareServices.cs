@@ -9,6 +9,7 @@ using System;
 using Avalia.Urdal.API.Models;
 using Azure.Core;
 using Avalia.Urdal.API.Services.Interfaces;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -51,6 +52,8 @@ namespace Avalia.Urdal.API.Services
 
             while (hasNaxtPage)
             {
+                hasNaxtPage = false;
+                
                 var httpClient = new HttpClient();
                 var requestUri = new Uri(digiCareApiConfiguration.BaseUrl + $"receipts?page={page}&per_page={recordsPerPage}");
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
@@ -58,17 +61,18 @@ namespace Avalia.Urdal.API.Services
                 var response = await httpClient.GetAsync(requestUri);
                 var result = await response.Content.ReadAsStringAsync();
 
-                var listItems = JsonConvert.DeserializeObject<List<DigicareReceiptWithTenantInfo>>(result);
+                var listItems = new List<DigicareReceiptWithTenantInfo>();
 
-                page += 1;
-
-                if (listItems != null && listItems.Count > 0)
+                if (!string.IsNullOrEmpty(result))
                 {
-                    receipts.AddRange(listItems);
+                    listItems = JsonConvert.DeserializeObject<List<DigicareReceiptWithTenantInfo>>(result);
                 }
-                else
+
+                if (listItems != null && listItems.Any())
                 {
-                    hasNaxtPage = false;
+                    page += 1;
+                    hasNaxtPage = true;
+                    receipts.AddRange(listItems);
                 }
             }
 

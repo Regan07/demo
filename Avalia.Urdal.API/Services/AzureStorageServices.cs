@@ -154,6 +154,8 @@ namespace Avalia.Urdal.API.Services
                 var isFolderExists = await existingFolder.ExistsAsync();
                 if (isFolderExists.Value)
                 {
+                    // If there another folder exist with name of "folderName", it will throw the following issue
+                    // "The specified resource already exists."
                     existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
                     return existingFolder;
                 }
