@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICurrencyServices _currencyServices;
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -175,7 +177,8 @@ namespace Avalia.Urdal.API.Services
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
-            
+            _orderHourPricingRepository = orderHourPricingRepository;
+
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
             _documentManagementServices = documentManagementServices;
@@ -672,7 +675,7 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
-            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x=> (x.KickBack ?? 0));
+            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x => (x.KickBack ?? 0));
             return reportItem;
         }
 
@@ -1300,7 +1303,8 @@ namespace Avalia.Urdal.API.Services
             else if (state == 5)
             {
                 stateText = "Fakturert";
-            } else
+            }
+            else
             {
                 var statusObj = status.FirstOrDefault(x => x.Status == state);
                 if (statusObj != null)
@@ -1644,26 +1648,26 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
-                    
+
                     if (number > 0)
                     {
                         Order order = new Order();
-                        
+
                         order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
                         order.Number = number;
-                        
+
                         order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
-                        
+
                         order.Name = cells[$"D{row}"].Text;
-                        
+
                         order.Description = cells[$"E{row}"].Text;
-                        
+
                         order.Tasks_Performed = cells[$"F{row}"].Text;
-                        
+
                         order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
 
                         order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
-                        
+
                         //Status
                         {
 
@@ -1713,17 +1717,17 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
-                        
+
                         order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
 
                         order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
-                        
+
                         order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
 
                         order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
                         order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
-                        
+
                         orders.Add(order);
                     }
                     else
@@ -1943,6 +1947,7 @@ namespace Avalia.Urdal.API.Services
                     obj.ExpectedSale = projectObj.ExpectedSale;
                 }
             }
+            bool wasAddedFromBuilding = false;
             Building buildingObj = null;
             if (from_module == "buildings" && building_id > 0)
             {
@@ -1965,11 +1970,31 @@ namespace Avalia.Urdal.API.Services
                     obj.IsHourlyBased = building.IsHourlyBased;
                     obj.HourCostPrice = building.HourCostPrice;
                     obj.HourSalePrice = building.HourSalePrice;
+
                     obj.RoundTrip_Km = building.RoundTrip_Km;
+
+                    wasAddedFromBuilding = true;
                 }
             }
 
             var newObj = await _ordersRepository.Add(obj);
+
+            if(wasAddedFromBuilding)
+            {
+                if (newObj.IsHourlyBased != null && (bool)newObj.IsHourlyBased && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
+                {//add sale price for all worktypes
+                    var allWorkTypes = await _workTypesRepository.GetAll();
+                    foreach (var worktype in allWorkTypes)
+                    {
+                        OrderHourPricing orderHourPricing = new OrderHourPricing();
+                        orderHourPricing.Type = "worktype";
+                        orderHourPricing.OrderId = newObj.Id;
+                        orderHourPricing.WorkTypeId = worktype.Id;
+                        orderHourPricing.SalePrice = newObj.HourSalePrice;
+                        await _orderHourPricingRepository.Add(orderHourPricing);
+                    }
+                }
+            }
 
             if (newObj.Project_Id > 0)
             {
@@ -2214,7 +2239,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         await CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                     }
-                   
+
                     if (model.copy_equipments)
                     {
                         var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
@@ -2265,7 +2290,8 @@ namespace Avalia.Urdal.API.Services
                             if (orderImage.File_Path.StartsWith("https://"))
                             {
                                 filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
-                            } else
+                            }
+                            else
                             {
                                 string webRootPath = _configuration["FilesStorageLocation"];
                                 filePath = webRootPath + orderImage.File_Path;
@@ -2438,11 +2464,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.Responsible_Status = null;
                 }
-            } else
+            }
+            else
             {
                 if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
                 {
-                    var orderState = new OrderStateModel() { state =  2, userid = obj.Responsible_Id ?? 0 };
+                    var orderState = new OrderStateModel() { state = 2, userid = obj.Responsible_Id ?? 0 };
                     obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
             }
@@ -2646,10 +2673,10 @@ namespace Avalia.Urdal.API.Services
 
                     return JsonConvert.DeserializeObject<T>(resposnseText);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     _logger.LogError($"makePostRequest() : response: {resposnseText}");
-                    throw ex; 
+                    throw ex;
                 }
             }
         }
