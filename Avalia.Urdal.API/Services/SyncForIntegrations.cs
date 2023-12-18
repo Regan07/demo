@@ -2250,48 +2250,48 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncTheApprovedHour(List<Hour> hours)
         {
-            if (hours != null && hours.Any())
-            {
-                var _enabledIntegrations = await GetEnabledIntegrations();
-                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-                {
-                    var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
-                    if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
-                    {
-                        foreach(var hour in hours)
-                        {
-                            if (string.IsNullOrEmpty(hour.Tripletex_Id))
-                            {
-                                var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
-                                if (hoursResult != null)
-                                {
-                                    hour.Tripletex_Id = hoursResult.id.ToString();
-                                    hour.Tripletex_Url = hoursResult.url;
-                                    await _hoursRepository.Update(hour);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            //if (hours != null && hours.Any())
+            //{
+            //    var _enabledIntegrations = await GetEnabledIntegrations();
+            //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            //    {
+            //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
+            //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
+            //        {
+            //            foreach(var hour in hours)
+            //            {
+            //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
+            //                {
+            //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+            //                    if (hoursResult != null)
+            //                    {
+            //                        hour.Tripletex_Id = hoursResult.id.ToString();
+            //                        hour.Tripletex_Url = hoursResult.url;
+            //                        await _hoursRepository.Update(hour);
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
         }
 
         public async Task RemoveTheHourEntry(List<Hour> hours)
         {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            {
-                foreach (var hour in hours)
-                {
-                    if (!string.IsNullOrEmpty(hour.Tripletex_Id))
-                    {
-                        await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
-                        hour.Tripletex_Id = null;
-                        hour.Tripletex_Url = null;
-                        await _hoursRepository.Update(hour);
-                    }
-                }
-            }
+            //var _enabledIntegrations = await GetEnabledIntegrations();
+            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            //{
+            //    foreach (var hour in hours)
+            //    {
+            //        if (!string.IsNullOrEmpty(hour.Tripletex_Id))
+            //        {
+            //            await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
+            //            hour.Tripletex_Id = null;
+            //            hour.Tripletex_Url = null;
+            //            await _hoursRepository.Update(hour);
+            //        }
+            //    }
+            //}
         }
 
         #endregion

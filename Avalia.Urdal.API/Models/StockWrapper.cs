@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Models
     {
         //public string SearchTerm { get; set; }
         public int? Warehouse { get; set; }
+        public List<int> WarehouseIds { get; set; }
         public int? ProductId { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }

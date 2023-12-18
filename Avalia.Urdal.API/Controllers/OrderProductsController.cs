@@ -353,6 +353,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("open_bulk_save/{api_key}")]
         public async Task<ActionResult<bool>> OpenBulkSave(
+            [FromServices] ILoggerManager logger,
             // [FromServices] ISharePointGraphServices sharePointGraphServices,
             // int id,
             string api_key,
@@ -379,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenant);
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, logger, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
             }
             return true;
