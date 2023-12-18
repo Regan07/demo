@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
+        private readonly IUserServices _userServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -56,7 +58,8 @@ namespace Avalia.Urdal.API.Controllers
             IWebHostEnvironment hostingEnvironment,
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
-            IDBRepository<Permission> permissionsRepository
+            IDBRepository<Permission> permissionsRepository,
+            IUserServices userServices
             )
         {
             _commonManipulations = commonManipulations;
@@ -67,9 +70,9 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
+            _userServices = userServices;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         public async Task<IEnumerable<User>> Get()
         {
@@ -77,7 +80,6 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.Name);
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_order_employees/{order_id}")]
         public async Task<IEnumerable<User>> GetOrderEmployees(
@@ -225,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<User>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 //Create folder if not created 
@@ -244,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<User>> GetCurrentUser()
         {
             var id = _authServices.GetUserId();
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -300,7 +302,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
-                await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                await _userServices.Update(obj, new Dictionary<string, object>());
                 return true;
             }
             else
@@ -320,7 +322,7 @@ namespace Avalia.Urdal.API.Controllers
                 var otp = CommonHelper.GenerateCode();
                 userObj.Password = otp;
 
-                await _commonManipulations.Update(userObj, new Dictionary<string, object>());
+                await _userServices.Update(userObj, new Dictionary<string, object>());
 
                 await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
                 return true;
@@ -341,7 +343,7 @@ namespace Avalia.Urdal.API.Controllers
                 var otp = CommonHelper.GenerateCode();
                 userObj.Password = otp;
 
-                await _commonManipulations.Update(userObj, new Dictionary<string, object>());
+                await _userServices.Update(userObj, new Dictionary<string, object>());
                 string link = _configuration["PasswordSetLink"];
                 if (fromPwa)
                 {
@@ -364,6 +366,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_active_users")]
+        public async Task<IEnumerable<User>> GetActiveUsers()
+        {
+            return await _userServices.GetAllActiveUsers();        
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -390,14 +399,14 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = anyExistingUser.Id;
 
                 obj = await SyncEmployeeFolder(obj);
-                return await _commonManipulations.Update(obj);
+                return await _userServices.Update(obj);
             }
             else
             {
                 var otp = CommonHelper.GenerateCode();
                 obj.Password = otp;
 
-                var userObj = await _commonManipulations.Add(obj);
+                var userObj = await _userServices.Add(obj);
 
                 userObj = await SyncEmployeeFolder(userObj);
 
@@ -427,7 +436,7 @@ namespace Avalia.Urdal.API.Controllers
             if (string.IsNullOrEmpty(userObj.SharePoint_Id))
             {
                 userObj = await _sharePointFolderServices.SyncEmployeeFolder(userObj);
-                await _commonManipulations.Update(userObj);
+                await _userServices.Update(userObj);
             }
 
             return userObj;
@@ -437,10 +446,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<User>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                await _commonManipulations.Update(obj, parameters);
+                await _userServices.Update(obj, parameters);
 
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
@@ -456,10 +465,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _userServices.Delete(obj);
             }
             else
             {
@@ -473,7 +482,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _userServices.DeleteMultiple(ids);
             }
             else
             {

@@ -1,11 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
@@ -20,23 +22,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OrderTypesController : ControllerBase
     {
-        private readonly IDBRepository<OrderType> _commonManipulations;
-        public OrderTypesController(IDBRepository<OrderType> commonManipulations)
+        private readonly IOrderTypeServices _orderTypeServices;
+        public OrderTypesController(
+            IOrderTypeServices orderTypeServices)
         {
-            _commonManipulations = commonManipulations;
+            _orderTypeServices = orderTypeServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<OrderType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
+            var result = await _orderTypeServices.GetAll();
             return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _orderTypeServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -58,21 +61,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_active")]
+        public async Task<IEnumerable<OrderType>> GetActive(MultipleIntIds ids)
+        {
+            return await _orderTypeServices.GetActive(ids);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<OrderType>> Post(OrderType obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _orderTypeServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _orderTypeServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _orderTypeServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +92,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _orderTypeServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _orderTypeServices.Delete(obj);
             }
             else
             {
@@ -101,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _orderTypeServices.DeleteMultiple(ids);
             }
             else
             {
@@ -109,39 +117,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task UpdateDefaultListItem(OrderType obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true); //  || obj.IsServiceType == true
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    // if (obj.IsServiceType != null && (bool)obj.IsServiceType)
-                    // {
-                    //     param.Add(nameof(item.IsServiceType).ToLower(), false);
-                    // }
-                    await _commonManipulations.Update(item, param);
-                }
-            }
-            /*if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _commonManipulations.Update(item, param);
-                    }
-                }
-            }*/
-        }
     }
 }

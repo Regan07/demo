@@ -2,6 +2,9 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.Cache;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -46,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_new")]
         public async Task<ActionResult<SystemUser>> CreateNew(
             [FromServices] IConfiguration configuration,
+            [FromServices] RedisConnectionManager redisConnectionManager,
             SystemUser obj, string domain, bool willUseMob = false)
         {
 
@@ -104,7 +108,8 @@ namespace Avalia.Urdal.API.Controllers
                 user.Is_Active = true;
                 user.Mobile = obj.Phone;
                 user.Name = obj.Name;
-                await usersRepository.Add(user);
+                IUserServices userServices = new UserServices(configuration, redisConnectionManager, tenant.DBName, tenant.Domain);
+                await userServices.Add(user);
             }
 
             return obj;
@@ -113,7 +118,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("add_employee")]
         public async Task<ActionResult<bool>> AddEmployee(
-            [FromServices] IConfiguration configuration,
+            [FromServices] IConfiguration configuration, 
+            [FromServices] RedisConnectionManager redisConnectionManager,
             SystemUser obj, string domain)
         {
 
@@ -140,6 +146,8 @@ namespace Avalia.Urdal.API.Controllers
                     user.Is_Active = true;
                     user.Mobile = existingObj.Phone;
                     user.Name = existingObj.Name;
+
+                    IUserServices userServices = new UserServices(configuration, redisConnectionManager, tenant.DBName, tenant.Domain);
                     await usersRepository.Add(user);
                 }
 
