@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             Order order = new Order();
             order.Number = nextOrderNumber;
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+            order.Name = offerObj.Name;
             if (offerObj.Customer_Id != null)
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
