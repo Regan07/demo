@@ -281,7 +281,8 @@ namespace Avalia.Urdal.API.Services
 
         private async Task CopyDirectoryAsync(ShareDirectoryClient source, ShareDirectoryClient destination)
         {
-            await foreach (var item in source.GetFilesAndDirectoriesAsync())
+            var sourceFolderItems = source.GetFilesAndDirectoriesAsync();
+            await foreach (var item in sourceFolderItems)
             {
                 if (item.IsDirectory)
                 {
@@ -295,8 +296,11 @@ namespace Avalia.Urdal.API.Services
                     var sourceFileClient = source.GetFileClient(item.Name);
                     var destinationFileClient = destination.GetFileClient(item.Name);
 
-                    var sourceFile = await sourceFileClient.StartCopyAsync(destinationFileClient.Uri);
-                    await WaitForCopyOperationAsync(destinationFileClient, sourceFile);
+                    var sourceFileProperties = await sourceFileClient.GetPropertiesAsync();
+                    await destinationFileClient.CreateAsync(sourceFileProperties.Value.ContentLength); // Create an empty file in the destination
+                    var copyOperation = await destinationFileClient.StartCopyAsync(sourceFileClient.Uri);
+
+                    await WaitForCopyOperationAsync(destinationFileClient, copyOperation);
                 }
             }
         }
