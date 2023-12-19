@@ -29,7 +29,7 @@ namespace Avalia.Urdal.BLL
             _cacheServices = cacheServices;
         }
 
-        public UserServices(IConfiguration configuration, RedisConnectionManager redisConnectionManager, string dbName, string domain)
+        public UserServices(IConfiguration configuration, IRedisConnectionManager redisConnectionManager, string dbName, string domain)
         {
             _dBRepository = new DBRepository<User>(configuration, dbName);
             _cacheServices = new CacheServices(domain, configuration, redisConnectionManager);

@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -168,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices] ILoggerManager logger,
-            [FromServices] RedisConnectionManager redisConnectionManager,
+            [FromServices] IRedisConnectionManager redisConnectionManager,
             LoginModel login)
         {
 

@@ -12,7 +12,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IOrderStatusListRepository, OrderStatusListRepository>();
             services.AddScoped<IUserServices, UserServices>();
             services.AddScoped<IOrderTypeServices, OrderTypeServices>();
-
+            services.AddScoped<ICachingServices, CachingServices>();
         }
     }
 }

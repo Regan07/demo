@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Avalia.Urdal.Cache.Interfaces;
+using Microsoft.Extensions.Configuration;
 using StackExchange.Redis;
 using System;
 using System.Collections.Concurrent;
@@ -69,14 +70,16 @@ namespace Avalia.Urdal.Cache
     //    }
     //}
 
-    public class RedisConnectionManager
+    public class RedisConnectionManager : IRedisConnectionManager
     {
+        private readonly IConfiguration _configuration;
         private readonly string _redisConnectionString;
         private volatile ConnectionMultiplexer _connectionMultiplexer;
         private readonly object _lock = new object();
 
         public RedisConnectionManager(IConfiguration configuration)
         {
+            _configuration = configuration;
             _redisConnectionString = configuration["Redis:ConnectionString"];
         }
 
@@ -118,6 +121,24 @@ namespace Avalia.Urdal.Cache
 
             var database = _connectionMultiplexer.GetDatabase();
             return database;
+        }
+
+        public IServer GetServer()
+        {
+            if (_connectionMultiplexer == null || !_connectionMultiplexer.IsConnected)
+            {
+                lock (_lock)
+                {
+                    if (_connectionMultiplexer == null || !_connectionMultiplexer.IsConnected)
+                    {
+                        _connectionMultiplexer = InitializeConnectionMultiplexer();
+                    }
+                }
+            }
+
+            string host = _configuration["Redis:HostAndPort"];
+            var server = _connectionMultiplexer.GetServer(host);
+            return server;
         }
     }
 

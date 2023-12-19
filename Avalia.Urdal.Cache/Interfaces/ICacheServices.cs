@@ -11,5 +11,6 @@ namespace Avalia.Urdal.Cache.Interfaces
         Task SetStringAsync(string key, string value);
         Task<string> GetStringAsync(string key);
         Task DeleteKey(string key);
+        Task DeleteAllKeysOfTenant();
     }
 }

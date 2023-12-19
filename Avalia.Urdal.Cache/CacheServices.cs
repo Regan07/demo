@@ -14,12 +14,12 @@ namespace Avalia.Urdal.Cache
     {
         private readonly ITenantProvider _tenantProvider;
         private readonly IConfiguration _configuration;
-        private readonly RedisConnectionManager _connectionManager;
+        private readonly IRedisConnectionManager _connectionManager;
         private readonly string _tenantDomain;
 
         public CacheServices(ITenantProvider tenantProvider,
             IConfiguration configuration,
-            RedisConnectionManager connectionManager)  
+            IRedisConnectionManager connectionManager)  
         { 
             _tenantProvider = tenantProvider;
             _configuration = configuration;
@@ -28,7 +28,7 @@ namespace Avalia.Urdal.Cache
 
         public CacheServices(string domain,
             IConfiguration configuration,
-            RedisConnectionManager connectionManager)
+            IRedisConnectionManager connectionManager)
         {
             _tenantDomain = domain;
             _configuration = configuration;
@@ -76,6 +76,25 @@ namespace Avalia.Urdal.Cache
             await cache.KeyDeleteAsync(getKeyName(key));
         }
 
+        public async Task DeleteAllKeysOfTenant()
+        {
+            //check if cache is enabled or not
+            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            if (turnOffCache)
+            {
+                return;
+            }
+            IDatabase cache = _connectionManager.GetDatabase();
+            IServer server = _connectionManager.GetServer();
+            var prefix = getKeyPrefix();
+            var keysToDelete = server.Keys(pattern: prefix + "*");
+
+            foreach (var key in keysToDelete)
+            {
+                await cache.KeyDeleteAsync(key);
+            }
+        }
+
         private string getKeyName(string key)
         {
             if (string.IsNullOrEmpty(key))
@@ -84,16 +103,21 @@ namespace Avalia.Urdal.Cache
             }
             key = key.ToLower();//all keys need to be in lower
 
+            string keyPrefix = getKeyPrefix();
+            string uniqueKey = $"{keyPrefix}:{key}";
+            return uniqueKey;
+        }
 
+        private string getKeyPrefix()
+        {
             string domain = getTenantDomain();
             // Use a unique key for each tenant to isolate data
             string envName = _configuration["Redis:EnvName"];
-            if(string.IsNullOrEmpty(envName))
+            if (string.IsNullOrEmpty(envName))
             {
                 throw new Exception("Env name is empty for caching!");
             }
-            string uniqueKey = $"{envName}:{domain}:{key}";
-            return uniqueKey;
+            return $"{envName}:{domain}";
         }
 
         private string getTenantDomain()
