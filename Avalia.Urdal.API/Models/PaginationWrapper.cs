@@ -140,6 +140,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
+        public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
