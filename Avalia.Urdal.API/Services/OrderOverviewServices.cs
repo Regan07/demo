@@ -1465,6 +1465,9 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderOverviews != null && orderOverviews.Count() > 0)
             {
+                // we should not update the invoiced rows
+                orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     var orderOverview = CommonHelper.Clone(orderOverviewObj);
