@@ -830,7 +830,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{ DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent, true);
+
+            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
@@ -848,6 +849,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
+
             System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
@@ -857,15 +859,31 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
+        public async Task<ActionResult<string>> GeneratePdf(
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int id, HtmlContentModel htmlContent)
         {
             var offerObj = await _offerRepository.GetById(id);
+
             if (offerObj == null)
             {
                 return NotFound();
             } else
             {
-                return await GeneratePdfWithContent(offerObj, htmlContent, false);
+                //need to upload the file to sharepoint/azure
+                var filePath = await GeneratePdfWithContent(offerObj, htmlContent);
+
+                string sharePointOrAzurePath = offerObj.SharePoint_Id;
+                if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(offerObj.AzureSharePath))
+                {
+                    sharePointOrAzurePath = offerObj.AzureSharePath;
+                }
+                if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+                {
+                    await documentManagementServices.UploadFile(sharePointOrAzurePath, filePath, new Dictionary<string, object>());
+                }
+
+                return Path.GetFileName(filePath);
             }
         }
 
@@ -1246,7 +1264,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return offerPerProdctReportViewModels;
         }
-        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent, bool pdfPath)
+        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent)
         {
             string offerNumber = string.Empty;
             if (obj.Number != null)
@@ -1280,13 +1298,7 @@ namespace Avalia.Urdal.API.Controllers
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
-            if (pdfPath == true)
-            {
-                return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
-            } else
-            {
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
-            }
+            return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
         }
     }
 }
