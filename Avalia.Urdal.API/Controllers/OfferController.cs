@@ -809,6 +809,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.IsUserActionSubmitted = null;
                 }
 
+                // upload to dms
+                await uploadOfferConfirmationOnDMS(obj, pdfPath);
+
                  await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
