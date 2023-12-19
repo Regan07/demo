@@ -954,6 +954,7 @@ namespace Avalia.Urdal.API.Services
                 existingObj.Info = item.Info;
                 existingObj.Comment = item.Comment;
                 existingObj.FollowUp = item.FollowUp;
+                existingObj.CalculatedNextVisitDate = item.CalculatedNextVisitDate;
                 if (equipmenntAsMachine)
                 {
                     existingObj.Pnr = item.Pnr;
@@ -1179,7 +1180,6 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Comment ?? String.Empty;
                         columnIndex++;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
-                        columnIndex++;
 
                         item.CalculatedNextVisitDate = item.Next_Visit;
                         item.CalculatedLastVisitDate = item.Last_Visit;
@@ -1189,8 +1189,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
                         }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
                         columnIndex++;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
 
                         if (equipmenntAsMachine)
                         {
