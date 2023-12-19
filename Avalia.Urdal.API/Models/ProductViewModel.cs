@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -47,5 +49,16 @@ namespace Avalia.Urdal.API.Models
     {
         public int DefaultWarehouseId { get; set; }
         public int DefaultLocationId { get; set; }
+    }
+
+    public class ProductWithProdcutionOrders : DTO_ProductSimplifiedModelWithNameNumberAndWorkflow
+    {
+        public string WorkFlow_Name { get; set; }
+        public List<DTO_ProductionOrderSimplifiedModel> ProductionOrders { get; set; }
+    }
+
+    public class ProductWithProdcutionOrders_FilterModel
+    {
+        public List<int> Workflow_Ids { get; set; }
     }
 }

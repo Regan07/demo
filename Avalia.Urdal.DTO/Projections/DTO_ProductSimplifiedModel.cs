@@ -127,6 +127,14 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Workflow_Id { get; set; }
     }
+
+    public class DTO_ProductSimplifiedModelWithNameNumberAndWorkflow : DTO_IdEntity
+    {
+        public virtual string Name { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Workflow_Id { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithUnit : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? UnitId { get; set; }

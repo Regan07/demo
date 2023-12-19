@@ -1172,6 +1172,76 @@ namespace Avalia.Urdal.API.Controllers
             return productWithSuppliers;
         }
 
+        [HttpPost]
+        [Route("get_products_with_production_orders")]
+        public async Task<ActionResult<List<ProductWithProdcutionOrders>>> GetProductsWithProductionOrders(
+                                        [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
+                                        [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
+                                        [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
+                                        [FromBody] ProductWithProdcutionOrders_FilterModel model)
+        {
+            var result = new List<ProductWithProdcutionOrders>();
+
+            var productsHavingWorkflows = await _dBRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameNumberAndWorkflow>(x => x.Workflow_Id != null && x.Workflow_Id > 0);
+
+            if (model !=  null)
+            {
+                if (model.Workflow_Ids != null && model.Workflow_Ids.Any())
+                {
+                    productsHavingWorkflows = productsHavingWorkflows.Where(x => model.Workflow_Ids.Contains(x.Workflow_Id ?? 0));
+                }
+            }
+
+            if (productsHavingWorkflows != null && productsHavingWorkflows.Any())
+            {
+                var productWorkflowIds = productsHavingWorkflows.Select(x => x.Workflow_Id ?? 0).ToList();
+                var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
+
+                var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
+                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModel>(x => productIds.Contains(x.Product_Id));
+
+                var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
+
+                if (productionOrderItems != null && productionOrderItems.Any())
+                {
+                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).ToList();
+                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+
+                    if (productionOrdersEnum != null && productionOrdersEnum.Any())
+                    {
+                        productionOrders = productionOrdersEnum.ToList();
+                    }
+                }
+
+                foreach (var product in productsHavingWorkflows)
+                {
+                    var productViewModel = JsonConvert.DeserializeObject<ProductWithProdcutionOrders>(JsonConvert.SerializeObject(product));
+
+                    var workFlowObj = productWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
+                    
+                    if (workFlowObj != null)
+                    {
+                        productViewModel.WorkFlow_Name = workFlowObj.Name;
+                    }
+
+                    var currentProductOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id);
+
+                    if (currentProductOrderItems != null && currentProductOrderItems.Any())
+                    {
+                        var currentProductionOrderIds = currentProductOrderItems.Select(x => x.Order_Id).ToList();
+
+                        if (currentProductionOrderIds != null && currentProductionOrderIds.Any())
+                        {
+                            productViewModel.ProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+                        }
+                    }
+
+                    result.Add(productViewModel);
+                }
+            }
+            return result;
+        }
+
         [HttpGet]
         [Route("get_workflow_states/{id}")]
         public async Task<ActionResult<List<string>>> GetWFStatesAsync(
