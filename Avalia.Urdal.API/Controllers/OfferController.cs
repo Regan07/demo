@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -40,7 +41,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
-        
+        private readonly IDocumentManagementServices _documentManagementServices;
+
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IOfferServices offerServices,
             IOfferOrderOverviewService offerOrderOverviewService,
             IDBProcedureRepository dBProcedureRepository,
+            IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
             
             IAuthServices authServices,
@@ -90,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _offerOrderOverviewService = offerOrderOverviewService;
             _sharePointFolderServices = sharePointFolderServices;
+            _documentManagementServices = documentManagementServices;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -859,9 +863,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IDocumentManagementServices documentManagementServices,
-            int id, HtmlContentModel htmlContent)
+        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
         {
             var offerObj = await _offerRepository.GetById(id);
 
@@ -873,17 +875,22 @@ namespace Avalia.Urdal.API.Controllers
                 //need to upload the file to sharepoint/azure
                 var filePath = await GeneratePdfWithContent(offerObj, htmlContent);
 
-                string sharePointOrAzurePath = offerObj.SharePoint_Id;
-                if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(offerObj.AzureSharePath))
-                {
-                    sharePointOrAzurePath = offerObj.AzureSharePath;
-                }
-                if (!string.IsNullOrEmpty(sharePointOrAzurePath))
-                {
-                    await documentManagementServices.UploadFile(sharePointOrAzurePath, filePath, new Dictionary<string, object>());
-                }
+                await uploadOfferConfirmationOnDMS(offerObj, filePath);
 
                 return Path.GetFileName(filePath);
+            }
+        }
+
+        private async Task uploadOfferConfirmationOnDMS(Offer offer, string pdfPath)
+        {
+            string sharePointOrAzurePath = offer.SharePoint_Id;
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(offer.AzureSharePath))
+            {
+                sharePointOrAzurePath = offer.AzureSharePath;
+            }
+            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+            {
+                await _documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
         }
 
@@ -943,12 +950,15 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
+            
+            var pdfPath = string.Empty;
+
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
+                attachment.OriginalFileName = Path.GetFileName(pdfPath);
+                attachment.PhysicalPath = pdfPath;
                 attachments.Add(attachment);
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
@@ -971,10 +981,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
+                attachment.OriginalFileName = Path.GetFileName(pdfPath);
+                attachment.PhysicalPath = pdfPath;
                 attachments.Add(attachment);
 
                 string xlsxFile = string.Empty;
@@ -995,6 +1005,13 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            if (System.IO.File.Exists(pdfPath) && (shareReportModel.OfferId != null && shareReportModel.OfferId > 0))
+            {
+                var offerObj = await _offerRepository.GetById(shareReportModel.OfferId ?? 0);
+
+                await uploadOfferConfirmationOnDMS(offerObj, pdfPath);
+            }
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
