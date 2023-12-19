@@ -390,7 +390,7 @@ namespace Avalia.Urdal.API.Services
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
                     var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER };
-                    if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType))
+                    if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType)) // Discount and Vat columns should be always shown in the above 3 templates, even if all rows are having value "0"
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
                         if (!anyHasDiscount)
@@ -463,8 +463,8 @@ namespace Avalia.Urdal.API.Services
 
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER) // or 4 condition since Template 4 created from 3
                 {
-                    var columnsToHideForPrivateCustomerTemplate = new string[] { "Vat", "ProductUnitName" };
-                    string[] hideColumns = invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ? columnsToHideForPrivateCustomerTemplate : priceAndUnitList;
+                    var columnsToHideForPrivateCustomerTemplate = new string[] { "Vat", "ProductUnitName" }; // For Private Customer Invoice template we need to hide Vat and Product unit name
+                    string[] hideColumns = invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ? columnsToHideForPrivateCustomerTemplate : priceAndUnitList; // For DF Rental and Trucktech invoice template we need to hide Price(Incl.vat) and Product unit name. but show Vat
                     headers = headers.Where(x => !hideColumns.Contains(x.Value)).ToList();
                     foreach (var head in headers)
                     {
