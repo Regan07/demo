@@ -1266,7 +1266,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 foreach (var productionOrder in currentProductionOrders)
                                 {
-                                    var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(product));
+                                    var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
                                     
                                     var currentProductProductionOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id && x.Order_Id == productionOrder.Id);
                                     productionOrderWithSaleOrderInfo.ProductionOrderItems = new List<ProductionOrderItemForProductionOrderWithSaleOrder>();
