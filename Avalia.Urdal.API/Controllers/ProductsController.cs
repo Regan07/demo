@@ -1179,11 +1179,14 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
                                         [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
                                         [FromServices] IDBRepository<Order> orderRepo,
+                                        [FromServices] IDBRepository<ProductUnit> productUntiRepo,
+                                        [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
                                         [FromBody] ProductWithProdcutionOrders_FilterModel model)
         {
             var result = new List<ProductWithProdcutionOrders>();
 
             var productsHavingWorkflows = await _dBRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameNumberAndWorkflow>(x => x.Workflow_Id != null && x.Workflow_Id > 0);
+
 
             if (model !=  null)
             {
@@ -1195,14 +1198,16 @@ namespace Avalia.Urdal.API.Controllers
 
             if (productsHavingWorkflows != null && productsHavingWorkflows.Any())
             {
+                var allUnits = await productUntiRepo.GetAll();
+
                 var productWorkflowIds = productsHavingWorkflows.Select(x => x.Workflow_Id ?? 0).ToList();
                 var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
 
                 var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
-                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModel>(x => productIds.Contains(x.Product_Id));
+                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
 
                 var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
-
+                var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
                 var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
 
                 if (productionOrderItems != null && productionOrderItems.Any())
@@ -1213,9 +1218,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
                     {
                         productionOrders = productionOrdersEnum.ToList();
-
+                        
                         var saleOrderIds = productionOrders.Select(x => x.SaleOrderId ?? 0).Where(x => x > 0).ToList();
-
                         if (saleOrderIds != null && saleOrderIds.Any())
                         {
                             var saleOrdersEnum = await orderRepo.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>(x => saleOrderIds.Contains(x.Id));
@@ -1224,19 +1228,27 @@ namespace Avalia.Urdal.API.Controllers
                                 saleOrders = saleOrdersEnum.ToList();
                             }
                         }
+
+                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+                        if (productionProductsEnum != null && productionProductsEnum.Any())
+                        {
+                            productionProducts = productionProductsEnum.ToList();
+                        }
                     }
+
                 }
 
                 foreach (var product in productsHavingWorkflows)
                 {
                     var productViewModel = JsonConvert.DeserializeObject<ProductWithProdcutionOrders>(JsonConvert.SerializeObject(product));
 
+                    //
                     var workFlowObj = productWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
+                    productViewModel.WorkFlow_Name = workFlowObj?.Name;
                     
-                    if (workFlowObj != null)
-                    {
-                        productViewModel.WorkFlow_Name = workFlowObj.Name;
-                    }
+                    //
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
+                    productViewModel.Unit_Name = unitObj?.Name;
 
                     productViewModel.ProductionOrders = new List<ProductionOrderWithSaleOrder>();
 
@@ -1255,6 +1267,32 @@ namespace Avalia.Urdal.API.Controllers
                                 foreach (var productionOrder in currentProductionOrders)
                                 {
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(product));
+                                    
+                                    var currentProductProductionOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id && x.Order_Id == productionOrder.Id);
+                                    productionOrderWithSaleOrderInfo.ProductionOrderItems = new List<ProductionOrderItemForProductionOrderWithSaleOrder>();
+                                    if (currentProductProductionOrderItems != null && currentProductProductionOrderItems.Any())
+                                    {
+                                        foreach (var currentProductProductionOrderItem in currentProductProductionOrderItems)
+                                        {
+
+                                            var currentProductProductionOrderItemViewModel = new ProductionOrderItemForProductionOrderWithSaleOrder();
+
+                                            currentProductProductionOrderItemViewModel.Status = currentProductProductionOrderItem.Status;
+                                            currentProductProductionOrderItemViewModel.In_Production = currentProductProductionOrderItem.In_Production;
+                                            currentProductProductionOrderItemViewModel.Produced = currentProductProductionOrderItem.Produced;
+                                            
+                                            var prodctionProdcutObj = productionProducts.FirstOrDefault(x => x.Order_Id == productionOrder.Id && currentProductProductionOrderItem.ProductionItemId == x.Id);
+
+                                            if (prodctionProdcutObj != null)
+                                            {
+                                                currentProductProductionOrderItemViewModel.Qty = prodctionProdcutObj.Quantity;
+                                            }
+
+                                            productionOrderWithSaleOrderInfo.ProductionOrderItems.Add(currentProductProductionOrderItemViewModel);
+                                        }
+                                    }
+
+
                                     if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)
                                     {
                                         var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == productionOrder.SaleOrderId);

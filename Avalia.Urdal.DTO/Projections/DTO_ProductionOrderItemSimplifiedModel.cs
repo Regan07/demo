@@ -11,4 +11,12 @@ namespace Avalia.Urdal.DTO.Projections
         public int Order_Id { get; set; }
         public int Product_Id { get; set; }
     }
+
+    public class DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus : DTO_ProductionOrderItemSimplifiedModel
+    {
+        public virtual decimal? In_Production { get; set; }
+        public virtual decimal? Produced { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? ProductionItemId { get; set; }
+    }
 }

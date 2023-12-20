@@ -133,6 +133,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
         public virtual string Number { get; set; }
         public virtual int? Workflow_Id { get; set; }
+        public virtual int? UnitId { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithUnit : DTO_ProductSimplifiedModelWithName
