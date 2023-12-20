@@ -1178,6 +1178,7 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
                                         [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
                                         [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
+                                        [FromServices] IDBRepository<Order> orderRepo,
                                         [FromBody] ProductWithProdcutionOrders_FilterModel model)
         {
             var result = new List<ProductWithProdcutionOrders>();
@@ -1202,6 +1203,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
 
+                var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
+
                 if (productionOrderItems != null && productionOrderItems.Any())
                 {
                     var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).ToList();
@@ -1210,6 +1213,17 @@ namespace Avalia.Urdal.API.Controllers
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
                     {
                         productionOrders = productionOrdersEnum.ToList();
+
+                        var saleOrderIds = productionOrders.Select(x => x.SaleOrderId ?? 0).Where(x => x > 0).ToList();
+
+                        if (saleOrderIds != null && saleOrderIds.Any())
+                        {
+                            var saleOrdersEnum = await orderRepo.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>(x => saleOrderIds.Contains(x.Id));
+                            if (saleOrdersEnum != null && saleOrdersEnum.Any())
+                            {
+                                saleOrders = saleOrdersEnum.ToList();
+                            }
+                        }
                     }
                 }
 
@@ -1224,6 +1238,8 @@ namespace Avalia.Urdal.API.Controllers
                         productViewModel.WorkFlow_Name = workFlowObj.Name;
                     }
 
+                    productViewModel.ProductionOrders = new List<ProductionOrderWithSaleOrder>();
+
                     var currentProductOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id);
 
                     if (currentProductOrderItems != null && currentProductOrderItems.Any())
@@ -1232,7 +1248,29 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (currentProductionOrderIds != null && currentProductionOrderIds.Any())
                         {
-                            productViewModel.ProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+                            var currentProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+
+                            if (currentProductionOrders != null && currentProductionOrders.Any())
+                            {
+                                foreach (var productionOrder in currentProductionOrders)
+                                {
+                                    var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(product));
+                                    if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)
+                                    {
+                                        var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == productionOrder.SaleOrderId);
+                                        if (saleOrderObj != null)
+                                        {
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Number = saleOrderObj.Number;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Name = saleOrderObj.Name;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Participant = saleOrderObj.Participant_Status;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Responsible = saleOrderObj.Responsible_Status;
+                                        }
+                                    }
+
+                                    productViewModel.ProductionOrders.Add(productionOrderWithSaleOrderInfo);
+                                }
+                            }
+
                         }
                     }
 

@@ -54,7 +54,15 @@ namespace Avalia.Urdal.API.Models
     public class ProductWithProdcutionOrders : DTO_ProductSimplifiedModelWithNameNumberAndWorkflow
     {
         public string WorkFlow_Name { get; set; }
-        public List<DTO_ProductionOrderSimplifiedModel> ProductionOrders { get; set; }
+        public List<ProductionOrderWithSaleOrder> ProductionOrders { get; set; }
+    }
+
+    public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModel
+    {
+        public string SaleOrder_Name { get; set; }
+        public int? SaleOrder_Number { get; set; }
+        public string SaleOrder_Responsible { get; set; }
+        public string SaleOrder_Participant { get; set; }
     }
 
     public class ProductWithProdcutionOrders_FilterModel
