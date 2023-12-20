@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
-
+        private readonly IWarehouseServices _warehouseServices;
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
             IDBRepository<CCSheetItem> cCSheetItemManipulations,
             IDBRepository<Stock> stockManipulations,
@@ -44,7 +44,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> workFlowManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBProcedureRepository dBProcedureRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IWarehouseServices warehouseServices)
         {
             _cCSheetManipulations = cCSheetManipulations;
             _cCSheetItemManipulations = cCSheetItemManipulations;
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepo = systemConfigRepo;
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
+            _warehouseServices = warehouseServices;
         }
 
         public async Task<CCSheet> CreateCCSheet(CCSheet sheet)
@@ -463,6 +465,13 @@ namespace Avalia.Urdal.API.Services
             if (getCCSheetsResult != null)
             {
                 var getCCSheets = getCCSheetsResult.ToList();
+                List<int> myWarehouseIds = new List<int>();
+                var myWarehouses = await _warehouseServices.GetMyWarehouses();
+                if (myWarehouses != null && myWarehouses.Count() > 0)
+                {
+                    myWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+                }
+                getCCSheets = getCCSheets.Where(x => myWarehouseIds.Contains(x.WarehouseId)).ToList();
                 for (int i = 0; i < getCCSheets.Count; i++)
                 {
                     decimal getAllCountedCount = 0;

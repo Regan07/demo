@@ -204,6 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
+            parameters = await SetMyWarehousesInParameters(parameters);
 
             paginationResponse.items = await _dBProcedureRepository.GetSupplierOrderWithQty(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
@@ -231,6 +232,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
+            parameters = await SetMyWarehousesInParameters(parameters);
 
             paginationResponse.items = await _dBProcedureRepository.GetTransferOrderForPWA(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
@@ -258,6 +260,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = new DynamicParameters();
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
+            parameters = await SetMyWarehousesInParameters(parameters);
 
             paginationResponse.items = await _dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
             paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
@@ -981,6 +984,17 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+        private async Task<DynamicParameters> SetMyWarehousesInParameters(DynamicParameters parameters)
+        {
+            var warehouseIds = new List<int>();
+            var myWarehouses = await _warehouseServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                warehouseIds = myWarehouses.Select(x => x.Id).ToList();
+            }
+            parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
+            return parameters;
         }
     }
 }
