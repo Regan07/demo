@@ -142,6 +142,7 @@ namespace Avalia.Urdal.API.Services.Production
                 var allProductionItems = await _orderItemsManipulations.GetAll();
                 var allReturnProduction = await _returnProductionManipulations.GetMultiple(x => x.Order_Id == id);
                 var allProductPackages = await _packageItemsManipulations.GetAll();
+                var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
                 foreach (var item in allProductionProducts)
                 {
@@ -204,6 +205,13 @@ namespace Avalia.Urdal.API.Services.Production
                                 productionOrderItemViewModel.Produced = productionOrderItem.Produced;
                                 productionOrderItemViewModel.Product_Id = productionOrderItem.Product_Id;
                                 productionOrderItemViewModel.Status = productionOrderItem.Status;
+                                productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
+                                // Set Username
+                                if (productionOrderItem.User_Id != null && productionOrderItem.User_Id != 0)
+                                {
+                                    var userObj = allUsers.FirstOrDefault(x => x.Id == productionOrderItem.User_Id);
+                                    if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) productionOrderItemViewModel.User_Name = userObj.Name;
+                                }
                                 productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
                                 productionOrderItemViewModel.Production_State = productionOrderItem.Production_State;
                                 productionOrderItemViewModel.ProductionItemId = productionOrderItem.ProductionItemId;

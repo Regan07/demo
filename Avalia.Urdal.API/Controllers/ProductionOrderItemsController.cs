@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
@@ -97,17 +98,26 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ReturnProductionHistory> returnProductionHistory,
             [FromServices] IDBRepository<ProductionOrderItem> productOrderItemsManipulations,
+            [FromServices] IDBRepository<User> usersManipulations,
+            [FromServices] IMapper mapper,
             int id)//Order item id
         {
+            var allUsers = await usersManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 
             var productionHistories = await productionHistory.GetMultiple(x => x.ProductionOrderItem_Id == id);
-            foreach (var item in productionHistories)
+            IEnumerable<ProductionOrderItemHistoryViewModel> productionHistoriesList = mapper.Map<List<ProductionOrderItemHistoryViewModel>>(productionHistories);
+            foreach (var item in productionHistoriesList)
             {
                 ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();
                 historyWrapper.Type = 1;
                 historyWrapper.Date = item.Date_On;
+                if(item.User_Id != null && item.User_Id != 0)
+                {
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == item.User_Id);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) item.User_Name = userObj.Name;
+                }
                 historyWrapper.History = JsonConvert.SerializeObject(item);
                 historyWrapper.Created_On = item.Created_On;
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
