@@ -69,6 +69,7 @@ namespace Avalia.Urdal.API.Models
 
     public class ProductionOrderItemForProductionOrderWithSaleOrder
     {
+        public int? Id { get; set; }
         public decimal? Qty { get; set; }
         public decimal? In_Production { get; set; }
         public decimal? Produced { get; set; }

@@ -1280,7 +1280,8 @@ namespace Avalia.Urdal.API.Controllers
                                             currentProductProductionOrderItemViewModel.Status = currentProductProductionOrderItem.Status;
                                             currentProductProductionOrderItemViewModel.In_Production = currentProductProductionOrderItem.In_Production;
                                             currentProductProductionOrderItemViewModel.Produced = currentProductProductionOrderItem.Produced;
-                                            
+                                            currentProductProductionOrderItemViewModel.Id = currentProductProductionOrderItem.Id;
+
                                             var prodctionProdcutObj = productionProducts.FirstOrDefault(x => x.Order_Id == productionOrder.Id && currentProductProductionOrderItem.ProductionItemId == x.Id);
 
                                             if (prodctionProdcutObj != null)
