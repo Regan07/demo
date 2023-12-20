@@ -3,7 +3,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'gotoWebApp', N'Go to web app', N'Go to web app')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'noLinesFoundForPacking')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'Order' AND [Key] = 'noLinesFoundForPacking')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'noLinesFoundForPacking', N'No lines found for packing', N'No lines found for packing')
 END;
@@ -2098,4 +2098,19 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'noOfOffers')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'noOfOffers', N'No. of offers', N'No. of offers', N'No. of offers', N'No. of offers')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'offerConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'offerConfirmationWithZoneTotal', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'orderConfirmationWithZoneTotal', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'projectConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'project', N'projectConfirmationWithZoneTotal', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals')
 END;
