@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private async Task<OrderRentalEquipmentProduct> updateOrderRentalEquipmentProduct(OrderRentalEquipmentProductWithInsurance obj)
+        private async Task<OrderRentalEquipmentProduct> updateOrderRentalEquipmentProduct(OrderRentalEquipmentProduct obj)
         {
             var equipmentProduct = await _commonManipulations.GetById(obj.Id);
 
@@ -152,117 +152,51 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (obj.IsInsurance == true)
                 {
-                    if (string.IsNullOrEmpty(obj.InsuranceCostType))
-                    {
-                        obj.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                    }
+                    var parentRow = await _commonManipulations.GetSingle(x => x.Id == (obj.ParentId ?? 0));
 
-                    if (obj.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PERCENTAGE)
+                    obj = updatePriceFromParentRow(obj, parentRow);
+                }
+                else
+                {
+                    var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
+                    if (insuranceRow != null)
                     {
-                        var parentRow = await _commonManipulations.GetSingle(x => x.Id == (obj.ParentId ?? 0));
-                        if (parentRow != null)
-                        {
-                            obj.PriceExVat = ((parentRow.PriceExVat ?? 0) * (obj.InsuranceValue ?? 0)) / 100;
-                        } else
-                        {
-                            obj.PriceExVat = 0;
-                        }
-                    }
-                    else
-                    {
-                        obj.PriceExVat = obj.InsuranceValue;
+                        insuranceRow = updatePriceFromParentRow(insuranceRow, equipmentProduct);
+
+                        insuranceRow = await _commonManipulations.Update(insuranceRow);
                     }
                 }
 
                 equipmentProduct = await _commonManipulations.Update(obj);
-
-                //var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
-
-                //if (insuranceRow != null)
-                //{
-                //    if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
-                //    {
-                        
-                //        insuranceRow.IsInsurance = true;
-                //        insuranceRow.ParentId = equipmentProduct.Id;
-                //        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                //        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                //        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-
-                //        insuranceRow.ProductName = string.Empty;
-                //        insuranceRow.ProductNumber = string.Empty;
-
-                //        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
-                //        if (insuranceProductObj != null)
-                //        {
-                //            insuranceRow.ProductName = insuranceProductObj.Name;
-                //            insuranceRow.ProductNumber = insuranceProductObj.Number;
-                //        }
-
-                //        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
-                //        {
-                //            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                //        }
-
-                //        if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
-                //        {
-                //            insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
-                //        }
-                //        else
-                //        {
-                //            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
-                //        }
-
-                //        insuranceRow = await _commonManipulations.Update(insuranceRow);
-
-                //    }
-                //    else
-                //    {
-                //        await _commonManipulations.Delete(insuranceRow);
-                //    }
-                //}
-                //else
-                //{
-                //    if(obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
-                //    {
-                //        insuranceRow = CommonHelper.Clone<OrderRentalEquipmentProduct>(obj);
-                //        insuranceRow.Id = 0;
-                //        insuranceRow.IsInsurance = true;
-                //        insuranceRow.ParentId = equipmentProduct.Id;
-                //        insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
-                //        insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
-                //        insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-
-                //        insuranceRow.ProductName = string.Empty;
-                //        insuranceRow.ProductNumber = string.Empty;
-
-                //        var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
-                //        if (insuranceProductObj != null)
-                //        {
-                //            insuranceRow.ProductName = insuranceProductObj.Name;
-                //            insuranceRow.ProductNumber = insuranceProductObj.Number;
-                //        }
-
-                //        if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
-                //        {
-                //            insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
-                //        }
-
-                //        if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
-                //        {
-                //            insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
-                //        }
-                //        else
-                //        {
-                //            insuranceRow.PriceExVat = ((equipmentProduct.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
-                //        }
-
-                //        insuranceRow = await _commonManipulations.Add(insuranceRow);
-                //    }
-                //}
             }
 
             return equipmentProduct;
+        }
+
+        private OrderRentalEquipmentProduct updatePriceFromParentRow(OrderRentalEquipmentProduct obj, OrderRentalEquipmentProduct parentRow)
+        {
+            if (string.IsNullOrEmpty(obj.InsuranceCostType))
+            {
+                obj.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+            }
+
+            if (obj.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PERCENTAGE)
+            {
+                if (parentRow != null)
+                {
+                    obj.PriceExVat = ((parentRow.PriceExVat ?? 0) * (obj.InsuranceValue ?? 0)) / 100;
+                }
+                else
+                {
+                    obj.PriceExVat = 0;
+                }
+            }
+            else
+            {
+                obj.PriceExVat = obj.InsuranceValue;
+            }
+
+            return obj;
         }
 
         [HttpPost]
@@ -480,7 +414,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
 
-            int id, [FromBody] OrderRentalEquipmentProductWithInsurance obj)
+            int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
             var newObj = await updateOrderRentalEquipmentProduct(obj);
 
