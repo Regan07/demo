@@ -105,6 +105,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _commonManipulations.Add(obj);
 
+            await _leadServices.CreateMainAddress(newObj); // Create main address from lead
+
             newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
 
             return newObj;

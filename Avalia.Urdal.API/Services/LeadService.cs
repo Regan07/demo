@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<Customer> _customerManipulations;
         private readonly IDBRepository<LeadContact> _leadContactRepository;
+        private readonly IDBRepository<LeadAddress> _leadAddressRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
         private readonly IAuthServices _authServices;
@@ -34,11 +35,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerManipulations,
             IDBRepository<User> userRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
+            IDBRepository<LeadAddress> leadAddressRepository,
             IAuthServices authServices,
             IDBRepository<LeadHistory> leadHistoryRepo)
         {
             _leadRepository = leadRepository;
             _leadContactRepository = leadContactRepository;
+            _leadAddressRepository = leadAddressRepository;
             _userRepository = userRepository;
             _leadStatusRepository = leadStatusRepository;
             _customerManipulations = customerManipulations;
@@ -410,6 +413,23 @@ namespace Avalia.Urdal.API.Services
                 await _leadHistoryRepo.Add(leadHistory);
             }
             return true;
+        }
+
+        public async Task CreateMainAddress(Lead leadObj)
+        {
+            if (!string.IsNullOrEmpty(leadObj.Address))
+            {
+                //need to add main address
+                LeadAddress leadAddress = new LeadAddress();
+                leadAddress.Address1 = leadObj.Address;
+                leadAddress.PostCode = leadObj.PostCode;
+                leadAddress.City = leadObj.City;
+                leadAddress.IsMain = true;
+                leadAddress.IsDefault = true;
+                leadAddress.Lead_Id = leadObj.Id;
+                leadAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                await _leadAddressRepository.Add(leadAddress);
+            }
         }
         private bool isStatusChanged<T>(T model1, T model2)
         {
