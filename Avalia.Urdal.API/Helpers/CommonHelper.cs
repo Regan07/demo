@@ -109,6 +109,53 @@ namespace Avalia.Urdal.API.Helpers
             return numberOfWeeks;
         }
 
+        public static decimal GetNumberOfWeeksForRental(DateTime startDate, DateTime endDate)
+        {
+            var workDaysInWeek = 5;
+
+            var datesBetweenStartAndEnd = GetAllBetweenDates(startDate, endDate);
+
+            var WorkingDaysBetweenStartAndEnd = datesBetweenStartAndEnd.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+            decimal totalDays = WorkingDaysBetweenStartAndEnd.Count();
+
+            decimal fullWeeksCount = Math.Floor(totalDays / workDaysInWeek); // Assuming a 21-day work month
+
+            decimal remainingDays = totalDays % workDaysInWeek; // Remaining days after considering full months
+
+            decimal remainingFractionOfMonth = remainingDays / workDaysInWeek;
+
+            decimal weeks = fullWeeksCount + remainingFractionOfMonth;
+
+            weeks = Math.Round(weeks, 2, MidpointRounding.AwayFromZero);
+
+            return weeks;
+        }
+
+        public static decimal GetNumberOfMonthsForRental(DateTime startDate, DateTime endDate)
+        {
+            var avgWorkingDayInMonth = 21;
+
+            var datesBetweenStartAndEnd = GetAllBetweenDates(startDate, endDate);
+
+            var WorkingDaysBetweenStartAndEnd = datesBetweenStartAndEnd.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+            decimal totalDays = WorkingDaysBetweenStartAndEnd.Count();
+
+            decimal fullMonthsCount = Math.Floor(totalDays / avgWorkingDayInMonth); // Assuming a 21-day work month
+
+            decimal remainingDays = totalDays % avgWorkingDayInMonth; // Remaining days after considering full months
+
+            decimal remainingFractionOfMonth = remainingDays / avgWorkingDayInMonth;
+
+            decimal months = fullMonthsCount + remainingFractionOfMonth;
+
+            months = Math.Round(months, 2, MidpointRounding.AwayFromZero);
+
+            return months;
+        }
+
+
         public static T Clone<T>(this T source)
         {
             var serialized = JsonConvert.SerializeObject(source);
