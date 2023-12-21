@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Models
         public decimal? In_Production { get; set; }
         public decimal? Produced { get; set; }
         public int? Status { get; set; }
+        public string Production_State { get; set; }
     }
 
     public class ProductWithProdcutionOrders_FilterModel
