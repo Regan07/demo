@@ -285,7 +285,7 @@ namespace Avalia.Urdal.API.Services
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                     if (productObj != null)
                     {
-                        // stock.BarCode = productObj.BarCode;
+                        stock.ProductBarcode = productObj.Barcode;
                         stock.ProductName = productObj.Name;
                         stock.ProductNumber = productObj.Number;
 
