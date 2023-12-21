@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private int userId = 0;
 
@@ -106,7 +107,8 @@ namespace Avalia.Urdal.API.Services
             ICurrencyServices currencyServices,
             IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IWarehouseServices warehouseServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -150,6 +152,8 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
 
             _authServices = authServices;
+            _warehouseServices = warehouseServices;
+
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
@@ -321,7 +325,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouses = await _warehouseServices.GetMyWarehouses();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -662,8 +667,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
-            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             if (copySubModuleRecordsSelect.copy_products)
             {
