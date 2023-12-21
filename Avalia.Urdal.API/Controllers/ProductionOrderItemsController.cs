@@ -286,6 +286,76 @@ namespace Avalia.Urdal.API.Controllers
             return obj;
         }
 
+
+        [HttpPost]
+        [Route("complete_items/{order_id}")]
+        public async Task<ActionResult<bool>> UpdateProductionAsync(
+             [FromServices] IProductionOrderServices productionOrderServices,
+             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
+             [FromServices] IDBRepository<Product> productRepo,
+             [FromServices] IDBRepository<ProductionOrder> productionOrdRepo,
+             int order_id,
+             [FromBody] ProductionOrderCompleteOrderItemsModel model)
+        {
+            var orderObj = await productionOrdRepo.GetById(order_id);
+
+            if (orderObj != null)
+            {
+
+                var orderItems = await _commonManipulations.GetMultiple(x => model.Ids.Contains(x.Id));
+                if (orderItems != null && orderItems.Any())
+                {
+                    var allWorkFlowStates = await workflowStateRepo.GetAll();
+                    var allWorkFlows = await productWorkflowsRepo.GetAll();
+                    
+                    var productIds = orderItems.Select(x => x.Product_Id).ToList();
+                    var products = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
+
+                    var statusUpdatedItems = new List<ProductionOrderItem>();
+
+                    foreach (var item in orderItems)
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+                        if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
+                        {
+                            var workFlowObj = allWorkFlows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+
+                            if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
+                            {
+                                var workflowStates = new List<int>();
+
+                                try
+                                {
+                                    workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+
+                                } catch
+                                {
+                                    workflowStates = new List<int>();
+                                }
+
+                                if (workflowStates != null && workflowStates.Any())
+                                {
+
+                                    item.Status = workflowStates.Last();
+                                    var newItem = await _commonManipulations.Update(item);
+
+                                    statusUpdatedItems.Add(newItem);
+                                }
+                            }
+                        }
+                    }
+
+                    if (orderItems != null && orderItems.Any())
+                    {
+                        await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                    }
+                }
+            }
+
+            return true;
+        }
+
         [HttpPost]
         [Route("update_production")]
         public async Task<ActionResult<ProductionOrderItem>> UpdateProductionAsync(
@@ -299,22 +369,25 @@ namespace Avalia.Urdal.API.Controllers
 
             await productionOrderServices.UpdateOrderItemsAndAdjustStock(obj.Order_Id, new List<ProductionOrderItem> { obj }, warehouseId ?? 0, locationId ?? 0, batchNumber);
 
-            if (obj != null && obj.Status != null && !obj.Status.Equals(lastWorkState.Id))
+            if (obj != null && obj.Status != null)
             {
-                //update status now
-                obj.Status = new_status;
-                obj.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED;
-                obj.Comments = string.Empty;
-                obj.In_Production = obj.Produced;
-                obj.Produced = null;
-                obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
-                //add history
-                await productionOrderServices.AddOrderItemHistory(obj, true);
-            }
-            else if (obj != null && obj.Status != null && obj.Status.Equals(lastWorkState.Id))
-            {
-                obj.In_Production = obj.Produced;
-                obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                if (obj.Status.Equals(lastWorkState.Id))
+                {
+                    obj.In_Production = obj.Produced;
+                    obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                }
+                else
+                {
+                    //update status now
+                    obj.Status = new_status;
+                    obj.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED;
+                    obj.Comments = string.Empty;
+                    obj.In_Production = obj.Produced;
+                    obj.Produced = null;
+                    obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                    //add history
+                    await productionOrderServices.AddOrderItemHistory(obj, true);
+                }
             }
 
             return obj;
