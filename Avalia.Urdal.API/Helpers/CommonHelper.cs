@@ -109,50 +109,38 @@ namespace Avalia.Urdal.API.Helpers
             return numberOfWeeks;
         }
 
-        public static decimal GetNumberOfWeeksForRental(DateTime startDate, DateTime endDate)
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
         {
-            var workDaysInWeek = 5;
-
             var datesBetweenStartAndEnd = GetAllBetweenDates(startDate, endDate);
 
             var WorkingDaysBetweenStartAndEnd = datesBetweenStartAndEnd.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
 
             decimal totalDays = WorkingDaysBetweenStartAndEnd.Count();
 
-            decimal fullWeeksCount = Math.Floor(totalDays / workDaysInWeek); // Assuming a 21-day work month
+            var avgDaysInPeriod = 5;
 
-            decimal remainingDays = totalDays % workDaysInWeek; // Remaining days after considering full months
+            if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
+            {
+                avgDaysInPeriod = 21;
 
-            decimal remainingFractionOfMonth = remainingDays / workDaysInWeek;
+            }
+            else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
+            {
+                avgDaysInPeriod = 5;
+
+            }
+
+            decimal fullWeeksCount = Math.Floor(totalDays / avgDaysInPeriod);
+
+            decimal remainingDays = totalDays % avgDaysInPeriod;
+
+            decimal remainingFractionOfMonth = remainingDays / avgDaysInPeriod;
 
             decimal weeks = fullWeeksCount + remainingFractionOfMonth;
 
-            weeks = Math.Round(weeks, 2, MidpointRounding.AwayFromZero);
+            decimal qty = Math.Round(weeks, 2, MidpointRounding.AwayFromZero);
 
-            return weeks;
-        }
-
-        public static decimal GetNumberOfMonthsForRental(DateTime startDate, DateTime endDate)
-        {
-            var avgWorkingDayInMonth = 21;
-
-            var datesBetweenStartAndEnd = GetAllBetweenDates(startDate, endDate);
-
-            var WorkingDaysBetweenStartAndEnd = datesBetweenStartAndEnd.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
-
-            decimal totalDays = WorkingDaysBetweenStartAndEnd.Count();
-
-            decimal fullMonthsCount = Math.Floor(totalDays / avgWorkingDayInMonth); // Assuming a 21-day work month
-
-            decimal remainingDays = totalDays % avgWorkingDayInMonth; // Remaining days after considering full months
-
-            decimal remainingFractionOfMonth = remainingDays / avgWorkingDayInMonth;
-
-            decimal months = fullMonthsCount + remainingFractionOfMonth;
-
-            months = Math.Round(months, 2, MidpointRounding.AwayFromZero);
-
-            return months;
+            return qty;
         }
 
 

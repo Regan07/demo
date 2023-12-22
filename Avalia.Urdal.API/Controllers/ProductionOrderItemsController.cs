@@ -338,6 +338,9 @@ namespace Avalia.Urdal.API.Controllers
                                 {
 
                                     item.Status = workflowStates.Last();
+
+                                    item.Produced = item.In_Production;
+
                                     var newItem = await _commonManipulations.Update(item);
 
                                     statusUpdatedItems.Add(newItem);

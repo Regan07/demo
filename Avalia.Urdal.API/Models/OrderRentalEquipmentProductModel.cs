@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
-        public double Days { get; set; }
+        public decimal Days { get; set; }
         public decimal PerDay { get; set; }
         public List<RentalTypeForOneTime> RentalTypesForOneTime { get; set; }
         public decimal Total { get; set; }

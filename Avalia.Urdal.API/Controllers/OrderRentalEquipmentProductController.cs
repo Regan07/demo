@@ -315,7 +315,7 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct.Cost = price;
                             orderProduct.Price = price;
 
-                            int totalWeeks = CommonHelper.GetNumberOfWeeks(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
                             if (totalWeeks == 0)
                             {
                                 totalWeeks = 1;
@@ -336,7 +336,7 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct.Cost = price;
                             orderProduct.Price = price;
 
-                            int totalMonths = CommonHelper.GetNumberOfMonths(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            decimal totalMonths = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
                             if (totalMonths == 0)
                             {
                                 totalMonths = 1;
