@@ -66,6 +66,7 @@ namespace Avalia.Urdal.DTO.Projections
     }
     public class DTO_ProductSimplifiedModelWithWorkflowAndIsPackage : DTO_ProductSimplifiedModelWithWorkflowId
     {
+        public virtual int? UnitId { get; set; }
         public virtual bool IsPackage { get; set; }
     }
 

@@ -138,6 +138,8 @@ namespace Avalia.Urdal.API.Services.Production
                 var allWarehouses = await _wareHouseManipulations.GetAll();
                 var allProductDefaultWarehouse = await _productDefaultWarehouseLocationManipulations.GetAll();
 
+                var allUnits = await _productUnitTypeManipulations.GetAll();
+
                 var allProductionProducts = await _productionProductManipulations.GetMultiple(x => x.Order_Id == orderObj.Id);
                 var allProductionItems = await _orderItemsManipulations.GetAll();
                 var allReturnProduction = await _returnProductionManipulations.GetMultiple(x => x.Order_Id == id);
@@ -158,6 +160,13 @@ namespace Avalia.Urdal.API.Services.Production
                         productionItem.Quantity = item.Quantity ?? 0;
                         productionItem.Remaining_Qty = item.Remaining_Qty ?? 0;
                         productionItem.Started_On = item.Started_On;
+
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
+                        if (unitObj != null)
+                        {
+                            productionItem.Unit_Name = unitObj.Name;
+                        }
+
                         // check if the package have copywin on it's contents
                         if (product.IsPackage)
                         {

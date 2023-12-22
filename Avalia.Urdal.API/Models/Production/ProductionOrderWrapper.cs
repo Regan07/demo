@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Models.Production
         public int Id { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
+        public string Unit_Name { get; set; }
         public bool BatchRequired { get; set; }
         public decimal Quantity { get; set; }
         public decimal Remaining_Qty { get; set; }
