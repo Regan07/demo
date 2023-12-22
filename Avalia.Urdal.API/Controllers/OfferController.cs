@@ -55,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
@@ -81,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Lead> leadRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
@@ -107,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _customerRepository = customerRepository;
+            _leadRepository = leadRepository;
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
@@ -1298,7 +1301,7 @@ namespace Avalia.Urdal.API.Controllers
                 commonSetting = new CommonSetting();
             }
             /*Adding Terms content header part*/
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/offerHeader.txt";
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -1308,10 +1311,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string label = string.Empty;
                 string customerName = string.Empty;
-                var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
-                if (customerObj != null)
+
+                if (obj.LeadId != null && obj.LeadId > 0)
                 {
-                    customerName = customerObj.Name;
+                    var leadObj = await _leadRepository.GetById((int)obj.LeadId);
+                    if (leadObj != null)
+                    {
+                        customerName = leadObj.Name;
+                    }
+                    headerString = headerString.Replace("{{customer_or_lead}}", "Lead : ");
+                }
+                else
+                {
+                    var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{customer_or_lead}}", "Kunde : ");
                 }
                 headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
                 headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
