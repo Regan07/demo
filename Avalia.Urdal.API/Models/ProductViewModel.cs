@@ -85,6 +85,8 @@ namespace Avalia.Urdal.API.Models
         public string Production_State { get; set; }
         public DateTime? Date_On { get; set; }
         public int? User_Id { get; set; }
+        public int? Last_Updated_By { get; set; }
+        public DateTime? Last_Updated_On { get; set; }
     }
 
     public class ProductWithProdcutionOrders_FilterModel

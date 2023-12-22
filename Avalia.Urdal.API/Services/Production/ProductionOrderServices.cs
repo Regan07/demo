@@ -610,7 +610,7 @@ namespace Avalia.Urdal.API.Services.Production
             history.ProductionOrderItem_Id = newItem.Id;
             history.Product_Id = newItem.Product_Id;
             history.Status = newItem.Status;
-            history.User_Id = newItem.User_Id;
+            history.User_Id = _authServices.GetUserId(); // newItem.User_Id
             history.Created_On = DateTime.Now;
             history.ProductionItemId = newItem.ProductionItemId;
             history.WIN_Number = newItem.WIN_Number;
@@ -811,9 +811,9 @@ namespace Avalia.Urdal.API.Services.Production
 
                     if (item.Status.Equals(lastState.Id))
                     {
-                        item.User_Id = userId;
+                        //item.User_Id = userId;
 
-                        item.Date_On = DateTime.Now;
+                        //item.Date_On = DateTime.Now;
 
                         item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                         item.WarehouseId = warehouseId;

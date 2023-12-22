@@ -1176,6 +1176,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_products_with_production_orders")]
         public async Task<ActionResult<List<ProductWithProdcutionOrders>>> GetProductsWithProductionOrders(
                                         [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
+                                        [FromServices] IDBRepository<ProductionOrderItemHistory> productionOrderItemHistoryRepo,
                                         [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
                                         [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
                                         [FromServices] IDBRepository<Order> orderRepo,
@@ -1205,6 +1206,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
                 var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
+
+                var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
 
                 var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
                 var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
@@ -1294,6 +1297,15 @@ namespace Avalia.Urdal.API.Controllers
                                                 User_Id = currentProductProductionOrderItem.User_Id,
                                                 Qty = orderProdctionProdcut.Quantity
                                             };
+
+                                            // last history for an row
+                                            var productOrderItemRecentHistory = productOrderItemHistories.Where(x => x.ProductionOrderItem_Id == currentProductProductionOrderItem.Id).OrderByDescending(x => x.Id).FirstOrDefault();
+
+                                            if (productOrderItemRecentHistory != null)
+                                            {
+                                                startedItem.Last_Updated_On = productOrderItemRecentHistory.Created_On;
+                                                startedItem.Last_Updated_By = productOrderItemRecentHistory.User_Id;
+                                            }
 
                                             productionOrderWithSaleOrderInfo.Started_Products.Add(startedItem);
 
