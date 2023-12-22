@@ -1212,7 +1212,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (productionOrderItems != null && productionOrderItems.Any())
                 {
-                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).ToList();
+                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).Distinct().ToList();
                     var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
 
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
@@ -1229,7 +1229,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Order_Id));
                         if (productionProductsEnum != null && productionProductsEnum.Any())
                         {
                             productionProducts = productionProductsEnum.ToList();
@@ -1268,32 +1268,49 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
                                     
-                                    var currentProductProductionOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id && x.Order_Id == productionOrder.Id);
-                                    productionOrderWithSaleOrderInfo.ProductionOrderItems = new List<ProductionOrderItemForProductionOrderWithSaleOrder>();
-                                    if (currentProductProductionOrderItems != null && currentProductProductionOrderItems.Any())
+
+                                    var orderProdctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
+                                    
+                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionProductForProductionOrderWithSaleOrder>();
+                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionOrderItemForProductionOrderWithSaleOrder>();
+                                    
+                                    foreach (var orderProdctionProdcut in orderProdctionProdcuts)
                                     {
-                                        foreach (var currentProductProductionOrderItem in currentProductProductionOrderItems)
+
+                                        var currentProductProductionOrderItem = productionOrderItems.FirstOrDefault(x => x.ProductionItemId == orderProdctionProdcut.Id);
+
+                                        if (currentProductProductionOrderItem != null)
                                         {
+                                            // started products
 
-                                            var currentProductProductionOrderItemViewModel = new ProductionOrderItemForProductionOrderWithSaleOrder();
-
-                                            currentProductProductionOrderItemViewModel.Status = currentProductProductionOrderItem.Status;
-                                            currentProductProductionOrderItemViewModel.In_Production = currentProductProductionOrderItem.In_Production;
-                                            currentProductProductionOrderItemViewModel.Produced = currentProductProductionOrderItem.Produced;
-                                            currentProductProductionOrderItemViewModel.Id = currentProductProductionOrderItem.Id;
-                                            currentProductProductionOrderItemViewModel.Production_State = currentProductProductionOrderItem.Production_State;
-
-                                            var prodctionProdcutObj = productionProducts.FirstOrDefault(x => x.Order_Id == productionOrder.Id && currentProductProductionOrderItem.ProductionItemId == x.Id);
-
-                                            if (prodctionProdcutObj != null)
+                                            var startedItem = new ProductionOrderItemForProductionOrderWithSaleOrder
                                             {
-                                                currentProductProductionOrderItemViewModel.Qty = prodctionProdcutObj.Quantity;
-                                            }
+                                                Status = currentProductProductionOrderItem.Status,
+                                                In_Production = currentProductProductionOrderItem.In_Production,
+                                                Produced = currentProductProductionOrderItem.Produced,
+                                                Id = currentProductProductionOrderItem.Id,
+                                                Production_State = currentProductProductionOrderItem.Production_State,
+                                                Date_On = currentProductProductionOrderItem.Date_On,
+                                                User_Id = currentProductProductionOrderItem.User_Id,
+                                                Qty = orderProdctionProdcut.Quantity
+                                            };
 
-                                            productionOrderWithSaleOrderInfo.ProductionOrderItems.Add(currentProductProductionOrderItemViewModel);
+                                            productionOrderWithSaleOrderInfo.Started_Products.Add(startedItem);
+
+                                        } else
+                                        {
+                                            // not started products
+
+                                            var notStartedItem = new ProductionProductForProductionOrderWithSaleOrder
+                                            {
+                                                Id = orderProdctionProdcut.Id,
+                                                Qty = orderProdctionProdcut.Quantity
+                                            };
+
+                                            productionOrderWithSaleOrderInfo.Not_Started_Products.Add(notStartedItem);
                                         }
-                                    }
 
+                                    }
 
                                     if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)
                                     {

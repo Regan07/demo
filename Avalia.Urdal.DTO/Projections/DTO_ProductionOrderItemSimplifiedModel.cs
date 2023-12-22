@@ -19,5 +19,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Status { get; set; }
         public virtual int? ProductionItemId { get; set; }
         public virtual string Production_State { get; set; }
+        public virtual DateTime? Date_On { get; set; }
+        public virtual int? User_Id { get; set; }
     }
 }

@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using System;
 using System.Collections.Generic;
@@ -64,7 +65,14 @@ namespace Avalia.Urdal.API.Models
         public int? SaleOrder_Number { get; set; }
         public string SaleOrder_Responsible { get; set; }
         public string SaleOrder_Participant { get; set; }
-        public List<ProductionOrderItemForProductionOrderWithSaleOrder> ProductionOrderItems { get; set; }
+        public List<ProductionOrderItemForProductionOrderWithSaleOrder> Started_Products { get; set; }
+        public List<ProductionProductForProductionOrderWithSaleOrder> Not_Started_Products { get; set; }
+    }
+
+    public class ProductionProductForProductionOrderWithSaleOrder
+    {
+        public int? Id { get; set; }
+        public decimal? Qty { get; set; }
     }
 
     public class ProductionOrderItemForProductionOrderWithSaleOrder
@@ -75,6 +83,8 @@ namespace Avalia.Urdal.API.Models
         public decimal? Produced { get; set; }
         public int? Status { get; set; }
         public string Production_State { get; set; }
+        public DateTime? Date_On { get; set; }
+        public int? User_Id { get; set; }
     }
 
     public class ProductWithProdcutionOrders_FilterModel

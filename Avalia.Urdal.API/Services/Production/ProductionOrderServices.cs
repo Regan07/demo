@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Services.Production
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseLocationManipulations;
         private readonly IDBRepository<ProductionOrderChecklist> _checklistManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public ProductionOrderServices(IDBRepository<ProductionOrder> orderManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -71,7 +73,8 @@ namespace Avalia.Urdal.API.Services.Production
             IDBRepository<ProductStockHistory> productStockHistoryManipulations,
             IDBRepository<ProductWarehouseLocation> productDefaultWarehouseLocationManipulations,
             IDBRepository<ProductionOrderChecklist> checklistManipulations,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _orderManipulations = orderManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -100,6 +103,7 @@ namespace Avalia.Urdal.API.Services.Production
             _checklistManipulations = checklistManipulations;
             _workFlowStatesManipulations = workFlowStatesManipulations;
             _productDefaultWarehouseLocationManipulations = productDefaultWarehouseLocationManipulations;
+            _authServices = authServices;
         }
 
         public async Task<ProductionOrderView> GetProductionOrderView(int id)
@@ -749,6 +753,8 @@ namespace Avalia.Urdal.API.Services.Production
                 productionCompleted = false;
             }
 
+            var userId = _authServices.GetUserId();
+
             // int new_count = 0;
             foreach (var item in items)
             {
@@ -805,6 +811,10 @@ namespace Avalia.Urdal.API.Services.Production
 
                     if (item.Status.Equals(lastState.Id))
                     {
+                        item.User_Id = userId;
+
+                        item.Date_On = DateTime.Now;
+
                         item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                         item.WarehouseId = warehouseId;
                         item.LocationId = locationId;
