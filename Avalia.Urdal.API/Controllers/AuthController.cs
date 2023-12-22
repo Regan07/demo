@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -13,6 +14,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
@@ -64,14 +66,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        [HttpGet]
+        [HttpPost]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-
+            [ModelBinder(BinderType = typeof(NorwegianDecimalModelBinder))] TestDecimalModel model
             )//
         {
             try
             {
+                var test = model;
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
             }

@@ -48,6 +48,12 @@ namespace Avalia.Urdal.API
         {
             services.AddMvc();
 
+            services.AddControllers(options =>
+            {
+                // Additional options specific to the MVC framework
+                options.ModelBinderProviders.Insert(0, new NorwegianDecimalModelBinderProvider());
+            });
+
             services.AddMvc().AddNewtonsoftJson(options =>
             {
                 options.SerializerSettings.ContractResolver = new LowercaseContractResolver();
