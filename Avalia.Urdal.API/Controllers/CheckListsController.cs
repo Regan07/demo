@@ -339,6 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -367,6 +368,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
                     moduleId = 3;
                     recordId = obj.Equipment_Id;
+                }
+            }
+            else if (module == "offer")
+            {
+                var obj = await offerChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 4;
+                    recordId = obj.Offer_Id;
                 }
             }
             checklistName = CommonHelper.getSafeName(checklistName);
@@ -431,10 +443,32 @@ namespace Avalia.Urdal.API.Controllers
                         // merge two pdfs
                         string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
                         pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-
                         if (System.IO.File.Exists(pdfPath))
                         {
-                            return Path.GetFileName(pdfPath);
+                            var fileName = Path.GetFileName(pdfPath);
+                            if (model.IsPdfForPrint)
+                            {
+                                var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                                // Delete 2 days before created files
+                                CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                                if (!Directory.Exists(cheklistPdfpreviewFilePath))
+                                {
+                                    Directory.CreateDirectory(cheklistPdfpreviewFilePath);
+                                }
+                                cheklistPdfpreviewFilePath = cheklistPdfpreviewFilePath + fileName;
+
+                                if (System.IO.File.Exists(cheklistPdfpreviewFilePath))
+                                {
+                                    System.IO.File.Delete(cheklistPdfpreviewFilePath);
+                                }
+
+                                System.IO.File.Copy(pdfPath, cheklistPdfpreviewFilePath, true);
+                                var pdfFileName =  Path.GetFileName(cheklistPdfpreviewFilePath);
+                                fileName = "ChecklistPreview/" + domain + "/" + pdfFileName;
+                            }
+                            return fileName;
                         }
                         else
                         {
@@ -447,7 +481,18 @@ namespace Avalia.Urdal.API.Controllers
 
             return NotFound();
         }
-
+        [HttpDelete]
+        [Route("delete_checklist_preview/{filename}")]
+        public ActionResult<bool> DeleteChecklistPreview(string filename,
+           [FromServices] IAuthServices authServices)
+        {
+            var checklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}{filename}";
+            if (System.IO.File.Exists(checklistPdfpreviewFilePath))
+            {
+                System.IO.File.Delete(checklistPdfpreviewFilePath);
+            }
+            return true;
+        }
         private async Task getChecklistDocumentsPdf(string checklistId, string filesLocation)
         {
             string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
