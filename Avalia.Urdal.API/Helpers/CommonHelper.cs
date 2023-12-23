@@ -111,12 +111,6 @@ namespace Avalia.Urdal.API.Helpers
 
         public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
         {
-            var datesBetweenStartAndEnd = GetAllBetweenDates(startDate, endDate);
-
-            var WorkingDaysBetweenStartAndEnd = datesBetweenStartAndEnd.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
-
-            decimal totalDays = WorkingDaysBetweenStartAndEnd.Count();
-
             var avgDaysInPeriod = 5;
 
             if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
@@ -130,17 +124,46 @@ namespace Avalia.Urdal.API.Helpers
 
             }
 
-            decimal fullWeeksCount = Math.Floor(totalDays / avgDaysInPeriod);
+            decimal result = 0;
 
-            decimal remainingDays = totalDays % avgDaysInPeriod;
 
-            decimal remainingFractionOfMonth = remainingDays / avgDaysInPeriod;
+            var dateStart = startDate;
 
-            decimal weeks = fullWeeksCount + remainingFractionOfMonth;
+            while (dateStart <= endDate)
+            {
+                var periodStart = dateStart;
 
-            decimal qty = Math.Round(weeks, 2, MidpointRounding.AwayFromZero);
+                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : dateStart.AddDays(7);
 
-            return qty;
+                var periodEnd = nextPeriodDateStart.AddDays(-1);
+
+                if (periodEnd >= endDate)
+                {
+                    // partial month
+                    periodEnd = endDate;
+
+                    var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+                    decimal workingDaysCountBetweenPeriod = workingDaysBetweenPeriod.Count();
+
+                    result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
+
+                }
+                else
+                {
+                    // full month
+                    result = result + 1;
+                }
+
+                dateStart = nextPeriodDateStart;
+
+            }
+
+            result = Math.Round(result, 2, MidpointRounding.AwayFromZero);
+
+            return result;
         }
 
 

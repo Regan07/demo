@@ -2114,3 +2114,33 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'proje
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'project', N'projectConfirmationWithZoneTotal', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'moduleLayout')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'moduleLayout', N'Production module layout', N'Production module layout', N'Production module layout', N'Production module layout')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'scan_element')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'scan_element', N'Skann element', N'Skann element', N'Skann element', N'Skann element')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'logged_on_project')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'logged_on_project', N'Logged on project', N'Logget på prosjekt', N'Logget på prosjekt', N'Logget på prosjekt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'to_project_list')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'to_project_list', N'To project list', N'Til prosjektliste', N'Til prosjektliste', N'Til prosjektliste')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'select_project')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'select_project', N'Select Project', N'Select Project', N'Select Project', N'Select Project')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'production')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'production', N'Production', N'Produksjon', N'Produksjon', N'Produksjon')
+END;
