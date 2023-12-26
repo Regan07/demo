@@ -25,6 +25,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -486,6 +487,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> DeleteChecklistPreview(string filename,
            [FromServices] IAuthServices authServices)
         {
+            if (!string.IsNullOrEmpty(filename)) filename = HttpUtility.UrlDecode(filename);
             var checklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}{filename}";
             if (System.IO.File.Exists(checklistPdfpreviewFilePath))
             {
