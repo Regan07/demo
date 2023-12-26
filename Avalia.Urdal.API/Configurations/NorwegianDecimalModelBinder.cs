@@ -31,14 +31,16 @@ namespace Avalia.Urdal.API.Configurations
                 return Task.CompletedTask;
             }
 
-            // Replace comma with dot before parsing
-            stringValue = stringValue.Replace(',', '.');
+            //// Replace comma with dot before parsing
+            //stringValue = stringValue.Replace(',', '.');
 
-            if (decimal.TryParse(stringValue, out var result))
-            {
-                bindingContext.Result = ModelBindingResult.Success(result);
-            }
-            else
+            //if (decimal.TryParse(stringValue, out var result))
+            //{
+            //    bindingContext.Result = ModelBindingResult.Success(result);
+            //}
+            //else
+
+            if(stringValue.Contains(","))
             {
                 bindingContext.ModelState.TryAddModelError(
                     propertyName,
@@ -193,10 +195,10 @@ namespace Avalia.Urdal.API.Configurations
     {
         public IModelBinder? GetBinder(ModelBinderProviderContext context)
         {
-            if (context.Metadata.IsComplexType)
-            {
+            //if (context.Metadata.IsComplexType)
+           // {
                 return new NorwegianDecimalModelBinder();
-            }
+           // }
 
             return null;
         }
