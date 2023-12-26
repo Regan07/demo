@@ -288,7 +288,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        [Route("complete_items/{order_id}")]
+        [Route("update_items_state/{order_id}")]
         public async Task<ActionResult<bool>> UpdateProductionAsync(
              [FromServices] IProductionOrderServices productionOrderServices,
              [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
@@ -296,7 +296,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<Product> productRepo,
              [FromServices] IDBRepository<ProductionOrder> productionOrdRepo,
              int order_id,
-             [FromBody] ProductionOrderCompleteOrderItemsModel model)
+             [FromBody] ProductionOrderItemsChangeStateModel model)
         {
             var orderObj = await productionOrdRepo.GetById(order_id);
 
@@ -336,14 +336,48 @@ namespace Avalia.Urdal.API.Controllers
 
                                 if (workflowStates != null && workflowStates.Any())
                                 {
+                                    var oldState = item.Status;
+                                    var newState = item.Status;
+                                    if (model.ChangeItemStateTo == "complete")
+                                    {
+                                        newState = workflowStates.Last();
+                                    }
+                                    else
+                                    {
+                                        var currenStateIndex = workflowStates.FindIndex(x => item.Status == x);
+                                        if (model.ChangeItemStateTo == "prev")
+                                        {
+                                            // we are not allowing go staterted products state to first state
+                                            if (currenStateIndex > 1)
+                                            {
+                                                newState = workflowStates[currenStateIndex - 1];
+                                            }
+                                        }
+                                        else if (model.ChangeItemStateTo == "next")
+                                        {
+                                            if (currenStateIndex < workflowStates.Count)
+                                            {
+                                                newState = workflowStates[currenStateIndex + 1];
+                                            }
+                                        }
+                                    }
 
-                                    item.Status = workflowStates.Last();
 
-                                    item.Produced = item.In_Production;
+                                    if (newState != oldState)
+                                    {
+                                        item.Status = newState;
+                                        if (newState == workflowStates.Last())
+                                        {
+                                            item.Produced = item.In_Production;
+                                        }
 
-                                    var newItem = await _commonManipulations.Update(item);
+                                        var newItem = await _commonManipulations.Update(item);
 
-                                    statusUpdatedItems.Add(newItem);
+                                        //add history
+                                        await productionOrderServices.AddOrderItemHistory(newItem, true);
+
+                                        statusUpdatedItems.Add(newItem);
+                                    }
                                 }
                             }
                         }
