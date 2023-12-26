@@ -59,7 +59,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
-        
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(
@@ -86,7 +87,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+
+
             IMapper mapper
             )
         {
@@ -113,6 +116,8 @@ namespace Avalia.Urdal.API.Controllers
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
+
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -1301,7 +1306,14 @@ namespace Avalia.Urdal.API.Controllers
                 commonSetting = new CommonSetting();
             }
             /*Adding Terms content header part*/
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/offerHeader.txt";
+
+            string offerTemplateHeaderFileName = "offerHeader.txt";
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
+            }
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
