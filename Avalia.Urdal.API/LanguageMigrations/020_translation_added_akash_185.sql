@@ -2144,3 +2144,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'production', N'Production', N'Produksjon', N'Produksjon', N'Produksjon')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'includeZeroStockProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'ccsheet', N'includeZeroStockProducts', N'Include Stock Item products having default location with 0 stock quantity', N'Inkluder lagervarer med standard lokasjon og 0 i beholdning', N'Include Stock Item products having default location with 0 stock quantity', N'Include Stock Item products having default location with 0 stock quantity')
+END;

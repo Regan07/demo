@@ -1233,6 +1233,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string LocationIds { get; set; }
         public virtual string GroupIds { get; set; }
         public virtual bool? IncludeReservedProducts { get; set; }
+        public virtual bool? IncludeZeroStockProducts { get; set; }
     }
 
     /// <summary>
