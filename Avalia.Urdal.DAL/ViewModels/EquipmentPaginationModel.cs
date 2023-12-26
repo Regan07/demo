@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Building_Zip { get; set; }
         public string Building_City { get; set; }
         public string Customer_Name { get; set; }
+        public int? Customer_Custom_Number { get; set; }
         public string Customer_Phone { get; set; }
         public string Customer_Email { get; set; }
         public string Fabricate_Name { get; set; }

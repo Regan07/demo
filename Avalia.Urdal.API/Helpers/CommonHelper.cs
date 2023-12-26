@@ -116,12 +116,10 @@ namespace Avalia.Urdal.API.Helpers
             if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
             {
                 avgDaysInPeriod = 21;
-
             }
             else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
             {
                 avgDaysInPeriod = 5;
-
             }
 
             decimal result = 0;

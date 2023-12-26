@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupRepo;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         private readonly IWarehouseServices _warehouseServices;
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IDBRepository<ProductWorkFlow> workFlowManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
+            IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepo,
             IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _workFlowManipulations = workFlowManipulations;
             _systemConfigRepo = systemConfigRepo;
             _dBProcedureRepository = dBProcedureRepository;
+            _productWarehouseLocationRepo = productWarehouseLocationRepo;
             _authServices = authServices;
             _warehouseServices = warehouseServices;
         }
@@ -86,7 +89,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var newObj = await _cCSheetManipulations.Add(sheet);
-            if (newObj.IsQuickCount == null || (newObj.IsQuickCount != null && !(bool)newObj.IsQuickCount))
+            if (newObj.IsQuickCount != true)
             {
                 //copy all stock items
                 await CreateAllCCItems(newObj);
@@ -651,7 +654,7 @@ namespace Avalia.Urdal.API.Services
             if (sheet != null && sheet.ProductGroupIds != null)
             {
                 var productGroups = JsonConvert.DeserializeObject<List<int>>(sheet.ProductGroupIds);
-                if (productGroups != null && productGroups.Count > 0)
+                if (productGroups != null && productGroups.Any())
                 {
                     var allProductsByGroupResult = allProducts.Where(x => productGroups.Contains(x.Group_Id ?? 0)); // await _productManipulations.GetMultiple(x => productGroups.Contains(x.Group_Id ?? 0));
                     allProductsByGroup = allProductsByGroupResult.ToList();
@@ -670,18 +673,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            var ccSheetLocationIds = new List<int>();
+
             //filter by location
             if (sheet != null && !string.IsNullOrEmpty(sheet.LocationIds))
             {
-                var locations = JsonConvert.DeserializeObject<List<int>>(sheet.LocationIds);
-                if (locations != null && locations.Count > 0)
+                ccSheetLocationIds = JsonConvert.DeserializeObject<List<int>>(sheet.LocationIds);
+                if (ccSheetLocationIds != null && ccSheetLocationIds.Any())
                 {
-                    allStocks = allStocks.Where(x => locations.Contains(x.LocationId));
+                    allStocks = allStocks.Where(x => ccSheetLocationIds.Contains(x.LocationId));
                 }
             }
 
             var groupedList = allStocks.GroupBy(x => new { x.ProductId, x.LocationId, x.BatchNumber });
             var userId = _authServices.GetUserId();
+
+            var ccSheetAddedProducts = new List<CCSheetItem>();
+
             foreach (var item in groupedList)
             {
                 var getProductObj = allProducts.FirstOrDefault(x => x.Id == item.Key.ProductId);
@@ -731,12 +739,63 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var newItem = await _cCSheetItemManipulations.Add(sheetItem);
                                 allCCSheetItems.Add(newItem);
+
+                                ccSheetAddedProducts.Add(newItem);
                             }
                         }
                         else
                         {
                             var newItem = await _cCSheetItemManipulations.Add(sheetItem);
                             allCCSheetItems.Add(newItem);
+
+                            ccSheetAddedProducts.Add(newItem);
+                        }
+                    }
+                }
+            }
+
+            if (sheet.IncludeZeroStockProducts == true)
+            {
+                var allProductsWarehouseLocations = await _productWarehouseLocationRepo.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);
+
+                if (ccSheetLocationIds != null && ccSheetLocationIds.Any())
+                {
+                    allProductsWarehouseLocations = allProductsWarehouseLocations.Where(x => ccSheetLocationIds.Contains(x.LocationId));
+                }
+
+                if (allProductsWarehouseLocations.Any())
+                {
+                    var prductIds = allProductsWarehouseLocations.Select(x => x.ProductId).Distinct().ToList();
+                    var productsOnWarehouseAndLocation = allProducts.Where(x => prductIds.Contains(x.Id));
+
+                    foreach (var product in productsOnWarehouseAndLocation)
+                    {
+                        var productWarehouseLocations = allProductsWarehouseLocations.Where(x => x.ProductId == product.Id);
+                        if (productWarehouseLocations.Any())
+                        {
+                            CCSheetItem sheetItem = new CCSheetItem();
+                            sheetItem.CCSheetId = sheet.Id;
+                            sheetItem.ProductId = product.Id;
+                            sheetItem.OnStock = 0;
+                            sheetItem.Counted = null;
+                            sheetItem.Created_By = userId;
+                            sheetItem.Created_On = DateTime.Now;
+
+                            // sheetItem.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                            sheetItem.SalesPrice = product.SalesPrice;
+
+                            foreach (var productWarehouseLocation in productWarehouseLocations)
+                            {
+                                var sameProductWithLocationExistInCCSheet = ccSheetAddedProducts.FirstOrDefault(x => x.ProductId == productWarehouseLocation.ProductId && x.LocationId == productWarehouseLocation.LocationId);
+                                if (sameProductWithLocationExistInCCSheet == null)
+                                {
+                                    sheetItem.LocationId = productWarehouseLocation.LocationId;
+                                    var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+
+                                    allCCSheetItems.Add(newItem);
+                                    ccSheetAddedProducts.Add(newItem);
+                                }
+                            }
                         }
                     }
                 }
