@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services.Production
                         var currentProductItems = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderObj.Id
                         && x.Product_Id == item.Product_Id).OrderByDescending(x => x.Date_On).ToList();
 
-                        if (currentProductItems != null && currentProductItems.Count > 0)
+                        if (currentProductItems != null && currentProductItems.Any())
                         {
                             foreach (var productionOrderItem in currentProductItems)
                             {
@@ -219,18 +219,20 @@ namespace Avalia.Urdal.API.Services.Production
                                 productionOrderItemViewModel.Product_Id = productionOrderItem.Product_Id;
                                 productionOrderItemViewModel.Status = productionOrderItem.Status;
                                 productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
-                                // Set Username
-                                if (productionOrderItem.User_Id != null && productionOrderItem.User_Id != 0)
-                                {
-                                    var userObj = allUsers.FirstOrDefault(x => x.Id == productionOrderItem.User_Id);
-                                    if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) productionOrderItemViewModel.User_Name = userObj.Name;
-                                }
                                 productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
                                 productionOrderItemViewModel.Production_State = productionOrderItem.Production_State;
                                 productionOrderItemViewModel.ProductionItemId = productionOrderItem.ProductionItemId;
                                 productionOrderItemViewModel.WIN_Number = productionOrderItem.WIN_Number;
                                 productionOrderItemViewModel.Is_Defect_Product = productionOrderItem.Is_Defect_Product;
                                 productionOrderItemViewModel.Defect_Comments = productionOrderItem.Defect_Comments;
+
+                                // Set Username
+                                if (productionOrderItem.User_Id != null && productionOrderItem.User_Id != 0)
+                                {
+                                    var userObj = allUsers.FirstOrDefault(x => x.Id == productionOrderItem.User_Id);
+                                    productionOrderItemViewModel.User_Name = userObj?.Name;
+                                }
+                                
                                 productionOrderItemViewModel.Product_Name = product.Name;
                                 productionOrderItemViewModel.Product_Number = product.Number;
                                 int status = 0;

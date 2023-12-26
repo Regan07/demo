@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -1272,56 +1273,56 @@ namespace Avalia.Urdal.API.Controllers
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
                                     
 
-                                    var orderProdctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
+                                    var prodctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
                                     
-                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionProductForProductionOrderWithSaleOrder>();
-                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionOrderItemForProductionOrderWithSaleOrder>();
+                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionItemSimplified>();
+                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionItemSimplified>();
                                     
-                                    foreach (var orderProdctionProdcut in orderProdctionProdcuts)
+                                    foreach (var prodctionProdcut in prodctionProdcuts)
                                     {
+                                        // started products
+                                        var prodctionProdcutViewModel = new ProductionItemSimplified() {
+                                            Id = prodctionProdcut.Id,
+                                            Quantity = prodctionProdcut.Quantity,
+                                            Product_Id = prodctionProdcut.Product_Id,
+                                            Items = new List<ProductionOrderItemViewModel>()
+                                        };
 
-                                        var currentProductProductionOrderItem = productionOrderItems.FirstOrDefault(x => x.ProductionItemId == orderProdctionProdcut.Id);
+                                        var orderItems = productionOrderItems.Where(x => x.ProductionItemId == prodctionProdcut.Id);
 
-                                        if (currentProductProductionOrderItem != null)
+                                        if (orderItems != null && orderItems.Any())
                                         {
-                                            // started products
-
-                                            var startedItem = new ProductionOrderItemForProductionOrderWithSaleOrder
+                                            foreach (var orderItem in orderItems)
                                             {
-                                                Status = currentProductProductionOrderItem.Status,
-                                                In_Production = currentProductProductionOrderItem.In_Production,
-                                                Produced = currentProductProductionOrderItem.Produced,
-                                                Id = currentProductProductionOrderItem.Id,
-                                                Production_State = currentProductProductionOrderItem.Production_State,
-                                                Date_On = currentProductProductionOrderItem.Date_On,
-                                                User_Id = currentProductProductionOrderItem.User_Id,
-                                                Qty = orderProdctionProdcut.Quantity
-                                            };
+                                                var startedRowItem = new ProductionOrderItemViewModel
+                                                {
+                                                    Status = orderItem.Status,
+                                                    In_Production = orderItem.In_Production,
+                                                    Produced = orderItem.Produced,
+                                                    Id = orderItem.Id,
+                                                    Production_State = orderItem.Production_State,
+                                                    Date_On = orderItem.Date_On,
+                                                    User_Id = orderItem.User_Id
+                                                };
 
-                                            // last history for an row
-                                            var productOrderItemRecentHistory = productOrderItemHistories.Where(x => x.ProductionOrderItem_Id == currentProductProductionOrderItem.Id).OrderByDescending(x => x.Id).FirstOrDefault();
+                                                // last history for an row
+                                                //var productOrderItemRecentHistory = productOrderItemHistories.Where(x => x.ProductionOrderItem_Id == orderItem.Id).OrderByDescending(x => x.Id).FirstOrDefault();
 
-                                            if (productOrderItemRecentHistory != null)
-                                            {
-                                                startedItem.Last_Updated_On = productOrderItemRecentHistory.Created_On;
-                                                startedItem.Last_Updated_By = productOrderItemRecentHistory.User_Id;
+                                                //if (productOrderItemRecentHistory != null)
+                                                //{
+                                                //    startedRowItem.Last_Updated_On = productOrderItemRecentHistory.Created_On;
+                                                //    startedRowItem.Last_Updated_By = productOrderItemRecentHistory.User_Id;
+                                                //}
+
+                                                prodctionProdcutViewModel.Items.Add(startedRowItem);
                                             }
 
-                                            productionOrderWithSaleOrderInfo.Started_Products.Add(startedItem);
-
-                                        } else
-                                        {
-                                            // not started products
-
-                                            var notStartedItem = new ProductionProductForProductionOrderWithSaleOrder
-                                            {
-                                                Id = orderProdctionProdcut.Id,
-                                                Qty = orderProdctionProdcut.Quantity
-                                            };
-
-                                            productionOrderWithSaleOrderInfo.Not_Started_Products.Add(notStartedItem);
+                                            productionOrderWithSaleOrderInfo.Started_Products.Add(prodctionProdcutViewModel);
                                         }
-
+                                        else
+                                        {
+                                            productionOrderWithSaleOrderInfo.Not_Started_Products.Add(prodctionProdcutViewModel);
+                                        }
                                     }
 
                                     if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)

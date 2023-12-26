@@ -23,6 +23,15 @@ namespace Avalia.Urdal.API.Models.Production
         public int? SaleOrderStatus { get; set; }
     }
 
+    public class ProductionItemSimplified
+    {
+        public int Id { get; set; }
+        public int Product_Id { get; set; }
+        public decimal? Quantity { get; set; }
+        public List<ProductionOrderItemViewModel> Items { get; set; }
+    }
+
+
     public class ProductionItem
     {
         public int Id { get; set; }
