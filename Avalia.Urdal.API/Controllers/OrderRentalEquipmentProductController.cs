@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalRepository;
 
+        private readonly IOrderRentalEquipmentServices _orderRentalEquipmentServices;
         private readonly IAuthServices _authServices;
         public OrderRentalEquipmentProductController(IDBRepository<OrderRentalEquipmentProduct> commonManipulations,
             IDBRepository<Equipment> equipmentsRepository,
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            IOrderRentalEquipmentServices orderRentalEquipmentServices,
             IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalApprovalRepository = orderRentalApprovalRepository;
+            _orderRentalEquipmentServices = orderRentalEquipmentServices;
             _authServices = authServices;
         }
 
@@ -211,6 +214,8 @@ namespace Avalia.Urdal.API.Controllers
              OrderRentalEquipmentProductWithInsurance obj)
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
+
+            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
             OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
@@ -417,6 +422,8 @@ namespace Avalia.Urdal.API.Controllers
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
             var newObj = await updateOrderRentalEquipmentProduct(obj);
+
+            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
             if (newObj == null)
             {
