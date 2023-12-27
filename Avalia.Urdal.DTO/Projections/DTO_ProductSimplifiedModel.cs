@@ -87,6 +87,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? CostPrice { get; set; }
         public virtual decimal? SalesPrice { get; set; }
         public virtual int? VATId { get; set; }
+        public virtual bool BatchRequired { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat

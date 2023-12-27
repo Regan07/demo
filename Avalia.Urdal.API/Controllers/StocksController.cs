@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceiveRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Product> _productsRepository;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _logger;
 
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceiveRepository,
+            IDBRepository<Product> productsRepository,
             IStockServices stockServices,
             ILoggerManager logger)
         {
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
             _ordersRepository = ordersRepository;
             _warehouseReceiveRepository = warehouseReceiveRepository;
+            _productsRepository = productsRepository;
             _stockServices = stockServices;
             _logger = logger;
         }
@@ -392,6 +395,73 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_product_by_warehouse_for_ccsheet_with_stock")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheetWithStock(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CCSheet> ccSheetRepository,
+            int product_id, int warehouse_id, int ccsheet_id)
+        {
+            var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
+            if (ccSheetObj == null)
+            {
+                throw new Exception("Respective CCSheet is not found!");
+            }
+
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0).Result.OrderBy(x => x.ReceivedOn);
+            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
+            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+
+            var groupedList = allStocks.GroupBy(x => new { x.LocationId, x.BatchNumber });
+            foreach (var item in groupedList)
+            {
+                decimal costValue = 0;
+                decimal productStock = 0;
+                foreach (var currentReceivedItem in item)
+                {
+                    decimal receivedQties = currentReceivedItem.ReceivedQty;
+                    decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
+                    var stock = receivedQties + adjustedQties;
+                    if (stock > 0)
+                    {
+                        decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                        costValue = costValue + (stock * costPrice);
+                        productStock = productStock + stock;
+                    }
+
+                }
+                ProductInStockModel productInStock = new ProductInStockModel();
+                productInStock.Id = product_id;
+                productInStock.Warehouse_Id = warehouse_id;
+                productInStock.LocationId = item.Key.LocationId;
+                var getLocation = getAllLocations.Find(x => x.Id == item.Key.LocationId);
+                if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                else productInStock.Location_Name = "";
+                productInStock.On_Stock = productStock;
+
+                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
+                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                //calculate the available always before the below code
+                productInStock.Available = productStock - reservedQty;
+
+                if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                {
+                    productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                }
+
+                decimal onStockVal = productInStock.On_Stock ?? 0;
+
+                productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                productInStockModel.Add(productInStock);
+
+            }
+
+            return productInStockModel;
+        }
+
+        [HttpGet]
         [Route("get_product_by_warehouse_and_location_ccsheet")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheet(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -447,6 +517,95 @@ namespace Avalia.Urdal.API.Controllers
                         productInStockModel.Add(productInStock);
                     }
                 }
+            }
+            return productInStockModel;
+        }
+
+        [HttpGet]
+        [Route("get_product_by_warehouse_and_location_ccsheet_with_stock")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheetWithStock(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CCSheet> ccSheetRepository,
+            int product_id, int warehouse_id, int locationid, int ccsheet_id)
+        {
+
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+
+            var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
+            if (ccSheetObj == null)
+            {
+                throw new Exception("Respective CCSheet is not found!");
+            }
+
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var allStocks = await _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && x.LocationId == locationid);
+            var getAllLocations = _warehouseLocationManipulations.GetAll().Result.OrderBy(x => x.Name).ToList();
+            var groupedList = allStocks.GroupBy(x => new { x.LocationId, x.BatchNumber });
+            var productObj = await _productsRepository.GetSingle(x => x.Id == product_id);
+
+            if (groupedList.Any())
+            {
+                foreach (var item in groupedList)
+                {
+                    decimal costValue = 0;
+                    decimal productStock = 0;
+                    foreach (var currentReceivedItem in item)
+                    {
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
+                        var stock = receivedQties + adjustedQties;
+                        if (stock > 0)
+                        {
+                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                            costValue = costValue + (stock * costPrice);
+                            productStock = productStock + stock;
+                        }
+                    }
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = item.Key.LocationId;
+                    var getLocation = getAllLocations.Find(x => x.Id == item.Key.LocationId);
+                    if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                    else productInStock.Location_Name = "";
+                    productInStock.BatchNumber = item.Key.BatchNumber;
+                    if (productStock > 0)
+                    {
+                        productInStock.On_Stock = productStock;
+
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
+                        var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                        //calculate the available always before the below code
+                        productInStock.Available = productStock - reservedQty;
+
+                        if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                        {
+                            productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                        }
+
+                        productInStock.BatchNumber = item.Key.BatchNumber;
+                        decimal onStockVal = productInStock.On_Stock ?? 0;
+                        productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                    }
+
+                    productInStockModel.Add(productInStock);
+                }
+            }
+            else
+            {
+                ProductInStockModel productInStock = new ProductInStockModel();
+                productInStock.Id = product_id;
+                productInStock.Warehouse_Id = warehouse_id;
+                productInStock.LocationId = locationid;
+                var getLocation = getAllLocations.Find(x => x.Id == locationid);
+                if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                else productInStock.Location_Name = "";
+                productInStock.BatchNumber = "";
+                productInStock.On_Stock = 0;
+                productInStock.CostPrice = productObj.CostPrice ?? 0;
+
+                productInStockModel.Add(productInStock);
             }
             return productInStockModel;
         }
