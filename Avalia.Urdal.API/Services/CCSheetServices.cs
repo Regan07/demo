@@ -379,6 +379,7 @@ namespace Avalia.Urdal.API.Services
                 sheetObj.Status = status;
                 sheetObj.HavingConflict = false;
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                var allExistingItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == model.SheetId);
                 foreach (var item in model.Stocks)
                 {
                     if (item.OnStock.Equals(null)) item.OnStock = 0;
@@ -395,18 +396,50 @@ namespace Avalia.Urdal.API.Services
                             var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                             if (productObj != null)
                             {
-                                item.CostPrice = productObj.CostPrice;
-                                item.SalesPrice = productObj.SalesPrice;
+                                if (item.SalesPrice == null || item.SalesPrice == 0)
+                                {
+                                    item.SalesPrice = productObj.SalesPrice;
+                                }
+                                if (item.CostPrice == null || item.CostPrice == 0)
+                                {
+                                    item.CostPrice = productObj.CostPrice;
+                                }
                             }
-                            item.Created_By = userId;
-                            item.Created_On = DateTime.Now;
-                            await _cCSheetItemManipulations.Add(item);
+
+                            var param = new Dictionary<string, object>();
+                            var itemObjBatch = allExistingItems.FirstOrDefault(x => x.ProductId == item.ProductId && x.LocationId == item.LocationId && x.BatchNumber == item.BatchNumber);
+                            var itemObj = allExistingItems.FirstOrDefault(x => x.ProductId == item.ProductId && x.LocationId == item.LocationId);
+                            if (productObj.BatchRequired && itemObjBatch != null)
+                            {
+                                if (itemObjBatch.Counted == null) itemObjBatch.Counted = 0;
+                                itemObjBatch.Counted++;
+                                param.Add("counted", itemObjBatch.Counted);
+                                itemObjBatch.Updated_By = userId;
+                                itemObjBatch.Updated_On = DateTime.Now;
+                                await _cCSheetItemManipulations.Update(itemObjBatch, param);
+                            }
+                            else if (itemObj != null)
+                            {
+                                // check if the product and location or batch already exists!
+                                if (itemObj.Counted == null) itemObj.Counted = 0;
+                                itemObj.Counted++;
+                                param.Add("counted", itemObj.Counted);
+                                itemObj.Updated_By = userId;
+                                itemObj.Updated_On = DateTime.Now;
+                                await _cCSheetItemManipulations.Update(itemObj, param);
+                            }
+                            else
+                            {
+                                item.Created_By = userId;
+                                item.Created_On = DateTime.Now;
+                                await _cCSheetItemManipulations.Add(item);
+                            }
                         }
                         else
                         {
-                            item.Updated_By = userId;
-                            item.Updated_On = DateTime.Now;
-                            await _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
+                            //item.Updated_By = userId;
+                            //item.Updated_On = DateTime.Now;
+                            //await _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
                         }
                     }
                 }
@@ -520,6 +553,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateExcel(int ccsheet_id, Excel_File_Options excel_File_Options)
         {
             var obj = await GetSheetStocks(ccsheet_id);
+
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == obj.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
+
             if (obj == null) return null;
             if (obj.Stocks != null && obj.Stocks.Count > 0)
             {
@@ -606,6 +642,10 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                     worksheet.Cells[$"J{row}"].Value = "Diff";
                     worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"K{row}"].Value = "Cost price new";
+                    worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"L{row}"].Value = "Total counted value";
+                    worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                     //Hours
                     foreach (var ccsheetItem in obj.Stocks)
@@ -632,6 +672,52 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.SalesPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
 
                         worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero));
+
+                        var groupedList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId).GroupBy(x => x.LocationId.ToString());
+                        if (!string.IsNullOrEmpty(ccsheetItem.BatchNumber))
+                        {
+                            groupedList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId && x.BatchNumber == ccsheetItem.BatchNumber).GroupBy(x => x.BatchNumber);
+                        }
+                        var countedVal = ccsheetItem.Counted;
+                        decimal costValue = 0;
+                        foreach (var item in groupedList)
+                        {
+                            decimal restStock = countedVal ?? 0;
+                            if (restStock > 0)
+                            {
+                                foreach (var currentReceivedItem in item)
+                                {
+                                    decimal receivedQty = currentReceivedItem.ReceivedQty;
+                                    decimal adjustedQty = currentReceivedItem.AdjustedQty ?? 0;
+                                    decimal availableStock = receivedQty + adjustedQty;
+
+                                    if (availableStock > 0)
+                                    {
+                                        if (restStock <= availableStock)
+                                        {
+                                            // Allocate the remaining stock and calculate cost value
+                                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                                            costValue += restStock * costPrice;
+                                            restStock = 0; // No remaining stock needed
+                                            break; // Exit the loop as the required quantity is fulfilled
+                                        }
+                                        else
+                                        {
+                                            // Allocate available stock and update the remaining required quantity
+                                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                                            costValue += availableStock * costPrice;
+                                            restStock -= availableStock; // Update remaining required quantity
+                                        }
+                                    }
+                                }
+                            }
+                            var costDiff = Math.Round(costValue / (countedVal == 0 ? 1 : (countedVal ?? 0)), 2, MidpointRounding.AwayFromZero);
+                            var newCostPrice = (ccsheetItem.SalesPrice * ccsheetItem.OnStock) - (costDiff * countedVal);
+                            worksheet.Cells[$"K{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(newCostPrice ?? 0);
+
+                            worksheet.Cells[$"L{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((newCostPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
+                        }
+
                     }
                     worksheet.Cells.AutoFitColumns();
 
@@ -781,7 +867,7 @@ namespace Avalia.Urdal.API.Services
                             sheetItem.Created_By = userId;
                             sheetItem.Created_On = DateTime.Now;
 
-                            // sheetItem.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                            sheetItem.CostPrice = product.CostPrice; // Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
                             sheetItem.SalesPrice = product.SalesPrice;
 
                             foreach (var productWarehouseLocation in productWarehouseLocations)
