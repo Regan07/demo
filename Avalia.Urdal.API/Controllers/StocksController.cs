@@ -409,7 +409,14 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
-            var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0).Result.OrderBy(x => x.ReceivedOn);
+            var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id).Result.OrderBy(x => x.ReceivedOn);
+            if (allStocks != null)
+            {
+                foreach (var item in allStocks)
+                {
+                    item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
+                }
+            }
             var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
             var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
 
@@ -423,7 +430,7 @@ namespace Avalia.Urdal.API.Controllers
                     decimal receivedQties = currentReceivedItem.ReceivedQty;
                     decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
                     var stock = receivedQties + adjustedQties;
-                    if (stock > 0)
+                    if (stock != 0)
                     {
                         decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                         costValue = costValue + (stock * costPrice);
@@ -539,6 +546,13 @@ namespace Avalia.Urdal.API.Controllers
 
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var allStocks = await _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && x.LocationId == locationid);
+            if (allStocks != null)
+            {
+                foreach (var item in allStocks)
+                {
+                    item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
+                }
+            }
             var getAllLocations = _warehouseLocationManipulations.GetAll().Result.OrderBy(x => x.Name).ToList();
             var groupedList = allStocks.GroupBy(x => new { x.LocationId, x.BatchNumber });
             var productObj = await _productsRepository.GetSingle(x => x.Id == product_id);
@@ -554,7 +568,7 @@ namespace Avalia.Urdal.API.Controllers
                         decimal receivedQties = currentReceivedItem.ReceivedQty;
                         decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
+                        if (stock != 0)
                         {
                             decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
                             costValue = costValue + (stock * costPrice);
@@ -569,7 +583,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                     else productInStock.Location_Name = "";
                     productInStock.BatchNumber = item.Key.BatchNumber;
-                    if (productStock > 0)
+                    if (productStock != 0)
                     {
                         productInStock.On_Stock = productStock;
 
