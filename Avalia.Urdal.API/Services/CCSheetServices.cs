@@ -867,7 +867,7 @@ namespace Avalia.Urdal.API.Services
                             sheetItem.Created_By = userId;
                             sheetItem.Created_On = DateTime.Now;
 
-                            // sheetItem.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                            sheetItem.CostPrice = product.CostPrice; // Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
                             sheetItem.SalesPrice = product.SalesPrice;
 
                             foreach (var productWarehouseLocation in productWarehouseLocations)
