@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Helpers
 
             var dateStart = startDate;
 
-            while (dateStart < endDate)
+            while (dateStart <= endDate)
             {
                 var periodStart = dateStart;
 
@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Helpers
 
                 var periodEnd = nextPeriodDateStart.AddDays(-1);
 
-                if (periodEnd >= endDate)
+                if (periodEnd > endDate)
                 {
                     // partial month
                     periodEnd = endDate;
