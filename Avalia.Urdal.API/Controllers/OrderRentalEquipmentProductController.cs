@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
                     var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
                     if (insuranceRow != null)
                     {
-                        insuranceRow = updatePriceFromParentRow(insuranceRow, equipmentProduct);
+                        insuranceRow = updatePriceFromParentRow(insuranceRow, obj);
 
                         insuranceRow = await _commonManipulations.Update(insuranceRow);
                     }
