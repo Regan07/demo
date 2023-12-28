@@ -68,9 +68,7 @@ namespace Avalia.Urdal.API.Controllers
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(
-            [ModelBinder(BinderType = typeof(NorwegianDecimalModelBinder))] TestDecimalModel model
-            )//
+        public async Task<ActionResult<bool>> Test(TestDecimalModel model)//
         {
             try
             {

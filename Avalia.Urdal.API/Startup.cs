@@ -86,6 +86,11 @@ namespace Avalia.Urdal.API
                 options.MemoryBufferThreshold = Int32.MaxValue;
             });
 
+            services.AddControllers(options =>
+            {
+                options.ModelBinderProviders.Insert(0, new DecimalModelBinderProvider());
+            });
+
             //AUTH
             services
                 .AddAuthentication(option =>

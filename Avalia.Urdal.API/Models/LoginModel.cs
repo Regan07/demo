@@ -32,4 +32,15 @@ namespace Avalia.Urdal.API.Models
     {
         public string Locale { get; set; }
     }
+
+    public class TestDecimalModel
+    {
+        public decimal Price { get; set; }
+        public TestDecimalModel2 Price2 { get; set; }
+    }
+
+    public class TestDecimalModel2
+    {
+        public decimal Price { get; set; }
+    }
 }
