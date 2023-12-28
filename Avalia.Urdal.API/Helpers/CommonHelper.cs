@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Helpers
 
             var dateStart = startDate;
 
-            while (dateStart <= endDate)
+            while (dateStart < endDate)
             {
                 var periodStart = dateStart;
 
