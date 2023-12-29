@@ -5,6 +5,7 @@ using Avalia.Urdal.DTO.Charts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.SharePoint.Client;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -17,23 +18,26 @@ namespace Avalia.Urdal.API.Controllers
     public class ChartsController : ControllerBase
     {
         private readonly IOrderChartsService _orderChartsService;
-        public ChartsController(IOrderChartsService orderChartsService)
+        private readonly IAuthServices _authServices;
+        public ChartsController(IOrderChartsService orderChartsService,
+                                IAuthServices authServices)
         {
+            _authServices = authServices;
             _orderChartsService = orderChartsService;
         }
         /// <summary>
         /// 
         /// </summary>
         /// <param name="order_id"></param>
-        /// <param name="language">english=en/norwegian=no</param>
         /// <param name="type"></param>
         /// <returns></returns>
         [HttpGet]
         [Route("get_project_CostVsEarning_chart_data")]
-        public ActionResult<Base_ChartJsonData> GetOrdersCostVsEarningChart(int order_id, string language = "en", string type = "monthly")
+        public ActionResult<Base_ChartJsonData> GetOrdersCostVsEarningChart(int order_id, string type = "monthly")
         {
             if (string.IsNullOrEmpty(type)) type = "monthly";
-            if (string.IsNullOrEmpty(language)) language = "en";
+
+            var language = _authServices.GetSystemLang();
             if (type == "monthly")
             {
                 return _orderChartsService.GetOrdersCostVsEarningChartByMonth(order_id, language);
@@ -46,8 +50,10 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_sale_performance_chart_data")]
-        public ActionResult<Base_ChartJsonData> GetSalePerformanceChartData(string language = "en")
+        public ActionResult<Base_ChartJsonData> GetSalePerformanceChartData()
         {
+            var language = _authServices.GetSystemLang();
+
             return _orderChartsService.GetSalePerformanceChartData(language);
         }
 
