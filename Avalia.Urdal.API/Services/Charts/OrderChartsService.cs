@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services.Charts
 
             for (int period = 1; period <= totalPeriods; period++)
             {
-                response.categories.Add(LanguageTranslatorService.GetMonthName(period, language));
+                response.categories.Add(forMonth ? LanguageTranslatorService.GetMonthName(period, language) : $"Q{period}");
 
                 {
 
