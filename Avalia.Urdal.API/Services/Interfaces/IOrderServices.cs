@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request);
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
-        string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
+        Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
         Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
         Task<string> ExportOrdersAsXlsx(OrderExportFilter filter);
         Task ImportOrders(string filePath, int userId);
