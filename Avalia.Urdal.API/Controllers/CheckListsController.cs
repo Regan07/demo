@@ -483,7 +483,7 @@ namespace Avalia.Urdal.API.Controllers
             return NotFound();
         }
         [HttpDelete]
-        [Route("delete_checklist_preview/{filename}")]
+        [Route("delete_checklist_preview")]
         public ActionResult<bool> DeleteChecklistPreview(string filename,
            [FromServices] IAuthServices authServices)
         {
