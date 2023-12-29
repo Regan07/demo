@@ -498,6 +498,7 @@ namespace Avalia.Urdal.API.Services
                             productObj.Group_Id = groupObj.Id;
                         }
                         productObj.IsActive = true;
+                        _loggerManager.LogInfo("Product trying to insert: " + JsonConvert.SerializeObject(productObj));
                         await _productsRepository.Add(productObj);
                     }
                 }
