@@ -2,7 +2,6 @@
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Http;
@@ -15,6 +14,8 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System.Reflection;
 using Microsoft.Graph;
 using Avalia.Urdal.API.Helpers;
+using Newtonsoft.Json;
+using Avalia.Urdal.API.Models;
 
 public class DecimalModelBinder : IModelBinder
 {
@@ -22,21 +23,21 @@ public class DecimalModelBinder : IModelBinder
     {
         if (bindingContext == null)
         {
-            throw new ArgumentNullException(nameof(bindingContext));
+            throw new Exception("Binding Context is empty!");
         }
 
         var modelType = bindingContext.ModelType;
 
-        if (modelType.IsPrimitive || modelType == typeof(decimal))
-        {
-            return; // Skip primitive types or directly defined decimals
-        }
+        //if (modelType.IsPrimitive || modelType == typeof(decimal))
+        //{
+        //    return; // Skip primitive types or directly defined decimals
+        //}
 
         var model = Activator.CreateInstance(modelType);
         var httpContext = bindingContext.HttpContext;
         if (httpContext == null)
         {
-            return;
+            await Task.CompletedTask.ConfigureAwait(false);
         }
 
         try
@@ -47,29 +48,42 @@ public class DecimalModelBinder : IModelBinder
 
                 if (string.IsNullOrEmpty(json))
                 {
-                    return;
+                    await Task.CompletedTask.ConfigureAwait(false);
                 }
-
+                try
+                {
+                    JsonConvert.PopulateObject(json, model);
+                   // var test = JsonConvert.DeserializeObject<model>(json);
+                    //var test1 = test;
+                }
+                catch(Exception ex)
+                {
+                    bindingContext.ModelState.TryAddModelError(
+                        bindingContext.ModelName,
+                        ex.Message
+                    );
+                }
+               // await Task.CompletedTask.ConfigureAwait(false);
                 // var propertyValuesClass = JsonSerializer.Deserialize(json, modelType);
-                var propertyValues = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-                if (propertyValues == null)
-                {
-                    return;
-                }
+                //var propertyValues = JsonConvert.DeserializeObject<Dictionary<string, object>>(json);
+                //if (propertyValues == null)
+                //{
+                //    return;
+                //}
                 
-                var properties = modelType.GetProperties();
-                var validationErrors = ValidatePayload(modelType, propertyValues);
-                if (validationErrors.Any())
-                {
-                    foreach (var error in validationErrors)
-                    {
-                        bindingContext.ModelState.TryAddModelError(error.Key, error.Value);
-                    }
-                    return;
-                }
+                //var properties = modelType.GetProperties();
+                //var validationErrors = ValidatePayload(modelType, propertyValues);
+                //if (validationErrors.Any())
+                //{
+                //    foreach (var error in validationErrors)
+                //    {
+                //        bindingContext.ModelState.TryAddModelError(error.Key, error.Value);
+                //    }
+                //    return;
+                //}
 
 
-                bindingContext.Result = ModelBindingResult.Success(model);
+                bindingContext.Result = ModelBindingResult.Success(bindingContext.Model);
             }
         }
         catch (Exception ex)

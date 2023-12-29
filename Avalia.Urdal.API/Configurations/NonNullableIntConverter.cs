@@ -3,6 +3,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 using System;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Configurations
 {
@@ -32,4 +33,35 @@ namespace Avalia.Urdal.API.Configurations
             serializer.Serialize(writer, value);
         }
     }
+
+    public class StrictDecimalConverter : JsonConverter<decimal>
+    {
+        public override decimal ReadJson(JsonReader reader, Type objectType, decimal existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            try
+            {
+                if(reader.Value != null)
+                {
+                    if(reader.Value.ToString().Contains(","))
+                    {
+                        throw new Exception("Invalid decimal format.");
+                    }
+                }
+                // Attempt to parse the value as a decimal
+                return Convert.ToDecimal(reader.Value, CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex)
+            {
+                // Throw an exception if parsing fails
+                throw new JsonSerializationException($"Error parsing decimal value of property '{reader.Path}'", ex);
+            }
+        }
+
+        public override void WriteJson(JsonWriter writer, decimal value, JsonSerializer serializer)
+        {
+            // Write the decimal value as a string to ensure consistent formatting
+            serializer.Serialize(writer, value.ToString());
+        }
+    }
+
 }

@@ -1,4 +1,6 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Configurations;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -35,12 +37,15 @@ namespace Avalia.Urdal.API.Models
 
     public class TestDecimalModel
     {
+        [JsonConverter(typeof(StrictDecimalConverter))]
         public decimal Price { get; set; }
+        public string Str { get; set; }
         public TestDecimalModel2 Price2 { get; set; }
     }
 
     public class TestDecimalModel2
     {
+        [JsonConverter(typeof(StrictDecimalConverter))]
         public decimal Price { get; set; }
     }
 }
