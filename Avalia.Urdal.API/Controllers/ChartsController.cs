@@ -38,15 +38,8 @@ namespace Avalia.Urdal.API.Controllers
             if (string.IsNullOrEmpty(type)) type = "monthly";
 
             var language = _authServices.GetSystemLang();
-            if (type == "monthly")
-            {
-                return _orderChartsService.GetOrdersCostVsEarningChartByMonth(order_id, language);
-            }
-            else if (type == "quaterly")
-            {
-                return _orderChartsService.GetOrdersCostVsEarningChartByQuater(order_id, language);
-            }
-            return null;
+
+            return _orderChartsService.GetOrdersCostVsEarningChart(order_id, language, type == "monthly");
         }
         [HttpGet]
         [Route("get_sale_performance_chart_data")]
