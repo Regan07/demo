@@ -42,13 +42,14 @@ namespace Avalia.Urdal.API.Configurations
             {
                 if(reader.Value != null)
                 {
-                    if(reader.Value.ToString().Contains(","))
+                    string stringValue = reader.Value.ToString();
+                    if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
                     {
                         throw new Exception("Invalid decimal format.");
                     }
                 }
                 // Attempt to parse the value as a decimal
-                return Convert.ToDecimal(reader.Value, CultureInfo.InvariantCulture);
+                return Convert.ToDecimal(reader.Value, CultureInfo.InvariantCulture);//CultureInfo.InvariantCulture must be used here
             }
             catch (Exception ex)
             {

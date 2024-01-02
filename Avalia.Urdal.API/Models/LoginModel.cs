@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Models
     public class TestDecimalModel
     {
         [JsonConverter(typeof(StrictDecimalConverter))]
-        public decimal Price { get; set; }
+        public decimal? Price { get; set; }
         public string Str { get; set; }
         public TestDecimalModel2 Price2 { get; set; }
     }
@@ -46,6 +46,6 @@ namespace Avalia.Urdal.API.Models
     public class TestDecimalModel2
     {
         [JsonConverter(typeof(StrictDecimalConverter))]
-        public decimal Price { get; set; }
+        public decimal? Price { get; set; }
     }
 }
