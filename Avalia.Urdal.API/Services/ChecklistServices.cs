@@ -780,13 +780,13 @@ namespace Avalia.Urdal.API.Services
                                             else if (surveyAnswerField is PdfTextBoxFieldWidget) // Text
                                             {
                                                 PdfTextBoxFieldWidget textBoxField = surveyAnswerField as PdfTextBoxFieldWidget;
-                                                textBoxField.Text = surveyComponent.Value.ToString();
+                                                textBoxField.Text = surveyComponentValues.answer ?? "";
                                             }
                                             else if (surveyAnswerField is PdfListBoxWidgetFieldWidget) // Select
                                             {
                                                 var listWidget = surveyAnswerField as PdfListBoxWidgetFieldWidget;
                                                 var selectedIndex = 0;
-                                                var selectedValue = surveyComponent.Value.ToString();
+                                                var selectedValue = surveyComponentValues.answer ?? "";
                                                 for (var x = 0; x < listWidget.Values.List.Count; x++)
                                                 {
                                                     var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
