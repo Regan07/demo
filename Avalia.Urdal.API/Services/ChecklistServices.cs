@@ -782,7 +782,7 @@ namespace Avalia.Urdal.API.Services
                                                 PdfTextBoxFieldWidget textBoxField = surveyAnswerField as PdfTextBoxFieldWidget;
                                                 textBoxField.Text = surveyComponentValues.answer ?? "";
                                             }
-                                            else if (surveyAnswerField is PdfListBoxWidgetFieldWidget) // Select
+                                            else if (surveyAnswerField is PdfListBoxWidgetFieldWidget) // Select by List
                                             {
                                                 var listWidget = surveyAnswerField as PdfListBoxWidgetFieldWidget;
                                                 var selectedIndex = 0;
@@ -794,11 +794,29 @@ namespace Avalia.Urdal.API.Services
                                                     if (widgetItem.Value == selectedValue)
                                                     {
                                                         selectedIndex = x;
+                                                        listWidget.SelectedIndex = new[] { selectedIndex };
+                                                        listWidget.SelectedValue = selectedValue;
+                                                        listWidget.SetName(selectedValue);
                                                     }
                                                 }
-                                                listWidget.SelectedIndex = new[] { selectedIndex };
-                                                listWidget.SelectedValue = selectedValue;
-                                                listWidget.SetName(selectedValue);
+                                            }
+                                            else if (surveyAnswerField is PdfComboBoxWidgetFieldWidget) // Select by combobox
+                                            {
+                                                var dropdownWidget = surveyAnswerField as PdfComboBoxWidgetFieldWidget;
+                                                var selectedIndex = 0;
+                                                var selectedValue = surveyComponentValues.answer ?? "";
+                                                for (var x = 0; x < dropdownWidget.Values.List.Count; x++)
+                                                {
+                                                    var widgetItem = dropdownWidget.Values.List[x] as PdfListWidgetItem;
+
+                                                    if (widgetItem.Value == selectedValue)
+                                                    {
+                                                        selectedIndex = x;
+                                                        dropdownWidget.SelectedIndex = new[] { selectedIndex };
+                                                        dropdownWidget.SelectedValue = selectedValue;
+                                                        dropdownWidget.SetName(selectedValue);
+                                                    }
+                                                }
                                             }
                                         }
                                         break;
