@@ -65,14 +65,17 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(TestDecimalModel model, string testVal)//
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromBody] Building model, string testVal)//
         {
             try
             {
                 var test = model;
+                var test2 = JsonConvert.SerializeObject(model);
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
             }

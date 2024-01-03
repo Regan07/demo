@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

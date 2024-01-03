@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 
@@ -35,17 +36,24 @@ namespace Avalia.Urdal.API.Models
         public string Locale { get; set; }
     }
 
-    public class TestDecimalModel
+    public  class TestDecimalModel
     {
-        [JsonConverter(typeof(StrictDecimalConverter))]
-        public decimal? Price { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
+        public virtual float? FloatPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
+        public virtual double? DoublePrice { get; set; }
+
         public string Str { get; set; }
-        public TestDecimalModel2 Price2 { get; set; }
+        // public TestDecimalModel2 Price2 { get; set; }
     }
 
     public class TestDecimalModel2
     {
-        [JsonConverter(typeof(StrictDecimalConverter))]
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Price { get; set; }
     }
 }
