@@ -760,41 +760,79 @@ namespace Avalia.Urdal.API.Services
                             string surveyProperty = $"{surveyComponent.Name}[{property}]";
                             if (property == "answer")
                             {
-                                if (surveyComponent.selecttype == 0) // radio select
+                                switch (surveyComponent.selecttype)
                                 {
-                                    var surveyAnswerRadioField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
-                                    if (surveyAnswerRadioField != null)
-                                    {
-                                        if (surveyAnswerRadioField is PdfRadioButtonListFieldWidget)
+                                    case 0: // Radio
+                                    case 2: // Text
+                                    case 3: // Select
+                                        var surveyAnswerField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
+                                        if (surveyAnswerField != null)
                                         {
-                                            PdfRadioButtonListFieldWidget radioField = surveyAnswerRadioField as PdfRadioButtonListFieldWidget;
-                                            if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                            if (surveyAnswerField is PdfRadioButtonListFieldWidget) // Radio
                                             {
-                                                var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
-                                                radioField.SelectedIndex = index;
+                                                PdfRadioButtonListFieldWidget radioField = surveyAnswerField as PdfRadioButtonListFieldWidget;
+                                                if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                                {
+                                                    var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
+                                                    radioField.SelectedIndex = index;
+                                                }
+                                            }
+                                            else if (surveyAnswerField is PdfTextBoxFieldWidget) // Text
+                                            {
+                                                PdfTextBoxFieldWidget textBoxField = surveyAnswerField as PdfTextBoxFieldWidget;
+                                                textBoxField.Text = surveyComponentValues.answer ?? "";
+                                            }
+                                            else if (surveyAnswerField is PdfListBoxWidgetFieldWidget) // Select by List
+                                            {
+                                                var listWidget = surveyAnswerField as PdfListBoxWidgetFieldWidget;
+                                                var selectedIndex = 0;
+                                                var selectedValue = surveyComponentValues.answer ?? "";
+                                                for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                                {
+                                                    var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                                    if (widgetItem.Value == selectedValue)
+                                                    {
+                                                        selectedIndex = x;
+                                                        listWidget.SelectedIndex = new[] { selectedIndex };
+                                                        listWidget.SelectedValue = selectedValue;
+                                                        listWidget.SetName(selectedValue);
+                                                    }
+                                                }
+                                            }
+                                            else if (surveyAnswerField is PdfComboBoxWidgetFieldWidget) // Select by combobox
+                                            {
+                                                var dropdownWidget = surveyAnswerField as PdfComboBoxWidgetFieldWidget;
+                                                var selectedIndex = 0;
+                                                var selectedValue = surveyComponentValues.answer ?? "";
+                                                for (var x = 0; x < dropdownWidget.Values.List.Count; x++)
+                                                {
+                                                    var widgetItem = dropdownWidget.Values.List[x] as PdfListWidgetItem;
+
+                                                    if (widgetItem.Value == selectedValue)
+                                                    {
+                                                        selectedIndex = x;
+                                                        dropdownWidget.SelectedIndex = new[] { selectedIndex };
+                                                        dropdownWidget.SelectedValue = selectedValue;
+                                                        dropdownWidget.SetName(selectedValue);
+                                                    }
+                                                }
                                             }
                                         }
-                                        else if (surveyAnswerRadioField is PdfTextBoxFieldWidget)
+                                        break;
+                                    case 1: // Checkbox
+                                        List<string> selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
+                                        foreach (var option in surveyComponent.options)
                                         {
-                                            PdfTextBoxFieldWidget textBoxField = surveyAnswerRadioField as PdfTextBoxFieldWidget;
-                                            textBoxField.Text = surveyComponent.Value.ToString();
+                                            var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
+                                            var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
+                                            if (surveyAnswerCheckboxField != null && surveyAnswerCheckboxField is PdfCheckBoxWidgetFieldWidget)
+                                            {
+                                                PdfCheckBoxWidgetFieldWidget checkBoxField = surveyAnswerCheckboxField as PdfCheckBoxWidgetFieldWidget;
+                                                if (selectedOptions.Contains(option.value)) checkBoxField.Checked = true;
+                                            }
                                         }
-                                    }
-                                }
-                                else if (surveyComponent.selecttype == 1) // checkbox select
-                                {
-                                    List<string> selectedOptions = null;
-                                    if (property == "answer" && surveyComponent.selecttype == 1) selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
-                                    foreach (var option in surveyComponent.options)
-                                    {
-                                        var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
-                                        var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
-                                        if (surveyAnswerCheckboxField != null && surveyAnswerCheckboxField is PdfCheckBoxWidgetFieldWidget)
-                                        {
-                                            PdfCheckBoxWidgetFieldWidget checkBoxField = surveyAnswerCheckboxField as PdfCheckBoxWidgetFieldWidget;
-                                            if (selectedOptions.Contains(option.value)) checkBoxField.Checked = true;
-                                        }
-                                    }
+                                        break;
                                 }
                             }
                             else
