@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -24,7 +26,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public bool IsActive { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
@@ -52,7 +58,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Db { get; set; }
 
     }
@@ -64,6 +74,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Product_Id { get; set; }
         public string Number { get; set; }
         public string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Price { get; set; }
         public int StatusId { get; set; }
     }
@@ -72,12 +84,17 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Product_Id { get; set; }
         public string Description { get; set; }
         public string Number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceTotalSum { get; set; }
         public Dictionary<int, PriceAndPercentage> TotalByStatus { get; set; }
     }
     public class PriceAndPercentage
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Percentage { get; set; } // percentage from total
     }
 

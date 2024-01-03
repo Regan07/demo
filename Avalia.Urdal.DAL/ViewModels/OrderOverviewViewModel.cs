@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -19,8 +21,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? IsEquipmentCreated { get; set; }
 
         public int? PackingListId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Product_OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float? Product_Reserved { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Akonto { get; set; }
         public DateTime? PackedOn { get; set; }
 

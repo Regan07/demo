@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 
@@ -30,7 +32,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Order_Name { get; set; }
         public int? Order_Number { get; set; }
         public string Customer_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RentalDays { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total { get; set; }
 
     }
@@ -48,6 +54,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderOverviewSaleReportResult
     {
         public int SaleAccountId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalSum { get; set; }
         public string SaleAccountName { get; set; }
         public string SaleAccountNumber { get; set; }
@@ -59,7 +67,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public List<int> CategoryIds { get; set; }
         public List<int> TypeIds { get; set; }
         public List<int> Fabricates { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? KickBackFrom { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? KickBackTo { get; set; }
         public bool? IsKickback { get; set; }
     }
@@ -84,6 +96,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TypeName { get; set; }
         public int? CategoryId { get; set; }
         public string CategoryName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Kickback { get; set; }
 
     }

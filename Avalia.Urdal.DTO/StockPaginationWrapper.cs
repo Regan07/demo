@@ -1,4 +1,7 @@
-﻿namespace Avalia.Urdal.DTO
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+
+namespace Avalia.Urdal.DTO
 {
     public class StockPaginationWrapper
     {
@@ -11,8 +14,14 @@
         public string Description { get; set; }
         //public float OnStock { get; set; }
         //public float OnOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? BasePrice { get; set; }
         //public float? OnCustomerOrder { get; set; }
         //public float? Available { get; set; }
@@ -25,8 +34,14 @@
         public string WarehouseIds { get; set; }
         public string LocationIds { get; set; }
         public int WarehouseId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Reserved { get; set; }
 
         public string SupplierName { get; set; }

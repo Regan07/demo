@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DTO
 {
@@ -37,7 +39,11 @@ namespace Avalia.Urdal.DTO
         public DateTime? RentStart { get; set; }
         public DateTime? RentEnd { get; set; }
         public string Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceMonthly { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceOneTime { get; set; }
         public bool? IsPaused { get; set; }
         public DateTime? PausedOn { get; set; }
@@ -47,6 +53,8 @@ namespace Avalia.Urdal.DTO
         public int ResumedBy { get; set; }
         public string ModelName { get; set; }
         public string Barcode { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
         public bool? IsInvoiced { get; set; }
         public string RentalPeriod { get; set; }
