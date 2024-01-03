@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -87,16 +89,30 @@ namespace Avalia.Urdal.API.Models
             public int id { get; set; }
             public string manufacturer { get; set; }
             public string model { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal price { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal tax_value { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal rating { get; set; }
             public List<OpencartProductDescription> product_description { get; set; }
             public string manufacturer_id { get; set; }
             public int subtract { get; set; }
             public int tax_class_id { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? weight { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? length { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? width { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? height { get; set; }
             public List<List<OpencartCategory>> category { get; set; }
             public string sku { get; set; }
@@ -125,9 +141,13 @@ namespace Avalia.Urdal.API.Models
             public string invoice_prefix { get; set; }
             public int? customer_id { get; set; }
             public string comment { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal total { get; set; }
             public string order_status { get; set; }
             public string currency_code { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? currency_value { get; set; }
             public DateTime date_added { get; set; }
             public DateTime date_modified { get; set; }
@@ -135,11 +155,22 @@ namespace Avalia.Urdal.API.Models
             public List<OpencartOrderProductModel> products { get; set; }
             public List<OpencartOrderHistoryModel> histories { get; set; }
 
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal shipping_exclude_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal shipping_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal shipping_total { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal item_total_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal item_total_exclude_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal subtotal { get; set; }
         }
 
@@ -151,14 +182,28 @@ namespace Avalia.Urdal.API.Models
             public string model { get; set; }
             public int? quantity { get; set; }
             public string currency_code { get; set; }
-            public decimal? currency_value { get; set; }
             public string price_formated { get; set; }
-            public decimal? price { get; set; }
-            public decimal? price_exclude_tax { get; set; }
-            public decimal? tax { get; set; }
             public string total_formated { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
+            public decimal? currency_value { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
+            public decimal? price { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
+            public decimal? price_exclude_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
+            public decimal? tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total_exclude_tax { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total_tax { get; set; }
         }
 
@@ -174,6 +219,8 @@ namespace Avalia.Urdal.API.Models
         {
             public string title { get; set; }
             public string text { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal value { get; set; }
         }
 
@@ -181,6 +228,8 @@ namespace Avalia.Urdal.API.Models
         {
             public string model { get; set; }
             public int quantity { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal price { get; set; }
             public int tax_class_id { get; set; }
             public string sku { get; set; }
@@ -189,10 +238,18 @@ namespace Avalia.Urdal.API.Models
             public int stock_status_id { get; set; }
             public string location { get; set; }
             public string date_available { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal weight { get; set; }
             public int weight_class_id { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal length { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal width { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal height { get; set; }
             public int length_class_id { get; set; }
             public int subtract { get; set; }

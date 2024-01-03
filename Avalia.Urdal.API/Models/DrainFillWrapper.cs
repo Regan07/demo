@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -33,12 +35,15 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public int WarehouseId { get; set; }
         public int LocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
         public bool IsTakeOut { get; set; }
     }
 
     public class DrainAndFillStockView
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
         public List<DrainAndFillStockWrapper> StockableProducts { get; set; }
     }

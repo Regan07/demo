@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -72,13 +74,21 @@ namespace Avalia.Urdal.API.Models
             public string official_name { get; set; }
             public string kitchen_name { get; set; }
             public bool? is_favourite { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal stock_price { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal selling_price { get; set; }
             public string code { get; set; }
             public string sku_code { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? quantity { get; set; }
             public int client { get; set; }
             public string color { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? weight { get; set; }
             public string description { get; set; }
             public int tax { get; set; }
@@ -95,12 +105,16 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public int type { get; set; }
             public string type_text { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal total_amount { get; set; }
             public int client { get; set; }
             public float? discount { get; set; }
             public string customer { get; set; }
             public int? order_id { get; set; }
             public int creation_time { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total_no_discount { get; set; }
             public ShopboxAccountModel account0 { get; set; }
             public List<ShopboxBasketItemModel> basket_items { get; set; }
@@ -122,14 +136,32 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public string quantity { get; set; }
             public int? product { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? discount { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? custom_price { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total_no_tax { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? tax { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? vat_percentage { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? total_no_discount { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? selling_price { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? selling_price_no_discount { get; set; }
         }
 
@@ -148,6 +180,8 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public string name { get; set; }
             public int client { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? weight { get; set; }
             public string image { get; set; }
             public string color { get; set; }
@@ -161,8 +195,14 @@ namespace Avalia.Urdal.API.Models
             public int branch { get; set; }
             public int product { get; set; }
             //public int? product_variance { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? quantity { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? add_quantity { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? min_quantity { get; set; }
 
             /*additional*/
@@ -199,9 +239,17 @@ namespace Avalia.Urdal.API.Models
             public int Total_Invoiced { get; set; }
             public int Total_Yet_To_Invoice { get; set; }
             public int Total_Cancelled { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? Total_Amount { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? Total_Cancelled_Amount { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? Total_Invoiced_Amount { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal? Total_Yet_To_Invoice_Amount { get; set; }
         }
     }

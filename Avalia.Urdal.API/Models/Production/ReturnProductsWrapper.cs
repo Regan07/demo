@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Production;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models.Production
 {
@@ -16,6 +18,8 @@ namespace Avalia.Urdal.API.Models.Production
     public class ReturnProductExistingItem
     {
         public int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }
         public bool IsCopyWin { get; set; }
         public List<ProductStockModel> ProductInStocks { get; set; }

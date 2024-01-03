@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -26,7 +28,11 @@ namespace Avalia.Urdal.API.Models
         public int Group_Id { get; set; }
         public int Worktype_Id { get; set; }
         public int CustomerPriority_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Earning_Percentage { get; set; }
     }
 

@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -87,21 +89,51 @@ namespace Avalia.Urdal.API.Models
         public string Customer_Name { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalHours { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal HoursCost { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MaterialCost { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Invoiced_Excl_Vat { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Invoiced_Incl_Vat { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Uninvoiced_Cost { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalCostOnlySupplierInvoiceAndHours { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Db { get; set; }
+
         //public List<ProductView> Products { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal KickBack {  get; set; }
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal UnInvoiced_Excl_Vat { get; set; }
     }
 
@@ -122,9 +154,17 @@ namespace Avalia.Urdal.API.Models
     public class OrderProductReportResultView
     {
         public List<OrderOverviewReportOrder> Orders { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_UsedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Db { get; set; }
     }
 
@@ -150,11 +190,19 @@ namespace Avalia.Urdal.API.Models
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string ProductType { get; set; }
-        public decimal UsedQty { get; set; }
         public DateTime? UsedDate { get; set; }
         public string UsedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal UsedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Db { get; set; }
     }
 }

@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -19,10 +21,16 @@ namespace Avalia.Urdal.API.Models
     {
         public string SupplierCurrency { get; set; }
         public ProductWithWorkflowWIN Product { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SupplierDiscount { get; set; }
         public int SupplierId { get; set; }
         public bool IsMainSupplier { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPriceNok { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnCustomerOrder { get; set; }
         public string SupplierArticleNumber { get; set; }
     }
@@ -51,7 +59,11 @@ namespace Avalia.Urdal.API.Models
     public class OverviewNestedPackageView : ProductSearchModel
     {
         public int ProductGroupId { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discount { get; set; }
         public int? WarehouseId { get; set; }
         public int? LocationId { get; set; }
@@ -64,10 +76,20 @@ namespace Avalia.Urdal.API.Models
     {
         public string ArticleNumber { get; set; }
         public string ArticleName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SupplierPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SupplierDiscount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Discounted { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ShipmentAddon { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Other { get; set; }
         public string HS { get; set; }
         public string COO { get; set; }

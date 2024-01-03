@@ -2,6 +2,8 @@
 using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -222,7 +224,11 @@ namespace Avalia.Urdal.API.Models
         public DateTime? InvoiceDateTill { get; set; }
         public DateTime? DueDateFrom { get; set; }
         public DateTime? DueDateTill { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalExVatFrom { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalExVatTo { get; set; }
     }
 

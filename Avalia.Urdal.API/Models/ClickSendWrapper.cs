@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -23,6 +25,7 @@ namespace Avalia.Urdal.API.Models
 
     public class ClickSendCreatedResponse
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal total_price { get; set; }
         public List<ClickSendSms> messages { get; set; }
     }

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -30,7 +32,11 @@ namespace Avalia.Urdal.API.Models
         public string InvoiceNo { get; set; }
         public DateTime InvoiceDate { get; set; }
         public string Currency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GrandTotal { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalVat { get; set; }
         public string DeliveryAddress1 { get; set; }
         public string DeliveryAddress2 { get; set; }

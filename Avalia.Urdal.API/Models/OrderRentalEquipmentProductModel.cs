@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -13,6 +15,7 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderRentalEquipmentProductModel : OrderRentalEquipmentProduct
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal InvoiceQty { get; set; }
     }
 
@@ -47,8 +50,12 @@ namespace Avalia.Urdal.API.Models
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public double Days { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PerDay { get; set; }
         public List<RentalTypeForOneTime> RentalTypesForOneTime { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
         public DateTime? InvoiceDate { get; set; }
         public DateTime? DueDate { get; set; }
@@ -61,6 +68,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string Type { get; set; }
         public string TypeName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Amount { get; set; }
     }
 }
