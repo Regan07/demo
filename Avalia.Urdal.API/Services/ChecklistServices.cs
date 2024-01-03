@@ -271,9 +271,11 @@ namespace Avalia.Urdal.API.Services
                 return copied;
             });
         }
-        public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
+        public async Task<List<CheckList>> CopyChecklistsForms(List<int> checklistFormIds)
         {
             var UserId = _authServices.GetUserId();
+            List<CheckList> newChecklistFormsList = new List<CheckList>();
+
             return await Task.Run(async () =>
             {
                 var allChecklistForms = await _checklistFormsRepository.GetAll();
@@ -298,10 +300,11 @@ namespace Avalia.Urdal.API.Services
                         checklistForm.Updated_On = DateTime.Now;
                         checklistForm.Updated_By = UserId;
                         await _checklistFormsRepository.Add(checklistForm);
+                        newChecklistFormsList.Add(checklistForm); // Add to the list
                     }
 
                 }
-                return true;
+                return newChecklistFormsList;
             });
         }
 
