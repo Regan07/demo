@@ -534,9 +534,42 @@ namespace Avalia.Urdal.API.Controllers
         // Machine service checklist pdf report
         [HttpPost]
         [Route("generate_pdf_for_machine_service_checklist")]
-        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent, [FromServices] IAuthServices authServices)
         {
-            return Path.GetFileName(GeneratePdfReport(htmlContent));
+            var domain = authServices.GetDomain();
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(GeneratePdfReport(htmlContent)));
+            if (System.IO.File.Exists(pdfPath))
+            {
+                var fileName = Path.GetFileName(pdfPath);
+                if (htmlContent.IsPdfForPrint)
+                {
+                    var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                    // Delete 2 days before created files
+                    CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                    if (!Directory.Exists(cheklistPdfpreviewFilePath))
+                    {
+                        Directory.CreateDirectory(cheklistPdfpreviewFilePath);
+                    }
+                    cheklistPdfpreviewFilePath = cheklistPdfpreviewFilePath + fileName;
+
+                    if (System.IO.File.Exists(cheklistPdfpreviewFilePath))
+                    {
+                        System.IO.File.Delete(cheklistPdfpreviewFilePath);
+                    }
+
+                    System.IO.File.Copy(pdfPath, cheklistPdfpreviewFilePath, true);
+                    var pdfFileName = Path.GetFileName(cheklistPdfpreviewFilePath);
+                    fileName = "ChecklistPreview/" + domain + "/" + pdfFileName;
+                }
+                return fileName;
+            }
+            else
+            {
+                throw new Exception("No Pdf File found, something went wrong!");
+            }
+            
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
@@ -602,15 +635,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_checklist_forms")]
-        public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
+        public async Task<List<CheckList>> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
             MultipleIntIds ids)
         {
-            bool copied = false;
+            //bool copied = false;
+            List <CheckList> listOFChecklist = new List<CheckList>();
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                copied = await checklistServices.CopyChecklistsForms(ids.ids);
+                listOFChecklist = await checklistServices.CopyChecklistsForms(ids.ids);
             }
-            return copied;
+            return listOFChecklist;
         }
 
         [HttpPost]
