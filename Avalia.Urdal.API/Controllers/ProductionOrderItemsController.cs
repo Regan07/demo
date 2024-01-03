@@ -298,96 +298,101 @@ namespace Avalia.Urdal.API.Controllers
              int order_id,
              [FromBody] ProductionOrderItemsChangeStateModel model)
         {
-            var orderObj = await productionOrdRepo.GetById(order_id);
-
-            if (orderObj != null)
+            if (model.Ids != null && model.Ids.Any())
             {
 
-                var orderItems = await _commonManipulations.GetMultiple(x => model.Ids.Contains(x.Id));
-                if (orderItems != null && orderItems.Any())
+                var orderObj = await productionOrdRepo.GetById(order_id);
+
+                if (orderObj != null)
                 {
-                    var allWorkFlowStates = await workflowStateRepo.GetAll();
-                    var allWorkFlows = await productWorkflowsRepo.GetAll();
-                    
-                    var productIds = orderItems.Select(x => x.Product_Id).ToList();
-                    var products = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
 
-                    var statusUpdatedItems = new List<ProductionOrderItem>();
-
-                    foreach (var item in orderItems)
+                    var orderItems = await _commonManipulations.GetMultiple(x => model.Ids.Contains(x.Id));
+                    if (orderItems != null && orderItems.Any())
                     {
-                        var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
-                        if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
+                        var allWorkFlowStates = await workflowStateRepo.GetAll();
+                        var allWorkFlows = await productWorkflowsRepo.GetAll();
+                    
+                        var productIds = orderItems.Select(x => x.Product_Id).ToList();
+                        var products = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
+
+                        var statusUpdatedItems = new List<ProductionOrderItem>();
+
+                        foreach (var item in orderItems)
                         {
-                            var workFlowObj = allWorkFlows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
-
-                            if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
+                            var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+                            if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
                             {
-                                var workflowStates = new List<int>();
+                                var workFlowObj = allWorkFlows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
 
-                                try
+                                if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
                                 {
-                                    workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+                                    var workflowStates = new List<int>();
 
-                                } catch
-                                {
-                                    workflowStates = new List<int>();
-                                }
-
-                                if (workflowStates != null && workflowStates.Any())
-                                {
-                                    var oldState = item.Status;
-                                    var newState = item.Status;
-                                    if (model.ChangeItemStateTo == "complete")
+                                    try
                                     {
-                                        newState = workflowStates.Last();
-                                    }
-                                    else
+                                        workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+
+                                    } catch
                                     {
-                                        var currenStateIndex = workflowStates.FindIndex(x => item.Status == x);
-                                        if (model.ChangeItemStateTo == "prev")
-                                        {
-                                            // we are not allowing go staterted products state to first state
-                                            if (currenStateIndex > 1)
-                                            {
-                                                newState = workflowStates[currenStateIndex - 1];
-                                            }
-                                        }
-                                        else if (model.ChangeItemStateTo == "next")
-                                        {
-                                            if (currenStateIndex < workflowStates.Count)
-                                            {
-                                                newState = workflowStates[currenStateIndex + 1];
-                                            }
-                                        }
+                                        workflowStates = new List<int>();
                                     }
 
-
-                                    if (newState != oldState)
+                                    if (workflowStates != null && workflowStates.Any())
                                     {
-                                        item.Status = newState;
-                                        if (newState == workflowStates.Last())
+                                        var oldState = item.Status;
+                                        var newState = item.Status;
+                                        if (model.ChangeItemStateTo == "complete")
                                         {
-                                            item.Produced = item.In_Production;
+                                            newState = workflowStates.Last();
+                                        }
+                                        else
+                                        {
+                                            var currenStateIndex = workflowStates.FindIndex(x => item.Status == x);
+                                            if (model.ChangeItemStateTo == "prev")
+                                            {
+                                                // we are not allowing go staterted products state to first state
+                                                if (currenStateIndex > 1)
+                                                {
+                                                    newState = workflowStates[currenStateIndex - 1];
+                                                }
+                                            }
+                                            else if (model.ChangeItemStateTo == "next")
+                                            {
+                                                if (currenStateIndex < workflowStates.Count)
+                                                {
+                                                    newState = workflowStates[currenStateIndex + 1];
+                                                }
+                                            }
                                         }
 
-                                        var newItem = await _commonManipulations.Update(item);
 
-                                        //add history
-                                        await productionOrderServices.AddOrderItemHistory(newItem, true);
+                                        if (newState != oldState)
+                                        {
+                                            item.Status = newState;
+                                            if (newState == workflowStates.Last())
+                                            {
+                                                item.Produced = item.In_Production;
+                                            }
 
-                                        statusUpdatedItems.Add(newItem);
+                                            var newItem = await _commonManipulations.Update(item);
+
+                                            //add history
+                                            await productionOrderServices.AddOrderItemHistory(newItem, true);
+
+                                            statusUpdatedItems.Add(newItem);
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (orderItems != null && orderItems.Any())
-                    {
-                        await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                        if (orderItems != null && orderItems.Any())
+                        {
+                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                        }
                     }
                 }
+
             }
 
             return true;
