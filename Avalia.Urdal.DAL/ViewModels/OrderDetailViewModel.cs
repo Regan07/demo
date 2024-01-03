@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
