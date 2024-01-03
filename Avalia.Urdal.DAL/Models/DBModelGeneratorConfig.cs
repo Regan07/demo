@@ -5650,6 +5650,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefaultForApprovedHours { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
+        public virtual int? OpencartId { get; set; }
     }
 
     /// <summary>

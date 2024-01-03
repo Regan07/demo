@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,9 +22,12 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductGroupsController : ControllerBase
     {
         private readonly IDBRepository<ProductGroup> _commonManipulations;
-        public ProductGroupsController(IDBRepository<ProductGroup> commonManipulations)
+        private readonly ISyncForIntegrations _syncForIntegrations;
+        public ProductGroupsController(IDBRepository<ProductGroup> commonManipulations,
+             ISyncForIntegrations syncForIntegrations)
         {
             _commonManipulations = commonManipulations;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -68,6 +72,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var newObj = await _commonManipulations.Add(obj);
+            // sync to integrations
+            newObj = await _syncForIntegrations.On_ProductGroupCreate(newObj);
             await UpdateDefaultListItem(newObj);
             return newObj;
         }
@@ -80,6 +86,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
                 await UpdateDefaultListItem(newObj);
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_ProductGroupCategoryUpdate(newObj);
                 return newObj;
             }
             else
@@ -94,6 +102,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                await _syncForIntegrations.On_ProductGroupCategoryDelete(obj);
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -108,6 +117,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                var deleteAbleCategory = await _commonManipulations.GetMultiple(x => ids.ids.Contains(x.Id));
+                await _syncForIntegrations.On_ProductGroupCategoryDelete(deleteAbleCategory.ToList());
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
