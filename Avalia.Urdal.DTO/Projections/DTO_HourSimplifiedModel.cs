@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,6 +20,7 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_HourSimplifiedModelWithBreakHr : DTO_HourSimplifiedModel
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Break_Hr { get; set; }
     }
 
