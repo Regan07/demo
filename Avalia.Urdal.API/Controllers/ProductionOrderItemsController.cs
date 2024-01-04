@@ -6,6 +6,7 @@ using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -236,11 +237,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+            [FromServices] IAuthServices authServices,
             ProductionOrderItem obj)
         {
             if (obj.Id == 0)
             {
                 var firstState = await workflowStateRepo.GetSingle(x => x.IsFirstStep);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    obj.User_Id = authServices.GetUserId();
+                }
 
                 obj = await _commonManipulations.Add(obj);
                 var planningHistory = await productionHistory.GetSingle(x => x.ProductionOrderItem_Id == obj.Id
