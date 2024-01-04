@@ -156,6 +156,8 @@ namespace Avalia.Urdal.API.Controllers
 
             obj.Created_By = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
+            obj.Updated_On = DateTime.Now;
+            obj.Updated_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 
             return newObj;
