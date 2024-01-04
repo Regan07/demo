@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
                 var stockExistsOnLocation = stockRepository.GetSingle(x => warehouseIDs.Contains(x.WarehouseId) && x.OnStock != 0);
                 if (stockExistsOnLocation != null)
                 {
-                    throw new Exception("Cannot delete location as it still contains stock.");
+                    throw new Exception("Cannot delete warehouse as it still contains stock.");
                 }
 
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));

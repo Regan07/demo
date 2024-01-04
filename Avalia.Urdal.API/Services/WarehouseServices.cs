@@ -136,9 +136,21 @@ namespace Avalia.Urdal.API.Services
             var result = await _warehouseManipulations.GetMultiple(x => x.IsActive);
             var currentUserId = _authServices.GetUserId();
             var userObj = await _userRepository.GetSingle(x => x.Id == currentUserId);
-            if (userObj != null && userObj.DepartmentId != null)
+            if (userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
             {
-                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Contains((int)userObj.DepartmentId));
+                var userDepartments = new List<int>();
+                try
+                {
+                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                }
+                catch
+                {
+                    userDepartments = new List<int>();
+                }
+
+                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds)
+                                           || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
+
                 return result.OrderBy(x => x.Name).ToList();
             }
 
