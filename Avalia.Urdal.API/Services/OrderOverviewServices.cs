@@ -1167,9 +1167,19 @@ namespace Avalia.Urdal.API.Services
 
             int userId = _authServices != null ? _authServices.GetUserId() : -1;
             var userObj = await _usersRepository.GetById(userId);
-            if(userObj != null && userObj.DepartmentId != null && userObj.DepartmentId != 0)
+            if(userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
             {
-                allWarehouses = allWarehouses.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Contains((int)userObj.DepartmentId));
+                var userDepartments = new List<int>();
+                try
+                {
+                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                }
+                catch
+                {
+                    userDepartments = new List<int>();
+                }
+
+                allWarehouses = allWarehouses.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
 
                 var allWarehouseIds = allWarehouses.Select(x => x.Id);
                 allProductWarehouseLocations = allProductWarehouseLocations.Where(x => allWarehouseIds.Contains(x.WarehouseId));

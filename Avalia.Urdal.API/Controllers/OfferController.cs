@@ -713,7 +713,7 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
 
-                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
+                string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
 
                 string customerName = string.Empty;
                 var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
@@ -846,7 +846,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{ DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
 
-            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent);
+            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
@@ -884,7 +884,7 @@ namespace Avalia.Urdal.API.Controllers
             } else
             {
                 //need to upload the file to sharepoint/azure
-                var filePath = await GeneratePdfWithContent(offerObj, htmlContent);
+                var filePath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
 
                 await uploadOfferConfirmationOnDMS(offerObj, filePath);
 
@@ -1292,7 +1292,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return offerPerProdctReportViewModels;
         }
-        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent)
+        private async Task<string> GeneratePdfWithContent (Offer obj, string htmlContent)
         {
             string offerNumber = string.Empty;
             if (obj.Number != null)
@@ -1347,7 +1347,7 @@ namespace Avalia.Urdal.API.Controllers
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
-            return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
+            return GeneratePdfReport(htmlContent, offerNumber, headerString);
         }
     }
 }
