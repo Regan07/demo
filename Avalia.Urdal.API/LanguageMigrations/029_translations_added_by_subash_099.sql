@@ -1363,3 +1363,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'batch', N'Batch', N'Batch', N'Batch', N'Batch')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'editRentalLine')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'editRentalLine', N'Edit rental line', N'Edit rental line', N'Edit rental line', N'Edit rental line')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'systemConfig' AND [Key] = 'supplierSyncFromExternal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'systemConfig', N'supplierSyncFromExternal', N'Sync suppliers from external', N'Sync suppliers from external', N'Sync suppliers from external', N'Sync suppliers from external')
+END;

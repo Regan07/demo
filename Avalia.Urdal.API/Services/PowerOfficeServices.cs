@@ -1169,7 +1169,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         invoiceItem.Description = item.Description;
                     }
-                    invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
+
+                    invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
                     invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                     invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;

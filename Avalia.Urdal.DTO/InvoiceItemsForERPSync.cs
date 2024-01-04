@@ -19,6 +19,8 @@ namespace Avalia.Urdal.DTO
         public decimal? Base_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Net_Price { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Price { get; set; }
         public int? SaleAccountId { get; set; }
         public string Description { get; set; }
