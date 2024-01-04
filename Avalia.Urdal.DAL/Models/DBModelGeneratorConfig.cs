@@ -2909,6 +2909,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountExVatFromERP { get; set; }
         public virtual bool? IsCreditNote { get; set; }
         public virtual string AccountCode { get; set; }
+
+        public virtual DateTime? SyncedOn { get; set; }
     }
 
     /// <summary>
