@@ -803,6 +803,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
         public virtual int? DepartmentId { get; set; }
+        public virtual string DepartmentIds { get; set; }
     }
 
     /// <summary>
