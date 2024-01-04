@@ -50,8 +50,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double Days { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Days { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PerDay { get; set; }
