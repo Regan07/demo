@@ -150,8 +150,14 @@ namespace Avalia.Urdal.API.Models
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public int Id { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float GrossUnitPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float NetUnitPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float SalesPrice { get; set; }
     }
 
@@ -170,6 +176,8 @@ namespace Avalia.Urdal.API.Models
         public string Telephone { get; set; }
         public string Email { get; set; }
         public bool ExternalEmployee { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float HourBankBalance { get; set; }
         public bool ResignedEmployee { get; set; }
         public DateTime LastUpdated { get; set; }
@@ -185,8 +193,14 @@ namespace Avalia.Urdal.API.Models
     public class CordelPrice
     {
         public int Id { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float GrossUnitPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float NetUnitPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float SalesPrice { get; set; }
     }
 

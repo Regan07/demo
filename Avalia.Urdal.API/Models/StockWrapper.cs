@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Models
         public int Total { get; set; }
         public List<int> ListOfWarehouseOrders { get; set; }
         public List<int> ListOfCustomerOrders { get; set; }
+
+        //[JsonConverter(typeof(NumericConverter<float>))]
         //public float MinStock { get; set; }
 
         public string SupplierName { get; set; }
@@ -139,6 +141,8 @@ namespace Avalia.Urdal.API.Models
     public class OpenOrderData
     {
         public int Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Qty { get; set; }
     }
 

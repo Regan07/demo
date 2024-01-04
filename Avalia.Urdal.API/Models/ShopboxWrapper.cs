@@ -109,6 +109,8 @@ namespace Avalia.Urdal.API.Models
             [JsonConverter(typeof(NumericConverter<decimal>))]
             public decimal total_amount { get; set; }
             public int client { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<float>))]
             public float? discount { get; set; }
             public string customer { get; set; }
             public int? order_id { get; set; }
@@ -170,6 +172,8 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public string name { get; set; }
             public int enabled { get; set; }
+            
+            [JsonConverter(typeof(NumericConverter<float>))]
             public float percentage { get; set; }
             public int client { get; set; }
 
