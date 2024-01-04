@@ -469,3 +469,13 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'fillDescriptionFromProduct', N'Fill description from product', N'Fill description from product', N'Fill description from product', N'Fill description from product')
 END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'rentalEndDateWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'rentalEndDateWarning', N'At least one of the products is exceeding the until date than the selected end date, please correct it', N'At least one of the products is exceeding the until date than the selected end date, please correct it', N'At least one of the products is exceeding the until date than the selected end date, please correct it', N'At least one of the products is exceeding the until date than the selected end date, please correct it')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'rentalStartDateWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'rentalStartDateWarning', N'At least one of the products is exceeding the from date than the selected start date, please correct it', N'At least one of the products is exceeding the from date than the selected start date, please correct it',  N'At least one of the products is exceeding the from date than the selected start date, please correct it', N'At least one of the products is exceeding the from date than the selected start date, please correct it')
+END
