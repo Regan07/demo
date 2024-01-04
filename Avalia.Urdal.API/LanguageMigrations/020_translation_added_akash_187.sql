@@ -2154,3 +2154,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'totalSaleExclVat', N'Total sale excl. vat', N'Totalt salg ekskl. mva', N'Total sale excl. vat', N'Total sale excl. vat')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'no_raw_materials')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'no_raw_materials', N'No raw materials', N'No raw materials', N'No raw materials', N'No raw materials')
+END;

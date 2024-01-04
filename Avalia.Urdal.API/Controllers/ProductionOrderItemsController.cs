@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("update_items_state/{order_id}")]
-        public async Task<ActionResult<bool>> UpdateProductionAsync(
+        public async Task<ActionResult<List<ProductionOrderItem>>> UpdateProductionAsync(
              [FromServices] IProductionOrderServices productionOrderServices,
              [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
              [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
@@ -298,6 +298,8 @@ namespace Avalia.Urdal.API.Controllers
              int order_id,
              [FromBody] ProductionOrderItemsChangeStateModel model)
         {
+            var result = new List<ProductionOrderItem>();
+
             if (model.Ids != null && model.Ids.Any())
             {
 
@@ -380,6 +382,8 @@ namespace Avalia.Urdal.API.Controllers
                                             await productionOrderServices.AddOrderItemHistory(newItem, true);
 
                                             statusUpdatedItems.Add(newItem);
+
+                                            result.Add(newItem);
                                         }
                                     }
                                 }
@@ -395,7 +399,7 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            return true;
+            return result;
         }
 
         [HttpPost]
