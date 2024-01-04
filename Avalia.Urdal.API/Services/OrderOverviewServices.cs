@@ -1202,7 +1202,7 @@ namespace Avalia.Urdal.API.Services
                     if (allWarehouses != null && allWarehouses.Any())
                     {
                         Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault == true);
-                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+                        // if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
 
                         if (defaultWarehouse != null)
                         {
