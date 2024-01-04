@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -1170,6 +1171,183 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return productWithSuppliers;
+        }
+
+        [HttpPost]
+        [Route("get_products_with_production_orders")]
+        public async Task<ActionResult<List<ProductWithProdcutionOrders>>> GetProductsWithProductionOrders(
+                                        [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
+                                        [FromServices] IDBRepository<ProductionOrderItemHistory> productionOrderItemHistoryRepo,
+                                        [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
+                                        [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
+                                        [FromServices] IDBRepository<Order> orderRepo,
+                                        [FromServices] IDBRepository<ProductUnit> productUntiRepo,
+                                        [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
+                                        [FromBody] ProductWithProdcutionOrders_FilterModel model)
+        {
+            var result = new List<ProductWithProdcutionOrders>();
+
+            var productsHavingWorkflows = await _dBRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameNumberAndWorkflow>(x => x.Workflow_Id != null && x.Workflow_Id > 0);
+
+
+            if (model !=  null)
+            {
+                if (model.Workflow_Ids != null && model.Workflow_Ids.Any())
+                {
+                    productsHavingWorkflows = productsHavingWorkflows.Where(x => model.Workflow_Ids.Contains(x.Workflow_Id ?? 0));
+                }
+            }
+
+            if (productsHavingWorkflows != null && productsHavingWorkflows.Any())
+            {
+                var allUnits = await productUntiRepo.GetAll();
+
+                var productWorkflowIds = productsHavingWorkflows.Select(x => x.Workflow_Id ?? 0).ToList();
+                var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
+
+                var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
+                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
+
+                var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
+
+                var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
+                var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
+                var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
+
+                if (productionOrderItems != null && productionOrderItems.Any())
+                {
+                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).Distinct().ToList();
+                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+
+                    if (productionOrdersEnum != null && productionOrdersEnum.Any())
+                    {
+                        productionOrders = productionOrdersEnum.ToList();
+                        
+                        var saleOrderIds = productionOrders.Select(x => x.SaleOrderId ?? 0).Where(x => x > 0).ToList();
+                        if (saleOrderIds != null && saleOrderIds.Any())
+                        {
+                            var saleOrdersEnum = await orderRepo.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>(x => saleOrderIds.Contains(x.Id));
+                            if (saleOrdersEnum != null && saleOrdersEnum.Any())
+                            {
+                                saleOrders = saleOrdersEnum.ToList();
+                            }
+                        }
+
+                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Order_Id));
+                        if (productionProductsEnum != null && productionProductsEnum.Any())
+                        {
+                            productionProducts = productionProductsEnum.ToList();
+                        }
+                    }
+
+                }
+
+                foreach (var product in productsHavingWorkflows)
+                {
+                    var productViewModel = JsonConvert.DeserializeObject<ProductWithProdcutionOrders>(JsonConvert.SerializeObject(product));
+
+                    //
+                    var workFlowObj = productWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
+                    productViewModel.WorkFlow_Name = workFlowObj?.Name;
+                    
+                    //
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
+                    productViewModel.Unit_Name = unitObj?.Name;
+
+                    productViewModel.ProductionOrders = new List<ProductionOrderWithSaleOrder>();
+
+                    var currentProductOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id);
+
+                    if (currentProductOrderItems != null && currentProductOrderItems.Any())
+                    {
+                        var currentProductionOrderIds = currentProductOrderItems.Select(x => x.Order_Id).ToList();
+
+                        if (currentProductionOrderIds != null && currentProductionOrderIds.Any())
+                        {
+                            var currentProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+
+                            if (currentProductionOrders != null && currentProductionOrders.Any())
+                            {
+                                foreach (var productionOrder in currentProductionOrders)
+                                {
+                                    var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
+                                    
+
+                                    var prodctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
+                                    
+                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionItemSimplified>();
+                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionItemSimplified>();
+                                    
+                                    foreach (var prodctionProdcut in prodctionProdcuts)
+                                    {
+                                        // started products
+                                        var prodctionProdcutViewModel = new ProductionItemSimplified() {
+                                            Id = prodctionProdcut.Id,
+                                            Quantity = prodctionProdcut.Quantity,
+                                            Product_Id = prodctionProdcut.Product_Id,
+                                            Items = new List<ProductionOrderItemViewModel>()
+                                        };
+
+                                        var orderItems = productionOrderItems.Where(x => x.ProductionItemId == prodctionProdcut.Id);
+
+                                        if (orderItems != null && orderItems.Any())
+                                        {
+                                            foreach (var orderItem in orderItems)
+                                            {
+                                                var startedRowItem = new ProductionOrderItemViewModel
+                                                {
+                                                    Status = orderItem.Status,
+                                                    In_Production = orderItem.In_Production,
+                                                    Produced = orderItem.Produced,
+                                                    Id = orderItem.Id,
+                                                    Production_State = orderItem.Production_State,
+                                                    Date_On = orderItem.Date_On,
+                                                    User_Id = orderItem.User_Id
+                                                };
+
+                                                // last history for an row
+                                                //var productOrderItemRecentHistory = productOrderItemHistories.Where(x => x.ProductionOrderItem_Id == orderItem.Id).OrderByDescending(x => x.Id).FirstOrDefault();
+
+                                                //if (productOrderItemRecentHistory != null)
+                                                //{
+                                                //    startedRowItem.Last_Updated_On = productOrderItemRecentHistory.Created_On;
+                                                //    startedRowItem.Last_Updated_By = productOrderItemRecentHistory.User_Id;
+                                                //}
+
+                                                prodctionProdcutViewModel.Items.Add(startedRowItem);
+                                            }
+
+                                            productionOrderWithSaleOrderInfo.Started_Products.Add(prodctionProdcutViewModel);
+                                        }
+                                        else
+                                        {
+                                            productionOrderWithSaleOrderInfo.Not_Started_Products.Add(prodctionProdcutViewModel);
+                                        }
+                                    }
+
+                                    if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)
+                                    {
+                                        var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == productionOrder.SaleOrderId);
+                                        if (saleOrderObj != null)
+                                        {
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Number = saleOrderObj.Number;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Name = saleOrderObj.Name;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Participant = saleOrderObj.Participant_Status;
+                                            productionOrderWithSaleOrderInfo.SaleOrder_Responsible = saleOrderObj.Responsible_Status;
+                                        }
+                                    }
+
+                                    productViewModel.ProductionOrders.Add(productionOrderWithSaleOrderInfo);
+                                }
+                            }
+
+                        }
+                    }
+
+                    result.Add(productViewModel);
+                }
+            }
+            return result;
         }
 
         [HttpGet]

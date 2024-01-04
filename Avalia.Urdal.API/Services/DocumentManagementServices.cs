@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 // have to implement
-                // await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
+                await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
             }
         }
     }

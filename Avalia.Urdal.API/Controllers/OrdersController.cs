@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
 
@@ -82,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusList> orderStatusListRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
-            IModuleFolderServices sharePointFolderServices,
+            IModuleFolderServices moduleFolderServices,
             ISyncForIntegrations syncForIntegrations,
             IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices,
@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             _productRepo = productRepo;
             _configuration = configuration;
             _customerRepository = customerRepository;
-            _sharePointFolderServices = sharePointFolderServices;
+            _moduleFolderServices = moduleFolderServices;
             _syncForIntegrations = syncForIntegrations;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+                    obj = await _moduleFolderServices.SyncOrderFolder(obj);
                     await _dBRepository.Update(obj);
                 }
 
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
-                    obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+                    obj = await _moduleFolderServices.SyncOrderFolder(obj);
                     await _dBRepository.Update(obj);
                 }
 
@@ -805,7 +805,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Created_On = DateTime.Now;
                     obj.Number = await getNumber();
                     //sync to sharepoint
-                    obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+                    obj = await _moduleFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
                     if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
@@ -971,8 +971,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("create_production_order_from_sales/{order_id}")]
         public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
-            [FromServices] IProductionOrderServices productionOrderServices,
-            [FromServices] IModuleFolderServices sharePointFolderServices)
+            [FromServices] IProductionOrderServices productionOrderServices)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -1009,7 +1008,7 @@ namespace Avalia.Urdal.API.Controllers
                 productionOrder.Priority = Models.Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
-                productionOrder = await sharePointFolderServices.SyncProductionOrder(productionOrder);
+                productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
                 // create productionproducts from sales order materials                       
                 foreach (var material in orderOverviewList)
@@ -1150,7 +1149,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Internal_Comments = item.Comment;
                     obj.Number = await getNumber();
                     //sync to sharepoint
-                    obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+                    obj = await _moduleFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
                     //var userObj = _usersRepository.GetById(userId);
                     if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
@@ -1365,12 +1364,12 @@ namespace Avalia.Urdal.API.Controllers
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = await _sharePointFolderServices.SyncOrderFolder(order);
+                    order = await _moduleFolderServices.SyncOrderFolder(order);
                 }
                 // Now CoBuilder_Folder will store on server 
                 if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
                 {
-                    order = await _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
+                    order = await _moduleFolderServices.SyncOrderCoBuilderFolder(order);
                 }
 
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
@@ -1578,7 +1577,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (oldCustomerId != newObj.CustomerId)
                 {
                     // move the order folder to new customer
-                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
+                    await _moduleFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
 
                     if (updateSettingIfCustomerChanged)
                     {
@@ -1609,11 +1608,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-        private async Task moveOrderFolderToNewCustomer (int oldCustomerId, int newCustomerId)
-        {
-           
-        }
 
         [HttpPost]
         [Route("set_as_main_order/{project_id}/{order_id}")]
@@ -1648,31 +1642,31 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost]
-        [Route("order_sharePoint_folders_create/{id}")]
-        public async Task<bool> OrderSharePointFoldersSync(int id)
-        {
-            try
-            {
-                var order = await _dBRepository.GetById(id);
-                //sync to sharepoint
-                if (string.IsNullOrEmpty(order.SharePoint_Id))
-                {
-                    order = await _sharePointFolderServices.SyncOrderFolder(order);
-                }
-                // Now CoBuilder_Folder will store on server 
-                if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
-                {
-                    order = await _sharePointFolderServices.SyncOrderCoBuilderFolder(order);
-                }
-                await _dBRepository.Update(order);
-                return true;
-            }
-            catch (Exception)
-            {
-                return true;
-            }
-        }
+        //[HttpPost]
+        //[Route("order_sharePoint_folders_create/{id}")]
+        //public async Task<bool> OrderSharePointFoldersSync(int id)
+        //{
+        //    try
+        //    {
+        //        var order = await _dBRepository.GetById(id);
+        //        //sync to sharepoint
+        //        if (string.IsNullOrEmpty(order.SharePoint_Id))
+        //        {
+        //            order = await _moduleFolderServices.SyncOrderFolder(order);
+        //        }
+        //        // Now CoBuilder_Folder will store on server 
+        //        if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
+        //        {
+        //            order = await _moduleFolderServices.SyncOrderCoBuilderFolder(order);
+        //        }
+        //        await _dBRepository.Update(order);
+        //        return true;
+        //    }
+        //    catch (Exception)
+        //    {
+        //        return true;
+        //    }
+        //}
         [HttpPost]
         [Route("update_status/{id}")]
         public async Task<ActionResult<Order>> UpdateStatus(
@@ -1689,7 +1683,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = await _sharePointFolderServices.SyncOrderFolder(order);
+                    order = await _moduleFolderServices.SyncOrderFolder(order);
                 }
 
                 if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
@@ -2033,15 +2027,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetReportResult(filter);
-            return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            return Path.GetFileName(await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
 
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
-             [FromServices] IModuleFolderServices moduleFolderServices,
-             [FromServices] IDocumentManagementServices documentManagementServices,
              int order_id,
              ShareAttachment share)
         {
@@ -2111,7 +2103,7 @@ namespace Avalia.Urdal.API.Controllers
                 props.Add("Name", "FileLeafRef");
 
                 // If not already folder created
-                getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
                 getOrder = await _dBRepository.Update(getOrder);
 
                 // Upload files to order sharepoint folder
@@ -2128,7 +2120,7 @@ namespace Avalia.Urdal.API.Controllers
                 // Sync files to sharepoint/azure
                 foreach (var currentFilePath in filePaths)
                 {
-                    await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    await _documentManagementServices.UploadFile(parentId, currentFilePath, props);
                 }
 
                 // delete files from order after uploading them to sharepoint
@@ -2148,6 +2140,7 @@ namespace Avalia.Urdal.API.Controllers
             ShareOrderReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            var pdfName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
@@ -2159,7 +2152,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -2173,7 +2166,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -2190,9 +2183,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("attachment_upload/{orderId}")]
-        public async Task<ActionResult<bool>> Upload(
-            [FromServices] IModuleFolderServices moduleFolderServices,
-            int orderId)//order id
+        public async Task<ActionResult<bool>> Upload(int orderId)//order id
         {
             var files = Request.Form.Files;
             var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
@@ -2239,7 +2230,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                        getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
                         getOrder = await _dBRepository.Update(getOrder);
                         folderAzurePath = getOrder.AzureSharePath;
                     }
@@ -2287,14 +2278,25 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_order_counts")]
         public async Task<ActionResult<OrdersTotal>> GetTotalCount([FromServices] IDBRepository<WarehouseOrder> warehouseOrder,
             [FromServices] IDBRepository<CCSheet> ccsheetRepository,
-            [FromServices] IDBRepository<Order> orderRepository)
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IWarehouseServices warehousServices)
         {
-            var getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
-            var getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED));
-            var getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
-            var getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            var getSupplierCount = 0;
+            var getTransferCount = 0;
+            var getAdjustmentCount = 0;
+            var getOrderCount = 0;
             var getStoreSaleCount = 0;
-            var getCCSheetCount = await ccsheetRepository.GetTotalCount(x => x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict)));
+            var getCCSheetCount = 0;
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                var myWarehouseIds = myWarehouses.Select(x => x.Id);
+                getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
+                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
+                getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
+                getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
+                getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));
+            }
             OrdersTotal ordersTotal = new OrdersTotal
             {
                 CCSheetTotal = getCCSheetCount,
@@ -2358,8 +2360,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pricerequest_share/{order_id}")]
         public async Task<ActionResult<bool>> PriceRequestShare([FromServices] ISmtpMailboxServices smtpMailboxServices,
-             [FromServices] IModuleFolderServices moduleFolderServices,
-             [FromServices] IDocumentManagementServices documentManagementServices,
              [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
              [FromServices] IDBRepository<Contact> contactsRepository,
              [FromServices] IDBRepository<OrderPriceRequest> orderPriceRequestRepository,
@@ -2505,7 +2505,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (System.IO.File.Exists(filePath))
                 {
                     //upload the pdf to sharepoint/azure
-                    var fileUploadResult = await documentManagementServices.UploadFile(parentId, filePath, props);
+                    var fileUploadResult = await _documentManagementServices.UploadFile(parentId, filePath, props);
                     if (fileUploadResult != null)
                     {
                         orderPriceRequest.SharePointId = fileUploadResult.SharePointId;
@@ -2520,7 +2520,7 @@ namespace Avalia.Urdal.API.Controllers
                     var userId = _authServices.GetUserId();
 
                     // If not already folder created
-                    getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                    getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
                     getOrder = await _dBRepository.Update(getOrder);
                     // Task.Run(() =>
                     //{
@@ -2529,7 +2529,7 @@ namespace Avalia.Urdal.API.Controllers
                     // Sync files to sharepoint/azure
                     foreach (var currentFilePath in filePaths)
                     {
-                        var fileUploadResult = await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                        var fileUploadResult = await _documentManagementServices.UploadFile(parentId, currentFilePath, props);
                         if (fileUploadResult != null)
                         {
                             if (!string.IsNullOrEmpty(fileUploadResult.SharePointId))
@@ -2590,9 +2590,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("pricerequest_attachment_upload/{orderId}")]
-        public async Task<ActionResult<bool>> PriceRequestUpload(
-            [FromServices] IModuleFolderServices moduleFolderServices,
-            int orderId, string type)//order id
+        public async Task<ActionResult<bool>> PriceRequestUpload(int orderId, string type)//order id
         {
             var files = Request.Form.Files;
             var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
@@ -2661,7 +2659,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                        getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
                         getOrder = await _dBRepository.Update(getOrder);
                         folderAzurePath = getOrder.AzureSharePath;
                     }

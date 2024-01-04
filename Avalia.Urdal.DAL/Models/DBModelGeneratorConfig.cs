@@ -945,6 +945,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string Title { get; set; }
         public virtual int? ModuleId { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -1328,6 +1331,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string LocationIds { get; set; }
         public virtual string GroupIds { get; set; }
         public virtual bool? IncludeReservedProducts { get; set; }
+        public virtual bool? IncludeZeroStockProducts { get; set; }
     }
 
     /// <summary>
@@ -3291,7 +3295,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
-        public virtual int? Days { get; set; }
+        public virtual decimal? Days { get; set; }
         public virtual int? RecurringPeriodCount { get; set; }
     }
 
@@ -4320,6 +4324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual int? DefaultDeliveryTermId { get; set; }
+
     }
 
     /// <summary>
@@ -6041,10 +6047,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasNextServiceCalculation { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DefaultHours { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
+        public virtual int? DefaultDeliveryTermId { get; set; }
+
     }
 
     /// <summary>
@@ -6353,6 +6359,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefaultForApprovedHours { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
+        public virtual int? OpencartId { get; set; }
     }
 
     /// <summary>

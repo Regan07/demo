@@ -216,7 +216,8 @@ namespace Avalia.Urdal.API.Services
         {
 
             //Delete in orderoverview if already added
-            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.Id 
+            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalProductId != null 
+                                                                                    && x.EquipmentRentalProductId == orderRentalEquipmentProduct.Id 
                                                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if(orderOverviews != null && orderOverviews.Count() > 0)
             {
@@ -234,7 +235,13 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            int rentalId = orderRentalEquipmentProduct.RentalId;
+            await ReCalculateOrderRentalEquipmentPrice(orderRentalEquipmentProduct.RentalId);
+
+            return true;
+        }
+
+        public async Task ReCalculateOrderRentalEquipmentPrice(int rentalId)
+        {
             var rentalEquipment = await _rentalEquipmentsRepository.GetById(rentalId);
             if (rentalEquipment != null)
             {
@@ -261,7 +268,6 @@ namespace Avalia.Urdal.API.Services
                 rentalEquipment.PriceOneTime = totalPriceOneTime;
                 await _rentalEquipmentsRepository.Update(rentalEquipment);
             }
-            return true;
         }
 
         public async Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval)
@@ -582,11 +588,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
                 {
-                    rentalEquipment.RentalDays = CommonHelper.GetNumberOfWeeks(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
+                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
                 }
                 else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                 {
-                    rentalEquipment.RentalDays = CommonHelper.GetNumberOfMonths(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
+                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
                 }
 
                 rentalEquipment.RentalDays = rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays;

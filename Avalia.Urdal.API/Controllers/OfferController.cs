@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -40,7 +41,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
-        
+        private readonly IDocumentManagementServices _documentManagementServices;
+
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
@@ -53,10 +55,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
-        
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(
@@ -64,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             IOfferServices offerServices,
             IOfferOrderOverviewService offerOrderOverviewService,
             IDBProcedureRepository dBProcedureRepository,
+            IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
             
             IAuthServices authServices,
@@ -78,10 +83,13 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Lead> leadRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+
+
             IMapper mapper
             )
         {
@@ -90,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _offerOrderOverviewService = offerOrderOverviewService;
             _sharePointFolderServices = sharePointFolderServices;
+            _documentManagementServices = documentManagementServices;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -103,9 +112,12 @@ namespace Avalia.Urdal.API.Controllers
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _customerRepository = customerRepository;
+            _leadRepository = leadRepository;
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
+
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -805,6 +817,9 @@ namespace Avalia.Urdal.API.Controllers
                     obj.IsUserActionSubmitted = null;
                 }
 
+                // upload to dms
+                await uploadOfferConfirmationOnDMS(obj, pdfPath);
+
                  await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
@@ -830,7 +845,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{ DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent, true);
+
+            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
@@ -848,6 +864,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
+
             System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
@@ -855,17 +872,50 @@ namespace Avalia.Urdal.API.Controllers
             return invoicePreviewModal;
         }
 
+        [HttpDelete]
+        [Route("delete_offer_preview/{filename}")]
+        public ActionResult<bool> DeleteInvoicePreview(string filename,
+            [FromServices] IAuthServices authServices)
+        {
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
+            if (!Directory.Exists(invoidePdfpreviewFilePath)) return true;
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + filename;
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            return true;
+        }
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
         {
             var offerObj = await _offerRepository.GetById(id);
+
             if (offerObj == null)
             {
                 return NotFound();
             } else
             {
-                return await GeneratePdfWithContent(offerObj, htmlContent, false);
+                //need to upload the file to sharepoint/azure
+                var filePath = await GeneratePdfWithContent(offerObj, htmlContent);
+
+                await uploadOfferConfirmationOnDMS(offerObj, filePath);
+
+                return Path.GetFileName(filePath);
+            }
+        }
+
+        private async Task uploadOfferConfirmationOnDMS(Offer offer, string pdfPath)
+        {
+            string sharePointOrAzurePath = offer.SharePoint_Id;
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(offer.AzureSharePath))
+            {
+                sharePointOrAzurePath = offer.AzureSharePath;
+            }
+            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+            {
+                await _documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
         }
 
@@ -925,12 +975,15 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
+            
+            var pdfPath = string.Empty;
+
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
+                attachment.OriginalFileName = Path.GetFileName(pdfPath);
+                attachment.PhysicalPath = pdfPath;
                 attachments.Add(attachment);
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
@@ -953,10 +1006,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
+                attachment.OriginalFileName = Path.GetFileName(pdfPath);
+                attachment.PhysicalPath = pdfPath;
                 attachments.Add(attachment);
 
                 string xlsxFile = string.Empty;
@@ -977,6 +1030,13 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            if (System.IO.File.Exists(pdfPath) && (shareReportModel.OfferId != null && shareReportModel.OfferId > 0))
+            {
+                var offerObj = await _offerRepository.GetById(shareReportModel.OfferId ?? 0);
+
+                await uploadOfferConfirmationOnDMS(offerObj, pdfPath);
+            }
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
@@ -1246,7 +1306,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return offerPerProdctReportViewModels;
         }
-        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent, bool pdfPath)
+        private async Task<string> GeneratePdfWithContent (Offer obj, HtmlContentModel htmlContent)
         {
             string offerNumber = string.Empty;
             if (obj.Number != null)
@@ -1260,7 +1320,14 @@ namespace Avalia.Urdal.API.Controllers
                 commonSetting = new CommonSetting();
             }
             /*Adding Terms content header part*/
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+
+            string offerTemplateHeaderFileName = "offerHeader.txt";
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
+            }
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -1270,23 +1337,31 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string label = string.Empty;
                 string customerName = string.Empty;
-                var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
-                if (customerObj != null)
+
+                if (obj.LeadId != null && obj.LeadId > 0)
                 {
-                    customerName = customerObj.Name;
+                    var leadObj = await _leadRepository.GetById((int)obj.LeadId);
+                    if (leadObj != null)
+                    {
+                        customerName = leadObj.Name;
+                    }
+                    headerString = headerString.Replace("{{customer_or_lead}}", "Lead : ");
+                }
+                else
+                {
+                    var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{customer_or_lead}}", "Kunde : ");
                 }
                 headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
                 headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
-            if (pdfPath == true)
-            {
-                return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
-            } else
-            {
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
-            }
+            return GeneratePdfReport(htmlContent.Content, offerNumber, headerString);
         }
     }
 }

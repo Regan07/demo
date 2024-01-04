@@ -2099,3 +2099,58 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'noOfOffers', N'No. of offers', N'No. of offers', N'No. of offers', N'No. of offers')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'offerConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offer', N'offerConfirmationWithZoneTotal', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals', N'Offer confirmation w/zone totals')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'orderConfirmationWithZoneTotal', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals', N'Order confirmation w/zone totals')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'projectConfirmationWithZoneTotal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'project', N'projectConfirmationWithZoneTotal', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals', N'Project confirmation w/zone totals')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'moduleLayout')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'moduleLayout', N'Production module layout', N'Production module layout', N'Production module layout', N'Production module layout')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'scan_element')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'scan_element', N'Skann element', N'Skann element', N'Skann element', N'Skann element')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'logged_on_project')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'logged_on_project', N'Logged on project', N'Logget på prosjekt', N'Logget på prosjekt', N'Logget på prosjekt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'to_project_list')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'to_project_list', N'To project list', N'Til prosjektliste', N'Til prosjektliste', N'Til prosjektliste')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'select_project')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'select_project', N'Select Project', N'Select Project', N'Select Project', N'Select Project')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'production')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'production', N'Production', N'Produksjon', N'Produksjon', N'Produksjon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'includeZeroStockProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'ccsheet', N'includeZeroStockProducts', N'Include Stock Item products having default location with 0 stock quantity', N'Inkluder lagervarer med standard lokasjon og 0 i beholdning', N'Include Stock Item products having default location with 0 stock quantity', N'Include Stock Item products having default location with 0 stock quantity')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'totalSaleExclVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'totalSaleExclVat', N'Total sale excl. vat', N'Totalt salg ekskl. mva', N'Total sale excl. vat', N'Total sale excl. vat')
+END;

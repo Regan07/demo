@@ -29,6 +29,12 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Status { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState : DTO_OrderSimplifiedModelWithName
+    {
+        public virtual string Responsible_Status { get; set; }
+        public virtual string Participant_Status { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointId : DTO_OrderSimplifiedModelWithProjectIdAndStatus
     {
         public virtual int? ProjectLead_Id { get; set; }

@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DTO.Charts
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Earning { get; set; }
+        public decimal Sum_Ex_Vat { get; set; }
         public int InvoiceMonth { get; set; }
         public int RecordType { get; set; }
     }

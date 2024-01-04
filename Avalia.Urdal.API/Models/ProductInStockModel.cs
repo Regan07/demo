@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Models
         public string Location_Name { get; set; }
         public bool? IsDefault { get; set; }
         public string BatchNumber { get; set; }
+        public decimal? CostPrice { get; set; }
     }
 
     public class ProductWithLocations

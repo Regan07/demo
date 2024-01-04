@@ -109,6 +109,62 @@ namespace Avalia.Urdal.API.Helpers
             return numberOfWeeks;
         }
 
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
+        {
+            var avgDaysInPeriod = 5;
+
+            if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
+            {
+                avgDaysInPeriod = 21;
+            }
+            else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
+            {
+                avgDaysInPeriod = 5;
+            }
+
+            decimal result = 0;
+
+
+            var dateStart = startDate;
+
+            while (dateStart <= endDate)
+            {
+                var periodStart = dateStart;
+
+                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : dateStart.AddDays(7);
+
+                var periodEnd = nextPeriodDateStart.AddDays(-1);
+
+                if (periodEnd > endDate)
+                {
+                    // partial month
+                    periodEnd = endDate;
+
+                    var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+                    decimal workingDaysCountBetweenPeriod = workingDaysBetweenPeriod.Count();
+
+                    result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
+
+                }
+                else
+                {
+                    // full month
+                    result = result + 1;
+                }
+
+                dateStart = nextPeriodDateStart;
+
+            }
+
+            result = Math.Round(result, 2, MidpointRounding.AwayFromZero);
+
+            return result;
+        }
+
+
         public static T Clone<T>(this T source)
         {
             var serialized = JsonConvert.SerializeObject(source);

@@ -60,6 +60,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? UnitId { get;set; }
         public virtual int? Group_Id { get; set; }
+        public virtual string Barcode { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithWorkflowId : DTO_ProductSimplifiedModelWithMinStockAndBatchRequired
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.DTO.Projections
     }
     public class DTO_ProductSimplifiedModelWithWorkflowAndIsPackage : DTO_ProductSimplifiedModelWithWorkflowId
     {
+        public virtual int? UnitId { get; set; }
         public virtual bool IsPackage { get; set; }
     }
 
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual int? VATId { get; set; }
+        public virtual bool BatchRequired { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat
@@ -137,6 +140,15 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Workflow_Id { get; set; }
     }
+
+    public class DTO_ProductSimplifiedModelWithNameNumberAndWorkflow : DTO_IdEntity
+    {
+        public virtual string Name { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Workflow_Id { get; set; }
+        public virtual int? UnitId { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithUnit : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? UnitId { get; set; }

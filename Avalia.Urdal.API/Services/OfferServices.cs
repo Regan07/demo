@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private int userId = 0;
 
@@ -106,7 +107,8 @@ namespace Avalia.Urdal.API.Services
             ICurrencyServices currencyServices,
             IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IWarehouseServices warehouseServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -150,6 +152,8 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
 
             _authServices = authServices;
+            _warehouseServices = warehouseServices;
+
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
@@ -168,6 +172,7 @@ namespace Avalia.Urdal.API.Services
             Order order = new Order();
             order.Number = nextOrderNumber;
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+            order.Name = offerObj.Name;
             if (offerObj.Customer_Id != null)
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
@@ -320,7 +325,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouses = await _warehouseServices.GetMyWarehouses();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -353,35 +359,11 @@ namespace Avalia.Urdal.API.Services
                             
                             if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
                             {
-                                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
-                                if (productWarehouseLocation != null)
+                                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                                if (defaultWarehouseAndLocation != null)
                                 {
-                                    orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                                    orderProduct.LocationId = productWarehouseLocation.LocationId;
-                                }
-                                else
-                                {
-                                    //set default warehouse and location
-                                    if (allWarehouses != null)
-                                    {
-                                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-                                        
-                                        if (defaultWarehouse != null)
-                                        {
-                                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                                            if (currentWarehouseLocations != null)
-                                            {
-                                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                                                if (warehouseLocation != null)
-                                                {
-                                                    orderProduct.WarehouseId = defaultWarehouse.Id;
-                                                    orderProduct.LocationId = warehouseLocation.Id;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                                    orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
                                 }
                             }
                             
@@ -685,8 +667,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
-            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             if (copySubModuleRecordsSelect.copy_products)
             {

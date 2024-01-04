@@ -25,11 +25,21 @@ namespace Avalia.Urdal.API.Models.Production
         public int? SaleOrderStatus { get; set; }
     }
 
+    public class ProductionItemSimplified
+    {
+        public int Id { get; set; }
+        public int Product_Id { get; set; }
+        public decimal? Quantity { get; set; }
+        public List<ProductionOrderItemViewModel> Items { get; set; }
+    }
+
+
     public class ProductionItem
     {
         public int Id { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
+        public string Unit_Name { get; set; }
         public bool BatchRequired { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -48,6 +58,7 @@ namespace Avalia.Urdal.API.Models.Production
     public class ProductionOrderItemViewModel : ProductionOrderItem
     {
         public string Product_Name { get; set; }
+        public string User_Name { get; set; }
         public string Product_Number { get; set; }
         public string Status_Text { get; set; }
         public bool Having_Return_Production { get; set; }

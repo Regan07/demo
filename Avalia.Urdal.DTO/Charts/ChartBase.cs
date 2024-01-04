@@ -26,6 +26,7 @@ namespace Avalia.Urdal.DTO.Charts
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal sum_earning { get; set; }
+        public decimal total_sale_ex_vat { get; set; }
     }
 
     public class Base_DonutChart_SeriesData

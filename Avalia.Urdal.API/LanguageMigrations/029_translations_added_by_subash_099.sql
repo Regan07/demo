@@ -1353,3 +1353,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'freeTextProduct', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!', N'Hit tab/enter to add free text product!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheetItem' AND [Key] = 'noTooHigh')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheetItem', N'noTooHigh', N'Number is too high!', N'Number is too high!', N'Number is too high!', N'Number is too high!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'batch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'batch', N'Batch', N'Batch', N'Batch', N'Batch')
+END;

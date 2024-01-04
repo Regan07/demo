@@ -26,6 +26,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Custom_Number { get; set; }
     }
 
+    public class DTO_CustomerSimplifiedModelWithNameAndCustomNumber : DTO_CustomerSimplifiedModel
+    {
+        public virtual int? Custom_Number { get; set; }
+    }
+
     public class DTO_CustomerSimplifiedModelWithPhone : DTO_CustomerSimplifiedModel
     {
         public virtual string Phone { get; set; }

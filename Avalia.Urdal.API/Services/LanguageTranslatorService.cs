@@ -4,15 +4,7 @@ namespace Avalia.Urdal.API.Services
 {
     public static class LanguageTranslatorService
     {
-        public static string Cost_ProductsEN = "Cost Products";
-        public static string Earning_ProductsEN = "Earning Products";
-        public static string Cost_HoursEN = "Cost Hours";
-        public static string Earning_HoursEN = "Earning Hours";
-
-        public static string Cost_ProductsNO = "Kost produkter";
-        public static string Earning_ProductsNO = "Fortjeneste produkter";
-        public static string Cost_HoursNO = "Kost timer";
-        public static string Earning_HoursNO = "Fortjeneste timer";
+        
         public static string GetMonthName(int month, string language)
         {
             // Get the result from the static Dictionary.

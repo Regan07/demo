@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
+        private readonly IWarehouseServices _warehouseServices;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -97,12 +98,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IWarehouseServices warehouseServices)
         {
             _configuration = configuration;
 
             _logger = logger;
             _authServices = authServices;
+            _warehouseServices = warehouseServices;
 
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
@@ -226,7 +229,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // for setting default warehouse and location
-                var allWarehouses = await _warehousesRepository.GetAll();
+                // var allWarehouses = await _warehousesRepository.GetAll();
+                var allWarehouses = await _warehouseServices.GetMyWarehouses();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
 
@@ -1102,7 +1106,8 @@ namespace Avalia.Urdal.API.Services
             }
             if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Count() > 0)
             {
-                var allWarehouses = await _warehousesRepository.GetAll();
+                // var allWarehouses = await _warehousesRepository.GetAll();
+                var allWarehouses = await _warehouseServices.GetMyWarehouses();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
@@ -1465,6 +1470,9 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderOverviews != null && orderOverviews.Count() > 0)
             {
+                // we should not update the invoiced rows
+                orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     var orderOverview = CommonHelper.Clone(orderOverviewObj);
@@ -1846,7 +1854,8 @@ namespace Avalia.Urdal.API.Services
 
                     if (checklistFormProp.ProductIds != null && checklistFormProp.ProductIds.Count > 0)
                     {
-                        var allWarehouses = await _warehousesRepository.GetAll();
+                        // var allWarehouses = await _warehousesRepository.GetAll();
+                        var allWarehouses = await _warehouseServices.GetMyWarehouses();
                         var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                         var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
 
@@ -2701,7 +2710,8 @@ namespace Avalia.Urdal.API.Services
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
             var orderObj = await _ordersRepository.GetById(orderId);
 
-            var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouses = await _warehouseServices.GetMyWarehouses();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 

@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Models
         public string BatchNumber { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
+        public string ProductBarcode { get; set; }
         public bool ProductHasBatch { get; set; }
         public string ProductUnit { get; set; }
         public int LocationId { get; set; }
