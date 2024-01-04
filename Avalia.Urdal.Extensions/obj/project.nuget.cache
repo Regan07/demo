@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "KjXnWdRCRijJ4rT/ARf+dq1YsQ/JvLmOUNaaVjMl2N2Xx9JdGkLHoJmLn4QxzPbaaDm23xMzQIl54fjYCLa0LA==",
+  "success": true,
+  "projectFilePath": "C:\\tfs\\UrdalAPI\\Avalia.Urdal.Extensions\\Avalia.Urdal.Extensions.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Ruban\\.nuget\\packages\\newtonsoft.json\\13.0.3\\newtonsoft.json.13.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}
