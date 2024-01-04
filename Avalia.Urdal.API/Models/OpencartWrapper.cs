@@ -359,6 +359,8 @@ namespace Avalia.Urdal.API.Models
         public class ProductQuantity
         {
             public int product_id { get; set; }
+
+            [JsonConverter(typeof(NumericConverter<float>))]
             public float quantity { get; set; }
         }
     }

@@ -147,6 +147,7 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroProduct
     {
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double ListPrice { get; set; }
         public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
         public string ExternalProductNumber { get; set; }
@@ -160,17 +161,25 @@ namespace Avalia.Urdal.API.Models
         public string PartName { get; set; }
         public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PriceExVat { get; set; }
         public int ID { get; set; }
         public int ImageFileID { get; set; }
         public string UpdatedBy { get; set; }
         public int? AccountID { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PriceIncVat { get; set; }
         public string CreatedBy { get; set; }
         public int VariansParentID { get; set; }
         public int DefaultProductCategoryID { get; set; }
         public string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         public Dictionary<string, object> _validationResults { get; set; }
@@ -266,11 +275,19 @@ namespace Avalia.Urdal.API.Models
         public int StatusCode { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string InvoiceAddressLine1 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? ContributionPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PayableRoundingCurrencyAmount { get; set; }
         public string FreeTxt { get; set; }
         public bool UpdateCurrencyOnToInvoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double TaxInclusiveAmount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double CurrencyExchangeRate { get; set; }
         public int PaymentTermsID { get; set; }
         public string PaymentTerm { get; set; }
@@ -341,6 +358,8 @@ namespace Avalia.Urdal.API.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? NumberOfItems { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -373,6 +392,8 @@ namespace Avalia.Urdal.API.Models
         public int? ProductID { get; set; }
         public string ItemText { get; set; }
         public string Unit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double NumberOfItems { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

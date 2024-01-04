@@ -73,6 +73,8 @@ namespace Avalia.Urdal.API.Models
         public string BLANK { get; set; }
         public string BLANK2 { get; set; }
         public string Rekvisisjon { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Factoring { get; set; }
         public string Avtalegirostatus { get; set; }
         public string Prosjekt_dim1 { get; set; }

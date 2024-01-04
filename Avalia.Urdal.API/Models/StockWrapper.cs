@@ -139,6 +139,8 @@ namespace Avalia.Urdal.API.Models
     public class OpenOrderData
     {
         public int Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Qty { get; set; }
     }
 

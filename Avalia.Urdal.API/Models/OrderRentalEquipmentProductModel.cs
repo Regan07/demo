@@ -49,6 +49,8 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double Days { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
