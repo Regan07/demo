@@ -6,6 +6,7 @@ using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -236,11 +237,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+            [FromServices] IAuthServices authServices,
             ProductionOrderItem obj)
         {
             if (obj.Id == 0)
             {
                 var firstState = await workflowStateRepo.GetSingle(x => x.IsFirstStep);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    obj.User_Id = authServices.GetUserId();
+                }
 
                 obj = await _commonManipulations.Add(obj);
                 var planningHistory = await productionHistory.GetSingle(x => x.ProductionOrderItem_Id == obj.Id
@@ -289,7 +296,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("update_items_state/{order_id}")]
-        public async Task<ActionResult<bool>> UpdateProductionAsync(
+        public async Task<ActionResult<List<ProductionOrderItem>>> UpdateProductionAsync(
              [FromServices] IProductionOrderServices productionOrderServices,
              [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
              [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
@@ -298,6 +305,8 @@ namespace Avalia.Urdal.API.Controllers
              int order_id,
              [FromBody] ProductionOrderItemsChangeStateModel model)
         {
+            var result = new List<ProductionOrderItem>();
+
             if (model.Ids != null && model.Ids.Any())
             {
 
@@ -380,6 +389,8 @@ namespace Avalia.Urdal.API.Controllers
                                             await productionOrderServices.AddOrderItemHistory(newItem, true);
 
                                             statusUpdatedItems.Add(newItem);
+
+                                            result.Add(newItem);
                                         }
                                     }
                                 }
@@ -395,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            return true;
+            return result;
         }
 
         [HttpPost]

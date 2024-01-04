@@ -518,7 +518,8 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentInfos = new List<string>() { rentalEquipment.Number };
 
                 var tenantDomain = _authServices.GetDomain();
-                if (tenantDomain != "dfbergen_no")//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760
+                List<string> tenantsDontWantAllEquipmentData = new List<string>() { "dfbergen_no", "scanlift", "scanliftmaskin_no" };
+                if (!tenantsDontWantAllEquipmentData.Contains(tenantDomain))//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760, on 4.1.2024 Kent also wants the same for scanlift tenant
                 {
                     equipmentInfos.Add(rentalEquipment.SerialNumber);
 
@@ -558,7 +559,7 @@ namespace Avalia.Urdal.API.Controllers
                 equipmentInfos = equipmentInfos.Where(x => !string.IsNullOrEmpty(x)).ToList();
                 if (equipmentInfos.Count > 0)
                 {
-                    if (tenantDomain == "dfbergen_no")//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically
+                    if (tenantsDontWantAllEquipmentData.Contains(tenantDomain))//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically, on 4.1.2024 Kent also wants the same for scanlift tenant
                     {
                         equipmentInfo = $"ID: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
