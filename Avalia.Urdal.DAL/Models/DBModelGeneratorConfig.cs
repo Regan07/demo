@@ -802,7 +802,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
-        public virtual int? DepartmentId { get; set; }
+        // public virtual int? DepartmentId { get; set; }
+        public virtual string DepartmentIds { get; set; }
     }
 
     /// <summary>
@@ -1408,7 +1409,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool EnableProductStockItem { get; set; }
         public virtual int? ProductionModuleLayout { get; set; }
         public virtual bool? ShowOnlyMyDepartmentUsers { get; set; }
-
+        public virtual bool IsSupplierSyncFromExternal { get; set; }
     }
 
     /// <summary>
@@ -2599,6 +2600,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountExVatFromERP { get; set; }
         public virtual bool? IsCreditNote { get; set; }
         public virtual string AccountCode { get; set; }
+
+        public virtual DateTime? SyncedOn { get; set; }
     }
 
     /// <summary>
@@ -4777,6 +4780,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CurrencyCode { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual int? RoundingAccountCode { get; set; }
+        public virtual DateTime? FromERP_LastSyncedAt { get; set; }
     }
 
     /// <summary>
