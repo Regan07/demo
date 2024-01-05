@@ -8,12 +8,11 @@
 	@statusIds varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@secondaryResponsibleIds varchar(MAX),
+	@postCodes varchar(MAX),
 	@appointmentFrom datetime,
 	@appointmentTill datetime,
 	@nextVisitFrom datetime,
 	@nextVisitTill datetime,
-	@zipfrom int,
-	@zipto int,
 	@secondaryStatusIds varchar(MAX),
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -113,10 +112,11 @@ BEGIN
 							)
 							AND (@responsibleIds = '''' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
 							AND (@secondaryResponsibleIds = '''' OR ([Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
-							AND ((@zipfrom = 0 AND @zipto = 0) OR 
-								(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
-								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
-								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
+							AND (@postCodes = '''' OR ([Lead].PostCode IN (SELECT value FROM OPENJSON(@postCodes))))
+							--AND ((@zipfrom = 0 AND @zipto = 0) OR 
+							--	(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
+							--	(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
+							--	(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
 							AND (
 									(@employeescountfrom = 0 AND @employeescounttill = 0)
 									OR
@@ -245,10 +245,12 @@ BEGIN
 					' + @NextVisitFilterQuery +') as Lead_Results_3
 					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
 
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime, @secondaryResponsibleIds varchar(MAX),
-									@zipfrom int, @zipto int, @secondaryStatusIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @employeescountfrom int, @employeescounttill int, @lastUpdatedOnFrom datetime, @lastUpdatedOnTill datetime',
-                                    @offset, @limit, @search, @sortcolumn, @sortOrder, @statusIds, @responsibleIds, @appointmentFrom, @appointmentTill, @nextVisitFrom, @nextVisitTill, @secondaryResponsibleIds, @zipfrom, @zipto, @secondaryStatusIds, @showRecordsByResponsibleFor, @showAvailable, @userId,
-									@showOnlyAvailable, @employeescountfrom, @employeescounttill, @lastUpdatedOnFrom, @lastUpdatedOnTill
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime,
+									@secondaryResponsibleIds varchar(MAX), @postCodes  varchar(MAX), @secondaryStatusIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @employeescountfrom int,
+									@employeescounttill int, @lastUpdatedOnFrom datetime, @lastUpdatedOnTill datetime',
+                                    @offset, @limit, @search, @sortcolumn, @sortOrder, @statusIds, @responsibleIds, @appointmentFrom, @appointmentTill, @nextVisitFrom, @nextVisitTill,
+									@secondaryResponsibleIds, @postCodes, @secondaryStatusIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @employeescountfrom,
+									@employeescounttill, @lastUpdatedOnFrom, @lastUpdatedOnTill
 
 	EXEC sp_recompile P_PaginateLeads
  
@@ -266,12 +268,11 @@ ALTER  PROCEDURE [dbo].[P_GetLeadPaginationTotalCount]
 	@statusIds varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@secondaryResponsibleIds varchar(MAX),
+	@postCodes varchar(MAX),
 	@appointmentFrom datetime,
 	@appointmentTill datetime,
 	@nextVisitFrom datetime,
 	@nextVisitTill datetime,
-	@zipfrom int,
-	@zipto int,
 	@secondaryStatusIds varchar(MAX),
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -391,10 +392,7 @@ BEGIN
 							)
 							AND (@responsibleIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
 							AND (@secondaryResponsibleIds = '' OR ([Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
-							AND ((@zipfrom = 0 AND @zipto = 0) OR 
-								(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
-								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
-								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
+							AND (@postCodes = '' OR ([Lead].PostCode IN (SELECT value FROM OPENJSON(@postCodes))))
 							AND (
 									(@employeescountfrom = 0 AND @employeescounttill = 0)
 									OR
