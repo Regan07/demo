@@ -145,6 +145,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_employees_with_orders_count")]
         public async Task<ActionResult<List<EmployeeViewModel>>> GetEmployees(
             [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<Department> departmentRepository,
             EmployeeViewFilter filter)
         {
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
@@ -197,9 +198,34 @@ namespace Avalia.Urdal.API.Controllers
                     allOrders = allOrders.Where(x => x.EndDate <= filter.End.Value.Date).ToList();
                 }
             }
+
+            var allDepartments = await departmentRepository.GetAll();
             foreach (var employee in employees)
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
+
+                if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                {
+                    var userDepartmentIds = new List<int>();
+                    try
+                    {
+                        userDepartmentIds = JsonConvert.DeserializeObject<List<int>>(employeeView.DepartmentIds);
+                    }
+                    catch
+                    {
+                        userDepartmentIds = new List<int>();
+                    }
+
+                    if (userDepartmentIds != null && userDepartmentIds.Any())
+                    {
+                        var userDepartments = allDepartments.Where(x => userDepartmentIds.Contains(x.Id));
+
+                        if (userDepartments != null && userDepartments.Any())
+                        {
+                            employeeView.Department_Name = string.Join(",", userDepartments.Select(x => x.Name));
+                        }
+                    }
+                }
 
                 if (filter.ShowOrdersCount)
                 {

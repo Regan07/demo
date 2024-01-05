@@ -20,7 +20,7 @@ namespace Avalia.Urdal.API.Models
 
     public class EmployeeViewModel : User
     {
-
+        public string Department_Name { get; set; }
         public int Ongoing_Orders { get; set; }
         public int Completed_Orders { get; set; }
         public int Invoiced_Orders { get; set; }
