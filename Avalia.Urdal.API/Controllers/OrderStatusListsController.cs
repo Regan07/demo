@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderStatusList>> Post(OrderStatusList obj)
         {
             var newObj = await _orderStatusListRepository.Add(obj);
+
             return newObj;
         }
 

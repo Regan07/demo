@@ -57,6 +57,8 @@ namespace Avalia.Urdal.BLL
 
             // set status value from id
             newObj.Status = newObj.Id;
+            newObj.Position = newObj.Id;
+
             newObj = await _dBRepository.Update(newObj);
 
             //delete cache

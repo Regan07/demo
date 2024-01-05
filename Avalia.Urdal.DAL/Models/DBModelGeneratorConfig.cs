@@ -5872,6 +5872,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsClosed { get; set; }
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
         public virtual bool RestrictInvoiceCreation { get; set; }
+        public virtual int? Position { get; set; }
     }
 
     /// <summary>
