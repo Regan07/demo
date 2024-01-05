@@ -219,6 +219,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Status { get; set; }
         public int? OrderId { get; set; }
+        public int? ProjectId { get; set; }
         public List<int> InvoiceToIds { get; set; }
         public List<int> OrderCustomerIds { get; set; }
         public DateTime? InvoiceDateFrom { get; set; }
