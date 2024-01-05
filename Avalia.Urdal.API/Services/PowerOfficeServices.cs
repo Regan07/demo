@@ -1173,7 +1173,15 @@ namespace Avalia.Urdal.API.Services
                     invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
                     invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                    invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                    if(item.Discount == 100)
+                    {
+                        //if only the discount is = 100 % then do this, since it creates issue while syncing
+                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                    }
+                    else
+                    {
+                        invoiceItem.DiscountPercent = item.Discount ?? 0;
+                    }
                     long accountCode = item.SaleAccountNumber ?? 0;
                     //string vatCode = _powerOfficeConfiguration.VatCode;
 
