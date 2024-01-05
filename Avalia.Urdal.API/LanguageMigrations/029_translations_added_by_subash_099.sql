@@ -1358,3 +1358,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccshe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheetItem', N'noTooHigh', N'Number is too high!', N'Number is too high!', N'Number is too high!', N'Number is too high!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'batch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'batch', N'Batch', N'Batch', N'Batch', N'Batch')
+END;

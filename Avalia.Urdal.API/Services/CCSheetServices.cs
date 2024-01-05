@@ -519,6 +519,11 @@ namespace Avalia.Urdal.API.Services
                     if (sheetItems != null)
                     {
                         getAllCountOnWarehouse = sheetItems.Where(x => x.OnStock > 0).Count();
+                        // if the counted is list greater than items with stock, then set all the items to avoid wrong percentage result!
+                        if (getAllCountedCount >= getAllCountOnWarehouse)
+                        {
+                            getAllCountOnWarehouse = sheetItems.Count();
+                        }
                     }
 
                     // get warehouse name
