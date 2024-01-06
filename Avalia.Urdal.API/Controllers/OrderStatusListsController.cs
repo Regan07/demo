@@ -36,8 +36,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await _orderStatusListRepository.GetAll();
 
-            result = result.OrderBy(x => x.Position);
-
             return result;
         }
 
