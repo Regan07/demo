@@ -327,6 +327,56 @@ namespace Avalia.Urdal.API.Services
             return chartData;
         }
 
+
+        /* Get Lead phones history for chart */
+        public async Task<BarChart> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
+        {
+            if (filter == null)
+            {
+                filter = new ViewTypeDatePeriodFilterModel();
+            }
+            var callHistories = await _dBProcedureRepository.GetLeadCallHistoryForChart(filter); // Call histories between start and end date period
+
+            if (filter.View == 0)
+            {
+                filter.View = Constants.DASHBOARD_ORDER_VIEW_BY_DAY;
+            }
+            DateTime start = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            DateTime end = filter.StartDate.Value.AddMonths(1).AddDays(-1);
+
+            if (filter.StartDate != null)
+            {
+                start = (DateTime)filter.StartDate;
+            }
+
+            if (filter.EndDate != null)
+            {
+                end = (DateTime)filter.EndDate;
+            }
+            int view = filter.View;
+            if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
+            {
+                return await Task.Run(() => getLeadsCallHistoryByWeek(callHistories, start, end));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
+            {
+                return await Task.Run(() => getLeadsCallHistoryByMonth(callHistories, start, end));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
+            {
+                return await Task.Run(() => getLeadsCallHistoryByYear(callHistories, start, end));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
+            {
+                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end));
+            }
+            else
+            {
+                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end));
+            }
+
+        }
+
         private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
@@ -424,6 +474,106 @@ namespace Avalia.Urdal.API.Services
             }
             return barChart;
         }
+
+        /* Get Lead Call history By view type */
+        private BarChart getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        {
+            BarChart barChart = new BarChart();
+            barChart.Labels = new List<string>();
+            barChart.Values = new List<object>();
+            if (leadsCallHistories != null)
+            {
+                var allDays = CommonHelper.GetAllBetweenDates(start, end);
+                foreach (var day in allDays)
+                {
+                    var records = leadsCallHistories.Where(x => x.Date.Date == day.Date);
+                    barChart.Labels.Add(day.ToString("dd.MM.yyyy"));
+                    barChart.Values.Add(records.Count());
+                }
+            }
+            return barChart;
+        }
+
+        private BarChart getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        {
+            BarChart barChart = new BarChart();
+            barChart.Labels = new List<string>();
+            barChart.Values = new List<object>();
+            if (leadsCallHistories != null)
+            {
+                var entries = from F in leadsCallHistories
+                              group F by new { Year = F.Date.Year, Week = Math.Floor((decimal)F.Date.DayOfYear / 7) } into FGroup
+                              orderby FGroup.Key.Year, FGroup.Key.Week
+                              select new
+                              {
+                                  Year = FGroup.Key.Year,
+                                  Week = FGroup.Key.Week + 1,
+                                  Count = FGroup.Count()
+                              };
+                var startYear = start.Year;
+                var endYear = end.Year;
+                var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    for (int week = startWeek; week <= endWeek; week++)
+                    {
+                        var records = entries.Where(x => x.Week == week && x.Year == year);
+                        barChart.Labels.Add($"Week-{week}-{year}");
+                        barChart.Values.Add(records.Sum(x => x.Count));
+                    }
+                }
+
+            }
+            return barChart;
+        }
+
+        private BarChart getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        {
+            BarChart barChart = new BarChart();
+            barChart.Labels = new List<string>();
+            barChart.Values = new List<object>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    for (int month = start.Month; month <= end.Month; month++)
+                    {
+                        var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
+                        var culture = CultureInfo.CreateSpecificCulture("no");
+                        string date = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year}";
+
+                        barChart.Labels.Add(date);
+                        barChart.Values.Add(records.Count());
+                    }
+                }
+            }
+            return barChart;
+        }
+
+        private BarChart getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        {
+            BarChart barChart = new BarChart();
+            barChart.Labels = new List<string>();
+            barChart.Values = new List<object>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    var records = leadsCallHistories.Where(x => x.Date.Year == year);
+                    barChart.Labels.Add("" + year);
+                    barChart.Values.Add(records.Count());
+                }
+            }
+            return barChart;
+        }
+
 
     }
 }
