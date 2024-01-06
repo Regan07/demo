@@ -309,7 +309,7 @@ namespace Avalia.Urdal.API.Models
     public class LeadPaginationRequest : PaginationRequest
     {
         public List<int> ResponsibleIds { get; set; }
-        public List<string> PostCodes { get; set; }
+        public List<string> Cities { get; set; }
         public List<int> StatusIds { get; set; }
         public List<int> SecondaryStatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
@@ -317,8 +317,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
         public List<int> SecondaryResponsibleIds { get; set; }
-        //public int? ZipFrom { get; set; }
-        //public int? ZipTo { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
         public int? ShowRecordsByResponsibleFor { get; set; }
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }

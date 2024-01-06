@@ -8,11 +8,13 @@
 	@statusIds varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@secondaryResponsibleIds varchar(MAX),
-	@postCodes varchar(MAX),
 	@appointmentFrom datetime,
 	@appointmentTill datetime,
 	@nextVisitFrom datetime,
 	@nextVisitTill datetime,
+	@zipfrom int,
+	@zipto int,
+	@cites varchar(MAX),
 	@secondaryStatusIds varchar(MAX),
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -112,11 +114,11 @@ BEGIN
 							)
 							AND (@responsibleIds = '''' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
 							AND (@secondaryResponsibleIds = '''' OR ([Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
-							AND (@postCodes = '''' OR ([Lead].PostCode IN (SELECT value FROM OPENJSON(@postCodes))))
-							--AND ((@zipfrom = 0 AND @zipto = 0) OR 
-							--	(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
-							--	(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
-							--	(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
+							AND (@cites = '''' OR ([Lead].City IN (SELECT value FROM OPENJSON(@cites))))
+							AND ((@zipfrom = 0 AND @zipto = 0) OR 
+								(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
+								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
+								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
 							AND (
 									(@employeescountfrom = 0 AND @employeescounttill = 0)
 									OR
@@ -195,7 +197,10 @@ BEGIN
 						leadSecondaryStatus.Color as Secondary_Status_Color,
 						DATEADD(WEEK, IIF([Lead].IntervalVisit is null, 0, [Lead].IntervalVisit), IIF(NextVisit.date is null, NULL, NextVisit.date)) as NextVisitDate,
 						
-						
+						lcon.ContactName,
+						lcon.Phone_Dialcode as ContactDialCode,
+						lcon.MobilePhone as ContactMobile,
+						lcon.Email as ContactEmail,
 
 						UpcomingAppointment.Id as NextAppointmentId,
 						UpcomingAppointment.Name as NextAppointmentName,
@@ -209,15 +214,11 @@ BEGIN
 						UpcomingAppointment.StartAt as NextAppointmentStartAt,
 						UpcomingAppointment.EndAt as NextAppointmentEndAt,
 
-						lcon.ContactName,
-						lcon.Phone_Dialcode as ContactDialCode,
-						lcon.MobilePhone as ContactMobile,
-						lcon.Email as ContactEmail,
-						
 						LeadLastNote.CreatedOn As LastNoteAddedAt,
 						LeadLastNote.Content As LeadNoteContent,
 						LastStatusChangedHistory.OldStatusName as OldStatusName,
 						LastStatusChangedHistory.OldStatusColor as OldStatusColor,
+
 						IIF([Lead].LastMailSentAt is not null, LastMailSentAt, IIF([Lead].HadAnyMailSent = 1, GETDATE(), Null)) AS LastMailSentAt
 						FROM [Lead]
 						OUTER APPLY
@@ -231,6 +232,7 @@ BEGIN
 						LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
 						LEFT JOIN LeadSecondaryStatus AS leadSecondaryStatus On leadSecondaryStatus.Id = [Lead].[SecondaryStatus]
 						LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
+						LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
 						LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
 						LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
 						OUTER APPLY (SELECT TOP 1 Note.LeadId, Note.CreatedOn, Note.Content FROM Note WHERE Note.LeadId = Lead.Id ORDER BY Note.CreatedOn DESC) AS LeadLastNote
@@ -245,18 +247,18 @@ BEGIN
 					' + @NextVisitFilterQuery +') as Lead_Results_3
 					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
 
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime,
-									@secondaryResponsibleIds varchar(MAX), @postCodes  varchar(MAX), @secondaryStatusIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @employeescountfrom int,
-									@employeescounttill int, @lastUpdatedOnFrom datetime, @lastUpdatedOnTill datetime',
-                                    @offset, @limit, @search, @sortcolumn, @sortOrder, @statusIds, @responsibleIds, @appointmentFrom, @appointmentTill, @nextVisitFrom, @nextVisitTill,
-									@secondaryResponsibleIds, @postCodes, @secondaryStatusIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @employeescountfrom,
-									@employeescounttill, @lastUpdatedOnFrom, @lastUpdatedOnTill
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime, @secondaryResponsibleIds varchar(MAX),
+									@zipfrom int, @zipto int, @cites varchar(max), @secondaryStatusIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @employeescountfrom int, @employeescounttill int, @lastUpdatedOnFrom datetime, @lastUpdatedOnTill datetime',
+                                    @offset, @limit, @search, @sortcolumn, @sortOrder, @statusIds, @responsibleIds, @appointmentFrom, @appointmentTill, @nextVisitFrom, @nextVisitTill, @secondaryResponsibleIds,
+									@zipfrom, @zipto, @cites, @secondaryStatusIds, @showRecordsByResponsibleFor, @showAvailable, @userId,
+									@showOnlyAvailable, @employeescountfrom, @employeescounttill, @lastUpdatedOnFrom, @lastUpdatedOnTill
 
 	EXEC sp_recompile P_PaginateLeads
  
 END
 
 GO
+
 
 ALTER  PROCEDURE [dbo].[P_GetLeadPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
@@ -268,11 +270,13 @@ ALTER  PROCEDURE [dbo].[P_GetLeadPaginationTotalCount]
 	@statusIds varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@secondaryResponsibleIds varchar(MAX),
-	@postCodes varchar(MAX),
 	@appointmentFrom datetime,
 	@appointmentTill datetime,
 	@nextVisitFrom datetime,
 	@nextVisitTill datetime,
+	@zipfrom int,
+	@zipto int,
+	@cites varchar(max),
 	@secondaryStatusIds varchar(MAX),
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -354,6 +358,7 @@ BEGIN
 						LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
 						LEFT JOIN LeadSecondaryStatus AS leadSecondaryStatus On leadSecondaryStatus.Id = [Lead].[SecondaryStatus]
 						LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
+						LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
 						LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
 						LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
 						OUTER APPLY (SELECT TOP 1 Note.LeadId, Note.CreatedOn, Note.Content FROM Note WHERE Note.LeadId = Lead.Id ORDER BY Note.CreatedOn DESC) AS LeadLastNote
@@ -392,7 +397,11 @@ BEGIN
 							)
 							AND (@responsibleIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
 							AND (@secondaryResponsibleIds = '' OR ([Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
-							AND (@postCodes = '' OR ([Lead].PostCode IN (SELECT value FROM OPENJSON(@postCodes))))
+							AND (@cites = '' OR ([Lead].City IN (SELECT value FROM OPENJSON(@cites))))
+							AND ((@zipfrom = 0 AND @zipto = 0) OR 
+								(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
+								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
+								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
 							AND (
 									(@employeescountfrom = 0 AND @employeescounttill = 0)
 									OR
