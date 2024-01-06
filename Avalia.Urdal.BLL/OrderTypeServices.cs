@@ -188,7 +188,7 @@ namespace Avalia.Urdal.BLL
 
         private async Task ClearCache()
         {
-            await _cacheServices.DeleteKey(nameof(OrderStatusList));
+            await _cacheServices.DeleteKey(nameof(OrderType));
         }
 
         private async Task UpdateDefaultListItem(OrderType obj)
