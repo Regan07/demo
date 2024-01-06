@@ -412,7 +412,14 @@ namespace Avalia.Urdal.API.Services
                             if (productObj.BatchRequired && itemObjBatch != null)
                             {
                                 if (itemObjBatch.Counted == null) itemObjBatch.Counted = 0;
-                                itemObjBatch.Counted++;
+                                if (item.Counted != null)
+                                {
+                                    itemObjBatch.Counted += item.Counted;
+                                }
+                                else
+                                {
+                                    itemObjBatch.Counted++;
+                                }
                                 param.Add("counted", itemObjBatch.Counted);
                                 itemObjBatch.Updated_By = userId;
                                 itemObjBatch.Updated_On = DateTime.Now;
@@ -422,7 +429,14 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // check if the product and location or batch already exists!
                                 if (itemObj.Counted == null) itemObj.Counted = 0;
-                                itemObj.Counted++;
+                                if (item.Counted != null)
+                                {
+                                    itemObj.Counted += item.Counted;
+                                }
+                                else
+                                {
+                                    itemObj.Counted++;
+                                }
                                 param.Add("counted", itemObj.Counted);
                                 itemObj.Updated_By = userId;
                                 itemObj.Updated_On = DateTime.Now;
