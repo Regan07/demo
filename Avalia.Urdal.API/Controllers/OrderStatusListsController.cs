@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -33,7 +34,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<OrderStatusList>> Get()
         {
-            return await _orderStatusListRepository.GetAll();
+            var result = await _orderStatusListRepository.GetAll();
+
+            result = result.OrderBy(x => x.Position);
+
+            return result;
         }
 
         [HttpGet("{id}")]
