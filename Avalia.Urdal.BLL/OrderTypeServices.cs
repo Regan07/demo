@@ -46,9 +46,9 @@ namespace Avalia.Urdal.BLL
 
         public async Task<IEnumerable<OrderType>> GetActive(MultipleIntIds ids)
         {
-            string activeTypesCacheKey = $"{nameof(OrderType)}_active";
+            string cacheKey = $"{nameof(OrderType)}";
             //read from cache
-            var cacheResultStr = await _cacheServices.GetStringAsync(activeTypesCacheKey);
+            var cacheResultStr = await _cacheServices.GetStringAsync(cacheKey);
             if (!string.IsNullOrEmpty(cacheResultStr))
             {
                 var results = JsonConvert.DeserializeObject<List<OrderType>>(cacheResultStr);
@@ -56,24 +56,24 @@ namespace Avalia.Urdal.BLL
                 {
                     if(ids != null && ids.ids != null && ids.ids.Count > 0)
                     {
-                        results = results.Where(x => ids.ids.Contains(x.Id)).ToList();
+                        results = results.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
                     }
                     return results;
                 }
             }
             //if nothing from found from cache, then read from DB
-            var activeRecords = await _dBRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
-            activeRecords = activeRecords.OrderBy(x => x.Name).ToList();
+            var dbResults = await _dBRepository.GetAll();
+            dbResults = dbResults.OrderBy(x => x.Name).ToList();
             //store on cache before return to client
-            await _cacheServices.SetStringAsync(activeTypesCacheKey, JsonConvert.SerializeObject(activeRecords));
+            await _cacheServices.SetStringAsync(cacheKey, JsonConvert.SerializeObject(dbResults));
 
             //MUST DO THIS CONDITION AFTER SAVING TO CACHE
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                activeRecords = activeRecords.Where(x => ids.ids.Contains(x.Id)).ToList();
+                dbResults = dbResults.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
             }
 
-            return activeRecords;
+            return dbResults;
         }
 
         public async Task<OrderType> GetById(int id)

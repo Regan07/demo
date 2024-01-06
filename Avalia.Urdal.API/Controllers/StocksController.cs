@@ -913,12 +913,14 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<OrderOverview> orderMaterials = new List<OrderOverview>();
             if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
             {
-                orderMaterials = await orderMaterialsRepository.GetMultiple(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
+                var orderMaterialsList = await orderMaterialsRepository.GetAll();
+                orderMaterials = orderMaterialsList.Where(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
             }
             IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
             if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
             {
-                productUnitMatices = await unitmatricesRepository.GetMultiple(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
+                var productUnitMaticesList = await unitmatricesRepository.GetAll();
+                productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
             }
 
             var getAllSupplierProducts = new List<Product>();
@@ -937,7 +939,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 allOrderIds = allWarehouseOrders.Select(x => x.Id).ToList();
             }
-            var allOrderItems = await _warehouseOrderItemsRepository.GetMultiple(x => allOrderIds.Contains(x.OrderId));
+            var allOrderItemsList = await _warehouseOrderItemsRepository.GetAll();
+            var allOrderItems = allOrderItemsList.Where(x => allOrderIds.Contains(x.OrderId));
 
             var getStockData = await _commonManipulations.GetAll();
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
