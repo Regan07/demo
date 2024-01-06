@@ -181,7 +181,8 @@ namespace Avalia.Urdal.BLL
 
         private async Task ClearCache()
         {
-            await _cacheServices.DeleteKey(nameof(OrderStatusList));
+            await _cacheServices.DeleteKey(nameof(User));
+            await _cacheServices.DeleteKey($"{nameof(User)}_active");
         }
     }
 }

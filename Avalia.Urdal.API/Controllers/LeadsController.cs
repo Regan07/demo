@@ -172,6 +172,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("read_postcodes")]
+        public async Task<ActionResult<List<string>>> ReadAllPostCodes([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var result = await dBProcedureRepository.ReadPostCodesFromLeads();
+            return result.OrderBy(x => x).ToList();
+        }
+
+        [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> Export(LeadPaginationRequest paginationRequest,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -458,6 +466,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
+            var postCodes = string.Empty;
+            if (paginationRequest.PostCodes != null && paginationRequest.PostCodes.Count > 0)
+            {
+                postCodes = JsonConvert.SerializeObject(paginationRequest.PostCodes);
+            }
+            parameters.Add("@postCodes", postCodes);
+
             var secondaryResponsibleIds= string.Empty;
             if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
             {
@@ -471,8 +486,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+            //parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            //parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             parameters.Add("@employeescountfrom", paginationRequest.EmployeesCountFrom != null && paginationRequest.EmployeesCountFrom > 0 ? paginationRequest.EmployeesCountFrom : 0);
             parameters.Add("@employeescounttill", paginationRequest.EmployeesCountTill != null && paginationRequest.EmployeesCountTill > 0 ? paginationRequest.EmployeesCountTill : 0);

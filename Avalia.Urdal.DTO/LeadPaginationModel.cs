@@ -47,11 +47,9 @@ namespace Avalia.Urdal.DTO
         public string NextAppointmentStartAt { get; set; }
         public string NextAppointmentEndAt { get; set; }
         public bool IsAppointmentToday { get; set; }
+
         public int Total { get; set; }
 
-        public string MainContactEmail { get; set; }
-        public string MainContactMobilePhone { get; set; }
-        public string MainContactPhone_Dialcode { get; set; }
         public string AppointmentColor { get; set; }
 
         public DateTime? LastMailSentAt { get; set; }

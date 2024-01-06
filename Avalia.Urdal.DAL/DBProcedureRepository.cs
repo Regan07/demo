@@ -1265,6 +1265,24 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<string>> ReadPostCodesFromLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                              [PostCode]
+	                        FROM [Lead]
+	                        Where PostCode is not null and PostCode != '' 
+                            Group by PostCode";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
         public async Task<int> GetPaginateLeadsCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
