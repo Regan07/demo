@@ -296,14 +296,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("convert_to_customer/{id}")]
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
             [FromServices] ICustomerService customerServices,
-            [FromServices] IBinServices binServices,
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Contact> contactRepository,
-            [FromServices] IDBRepository<SharePointSetting> sharepointSettingRepository,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IMapper mapper
             )
         {
@@ -369,8 +366,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // remove the lead and it's related data
-                await binServices.AddToBin((int)ModuleIdConstants.LEAD, leadObj);
                 await _commonManipulations.Delete(leadObj);
                 return newCustomer;
             }

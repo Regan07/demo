@@ -26,12 +26,10 @@ namespace Avalia.Urdal.API.Services
     {
 
         private readonly IAdminDBRepository<DAL.AdminModels.Tenant> _tenantRepository;
-        private readonly IDBRepository<DAL.Models.OutlookEventReference> _outlookEventReferenceRepository;
+        private readonly IDBRepository<OutlookEventReference> _outlookEventReferenceRepository;
         private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
         private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
-        private readonly IDBRepository<Lead> _leadsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -39,31 +37,23 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
-        private readonly ILoggerManager _loggerManager;
-        private readonly IBinServices _binServices;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
-                                IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
+                                IDBRepository<OutlookEventReference> outlookEventReferenceRepository,
                                 IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
                                 IDBRepository<User> userRepository,
-                                IDBRepository<Order> ordersRepository,
                                 IDBRepository<Appointment> appointmentRepository,
-                                IDBRepository<Lead> leadsRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<Lead> leadRepository,
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IAuthServices authServices,
-                                ISharePointTokenServices sharePointTokenServices,
-                                ILoggerManager loggerManager,
-                                IBinServices binServices)
+                                ISharePointTokenServices sharePointTokenServices)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
             _userRepository = userRepository;
-            _ordersRepository = ordersRepository;
-            _leadsRepository = leadsRepository;
             _tenantRepository = tenantRepository;
             _orderTypeRepository = orderTypeRepository;
             _appointmentRepository = appointmentRepository;
@@ -72,9 +62,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
-            _loggerManager = loggerManager;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
-            _binServices = binServices;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -472,7 +460,6 @@ namespace Avalia.Urdal.API.Services
                             foreach (var item in recurrences)
                             {
                                 await _appointmentRecurrentRepository.Delete(item);
-                                await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
                             }
                         }
 
@@ -842,7 +829,6 @@ namespace Avalia.Urdal.API.Services
                     foreach (var oldOccurence in oldOccurences)
                     {
                         await _appointmentRecurrentRepository.Delete(oldOccurence);
-                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
                     }
                 }
 
