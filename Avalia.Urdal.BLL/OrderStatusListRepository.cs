@@ -38,6 +38,8 @@ namespace Avalia.Urdal.BLL
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
+            //sort the records before updating on cache
+            dbResults = dbResults.OrderBy(x => x.Position);
             //store on cache before return to client
             await _cacheServices.SetStringAsync(nameof(OrderStatusList), JsonConvert.SerializeObject(dbResults));
             return dbResults;
