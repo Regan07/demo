@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
 
-            services.AddScoped<IBinServices, BinServices>();
+            // services.AddScoped<IBinServices, BinServices>();
 
             services.AddScoped<ISensorDashboardServices, SensorDashboardServices>();
             services.AddScoped<IOpenCallbackServices, OpenCallbackServices>();
