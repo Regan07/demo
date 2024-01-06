@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
-
+        private readonly IAuthServices _authServices;
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
             IDBRepository<Product> productManipulations,
@@ -56,7 +56,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductTax> productTaxRepository,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
@@ -73,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             _invoicePdfServices = invoicePdfServices;
             _logger = logger;
             _configuration = configuration;
+            _authServices = authServices;
 
 
             //TestPO();
@@ -100,27 +102,50 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return null;
+            }
             return await createOrUpdateCustomerOnPo(customer);
         }
 
         public async Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return null;
+            }
             return await createOrUpdateCustomerOnPo(customer);
         }
 
         public async Task<bool> DeleteCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return true;
+            }
             return await deleteCustomerOnPo(customer);
-        }
-
-        public async Task<string> CreateOrUpdateProject(Order order)
-        {
-            return await createOrUpdateProject(order);
         }
 
         public async Task<bool> DeleteCustomers(List<DAL.Models.Customer> customers)
         {
-            return await DeleteCustomersOnPo(customers);
+            var tenantDomain = _authServices.GetDomain();
+
+            List<DAL.Models.Customer> recordsTobeDeleted = customers;
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            {
+                recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
+            }
+            return await DeleteCustomersOnPo(recordsTobeDeleted);
+        }
+
+
+        public async Task<string> CreateOrUpdateProject(Order order)
+        {
+            return await createOrUpdateProject(order);
         }
 
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
