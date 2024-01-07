@@ -14,6 +14,7 @@ using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Reflection.PortableExecutable;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL
@@ -240,6 +241,21 @@ namespace Avalia.Urdal.DAL
                                     if (item.Value != null)
                                     {
                                         var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+
+                                        //validate number values
+                                        if(propertyType == typeof(decimal) || propertyType == typeof(decimal?) 
+                                            || propertyType == typeof(double) || propertyType == typeof(double?)
+                                            || propertyType == typeof(float) || propertyType == typeof(float?))
+                                        {
+                                            //check if the value passed is in correct number format
+                                            // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                            string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                            if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                            {
+                                                throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                            }
+                                        }
                                         var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
                                         propertyInfo.SetValue(obj, value, null);
                                     }
@@ -283,6 +299,22 @@ namespace Avalia.Urdal.DAL
                                     if (item.Value != null)
                                     {
                                         var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+
+                                        //validate numbers
+                                        if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
+                                            || propertyType == typeof(double) || propertyType == typeof(double?)
+                                            || propertyType == typeof(float) || propertyType == typeof(float?))
+                                        {
+                                            //check if the value passed is in correct number format
+                                            // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                            string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                            if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                            {
+                                                throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                            }
+                                        }
+
                                         var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
                                         propertyInfo.SetValue(obj, value, null);
                                     }

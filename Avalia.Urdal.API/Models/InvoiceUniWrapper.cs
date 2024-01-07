@@ -1,4 +1,7 @@
-﻿namespace Avalia.Urdal.API.Models
+﻿using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
+
+namespace Avalia.Urdal.API.Models
 {
     public class InvoiceUniWrapper
     {
@@ -37,12 +40,26 @@
         public string Fakturanr { get; set; }
         public string Kundenr { get; set; }
         public int Status { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Totalsum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Innbet_sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Kred_Tillegsfakt_sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sum_moms { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Ant_purringer { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Selgernr { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sum_dekningsbidrag { get; set; }
         public string Navn { get; set; }
         public string Adresse { get; set; }
@@ -56,6 +73,8 @@
         public string BLANK { get; set; }
         public string BLANK2 { get; set; }
         public string Rekvisisjon { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Factoring { get; set; }
         public string Avtalegirostatus { get; set; }
         public string Prosjekt_dim1 { get; set; }
@@ -69,10 +88,18 @@
         public int Type { get; set; }
         public string Kundenr { get; set; }
         public string Varenr { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Antall { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Pris { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Rabatt { get; set; }
         public string kontonr { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal momskode { get; set; }
         public string Varetekst { get; set; }
         public string BLANK { get; set; }

@@ -1,13 +1,23 @@
 ﻿using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models.Production
 {
     public class ProductionOrderProductReportResultView
     {
         public List<ProductionOrderProductReportResult> OrderProducts { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_UsedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Db { get; set; }
     }
 
@@ -21,6 +31,8 @@ namespace Avalia.Urdal.API.Models.Production
     public class ProductToBeSoldReportModel
     {
         public string ProductName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sum { get; set; }
         public Dictionary<string, decimal> CountInOrders { get; set; }
     }

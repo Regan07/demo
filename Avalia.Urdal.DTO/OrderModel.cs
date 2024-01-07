@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DTO
@@ -14,6 +16,8 @@ namespace Avalia.Urdal.DTO
         public string Status { get; set; }
         public int SupplierId { get; set; }
         public string SupplierName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ReceivedQty { get; set; }
         public DateTime OrderDate { get; set; }
         public int Total { get; set; }
@@ -43,6 +47,7 @@ namespace Avalia.Urdal.DTO
 
     public class PcKasseSalesDashboard
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sales { get; set; }
         public string Label { get; set; }
     }

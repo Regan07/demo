@@ -178,10 +178,12 @@ namespace Avalia.Urdal.API
 
             services.AddScoped<WebVersionCheckingFilter>();
 
-            //scoped services
-            services.RegisterAppServices();
             //db entities
             services.dbEntitiesServicesRegistration_AppServices();
+            //bll services
+            services.RegisterBLLServices();
+            //scoped services
+            services.RegisterAppServices();
 
             services.AddHealthChecks();
 

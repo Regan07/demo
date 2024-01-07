@@ -444,69 +444,82 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<CCSheetPaginationModel>>> PaginateAndFilter(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
+           [FromServices] IWarehouseServices warehousServices,
            CCSheetListPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
             {
-                sortOrder = 1;
+                int start = 0;
+                int length = 10;
+                string searchTerm = string.Empty;
+
+                int sortOrder = 0;//0 - ASC , 1 - DESC
+                if (paginationRequest.descending)
+                {
+                    sortOrder = 1;
+                }
+
+                start = paginationRequest.page;
+                length = paginationRequest.rowsPerPage;
+
+                if (!string.IsNullOrEmpty(paginationRequest.search))
+                {
+                    searchTerm = paginationRequest.search;
+                }
+
+                DynamicParameters parameters = new DynamicParameters();
+
+                // Warehouse filter
+                var Warehouses = string.Empty;
+                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
+                {
+                    Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
+                } else
+                {
+                    var myWarehousesIds = myWarehouses.Select(x => x.Id).ToList();
+                    Warehouses = JsonConvert.SerializeObject(myWarehousesIds);
+                }
+                parameters.Add("@warehouses", Warehouses);
+
+                // Status filter
+                var Statuses = string.Empty;
+                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
+                {
+                    Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
+                }
+                parameters.Add("@statuses", Statuses);
+
+                parameters.Add("@search", searchTerm);
+                PaginationResponse<CCSheetPaginationModel> paginationResult = new PaginationResponse<CCSheetPaginationModel>();
+
+                if (length < 0) length = Int32.MaxValue;
+
+                if (length == 0)
+                {
+                    length = 1;//for safety
+                }
+
+                int offset = (start * length) - length;
+                if (offset < 0)
+                {
+                    offset = 0;
+                }
+
+                parameters.Add("@offset", offset);
+                parameters.Add("@limit", length);
+
+                parameters.Add("@sortcolumn", paginationRequest.sortBy);
+                parameters.Add("@order", sortOrder);
+
+                paginationResult.items = await dBProcedureRepository.PaginateCCSheetList(parameters);
+                paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+                return paginationResult;
             }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
+            else
             {
-                searchTerm = paginationRequest.search;
+                return new PaginationResponse<CCSheetPaginationModel>();
             }
-
-            DynamicParameters parameters = new DynamicParameters();
-
-            // Warehouse filter
-            var Warehouses = string.Empty;
-            if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
-            {
-                Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
-            }
-            parameters.Add("@warehouses", Warehouses);
-
-            // Status filter
-            var Statuses = string.Empty;
-            if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
-            {
-                Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
-            }
-            parameters.Add("@statuses", Statuses);
-
-            parameters.Add("@search", searchTerm);
-            PaginationResponse<CCSheetPaginationModel> paginationResult = new PaginationResponse<CCSheetPaginationModel>();
-
-            if (length < 0) length = Int32.MaxValue;
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            paginationResult.items = await dBProcedureRepository.PaginateCCSheetList(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
-            return paginationResult;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)

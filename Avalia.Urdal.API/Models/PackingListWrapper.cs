@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -9,7 +11,11 @@ namespace Avalia.Urdal.API.Models
     public class PackingListSaveModel
     {
         public int OrderLineId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PackQty { get; set; }
         public string Comments { get; set; }
     }

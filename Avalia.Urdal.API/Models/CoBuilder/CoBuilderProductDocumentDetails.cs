@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.API.Models.CoBuilder
 {
@@ -6,6 +8,8 @@ namespace Avalia.Urdal.API.Models.CoBuilder
     {
         public string DokType { get; set; }
         public string Extension { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double KortId { get; set; }
         public string Name { get; set; }
         public string Path { get; set; }
@@ -16,6 +20,8 @@ namespace Avalia.Urdal.API.Models.CoBuilder
         public string DOP { get; set; }
         public string DeliveredBy { get; set; }
         public string Gtin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double Id { get; set; }
         public string Identifier { get; set; }
         public Boolean IsCreatedFromScan { get; set; }

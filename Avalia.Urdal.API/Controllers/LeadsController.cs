@@ -172,6 +172,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("read_cites_from_all_lead")]
+        public async Task<ActionResult<List<string>>> ReadCitiesFromAllLeads([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var result = await dBProcedureRepository.ReadCitiesFromAllLeads();
+            return result.OrderBy(x => x).ToList();
+        }
+
+        [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> Export(LeadPaginationRequest paginationRequest,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -288,14 +296,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("convert_to_customer/{id}")]
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
             [FromServices] ICustomerService customerServices,
-            [FromServices] IBinServices binServices,
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Contact> contactRepository,
-            [FromServices] IDBRepository<SharePointSetting> sharepointSettingRepository,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IMapper mapper
             )
         {
@@ -361,8 +366,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // remove the lead and it's related data
-                await binServices.AddToBin((int)ModuleIdConstants.LEAD, leadObj);
                 await _commonManipulations.Delete(leadObj);
                 return newCustomer;
             }
@@ -457,6 +460,13 @@ namespace Avalia.Urdal.API.Controllers
                 responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
             }
             parameters.Add("@responsibleIds", responsibleIds);
+
+            var cites = string.Empty;
+            if (paginationRequest.Cities != null && paginationRequest.Cities.Count > 0)
+            {
+                cites = JsonConvert.SerializeObject(paginationRequest.Cities);
+            }
+            parameters.Add("@cites", cites);
 
             var secondaryResponsibleIds= string.Empty;
             if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)

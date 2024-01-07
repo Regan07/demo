@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
+  </ItemGroup>
+
+</Project>

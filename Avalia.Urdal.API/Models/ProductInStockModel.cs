@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -9,7 +11,11 @@ namespace Avalia.Urdal.API.Models
         public int? LocationId { get; set; }
         public int? Warehouse_Id { get; set; }
         public string Warehouse_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? On_Stock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }
         public string Location_Name { get; set; }
         public bool? IsDefault { get; set; }
@@ -25,12 +31,17 @@ namespace Avalia.Urdal.API.Models
 
         public bool IsBatch { get; set; }
         public List<ReceivedQtyByLocation> Locations { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OrderedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ReceivedQty { get; set; }
     }
 
     public class ReceivedQtyByLocation : WarehouseLocation
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ReceivedQty { get; set; }
     }
 }

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DTO
 {
@@ -11,7 +13,11 @@ namespace Avalia.Urdal.DTO
         public string FullName { get; set; }
         public string AbsenceType { get; set; }
         public int total_days { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Break_Hr { get; set; }
 
     }

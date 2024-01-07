@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DTO
 {
@@ -12,12 +14,20 @@ namespace Avalia.Urdal.DTO
         public int Uid { get; set; }
         public int? Type { get; set; }
         public string Type_Text { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Amount { get; set; }
         public int? Client { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discount { get; set; }
         public string Customer { get; set; }
         public int? Order_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? Creation_Time { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_No_Discount { get; set; }
         public bool? Is_Invoiced { get; set; }
         public int? Invoice_Id { get; set; }

@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -6,7 +8,11 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class CustomerPaginationModel : Customer
     {
         public string ResponsibleName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalSaleThisYear { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalSaleLastYear { get; set; }
         public DateTime? NextVisitDate { get; set; }
         public int Total { get; set; }

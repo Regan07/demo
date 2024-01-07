@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string FacilityBuildingAddress_Postcode { get; set; }
         public int Total { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? WarehouseOrderTotalSum { get; set; }
     }
 }

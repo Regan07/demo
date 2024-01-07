@@ -1848,7 +1848,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
-            [FromServices] IBinServices binServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1864,9 +1863,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 //delete all orderlines
                 await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
-
-                //add to bin
-                await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
 
                 await _syncForIntegrations.On_OrderDelete(obj);
 
@@ -1903,7 +1899,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
-            [FromServices] IBinServices binServices,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -1941,8 +1936,6 @@ namespace Avalia.Urdal.API.Controllers
 
                         await orderEquipmentRentalRepo.Delete(item);
                     }
-
-                    await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
                 }
                 return true;
             }

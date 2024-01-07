@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -22,7 +24,11 @@ namespace Avalia.Urdal.API.Models
         public DateTime DateRun { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime TillDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalWorkingDays { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalWorkingHours { get; set; }
         public List<EmployeeStatusReportPerEntry> Hours { get; set; }
         public List<EmployeeStatusReportPerEntry> NonbillableHours { get; set; }
@@ -43,7 +49,11 @@ namespace Avalia.Urdal.API.Models
     {
         public string Number { get; set; }
         public string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ToInvoice { get; set; }
     }
 }

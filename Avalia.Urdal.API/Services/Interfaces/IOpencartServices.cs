@@ -25,5 +25,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> OnProduct_ImportOpencart(List<Product> products);
         Task OnStock_UpdateOpencart(int productId, int whsIdToSyncWithOcAndSb);
         Task<Product> SyncFromOpencartProduct(Product product);
+        Task<int> CreateOrUpdateGroupAsCategory(ProductGroup categoryGroup);
     }
 }

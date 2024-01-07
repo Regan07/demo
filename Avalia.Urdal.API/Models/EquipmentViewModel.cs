@@ -1,7 +1,10 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -22,9 +25,17 @@ namespace Avalia.Urdal.API.Models
     public class EquipmentViewForRental : Equipment
     {
         public string Title { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ProductSalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ProductSalePrice_Month { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ProductInsuranceRate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceInclInsuranceAndVat { get; set; }
         public string Fabricate_Name { get; set; }
         public string Model_Name { get; set; }

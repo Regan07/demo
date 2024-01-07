@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -11,6 +13,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int id { get; set; }
         public string name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double salesPrice { get; set; }
         public string unit { get; set; }
         public string articleNumber { get; set; }
@@ -27,9 +31,17 @@ namespace Avalia.Urdal.API.Models
     {
         public string description { get; set; }
         public string ean { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? grossVolume { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? grossWeight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? netVolume { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? netWeight { get; set; }
 
     }
@@ -104,6 +116,8 @@ namespace Avalia.Urdal.API.Models
         public int? accountingPeriod { get; set; }
         public string accountNumber { get; set; }
         public string SupplierNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal amount { get; set; }
         public string customerNumber { get; set; }
         public string description { get; set; }

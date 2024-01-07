@@ -7,6 +7,7 @@
         public bool IsLandscape { get; set; }
         public string FileName { get; set; }
         public string Locale { get; set; }
+        public bool IsPdfForPrint { get; set; }
     }
 
 
