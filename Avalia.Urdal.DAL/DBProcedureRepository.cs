@@ -234,6 +234,19 @@ namespace Avalia.Urdal.DAL
                 return orderCountResult.FirstOrDefault();
             }
         }
+        public async Task<int> GetMaximumCustomerNumber()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT ISNULL(MAX(Custom_Number), 0) FROM Customer";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
 
         public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
@@ -1262,6 +1275,26 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 _con.Open();
                 return await _con.QueryAsync<SupplierProductPackage>("P_GetSupplierProductAndPackages", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        
+
+        public async Task<IEnumerable<string>> ReadCitiesFromAllLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                              [City]
+	                        FROM [Lead]
+	                        Where City is not null and City != '' 
+                            Group by City";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                return result;
             }
         }
 

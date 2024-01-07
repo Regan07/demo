@@ -42,7 +42,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
         private readonly IOutlookServices _outlookServices;
-        private readonly IBinServices _binServices;
         private readonly ICalendarServices _calendarServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IBackgroundJobClient _backgroundJobClient;
@@ -55,7 +54,6 @@ namespace Avalia.Urdal.API.Controllers
                                        IDBRepository<Customer> customersRepository,
                                        IAdminDBRepository<Tenant> adminRepository,
                                        IOutlookServices outlookServices,
-                                       IBinServices binServices,
                                        ICalendarServices calendarServices,
                                        ISmtpMailboxServices smtpMailboxServices,
                                        IBackgroundJobClient backgroundJobClient,
@@ -68,7 +66,6 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _ordersRepository = ordersRepository;
             _outlookServices = outlookServices;
-            _binServices = binServices;
             _calendarServices = calendarServices;
             _smtpMailboxServices = smtpMailboxServices;
             _adminRepository = adminRepository;
@@ -603,7 +600,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     await _commonManipulations.Delete(obj);
-                    await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, obj);
 
                     // Delete appointment from outlook calendar!
                     await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
@@ -633,7 +629,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         await _commonManipulations.Delete(appointmentObj);
-                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, appointmentObj);
 
                         // Delete appointment from outlook calendar!
                         await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(appointmentObj, true));
@@ -648,7 +643,6 @@ namespace Avalia.Urdal.API.Controllers
                     // Delete appointment from outlook calendar!
                     await _outlookServices.DeleteOccurrenceEvent(obj);
                     await _appointmentOccuranceRepo.Delete(obj);
-                    await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, obj);
                 } 
                 else if (type == Constants.UPCOMING_EVENTS)
                 {

@@ -1,10 +1,14 @@
 ﻿using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models.Production
 {
     public class ProductToProduceReportModel
     {
         public string ProductName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sum { get; set; }
         public Dictionary<string, decimal> CountInOrders { get; set; }
     }

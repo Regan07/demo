@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -145,6 +147,7 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroProduct
     {
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double ListPrice { get; set; }
         public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
         public string ExternalProductNumber { get; set; }
@@ -158,17 +161,25 @@ namespace Avalia.Urdal.API.Models
         public string PartName { get; set; }
         public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PriceExVat { get; set; }
         public int ID { get; set; }
         public int ImageFileID { get; set; }
         public string UpdatedBy { get; set; }
         public int? AccountID { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PriceIncVat { get; set; }
         public string CreatedBy { get; set; }
         public int VariansParentID { get; set; }
         public int DefaultProductCategoryID { get; set; }
         public string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         public Dictionary<string, object> _validationResults { get; set; }
@@ -231,6 +242,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string PlannedStartdate { get; set; }
         public int StatusCode { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string Description { get; set; }
@@ -241,6 +254,8 @@ namespace Avalia.Urdal.API.Models
         public string ProjectLeadName { get; set; }
         public string PlannedEnddate { get; set; }
         public string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Amount { get; set; }
         public string ProjectNumber { get; set; }
         public int ID { get; set; }
@@ -260,11 +275,19 @@ namespace Avalia.Urdal.API.Models
         public int StatusCode { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string InvoiceAddressLine1 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? ContributionPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double PayableRoundingCurrencyAmount { get; set; }
         public string FreeTxt { get; set; }
         public bool UpdateCurrencyOnToInvoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double TaxInclusiveAmount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double CurrencyExchangeRate { get; set; }
         public int PaymentTermsID { get; set; }
         public string PaymentTerm { get; set; }
@@ -284,30 +307,62 @@ namespace Avalia.Urdal.API.Models
 
     public class UniMicroCustomerOrderItem
     {
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumVatCurrency { get; set; }
         public int? SortIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalIncVatCurrency { get; set; }
         public int? VatTypeID { get; set; }
         public int? AccountID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PriceExVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalExVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalExVatCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? VatPercent { get; set; }
         public int? ProductID { get; set; }
         public int ID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PriceIncVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountCurrency { get; set; }
         public string ItemText { get; set; }
         public string Comment { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PriceExVatCurrency { get; set; }
         public int? CurrencyCodeID { get; set; }
         public string Unit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double? NumberOfItems { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalIncVat { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         public bool _isDirty { get; set; }
@@ -337,26 +392,56 @@ namespace Avalia.Urdal.API.Models
         public int? ProductID { get; set; }
         public string ItemText { get; set; }
         public string Unit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double NumberOfItems { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceExVat { get; set; }
         public int? AccountID { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumVat { get; set; }
         public bool _isDirty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumVatCurrency { get; set; }
         public string _createguid { get; set; }
         public int? VatTypeID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceIncVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceExVatCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceIncVatCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal VatPercent { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalExVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalIncVat { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalExVatCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalIncVatCurrency { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DiscountPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DiscountCurrency { get; set; }
+
         public string Comment { get; set; }
         public int? SortIndex { get; set; }
     }

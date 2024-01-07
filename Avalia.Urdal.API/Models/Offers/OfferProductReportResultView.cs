@@ -1,14 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models.Offers
 {
     public class OfferProductReportResultView
     {
         public List<OfferProductReportResult> OfferProducts { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_UsedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Db { get; set; }
     }
 
@@ -29,11 +39,19 @@ namespace Avalia.Urdal.API.Models.Offers
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string ProductType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal UsedQty { get; set; }
         public DateTime? UsedDate { get; set; }
         public string UsedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Db { get; set; }
     }
     public class OfferProductRequest

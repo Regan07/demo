@@ -1,4 +1,6 @@
 ﻿using System;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -47,6 +49,8 @@ namespace Avalia.Urdal.API.Models
     public class SensorReadingDataValueAndUnit
     {
         public string unit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal value { get; set; }
     }
 }

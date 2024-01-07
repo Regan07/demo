@@ -872,6 +872,20 @@ namespace Avalia.Urdal.API.Controllers
             return invoicePreviewModal;
         }
 
+        [HttpDelete]
+        [Route("delete_offer_preview/{filename}")]
+        public ActionResult<bool> DeleteInvoicePreview(string filename,
+            [FromServices] IAuthServices authServices)
+        {
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
+            if (!Directory.Exists(invoidePdfpreviewFilePath)) return true;
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + filename;
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            return true;
+        }
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)

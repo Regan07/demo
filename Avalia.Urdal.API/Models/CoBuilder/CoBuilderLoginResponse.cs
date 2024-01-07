@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.API.Models.CoBuilder
 {
@@ -10,6 +12,8 @@ namespace Avalia.Urdal.API.Models.CoBuilder
         public string CanWrite { get; set; }
         public string CompanyName { get; set; }
         public string ContactId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double ExpiresIn { get; set; }
         public Boolean IsLoggedWithPROWorkplaceSubscription { get; set; }
         public Boolean MissingPROAPPAuthorization { get; set; }

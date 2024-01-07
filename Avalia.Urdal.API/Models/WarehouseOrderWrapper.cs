@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -26,7 +28,11 @@ namespace Avalia.Urdal.API.Models
         public string SupplierNumber { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DiscountedPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalPrice { get; set; }
         public string Currency { get; set; }
         public List<WarehouseItemsReceivedAt> ReceivedLocations { get; set; }
@@ -40,13 +46,23 @@ namespace Avalia.Urdal.API.Models
         public string ProductName { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DiscountedPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? MinStock { get; set; }
         public int? StockId { get; set; }
         public bool IsBatch { get; set; }
         public string SupplierCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalesPrice { get; set; }
         public int SupplierCurrencyId { get; set; }
 
@@ -63,6 +79,8 @@ namespace Avalia.Urdal.API.Models
     public class LocationViewModel
     {
         public string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal StockQty { get; set; }
     }
 
@@ -76,20 +94,30 @@ namespace Avalia.Urdal.API.Models
     public class WarehouseReceivedOrderViewModel : WarehouseReceivedOrder
     {
         public string LocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? AvailableStockQty { get; set; }
     }
     public class WarehouseItemsReceivedAt
     {
         public int LocationId { get; set; }
         public string LocationName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ReceivedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? UnitQty { get; set; }
     }
 
     public class WarehouseAdjustOrderViewModel : WarehouseAdjustOrder
     {
         public string LocationName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? AvailableStockQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal StockQtyPerBatchNumber { get; set; }
     }
     public class InitialStockWrapper
@@ -97,6 +125,8 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public int WarehouseId { get; set; }
         public int LocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
     }
 
@@ -113,6 +143,8 @@ namespace Avalia.Urdal.API.Models
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
         public bool SetAsDefaultLocation { get; set; }
         public bool FromCCSheet { get; set; }
@@ -123,7 +155,11 @@ namespace Avalia.Urdal.API.Models
     {
         public string BatchNumber { get; set; }
         public string BatchNumber_Ref { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnCustomerOrder { get; set; }
 
         public int? SaleOrderId { get; set; }
@@ -134,6 +170,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int Id { get; set; }
         public string WINNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnStock { get; set; }
         public bool IsDefectProduct { get; set; }
     }
@@ -141,6 +179,8 @@ namespace Avalia.Urdal.API.Models
     public class ReceivedWinWrapper
     {
         public string WIN_Number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnStock { get; set; }
         public bool Is_Defect_Product { get; set; }
     }
@@ -151,11 +191,15 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
     }
     public class ProductDefaultLocation : WarehouseLocation
     {
         public int OrderItemId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnStock { get; set; }
     }
 

@@ -1,4 +1,6 @@
 ﻿using System;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -26,6 +28,8 @@ namespace Avalia.Urdal.API.Models
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Equipment_HourMeter { get; set; }
         public string Checklist_Id { get; set; }
         public string Name { get; set; }
@@ -55,6 +59,8 @@ namespace Avalia.Urdal.API.Models
         public string ChecklistFooter { get; set; }
         public bool IsBlikraComponent { get; set; }
         public bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ChecklistProgressPercentage { get; set; }
         public string MachineServiceRadioStatus { get; set; }
         public bool? AllowCustomizedChecklistDownloadName { get; set; }
@@ -104,6 +110,8 @@ namespace Avalia.Urdal.API.Models
         public int? Created_By { get; set; }
         public DateTime? Created_On { get; set; }
         public bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ChecklistProgressPercentage { get; set; }
         public int? DeviationId { get; set; }
         public bool? ShowWarningForOverview { get; set; }

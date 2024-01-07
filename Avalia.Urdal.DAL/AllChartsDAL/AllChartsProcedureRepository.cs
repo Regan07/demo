@@ -33,6 +33,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             string query = @"SET NOCOUNT ON;    
                  SELECT     
                  sum(OrderOverview.Cost) as Cost,    
+                    SUM(OrderOverview.Sum_Ex_Vat) AS Sum_Ex_Vat,
                  ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning  ,  
                  Month(OrderOverview.Created_On) as InvoiceMonth,
                  1 as RecordType
@@ -45,7 +46,8 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  union all
 
                  SELECT     
-                 sum(OrderOverview.Cost) as Cost,    
+                 sum(OrderOverview.Cost) as Cost,  
+                SUM(OrderOverview.Sum_Ex_Vat) AS Sum_Ex_Vat,
                   ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning  ,  
                  Month(OrderOverview.Created_On) as InvoiceMonth,
                  0 as RecordType

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -59,6 +61,8 @@ namespace Avalia.Urdal.API.Models
         public string Type { get; set; }
         public string VatRate { get; set; }
         public bool? IsActive { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? VatRatePercent { get; set; }
         public int? DomesticSalesSubjectToReversedConstructionVatAccountNumber { get; set; }
         public int? DomesticSalesSubjectToVatAccountNumber { get; set; }
@@ -87,16 +91,28 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaEAccountingCompanyGreenTechnologySettings
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GreenTechnologyDeductionMaxAmount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SollarCellDiscountPercentage { get; set; }
     }
 
     public class VismaEAccountingCompanyRotRutSettings
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RutMaxAmountForPersBelow65Year { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RutMaxAmountForPersOver65Year { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RutReducedInvoicingPercent { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RotReducedInvoicingMaxAmount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RotReducedInvoicingPercent { get; set; }
     }
 
@@ -239,6 +255,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? LastInvoiceDate { get; set; }
         public bool? IsPrivatePerson { get; set; }
         public bool? IsNorthernIreland { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountPercentage { get; set; }
         public DateTime? ChangedUtc { get; set; }
         public bool? IsActive { get; set; }
@@ -283,21 +301,35 @@ namespace Avalia.Urdal.API.Models
         public string Number { get; set; }
         public string Name { get; set; }
         public string NameEnglish { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? NetPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? NetPriceWithDiscount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GrossPrice { get; set; }
         public string CodingId { get; set; }
         public string CodingName { get; set; }
         public string UnitId { get; set; }
         public string UnitName { get; set; }
         public string UnitAbbreviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? StockBalance { get; set; }
         public DateTime? StockBalanceManuallyChangedUtc { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? StockBalanceReserved { get; set; }
         // public decimal? StockBalanceAvailable { get; set; }
         public DateTime? CreatedUtc { get; set; }
         public DateTime? ChangedUtc { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? HouseWorkType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PurchasePrice { get; set; }
         public DateTime? PurchasePriceManuallyChangedUtc { get; set; }
         // public bool? SendToWebshop { get; set; }
@@ -309,12 +341,20 @@ namespace Avalia.Urdal.API.Models
         public bool? ShowStockInformation { get; set; }
         public bool? IsServiceArticle { get; set; }
         public string StockLocationReference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? FreightCosts { get; set; }
         public DateTime? FreightCostsManuallyChangedUtc { get; set; }
         // public bool? UpdateStockPrices { get; set; }
         public List<VismaEAccountingBarcode> Barcodes { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? StockValue { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GreenTechnologyType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountPercentage { get; set; }
     }
 
@@ -324,13 +364,27 @@ namespace Avalia.Urdal.API.Models
         public bool? EuThirdParty { get; set; }
         public bool? IsCreditInvoice { get; set; }
         public string CurrencyCode { get; set; }
-        public decimal? CurrencyRate { get; set; }
         public string CreatedByUserId { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? CurrencyRate { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalAmount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalVatAmount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalRoundings { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalAmountInvoiceCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalVatAmountInvoiceCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SetOffAmountInvoiceCurrency { get; set; }
         public string CustomerId { get; set; }
         public List<VismaEAccountingCustomerInvoiceRow> Rows { get; set; }
@@ -381,6 +435,8 @@ namespace Avalia.Urdal.API.Models
         public bool HasAutoInvoiceError { get; set; }
         public bool IsNotDelivered { get; set; }
         // public bool? ReverseChargeOnConstructionServices { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? WorkHouseOtherCosts { get; set; }
         // public decimal? RemainingAmount { get; set; }
         // public decimal? RemainingAmountInvoiceCurrency { get; set; }
@@ -411,15 +467,25 @@ namespace Avalia.Urdal.API.Models
         public string ArticleNumber { get; set; }
         public string ArticleId { get; set; }
         public bool? IsServiceArticle { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? AmountNoVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PercentVat { get; set; }
         public int? LineNumber { get; set; }
         public bool IsTextRow { get; set; }
         public string Text { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? UnitPrice { get; set; }
         public string UnitAbbreviation { get; set; }
         public string UnitAbbreviationEnglish { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Quantity { get; set; }
         public bool IsWorkCost { get; set; }
         public bool IsVatFree { get; set; }
@@ -428,9 +494,17 @@ namespace Avalia.Urdal.API.Models
         // public string CostCenterItemId2 { get; set; }
         // public string CostCenterItemId3 { get; set; }
         // public string ProjectId { get; set; }
+
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
         // public decimal? WorkCostType { get; set; }
+
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
         // public decimal? WorkHours { get; set; }
+
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
         // public decimal? MaterialCosts { get; set; }
+
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
         // public decimal? GreenTechnologyType { get; set; }
         // public ContributionMargin ContributionMargin { get; set; }
     }

@@ -15,6 +15,8 @@ namespace Avalia.Urdal.DAL.Models
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
     using System.Collections.Generic;
+    using Avalia.Urdal.Extensions;
+    using Newtonsoft.Json;
 
     /// <summary>
     /// A class which represents the ShopboxConfiguration table.
@@ -59,8 +61,13 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Uni_Value { get; set; }
+
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
@@ -159,7 +166,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderType { get; set; }
         public virtual string ByHourOrTime { get; set; }
         public virtual string TimeValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourValue { get; set; }
+
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
         public virtual bool? IsActive { get; set; }
@@ -226,6 +236,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GWP { get; set; }
     }
 
@@ -267,6 +279,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ModuleType { get; set; }
         public virtual string EarningOrDiscountType { get; set; }
         public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
     }
 
@@ -341,6 +355,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ModuleType { get; set; }
         public virtual string EarningOrDiscountType { get; set; }
         public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
     }
 
@@ -360,8 +376,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? RentStart { get; set; }
         public virtual DateTime? RentEnd { get; set; }
         public virtual string Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PriceMonthly { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PriceOneTime { get; set; }
+
         public virtual bool? IsPaused { get; set; }
         public virtual int? Model { get; set; }
         public virtual string Barcode { get; set; }
@@ -382,8 +403,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
         public virtual DateTime? Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sale { get; set; }
+
         public virtual string Comment { get; set; }
     }
 
@@ -602,8 +628,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaymentMethod { get; set; }
         public virtual string Vat { get; set; }
         public virtual int? Company_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Discount_Rate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Supply_Discount_Rate { get; set; }
+
+
         public virtual string Description { get; set; }
         public virtual bool? IsSupplier { get; set; }
         public virtual bool? IsCustomer { get; set; }
@@ -612,7 +644,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Agreement_Number { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual string Invoice_Email { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BeltsDiscount { get; set; }
+
         public virtual string External_Id { get; set; }
         public virtual string Customer_Type { get; set; }
         public virtual string Tripletex_Id { get; set; }
@@ -623,10 +658,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string City { get; set; }
         public virtual string Language { get; set; }
         public virtual int? Priority { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Products_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Products_Discount { get; set; }
+
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string Fiken_Id { get; set; }
@@ -778,6 +822,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Termintation_Period { get; set; }
         public virtual string Wages_Per_Hour { get; set; }
         public virtual string Overtime_100 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Working_Hours_Weekend { get; set; }
         public virtual string Note { get; set; }
         public virtual string Address { get; set; }
@@ -787,6 +833,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? PowerOfficeCode { get; set; }
@@ -868,6 +916,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Equipment_Id { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual string RentalType { get; set; }
@@ -876,6 +926,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsRentalProduct { get; set; }
         public virtual bool? IsInsurance { get; set; }
         public virtual string InsuranceCostType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceValue { get; set; }
         public virtual int? ParentId { get; set; }
     }
@@ -894,6 +946,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string Title { get; set; }
         public virtual int? ModuleId { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -927,8 +982,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PriceExVat { get; set; }
+
         public virtual string PricePeriod { get; set; }
         public virtual DateTime? FromDate { get; set; }
         public virtual DateTime? UntilDate { get; set; }
@@ -939,7 +999,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductName { get; set; }
         public virtual bool? IsInsurance { get; set; }
         public virtual string InsuranceCostType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceValue { get; set; }
+
         public virtual int? ParentId { get; set; }
     }
 
@@ -1002,7 +1065,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? AccountId { get; set; }
         public virtual int? TwentyFour7Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DefaultVatValue { get; set; }
+
         public virtual bool? SetSalePriceFromCostPrice { get; set; }
         public virtual int? VatCode { get; set; }
     }
@@ -1058,8 +1124,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsBillable { get; set; }
         public virtual string Ext_Salary_Code { get; set; }
         public virtual string Ext_Account_No { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sale_Price { get; set; }
+
         public virtual string Number { get; set; }
         public virtual bool? IsOvertime { get; set; }
         public virtual string External_Id { get; set; }
@@ -1090,7 +1161,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Refrigerant_Volume { get; set; }
+
         public virtual string Cooling_Performance { get; set; }
         public virtual string Heat_Performance { get; set; }
         public virtual string Unit_Placement { get; set; }
@@ -1101,10 +1175,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Per_Visit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GWP { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CO2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Leak_Check { get; set; }
+
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
@@ -1172,15 +1255,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedEarning { get; set; }
+
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string BudgetType { get; set; }
@@ -1262,6 +1360,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
     }
 
@@ -1278,13 +1378,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int LocationId { get; set; }
         public virtual int ProductId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Counted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
         public virtual int? Updated_By { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual DateTime? Created_On { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
     }
 
@@ -1312,8 +1421,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int PackingListId { get; set; }
         public virtual int OrderOverviewId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PackedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestQty { get; set; }
     }
 
@@ -1440,7 +1555,10 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int CurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal ExchangeRate { get; set; }
+
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }
@@ -1476,11 +1594,18 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type_Text { get; set; }
         public virtual decimal? Total_Amount { get; set; }
         public virtual int? Client { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
         public virtual string Customer { get; set; }
         public virtual int? Order_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Creation_Time { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_No_Discount { get; set; }
+
         public virtual bool? Is_Invoiced { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual DateTime? Order_Date { get; set; }
@@ -1514,6 +1639,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int CurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal ExchangeRate { get; set; }
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
@@ -1532,14 +1659,32 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Uid { get; set; }
         public virtual string Quantity { get; set; }
         public virtual int? Product { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Custom_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_No_Tax { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Tax { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_No_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Selling_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Selling_Price_No_Discount { get; set; }
         public virtual string Name { get; set; }
         public virtual string Product_Name { get; set; }
@@ -1612,7 +1757,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Worktype_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
     }
 
@@ -1627,6 +1776,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int CustomerId { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal SalesPrice { get; set; }
         public virtual DateTime ValidUntil { get; set; }
     }
@@ -1654,10 +1805,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string currency_code { get; set; }
         public virtual DateTime? date_added { get; set; }
         public virtual DateTime? date_modified { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? shipping_total { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? item_total_tax { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? item_total_exclude_tax { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? subtotal { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? total { get; set; }
     }
 
@@ -1692,6 +1853,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Type { get; set; }
         public virtual int? Supplier_Id { get; set; }
         public virtual int? Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
     }
 
@@ -1723,8 +1886,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal OnOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Reserved { get; set; }
     }
 
@@ -1742,11 +1911,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int product_id { get; set; }
         public virtual int quantity { get; set; }
         public virtual string price_formated { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? price_exclude_tax { get; set; }
         public virtual string total_formated { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? total { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? total_exclude_tax { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? total_tax { get; set; }
         public virtual DateTime? Modified_At { get; set; }
     }
@@ -1780,27 +1959,56 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string City { get; set; }
         public virtual string Comment { get; set; }
         public virtual int? Visits_Qty_Year { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Per_Visit { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual DateTime? Planned_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? Last_visit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedEarning { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursEstimation { get; set; }
+
         public virtual bool NotifyWhenHoursReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Products_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Products_Discount { get; set; }
         public virtual bool IsHourlyBased { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
         public virtual string AzureSharePath { get; set; }
@@ -1821,17 +2029,39 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Entry_Id { get; set; }
         public virtual string Number { get; set; }
         public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Base_Price { get; set; }
         public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DB { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual bool? Is_Excluded { get; set; }
@@ -1840,6 +2070,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Parent_Row { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual bool? Is_Akonto { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Color { get; set; }
@@ -1856,6 +2088,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual bool? Is_Excluded_From_Invoice { get; set; }
         public virtual bool? StockAdjusted { get; set; }
@@ -1866,6 +2100,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierId { get; set; }
         public virtual bool? IsPackage { get; set; }
         public virtual bool? QtyAdjusted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OriginalQty { get; set; }
         public virtual int? SupplierOrderId { get; set; }
         public virtual int? SupplierOrderItemId { get; set; }
@@ -1892,6 +2128,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? KickBack { get; set; }
         public virtual int? PackageId { get; set; }
         public virtual int? MainPackageId { get; set; }
@@ -1912,8 +2150,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? UnitId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OrderQty { get; set; }
         public virtual bool? IsSaleUnit { get; set; }
         public virtual bool? IsSupplier { get; set; }
@@ -1977,18 +2221,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductId { get; set; }
         public virtual string Product_Text { get; set; }
         public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime? DateUsed { get; set; }
         public virtual int? Invoice_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
         public virtual int? Supplier_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
         public virtual string Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
         public virtual int? Supplier_InvoiceId { get; set; }
         public virtual string Supplier_InvoiceNumber { get; set; }
         public virtual string ProductNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
@@ -1999,6 +2253,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual string CheckListFormId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
@@ -2075,9 +2331,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderItemId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal PickedQty { get; set; }
         public virtual DateTime? AdjustedOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual bool? Is_WIN { get; set; }
     }
@@ -2253,6 +2515,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? Lock_Month_On { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours { get; set; }
         public virtual string OrganizationNumber { get; set; }
         public virtual string PartyIdentification { get; set; }
@@ -2278,6 +2542,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasProjectModule { get; set; }
         public virtual string Admin_Message { get; set; }
         public virtual bool? Show_Admin_Message { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Default_Break_Hour { get; set; }
         public virtual string CaseBusiness { get; set; }
         public virtual string CaseBusinessDepartment { get; set; }
@@ -2304,6 +2570,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ModuleType { get; set; }
         public virtual string EarningOrDiscountType { get; set; }
         public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
     }
 
@@ -2455,24 +2723,47 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PickedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ReceivedQty { get; set; }
         public virtual string Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OnStock { get; set; }
         public virtual DateTime? DeliveryDate { get; set; }
         public virtual string CustmerOrderMaterialId { get; set; }
         public virtual int? CustomerOrderId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestQty { get; set; }
         public virtual int? UnitId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductText { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
+
         public virtual int? SaleOrderId { get; set; }
         public virtual int? SaleOrderlineId { get; set; }
     }
@@ -2516,6 +2807,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Prefix { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Number { get; set; }
     }
 
@@ -2544,6 +2837,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
@@ -2562,13 +2857,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual int OrderItemId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal ReceivedQty { get; set; }
         public virtual DateTime ReceivedOn { get; set; }
         public virtual int CustmerOrderMaterialId { get; set; }
         public virtual int CustomerOrderId { get; set; }
         public virtual DateTime? ExpiryDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitQty { get; set; }
     }
 
@@ -2589,7 +2892,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
         public virtual int? SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AmountExcludingVat { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual string InvoiceFrom { get; set; }
@@ -2597,6 +2904,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
         public virtual int? ClarificationStatus { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AmountExVatFromERP { get; set; }
         public virtual bool? IsCreditNote { get; set; }
         public virtual string AccountCode { get; set; }
@@ -2635,17 +2944,39 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Entry_Id { get; set; }
         public virtual string Number { get; set; }
         public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Base_Price { get; set; }
         public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DB { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual bool? Is_Excluded { get; set; }
@@ -2654,6 +2985,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Parent_Row { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual bool? Is_Akonto { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Color { get; set; }
@@ -2669,6 +3002,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual int? ProductGroupId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? CopiedFromOrderOverviewId { get; set; }
@@ -2678,6 +3013,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaddingIndex { get; set; }
         public virtual int? AlignIndex { get; set; }
         public virtual string ZoneValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OriginalQty { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual int? SupplierId { get; set; }
@@ -2735,14 +3072,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderItemId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal ReceivedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AdjustedQty { get; set; }
         public virtual DateTime ReceivedOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitQty { get; set; }
         public virtual DateTime? ExpiryDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UsedQty { get; set; }
         public virtual string UsageInfo { get; set; }
         public virtual bool? IsFromProductionOrder { get; set; }
@@ -2763,18 +3112,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductId { get; set; }
         public virtual string Product_Text { get; set; }
         public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime? DateUsed { get; set; }
         public virtual int? Invoice_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
         public virtual int? Supplier_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? ProductGroupId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual bool HasOnlyContent { get; set; }
@@ -2841,6 +3202,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int TripletexId { get; set; }
         public virtual string TripletexUrl { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Percentage { get; set; }
         public virtual string Number { get; set; }
         public virtual string Name { get; set; }
@@ -2888,15 +3251,31 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SupplierId { get; set; }
         public virtual string ArticleNumber { get; set; }
         public virtual string ArticleName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SupplierPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SupplierDiscount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ShipmentAddon { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Other { get; set; }
         public virtual int? CurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RealCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RealCostNOK { get; set; }
         public virtual bool IsMain { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? LeadTime { get; set; }
         public virtual int? UnitId { get; set; }
         public virtual string AlternativeProductNumber_1 { get; set; }
@@ -3007,13 +3386,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
     }
@@ -3104,13 +3489,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? OcOrderId { get; set; }
         public virtual int? SbOrderId { get; set; }
@@ -3228,12 +3619,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
     }
 
@@ -3251,6 +3646,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Order_Id { get; set; }
         public virtual string Status { get; set; }
         public virtual DateTime? Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TotalPrice { get; set; }
         public virtual string Sharepoint_Id { get; set; }
         public virtual string Sharepoint_Link { get; set; }
@@ -3290,7 +3687,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? In_Production { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Produced { get; set; }
         public virtual int? Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
@@ -3304,6 +3705,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Defect_Product { get; set; }
         public virtual string Defect_Comments { get; set; }
         public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sold_Qty { get; set; }
     }
 
@@ -3318,7 +3721,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductGroupId { get; set; }
         public virtual int SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Shipment { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Other { get; set; }
     }
 
@@ -3333,13 +3740,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Expense_Id { get; set; }
         public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? VatId { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExclVat { get; set; }
     }
 
@@ -3370,7 +3784,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductionOrderItem_Id { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? In_Production { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Produced { get; set; }
         public virtual int? Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
@@ -3397,6 +3815,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderMaterialId { get; set; }
         public virtual int ReceivedOrderId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal QtyPicked { get; set; }
         public virtual DateTime? DateOn { get; set; }
     }
@@ -3414,14 +3834,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SupplierId { get; set; }
         public virtual string WayOfUpdate { get; set; }
         public virtual DateTime PriceValidFrom { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SupplierPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RealCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RealCostNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GrosMargin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
         public virtual bool? IsUpdated { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPriceIncVat { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
@@ -3493,12 +3929,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int DrainProductId { get; set; }
         public virtual int? DrainWarehouseId { get; set; }
         public virtual int? DrainLocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal DrainQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
         public virtual int? FillWarehouseId { get; set; }
         public virtual int? FillLocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal FillQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }
         public virtual string TimeAt { get; set; }
@@ -3521,7 +3965,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quantity { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Remaining_Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
@@ -3539,9 +3987,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int PackageId { get; set; }
         public virtual int ProductId { get; set; }
         public virtual int SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual bool? IsCopyWin { get; set; }
         public virtual string Operation_Type { get; set; }
@@ -3610,12 +4064,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int DrainProductId { get; set; }
         public virtual int? DrainWarehouseId { get; set; }
         public virtual int? DrainLocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DrainQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
         public virtual int? FillWarehouseId { get; set; }
         public virtual int? FillLocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? FillQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }
         public virtual string TimeAt { get; set; }
@@ -3675,23 +4137,59 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderId { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? NewSales { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestFromLastYear { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedCoveragePercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedCoverage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter1 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter3 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter4 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Turnover { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TotalCoverage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestSales { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter1_Difference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter2_Difference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter3_Difference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Quarter4_Difference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TotalDifference { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TotalExVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TotalTurnover { get; set; }
     }
 
@@ -3713,6 +4211,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Refrigerant_Volume { get; set; }
         public virtual string Cooling_Performance { get; set; }
         public virtual string Heat_Performance { get; set; }
@@ -3727,9 +4227,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual int? Customer_Id { get; set; }
         public virtual int? Building_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Per_Visit { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GWP { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CO2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Leak_Check { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
@@ -3746,12 +4254,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string SensorId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MaxTemperature { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinTemperature { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MaxBattery { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinBattery { get; set; }
         public virtual bool? CreateDeviationForTemperature { get; set; }
         public virtual bool? CreateDeviationForBattery { get; set; }
@@ -3764,13 +4282,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TrackingDevice_Sos_Number_1 { get; set; }
         public virtual string TrackingDevice_Sos_Number_2 { get; set; }
         public virtual string TrackingDevice_Sos_Number_3 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TrackingDevice_Latitude { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? TrackingDevice_Longitude { get; set; }
         public virtual int? TrackingDevice_Sos { get; set; }
         public virtual int? TrackingDevice_TalkingClock { get; set; }
         public virtual int? TrackingDevice_Type { get; set; }
         public virtual DateTime? TrackingDevice_SosDate { get; set; }
         public virtual string TrackingDevice_Sos_Data { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Kickback { get; set; }
         public virtual bool? IsKickback { get; set; }
         public virtual string Description { get; set; }
@@ -3803,6 +4327,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual int? DefaultDeliveryTermId { get; set; }
+
     }
 
     /// <summary>
@@ -3841,8 +4367,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Completion_Type { get; set; }
         public virtual int? Payment_Term { get; set; }
         public virtual bool? Has_CreditNote { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_Sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Rounding_Value { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Grand_Total { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Modified_On { get; set; }
@@ -3851,8 +4383,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool Exported_For_Uni { get; set; }
         public virtual string Your_Contact { get; set; }
         public virtual string Tasks_Performed { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG_Percentage { get; set; }
         public virtual bool? Is_Akonto { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG_Sum { get; set; }
         public virtual string External_Id { get; set; }
         public virtual int? OrderCustomer_Id { get; set; }
@@ -3869,6 +4405,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderCustomerName { get; set; }
         public virtual string CreatedByInitial { get; set; }
         public virtual string ModifiedByInitial { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CustomerSupplyDiscountRate { get; set; }
         public virtual int? EHFSentCount { get; set; }
         public virtual DateTime? EHFSentOn { get; set; }
@@ -3922,6 +4460,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
@@ -4043,6 +4583,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ReturnProduction_Id { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? WarehouseId { get; set; }
@@ -4179,7 +4721,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Group_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
     }
 
@@ -4241,6 +4787,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Group_Id { get; set; }
         public virtual int Supplier_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Gross_Margin { get; set; }
     }
 
@@ -4312,6 +4860,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Category_Id { get; set; }
@@ -4356,7 +4906,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual DateTime? Start_Date { get; set; }
         public virtual DateTime? End_Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Break_Hr { get; set; }
         public virtual string Location { get; set; }
         public virtual DateTime? Created_At { get; set; }
@@ -4367,6 +4921,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ExternalSystem_Id { get; set; }
         public virtual int? AbsenceType_Id { get; set; }
         public virtual int? Invoice_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
         public virtual int? Updated_By { get; set; }
         public virtual int? CreatedBy { get; set; }
@@ -4398,6 +4954,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ModuleType { get; set; }
         public virtual string EarningOrDiscountType { get; set; }
         public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
     }
 
@@ -4450,6 +5008,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
     }
 
@@ -4507,6 +5067,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ModuleType { get; set; }
         public virtual string EarningOrDiscountType { get; set; }
         public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
     }
 
@@ -4573,8 +5135,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Completion_Type { get; set; }
         public virtual int? Payment_Term { get; set; }
         public virtual bool? Has_CreditNote { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_Sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Rounding_Value { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Grand_Total { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Modified_On { get; set; }
@@ -4597,23 +5165,45 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Invoice_Id { get; set; }
         public virtual int? Product_Id { get; set; }
         public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? Parent_Row { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DB { get; set; }
         public virtual bool? Is_Parent_Row { get; set; }
         public virtual int? Hour_Ref_Id { get; set; }
         public virtual string Color { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Net_Price { get; set; }
         public virtual int? Order_Index { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG { get; set; }
         public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
@@ -4683,23 +5273,45 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int InvoiceHistory_Id { get; set; }
         public virtual int? Product_Id { get; set; }
         public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? Parent_Row { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DB { get; set; }
         public virtual bool? Is_Parent_Row { get; set; }
         public virtual int? Hour_Ref_Id { get; set; }
         public virtual string Color { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Net_Price { get; set; }
         public virtual int? Order_Index { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DG { get; set; }
         public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
@@ -4865,6 +5477,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Payment_Term { get; set; }
         public virtual int? CompletedBy { get; set; }
         public virtual DateTime? CompletedOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
@@ -4886,29 +5500,60 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EndAt { get; set; }
         public virtual bool? Ask_Customer_During_Invoice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
         public virtual string PowerOfficeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Hours_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Products_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursEstimation { get; set; }
+
         public virtual bool NotifyWhenHoursReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RoundTrip_Km { get; set; }
         public virtual int InvoiceTo { get; set; }
         public virtual int DeliveryAddress { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ExpectedEarning { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual int? ProjectAddressId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BalanceCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BalanceSale { get; set; }
         public virtual string BalanceComment { get; set; }
         public virtual string StandardOrderText { get; set; }
@@ -5068,6 +5713,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual bool? ShowWarningForOverview { get; set; }
@@ -5225,6 +5872,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsClosed { get; set; }
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
         public virtual bool RestrictInvoiceCreation { get; set; }
+        public virtual int? Position { get; set; }
     }
 
     /// <summary>
@@ -5263,6 +5911,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Number { get; set; }
         public virtual int? LocationId { get; set; }
         public virtual int? CategoryId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EstCost { get; set; }
         public virtual DateTime? Deadline { get; set; }
         public virtual int? Severity { get; set; }
@@ -5287,7 +5937,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AutoNumber { get; set; }
         public virtual int? ReportedById { get; set; }
         public virtual int? EquipmentId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InternalCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CustomerCost { get; set; }
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
@@ -5400,6 +6054,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual decimal? DefaultHours { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
+        public virtual int? DefaultDeliveryTermId { get; set; }
+
     }
 
     /// <summary>
@@ -5443,10 +6099,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Number { get; set; }
         public virtual string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual string Description { get; set; }
         public virtual string Comment { get; set; }
         public virtual int? ProductTax_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
         public virtual int? Group_Id { get; set; }
         public virtual int? UnitId { get; set; }
@@ -5455,8 +6115,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Package_Qty { get; set; }
         public virtual string Barcode { get; set; }
         public virtual bool? IsActive { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discount { get; set; }
         public virtual bool Is_Rate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Tax { get; set; }
         public virtual bool? IsDatasheetIncluded { get; set; }
         public virtual string External_Id { get; set; }
@@ -5472,24 +6136,56 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CertificateRequired { get; set; }
         public virtual string HS { get; set; }
         public virtual string COO { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GrosMargin { get; set; }
         public virtual DateTime? PriceValidFrom { get; set; }
         public virtual int? VATId { get; set; }
         public virtual int? SalesAccountId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Length { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Width { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Thickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Radius { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Area { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MaxLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MaxWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MaxThickness { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual string Image { get; set; }
@@ -5497,14 +6193,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual bool BatchRequired { get; set; }
         public virtual bool? OpenStructure { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BasePrice { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
         public virtual int? UpdatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPriceIncVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? LeadTime { get; set; }
         public virtual string Type { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
@@ -5531,6 +6235,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Cordel_Id { get; set; }
         public virtual int? Workflow_Id { get; set; }
         public virtual string WIN_Prefix { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AkontoValue { get; set; }
         public virtual bool? AvailableForChecklist { get; set; }
         public virtual int? VatCode { get; set; }
@@ -5585,8 +6291,12 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Price { get; set; }
         public virtual int Quantity { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Discount { get; set; }
         public virtual DateTime Date_Start { get; set; }
         public virtual DateTime Date_End { get; set; }
@@ -5654,6 +6364,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefaultForApprovedHours { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
+        public virtual int? OpencartId { get; set; }
     }
 
     /// <summary>
@@ -5668,9 +6379,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date { get; set; }
         public virtual string Transaction_Type { get; set; }
         public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty_Change { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Stock_Before { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Stock_After { get; set; }
         public virtual int? Transaction_Ref_Id { get; set; }
     }
@@ -5756,9 +6475,17 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GrossMargin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual DateTime? ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }

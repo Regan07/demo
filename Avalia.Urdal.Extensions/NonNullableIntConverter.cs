@@ -1,10 +1,12 @@
-﻿using Microsoft.OpenApi.Models;
-using Swashbuckle.AspNetCore.SwaggerGen;
-using System;
+﻿using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Configurations
+namespace Avalia.Urdal.Extensions
 {
     public class NonNullableIntConverter : JsonConverter
     {

@@ -2,6 +2,8 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using System;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -20,13 +22,29 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Date { get; set; }
         public string User { get; set; }
         public string Unit { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Amount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal To_Invoice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Cost { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sale_Price { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Discount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DG { get; set; }
         public string Invoiced { get; set; }
         public int Invoice_Id { get; set; }

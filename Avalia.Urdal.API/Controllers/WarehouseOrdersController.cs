@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
@@ -88,41 +89,58 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter(WarehouseOrderPaginationRequest paginationRequest)
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter(
+            [FromServices] IWarehouseServices warehousServices,
+            WarehouseOrderPaginationRequest paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
-
-            var parameters = constructProductPaginationParams(paginationRequest);
-
-            var results = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
-            var finalResult = new WarehouseOrderPaginationResponse
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
             {
-                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
-                Items = results
-            };
+                if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
-            var paginateItemsCount = results != null && results.Any() ? results.Count() : 0;
-            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
-            {
-                // to remove the last item from list
-                var list = results.ToList();
-                list.RemoveAt(list.Count - 1);
-                finalResult.Items = list.AsEnumerable();
+                var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
+
+                var results = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
+                var finalResult = new WarehouseOrderPaginationResponse
+                {
+                    Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
+                    Items = results
+                };
+
+                var paginateItemsCount = results != null && results.Any() ? results.Count() : 0;
+                if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+                {
+                    // to remove the last item from list
+                    var list = results.ToList();
+                    list.RemoveAt(list.Count - 1);
+                    finalResult.Items = list.AsEnumerable();
+                }
+
+                return finalResult;
+
             }
-
-            return finalResult;
+            else
+            {
+                return new WarehouseOrderPaginationResponse();
+            }
         }
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
-        public async Task<ActionResult<int>> GetPaginateAndFilterCount(WarehouseOrderPaginationRequest paginationRequest)
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IWarehouseServices warehousServices,
+            WarehouseOrderPaginationRequest paginationRequest)
         {
-            var parameters = constructProductPaginationParams(paginationRequest);
-
-            return await _dBProcedureRepository.GetWarehouseOrdersPaginationCount(parameters);
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
+                return await _dBProcedureRepository.GetWarehouseOrdersPaginationCount(parameters);
+            }
+            else return 0;
         }
 
-        private DynamicParameters constructProductPaginationParams(WarehouseOrderPaginationRequest paginationRequest)
+        private DynamicParameters constructProductPaginationParams(WarehouseOrderPaginationRequest paginationRequest, List<Warehouse> myWarehouses)
         {
             string searchTerm = string.Empty;
             string municipality = string.Empty;
@@ -161,20 +179,40 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
+            /* Warehouse ids pass */
+            var warehouseIds = new List<int>();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                warehouseIds = myWarehouses.Select(x => x.Id).ToList();
+            }
+            parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
+
             return parameters;
         }
 
 
         [HttpPost]
         [Route("export_orders")]
-        public async Task<ActionResult<string>> ExportOrders(WarehouseOrderPaginationRequest paginationRequest)
+        public async Task<ActionResult<string>> ExportOrders(
+            [FromServices] IWarehouseServices warehousServices,
+            WarehouseOrderPaginationRequest paginationRequest)
         {
-            paginationRequest.page = 1;
-            paginationRequest.rowsPerPage = -1;
+            var results = new List<WarehouseOrderPaginationModel>();
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                paginationRequest.page = 1;
+                paginationRequest.rowsPerPage = -1;
 
-            var parameters = constructProductPaginationParams(paginationRequest);
+                var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
 
-            var results = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
+                var response = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
+                if (response != null && response.Count() > 0)
+                {
+                    results = response.ToList();
+                }
+            }
+
             var finalResult = new WarehouseOrderPaginationResponse
             {
                 Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,

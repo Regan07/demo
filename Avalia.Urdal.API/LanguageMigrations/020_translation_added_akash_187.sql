@@ -2149,3 +2149,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccshe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'ccsheet', N'includeZeroStockProducts', N'Include Stock Item products having default location with 0 stock quantity', N'Inkluder lagervarer med standard lokasjon og 0 i beholdning', N'Include Stock Item products having default location with 0 stock quantity', N'Include Stock Item products having default location with 0 stock quantity')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'totalSaleExclVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'totalSaleExclVat', N'Total sale excl. vat', N'Totalt salg ekskl. mva', N'Total sale excl. vat', N'Total sale excl. vat')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'no_raw_materials')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'no_raw_materials', N'No raw materials', N'No raw materials', N'No raw materials', N'No raw materials')
+END;

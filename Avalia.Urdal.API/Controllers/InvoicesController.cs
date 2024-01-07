@@ -357,6 +357,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+            parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
 
             var orderCustomerIds = string.Empty;
             if (paginationRequest.OrderCustomerIds != null && paginationRequest.OrderCustomerIds.Count > 0)

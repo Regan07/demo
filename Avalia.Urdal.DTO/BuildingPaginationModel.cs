@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using System;
+using System.Text.Json.Serialization;
 
 namespace Avalia.Urdal.DTO
 {
@@ -17,6 +19,7 @@ namespace Avalia.Urdal.DTO
 
         public int? Visits_Qty_Year { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Hours_Per_Visit { get; set; }
         public string Customer_Name { get; set; }
         public string Customer_Phone { get; set; }

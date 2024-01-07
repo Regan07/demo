@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Models
         public const int INVOICE_PDF_TEMPLATE_TRUCKTECH = 3;
         public const int INVOICE_PDF_TEMPLATE_DF_RENTAL = 4;
         public const int INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER = 5;
-
+        public const int INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE = 6;
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
         public const string LEAD_IMPORT_DUPLICATES_FROM_SYSTEM = "duplicates_from_system";
