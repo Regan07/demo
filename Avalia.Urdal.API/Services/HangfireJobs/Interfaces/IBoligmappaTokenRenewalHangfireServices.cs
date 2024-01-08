@@ -1,0 +1,13 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.DAL.Models;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
+{
+    public interface IBoligmappaTokenServices
+    {
+        Task RenewTokensUsingHangfire(string dbName);
+        Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration);
+    }
+}
