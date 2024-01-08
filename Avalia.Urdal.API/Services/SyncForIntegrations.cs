@@ -130,14 +130,17 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> checkPowerofficeSyncEnabled(List<string> _enabledIntegrations)
         {
             var hasPowerofficeSyncEnabled = _enabledIntegrations.Contains(Integrations.POWEROFFICE);
-            
-            var settingObj = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
-            if (settingObj != null && settingObj.Enable_Only_PO_To_Digitool_Sync == true)
+            if (hasPowerofficeSyncEnabled)
             {
-                hasPowerofficeSyncEnabled = false;
-            }
+                var settingObj = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
+                if (settingObj != null && settingObj.Enable_Only_PO_To_Digitool_Sync == true)
+                {
+                    hasPowerofficeSyncEnabled = false;
+                }
+            }
+            
             return hasPowerofficeSyncEnabled;
         }
 
