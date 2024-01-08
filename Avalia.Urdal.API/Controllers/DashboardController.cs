@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_leads_callhistories")]
-        public async Task<ActionResult<BarChart>> GetLeadsCallHistories(ViewTypeDatePeriodFilterModel filter)
+        public async Task<ActionResult<List<RecordsByStatus>>> GetLeadsCallHistories(ViewTypeDatePeriodFilterModel filter)
         {
             return await _dashboardServices.GetLeadCallHistoryForChart(filter);
         }

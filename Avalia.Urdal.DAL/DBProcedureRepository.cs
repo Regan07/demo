@@ -1061,6 +1061,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 string query = @"
                     Select CustomerCallHistory.*
 	                    ,LeadStatus.Name as Lead_Status_After_Name
+	                    ,LeadStatus.Color as Lead_Status_After_Color
                     from CustomerCallHistory 
                     Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)

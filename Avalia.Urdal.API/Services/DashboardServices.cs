@@ -283,7 +283,7 @@ namespace Avalia.Urdal.API.Services
                 allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
             }
             var listOfStatuses = allLeadStatuses.ToList();
-            listOfStatuses.Add(new LeadStatus() { Name = "Staus not set", Color = "#808080" });
+            listOfStatuses.Add(new LeadStatus() { Name = "Status not set", Color = "#808080" });
             List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
             leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
             // Group by Responsible and LeadStatusName
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Services
                                               {
                                                   Responsible = group.Key.Responsible,
                                                   ResponsibleName = group.Key.ResponsibleName,
-                                                  LeadStatusName = group.Key.LeadStatusName ?? "Staus not set",
+                                                  LeadStatusName = group.Key.LeadStatusName ?? "Status not set",
                                                   LeadStatusColor = group.Key.LeadStatusColor ?? "#808080",
                                                   Count = group.Count()
                                               })
@@ -329,7 +329,7 @@ namespace Avalia.Urdal.API.Services
 
 
         /* Get Lead phones history for chart */
-        public async Task<BarChart> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
+        public async Task<List<RecordsByStatus>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
         {
             if (filter == null)
             {
@@ -476,29 +476,35 @@ namespace Avalia.Urdal.API.Services
         }
 
         /* Get Lead Call history By view type */
-        private BarChart getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
         {
-            BarChart barChart = new BarChart();
-            barChart.Labels = new List<string>();
-            barChart.Values = new List<object>();
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
             {
                 var allDays = CommonHelper.GetAllBetweenDates(start, end);
                 foreach (var day in allDays)
                 {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
                     var records = leadsCallHistories.Where(x => x.Date.Date == day.Date);
-                    barChart.Labels.Add(day.ToString("dd.MM.yyyy"));
-                    barChart.Values.Add(records.Count());
+                    recordsByStatus.Label = day.ToString("dd.MM.yyyy");
+                    recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
+                            .Select(group => new RecordsCountByStatus
+                            {
+                                Total = group.Count(),
+                                Status= group.Key.StatusAfter ?? 0,
+                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
+                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
+                            }).ToList();
+                    recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
                 }
             }
-            return barChart;
+            return result;
         }
 
-        private BarChart getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
         {
-            BarChart barChart = new BarChart();
-            barChart.Labels = new List<string>();
-            barChart.Values = new List<object>();
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
             {
                 var entries = from F in leadsCallHistories
@@ -508,7 +514,7 @@ namespace Avalia.Urdal.API.Services
                               {
                                   Year = FGroup.Key.Year,
                                   Week = FGroup.Key.Week + 1,
-                                  Count = FGroup.Count()
+                                  callHistories = FGroup.ToList()
                               };
                 var startYear = start.Year;
                 var endYear = end.Year;
@@ -518,21 +524,30 @@ namespace Avalia.Urdal.API.Services
                 {
                     for (int week = startWeek; week <= endWeek; week++)
                     {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
                         var records = entries.Where(x => x.Week == week && x.Year == year);
-                        barChart.Labels.Add($"Week-{week}-{year}");
-                        barChart.Values.Add(records.Sum(x => x.Count));
+                        var callHistories = records.SelectMany(x => x.callHistories).ToList();
+                        recordsByStatus.Label = $"Week-{week}-{year}";
+                        recordsByStatus.Values = callHistories.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
+                            .Select(group => new RecordsCountByStatus
+                            {
+                                Total = group.Count(),
+                                Status = group.Key.StatusAfter ?? 0,
+                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
+                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
+                            }).ToList();
+                        recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
                     }
                 }
 
             }
-            return barChart;
+            return result;
         }
 
-        private BarChart getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
         {
-            BarChart barChart = new BarChart();
-            barChart.Labels = new List<string>();
-            barChart.Values = new List<object>();
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
             {
                 var startYear = start.Year;
@@ -542,23 +557,29 @@ namespace Avalia.Urdal.API.Services
                 {
                     for (int month = start.Month; month <= end.Month; month++)
                     {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
                         var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
                         var culture = CultureInfo.CreateSpecificCulture("no");
-                        string date = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year}";
-
-                        barChart.Labels.Add(date);
-                        barChart.Values.Add(records.Count());
+                        recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year}";
+                        recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
+                            .Select(group => new RecordsCountByStatus
+                            {
+                                Total = group.Count(),
+                                Status = group.Key.StatusAfter ?? 0,
+                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
+                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
+                            }).ToList();
+                        recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
                     }
                 }
             }
-            return barChart;
+            return result;
         }
 
-        private BarChart getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
         {
-            BarChart barChart = new BarChart();
-            barChart.Labels = new List<string>();
-            barChart.Values = new List<object>();
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
             {
                 var startYear = start.Year;
@@ -566,14 +587,23 @@ namespace Avalia.Urdal.API.Services
 
                 for (int year = startYear; year <= endYear; year++)
                 {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
                     var records = leadsCallHistories.Where(x => x.Date.Year == year);
-                    barChart.Labels.Add("" + year);
-                    barChart.Values.Add(records.Count());
+                    recordsByStatus.Label = "" + year;
+                    recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
+                            .Select(group => new RecordsCountByStatus
+                            {
+                                Total = group.Count(),
+                                Status = group.Key.StatusAfter ?? 0,
+                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
+                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
+                            }).ToList();
+                    recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
                 }
             }
-            return barChart;
+            return result;
         }
-
 
     }
 }
