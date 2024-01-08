@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -27,10 +29,17 @@ namespace Avalia.Urdal.API.Models
 
     public class CCSheetListModel : CCSheet
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Difference { get; set; }
         public string WarehouseName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Counted { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Counted { get; set; }
         public string Type { get; set; }
     }
@@ -42,13 +51,22 @@ namespace Avalia.Urdal.API.Models
         public string BatchNumber { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
+        public string ProductBarcode { get; set; }
         public bool ProductHasBatch { get; set; }
         public string ProductUnit { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Counted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalesPrice { get; set; }
         public string ProductGroupNumber { get; set; }
         public string ProductGroupName { get; set; }

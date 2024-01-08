@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -76,10 +78,14 @@ namespace Avalia.Urdal.API.Models
     public class FikenProduct
     {
         public string name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitPrice { get; set; }
         public string incomeAccount { get; set; }//sale account from our app
         public bool active { get; set; }
         public string productNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal stock { get; set; }
         public string note { get; set; }
 
@@ -104,13 +110,22 @@ namespace Avalia.Urdal.API.Models
 
     public class FikenInvoiceLine
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal net { get; set; }
         //public decimal vat { get; set; }
         public string vatType { get; set; }
         // public decimal gross { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal vatInPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal quantity { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal discount { get; set; }
         public string productName { get; set; }
         public Int64? productId { get; set; }

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -8,16 +10,32 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string Description { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnOrder { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalePrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? BasePrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? OnCustomerOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Available { get; set; }
         public int Total { get; set; }
         public List<int> ListOfWarehouseOrders { get; set; }
         public List<int> ListOfCustomerOrders { get; set; }
+
+        //[JsonConverter(typeof(NumericConverter<float>))]
         //public float MinStock { get; set; }
 
         public string SupplierName { get; set; }
@@ -32,11 +50,20 @@ namespace Avalia.Urdal.API.Models
         public string WarehouseName { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnOrder { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnCustomerOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }
         public List<ReceivedOrderWrapper> ReceivedOrderWithBatches { get; set; }
+        public List<ReceivedOrderWrapper> ReceivedOrderWithSaleOrderReferences { get; set; }
         public List<int> WarehouseOrderIds { get; set; }
     }
 
@@ -44,6 +71,7 @@ namespace Avalia.Urdal.API.Models
     {
         //public string SearchTerm { get; set; }
         public int? Warehouse { get; set; }
+        public List<int> WarehouseIds { get; set; }
         public int? ProductId { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }
@@ -61,6 +89,7 @@ namespace Avalia.Urdal.API.Models
 
     public class InventoryResponseModel
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalInventory { get; set; }
         public int TotalWarehouses { get; set; }
         public int TotalLocations { get; set; }
@@ -75,9 +104,17 @@ namespace Avalia.Urdal.API.Models
         public string MainSupplierName { get; set; }
         public string Warehouse { get; set; }
         public string Location { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPrice { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalInventory { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Difference { get; set; }
     }
 
@@ -93,6 +130,8 @@ namespace Avalia.Urdal.API.Models
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
         public string CustomerName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
         public DateTime? OrderDate { get; set; }
         public DateTime? EstimateDeliveryDate { get; set; }
@@ -102,6 +141,8 @@ namespace Avalia.Urdal.API.Models
     public class OpenOrderData
     {
         public int Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<float>))]
         public float Qty { get; set; }
     }
 
@@ -112,13 +153,35 @@ namespace Avalia.Urdal.API.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }
         public bool StockItem { get; set; }
         public string SalesUnit { get; set; }
         public string OrderUnit { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PackageQty { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MinimumQty { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MonthsUsage { get; set; }
+    }
+
+    public class WarehouseReservedStockForSaleOrder
+    {
+        public int OrderId { get; set; }
+        public int OrderOverviewId { get; set; }
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal OnStock { get; set; }
     }
 }

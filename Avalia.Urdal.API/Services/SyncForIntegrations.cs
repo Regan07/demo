@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<ProductCategory> _productCategoryRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -73,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<ProductCategory> productCategoryRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<ProductGroup> productGroupRepository,
             ILoggerManager logger)
         {
 
@@ -104,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _productCategoryRepository = productCategoryRepository;
             _hoursRepository = hoursRepository;
+            _productGroupRepository = productGroupRepository;
             _logger = logger;
         }
 
@@ -1737,6 +1740,72 @@ namespace Avalia.Urdal.API.Services
             return productCategories;
         }
         #endregion
+        #region ProductGroup
+        public async Task<ProductGroup> On_ProductGroupCreate(ProductGroup productGroup)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                var ocProductCategory = await _opencartServices.CreateOrUpdateGroupAsCategory(productGroup);
+                if (ocProductCategory > 0)
+                {
+                    productGroup.OpencartId = ocProductCategory;
+                }
+            }
+
+            return productGroup;
+        }
+
+        public async Task<ProductGroup> On_ProductGroupCategoryUpdate(ProductGroup productGroup)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            bool updateNeeded = false;
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                var ocProductCategory = await _opencartServices.CreateOrUpdateGroupAsCategory(productGroup);
+                if (ocProductCategory > 0)
+                {
+                    productGroup.OpencartId = ocProductCategory;
+                    updateNeeded = true;
+                }
+            }
+
+            if (updateNeeded)
+            {
+                productGroup = await _productGroupRepository.Update(productGroup);
+            }
+
+            return productGroup;
+        }
+
+        public async Task<ProductGroup> On_ProductGroupCategoryDelete(ProductGroup productGroup)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                await _opencartServices.DeleteCategory((int)productGroup.OpencartId);
+            }
+
+            return productGroup;
+        }
+
+        public async Task<List<ProductGroup>> On_ProductGroupCategoryDelete(List<ProductGroup> productGroups)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                foreach (var category in productGroups)
+                {
+                    await _opencartServices.DeleteCategory((int)category.OpencartId);
+                }
+            }
+
+            return productGroups;
+        }
+        #endregion
 
         #region Order
         public async Task<Order> On_OrderCreate(Order order)
@@ -2266,30 +2335,49 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task SyncTheApprovedHour(Hour hour)
+        public async Task SyncTheApprovedHour(List<Hour> hours)
         {
-            //var _enabledIntegrations = await GetEnabledIntegrations();
-            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            //if (hours != null && hours.Any())
             //{
-            //    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
-            //    if (hoursResult != null && string.IsNullOrEmpty(hour.Tripletex_Id))
+            //    var _enabledIntegrations = await GetEnabledIntegrations();
+            //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             //    {
-            //        hour.Tripletex_Id = hoursResult.id.ToString();
-            //        hour.Tripletex_Url = hoursResult.url;
-            //        await _hoursRepository.Update(hour);
+            //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
+            //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
+            //        {
+            //            foreach(var hour in hours)
+            //            {
+            //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
+            //                {
+            //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+            //                    if (hoursResult != null)
+            //                    {
+            //                        hour.Tripletex_Id = hoursResult.id.ToString();
+            //                        hour.Tripletex_Url = hoursResult.url;
+            //                        await _hoursRepository.Update(hour);
+            //                    }
+            //                }
+            //            }
+            //        }
             //    }
             //}
         }
 
-        public async Task RemoveTheHourEntry(Hour hour)
+        public async Task RemoveTheHourEntry(List<Hour> hours)
         {
             //var _enabledIntegrations = await GetEnabledIntegrations();
             //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             //{
-            //    await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
-            //    hour.Tripletex_Id = null;
-            //    hour.Tripletex_Url = null;
-            //    await _hoursRepository.Update(hour);
+            //    foreach (var hour in hours)
+            //    {
+            //        if (!string.IsNullOrEmpty(hour.Tripletex_Id))
+            //        {
+            //            await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
+            //            hour.Tripletex_Id = null;
+            //            hour.Tripletex_Url = null;
+            //            await _hoursRepository.Update(hour);
+            //        }
+            //    }
             //}
         }
 

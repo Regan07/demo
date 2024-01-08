@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -352,6 +353,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("open_bulk_save/{api_key}")]
         public async Task<ActionResult<bool>> OpenBulkSave(
+            [FromServices] ILoggerManager logger,
             // [FromServices] ISharePointGraphServices sharePointGraphServices,
             // int id,
             string api_key,
@@ -378,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenant);
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, logger, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
             }
             return true;
@@ -622,8 +624,9 @@ namespace Avalia.Urdal.API.Controllers
             result.Orders = new List<OrderOverviewReportOrder>();
 
             var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT 
-                || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT 
+                || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
             {
@@ -747,7 +750,8 @@ namespace Avalia.Urdal.API.Controllers
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
             var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
-            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                                                                && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
 
             if (request != null)
             {

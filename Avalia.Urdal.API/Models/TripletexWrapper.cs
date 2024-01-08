@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -122,8 +124,14 @@ namespace Avalia.Urdal.API.Models
         public string number { get; set; }
         public string description { get; set; }
         public string elNumber { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal profitInPercent { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
         public string ean { get; set; }
@@ -150,7 +158,11 @@ namespace Avalia.Urdal.API.Models
         public string number { get; set; }
         public string description { get; set; }
         public string ean { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
 
@@ -207,6 +219,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string name { get; set; }
         public string number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal percentage { get; set; }
     }
 
@@ -214,9 +228,17 @@ namespace Avalia.Urdal.API.Models
     {
         public TripletexEntity product { get; set; }
         public string description { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal count { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitCostCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitPriceExcludingVatCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal discount { get; set; }
         // public TripletexEntity vatType { get; set; }
     }
@@ -286,10 +308,20 @@ namespace Avalia.Urdal.API.Models
     {
         public TripletexEntity product { get; set; }
         public string description { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal count { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitCostCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal unitPriceExcludingVatCurrency { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal amountExcludingVatCurrency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal discount { get; set; }
         //public TripletexEntity order { get; set; }
         public TripletexEntity vatType { get; set; }
@@ -328,6 +360,8 @@ namespace Avalia.Urdal.API.Models
         public TripletexEntity activity { get; set; }
         public TripletexEntity employee { get; set; }
         public string date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? hours { get; set; }
     }
 

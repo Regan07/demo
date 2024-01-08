@@ -69,12 +69,19 @@ namespace Avalia.Urdal.API.Helpers
             return dates;
         }
 
+        public static int GetWeekNumber(DateTime date)
+        {
+            Calendar calendar = CultureInfo.InvariantCulture.Calendar;
+            int weekNumber = calendar.GetWeekOfYear(date, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            return weekNumber;
+        }
+
         public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
         {
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
 
             //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
-            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month + 1, 1).AddDays(-1);
+            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
             if (lastDateOfTheMonth == endDate)
             {
                 endDate = endDate.AddDays(1);
@@ -87,6 +94,76 @@ namespace Avalia.Urdal.API.Helpers
 
             return monthsBetween;
         }
+
+        public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
+        {
+            var startWeekNumber = GetWeekNumber(startDate);
+            var endWeekNumber = GetWeekNumber(endDate);
+
+            // Calculate the number of weeks between the dates
+            var numberOfWeeks = endWeekNumber - startWeekNumber + 1;
+
+            //TimeSpan timeSpan = endDate - startDate;
+            //int numberOfWeeks = timeSpan.Days / 7;
+
+            return numberOfWeeks;
+        }
+
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
+        {
+            var avgDaysInPeriod = 5;
+
+            if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
+            {
+                avgDaysInPeriod = 21;
+            }
+            else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
+            {
+                avgDaysInPeriod = 5;
+            }
+
+            decimal result = 0;
+
+
+            var dateStart = startDate;
+
+            while (dateStart <= endDate)
+            {
+                var periodStart = dateStart;
+
+                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : dateStart.AddDays(7);
+
+                var periodEnd = nextPeriodDateStart.AddDays(-1);
+
+                if (periodEnd > endDate)
+                {
+                    // partial month
+                    periodEnd = endDate;
+
+                    var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+                    decimal workingDaysCountBetweenPeriod = workingDaysBetweenPeriod.Count();
+
+                    result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
+
+                }
+                else
+                {
+                    // full month
+                    result = result + 1;
+                }
+
+                dateStart = nextPeriodDateStart;
+
+            }
+
+            result = Math.Round(result, 2, MidpointRounding.AwayFromZero);
+
+            return result;
+        }
+
 
         public static T Clone<T>(this T source)
         {
@@ -575,7 +652,7 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList)
+        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList, string locale = "")
         {
             string stateText = "";
             if (state > 0)
@@ -585,10 +662,11 @@ namespace Avalia.Urdal.API.Helpers
                 if (statusObj != null)
                 {
                     stateText = statusObj.Name;
-
-                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey("No_Value") && statusObj.TranslationObj["No_Value"] != null)
+                    var lang = "No";
+                    if (!string.IsNullOrEmpty(locale)) lang = FirstCharToUpper(locale);
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey($"{lang}_Value") && statusObj.TranslationObj[$"{lang}_Value"] != null)
                     {
-                        stateText = statusObj.TranslationObj["No_Value"].ToString();
+                        stateText = statusObj.TranslationObj[$"{lang}_Value"].ToString();
                     }  
                 }
 
@@ -1125,7 +1203,10 @@ namespace Avalia.Urdal.API.Helpers
                 doc.LoadHtml(htmlContent);
 
                 // Check for essential tags
-                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                // var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'doctype')]");
+
+
                 /*var htmlNode = doc.DocumentNode.SelectSingleNode("//html");
                 var headNode = doc.DocumentNode.SelectSingleNode("//head");
                 var bodyNode = doc.DocumentNode.SelectSingleNode("//body");*/
@@ -1137,7 +1218,7 @@ namespace Avalia.Urdal.API.Helpers
                 }
                 return false;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 throw new Exception("Content is not valid html");
             }

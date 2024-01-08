@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DTO
@@ -19,7 +21,11 @@ namespace Avalia.Urdal.DTO
         public DateTime? Due_Date { get; set; }
         public DateTime? Completed_Date { get; set; }
         public int? Payment_Term { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Rounding_Value { get; set; }
 
         public string CustomerData { get; set; }
@@ -38,10 +44,20 @@ namespace Avalia.Urdal.DTO
     {
         public int InvoiceItem_Id { get; set; }
         public int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Sum_Ex_Vat { get; set; }
+
+
         public string ProductName { get; set; }
         public string ProductDescription { get; set; }
         // public string Sku_Code { get; set; }
@@ -54,7 +70,11 @@ namespace Avalia.Urdal.DTO
     {
         public InvoiceEHF InvoiceEHF { get; set; }
         public IEnumerable<InvoiceItemEHF> ListOfInvoiceItemEHF { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GetInvoiceSumExVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GetInvoiceMVA { get; set; }
     }
 
@@ -73,12 +93,27 @@ namespace Avalia.Urdal.DTO
         public int Invoice_Id { get; set; }
         public List<InvoiceAttachments> InvoiceAttachments { get; set; }
     }
+    public class ModuleAttachmentsRequest
+    {
+        public int RecordId { get; set; }
+        public List<ModuleAttachments> Attachments { get; set; }
+    }
+
     public class RentalApprovalAttachmentsRequest
     {
         public int RentalApprovalId { get; set; }
         public List<InvoiceAttachments> RentalApprovalAttachments { get; set; }
     }
     public class InvoiceAttachments
+    {
+        public string FileName { get; set; }
+        public string FileUrl { get; set; }
+        public string FileId { get; set; }
+        public int Position { get; set; }
+
+    }
+
+    public class ModuleAttachments
     {
         public string FileName { get; set; }
         public string FileUrl { get; set; }

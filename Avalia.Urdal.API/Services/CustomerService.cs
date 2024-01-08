@@ -199,6 +199,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"V{row}"].Value = "Poststed";
                 worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"W{row}"].Value = "Kundeklubb";
+                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
 
                 foreach (var item in customers)
                 {
@@ -229,6 +231,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"T{row}"].Value = item.Address ?? String.Empty;
                     worksheet.Cells[$"U{row}"].Value = item.PostCode ?? String.Empty;
                     worksheet.Cells[$"V{row}"].Value = item.City ?? String.Empty;
+                    worksheet.Cells[$"W{row}"].Value = item.CustomerClub;
                 }
 
                 for (int i = 1; i <= 9; i++)
@@ -318,6 +321,8 @@ namespace Avalia.Urdal.API.Services
                         model.PostCode = cells[$"U{row}"].Text;
                         
                         model.City = cells[$"V{row}"].Text;
+
+                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"W{row}"].Text);
 
                         models.Add(model);
                     }

@@ -127,6 +127,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerAddress>, DBRepository<CustomerAddress>>();
             services.AddScoped<IPDOData<CustomerAddress>, PDOData<CustomerAddress>>();
 
+            services.AddScoped<IDBRepository<LeadAddress>, DBRepository<LeadAddress>>();
+            services.AddScoped<IPDOData<LeadAddress>, PDOData<LeadAddress>>();
+
             services.AddScoped<IDBRepository<City>, DBRepository<City>>();
             services.AddScoped<IPDOData<City>, PDOData<City>>();
 
@@ -198,6 +201,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<UserRole>, DBRepository<UserRole>>();
             services.AddScoped<IPDOData<UserRole>, PDOData<UserRole>>();
+
+            services.AddScoped<IDBRepository<Department>, DBRepository<Department>>();
+            services.AddScoped<IPDOData<Department>, PDOData<Department>>();
 
             services.AddScoped<IDBRepository<Product>, DBRepository<Product>>();
             services.AddScoped<IPDOData<Product>, PDOData<Product>>();
@@ -366,6 +372,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<InvoiceAttachmentFile>, DBRepository<InvoiceAttachmentFile>>();
             services.AddScoped<IPDOData<InvoiceAttachmentFile>, PDOData<InvoiceAttachmentFile>>();
+
+            services.AddScoped<IDBRepository<OfferAttachmentFile>, DBRepository<OfferAttachmentFile>>();
+            services.AddScoped<IPDOData<OfferAttachmentFile>, PDOData<OfferAttachmentFile>>();
+
+            services.AddScoped<IDBRepository<ProductOfferAttachment>, DBRepository<ProductOfferAttachment>>();
+            services.AddScoped<IPDOData<ProductOfferAttachment>, PDOData<ProductOfferAttachment>>();
 
             services.AddScoped<IDBRepository<InvoiceSetting>, DBRepository<InvoiceSetting>>();
             services.AddScoped<IPDOData<InvoiceSetting>, PDOData<InvoiceSetting>>();
@@ -850,6 +862,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductInvoiceAttachment>, DBRepository<ProductInvoiceAttachment>>();
             services.AddScoped<IPDOData<ProductInvoiceAttachment>, PDOData<ProductInvoiceAttachment>>();
+
+            services.AddScoped<IDBRepository<RentalSetting>, DBRepository<RentalSetting>>();
+            services.AddScoped<IPDOData<RentalSetting>, PDOData<RentalSetting>>();
+
         }
     }
 }

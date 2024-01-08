@@ -1,9 +1,9 @@
-﻿using System.Threading.Tasks;
+﻿//using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Interfaces
-{
-    public interface IBinServices
-    {
-        Task<bool> AddToBin(int moduleId, object data);
-    }
-}
+//namespace Avalia.Urdal.API.Services.Interfaces
+//{
+//    public interface IBinServices
+//    {
+//        Task<bool> AddToBin(int moduleId, object data);
+//    }
+//}

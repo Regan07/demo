@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models.Production
 {
@@ -23,13 +25,27 @@ namespace Avalia.Urdal.API.Models.Production
         public int? SaleOrderStatus { get; set; }
     }
 
+    public class ProductionItemSimplified
+    {
+        public int Id { get; set; }
+        public int Product_Id { get; set; }
+        public decimal? Quantity { get; set; }
+        public List<ProductionOrderItemViewModel> Items { get; set; }
+    }
+
+
     public class ProductionItem
     {
         public int Id { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
+        public string Unit_Name { get; set; }
         public bool BatchRequired { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Quantity { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Remaining_Qty { get; set; }
         public string States { get; set; }
         public bool Is_Generate_WIN { get; set; }
@@ -42,6 +58,7 @@ namespace Avalia.Urdal.API.Models.Production
     public class ProductionOrderItemViewModel : ProductionOrderItem
     {
         public string Product_Name { get; set; }
+        public string User_Name { get; set; }
         public string Product_Number { get; set; }
         public string Status_Text { get; set; }
         public bool Having_Return_Production { get; set; }
@@ -58,8 +75,14 @@ namespace Avalia.Urdal.API.Models.Production
         public DateTime? Started_Date { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Ordered { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Produced { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? In_Production { get; set; }
         public string Status { get; set; }
         public string WIN_Number { get; set; }
@@ -73,7 +96,11 @@ namespace Avalia.Urdal.API.Models.Production
         public string Product_Number { get; set; }
         public string Product_Name { get; set; }
         public DateTime? Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? In_Production { get; set; }
         public int Status { get; set; }
         public string Status_Text { get; set; }
@@ -108,7 +135,11 @@ namespace Avalia.Urdal.API.Models.Production
         public DateTime? Completed_On { get; set; }
         public string Completed_By { get; set; }
         public string WIN_Number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ProducedQty { get; set; }
     }
 
@@ -125,30 +156,47 @@ namespace Avalia.Urdal.API.Models.Production
         public int Product_Id { get; set; }
         public string Product_Number { get; set; }
         public string Product_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Ordered { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Produced { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? In_Production { get; set; }
 
         //extra info
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Plan_Weight { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Forging_Weight { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Plan_Measure_1 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Plan_Measure_2 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Plan_Measure_3 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Forging_Measure_1 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Forging_Measure_2 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Forging_Measure_3 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Order_Measure_1 { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Order_Measure_2 { get; set; }
+
     }
 
     public class RawMaterialViewForProductionOrderReport
@@ -157,9 +205,15 @@ namespace Avalia.Urdal.API.Models.Production
         public int RawMaterial_Id { get; set; }
         public string RawMaterial_Number { get; set; }
         public string RawMaterial_Name { get; set; }
-        public decimal? In_Production { get; set; }
-        public decimal? Produced { get; set; }
         public bool Finish { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? In_Production { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Produced { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Rest { get; set; }
         public bool Extradit_Now { get; set; }
         public string Unit { get; set; }

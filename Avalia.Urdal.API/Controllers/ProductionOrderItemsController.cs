@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -97,17 +99,26 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ReturnProductionHistory> returnProductionHistory,
             [FromServices] IDBRepository<ProductionOrderItem> productOrderItemsManipulations,
+            [FromServices] IDBRepository<User> usersManipulations,
+            [FromServices] IMapper mapper,
             int id)//Order item id
         {
+            var allUsers = await usersManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 
             var productionHistories = await productionHistory.GetMultiple(x => x.ProductionOrderItem_Id == id);
-            foreach (var item in productionHistories)
+            IEnumerable<ProductionOrderItemHistoryViewModel> productionHistoriesList = mapper.Map<List<ProductionOrderItemHistoryViewModel>>(productionHistories);
+            foreach (var item in productionHistoriesList)
             {
                 ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();
                 historyWrapper.Type = 1;
                 historyWrapper.Date = item.Date_On;
+                if(item.User_Id != null && item.User_Id != 0)
+                {
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == item.User_Id);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) item.User_Name = userObj.Name;
+                }
                 historyWrapper.History = JsonConvert.SerializeObject(item);
                 historyWrapper.Created_On = item.Created_On;
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
@@ -226,11 +237,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+            [FromServices] IAuthServices authServices,
             ProductionOrderItem obj)
         {
             if (obj.Id == 0)
             {
                 var firstState = await workflowStateRepo.GetSingle(x => x.IsFirstStep);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    obj.User_Id = authServices.GetUserId();
+                }
 
                 obj = await _commonManipulations.Add(obj);
                 var planningHistory = await productionHistory.GetSingle(x => x.ProductionOrderItem_Id == obj.Id
@@ -276,6 +293,122 @@ namespace Avalia.Urdal.API.Controllers
             return obj;
         }
 
+
+        [HttpPost]
+        [Route("update_items_state/{order_id}")]
+        public async Task<ActionResult<List<ProductionOrderItem>>> UpdateProductionAsync(
+             [FromServices] IProductionOrderServices productionOrderServices,
+             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
+             [FromServices] IDBRepository<Product> productRepo,
+             [FromServices] IDBRepository<ProductionOrder> productionOrdRepo,
+             int order_id,
+             [FromBody] ProductionOrderItemsChangeStateModel model)
+        {
+            var result = new List<ProductionOrderItem>();
+
+            if (model.Ids != null && model.Ids.Any())
+            {
+
+                var orderObj = await productionOrdRepo.GetById(order_id);
+
+                if (orderObj != null)
+                {
+
+                    var orderItems = await _commonManipulations.GetMultiple(x => model.Ids.Contains(x.Id));
+                    if (orderItems != null && orderItems.Any())
+                    {
+                        var allWorkFlowStates = await workflowStateRepo.GetAll();
+                        var allWorkFlows = await productWorkflowsRepo.GetAll();
+                    
+                        var productIds = orderItems.Select(x => x.Product_Id).ToList();
+                        var products = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
+
+                        var statusUpdatedItems = new List<ProductionOrderItem>();
+
+                        foreach (var item in orderItems)
+                        {
+                            var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+                            if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
+                            {
+                                var workFlowObj = allWorkFlows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+
+                                if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
+                                {
+                                    var workflowStates = new List<int>();
+
+                                    try
+                                    {
+                                        workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+
+                                    } catch
+                                    {
+                                        workflowStates = new List<int>();
+                                    }
+
+                                    if (workflowStates != null && workflowStates.Any())
+                                    {
+                                        var oldState = item.Status;
+                                        var newState = item.Status;
+                                        if (model.ChangeItemStateTo == "complete")
+                                        {
+                                            newState = workflowStates.Last();
+                                        }
+                                        else
+                                        {
+                                            var currenStateIndex = workflowStates.FindIndex(x => item.Status == x);
+                                            if (model.ChangeItemStateTo == "prev")
+                                            {
+                                                // we are not allowing go staterted products state to first state
+                                                if (currenStateIndex > 1)
+                                                {
+                                                    newState = workflowStates[currenStateIndex - 1];
+                                                }
+                                            }
+                                            else if (model.ChangeItemStateTo == "next")
+                                            {
+                                                if (currenStateIndex < workflowStates.Count)
+                                                {
+                                                    newState = workflowStates[currenStateIndex + 1];
+                                                }
+                                            }
+                                        }
+
+
+                                        if (newState != oldState)
+                                        {
+                                            item.Status = newState;
+                                            if (newState == workflowStates.Last())
+                                            {
+                                                item.Produced = item.In_Production;
+                                            }
+
+                                            var newItem = await _commonManipulations.Update(item);
+
+                                            //add history
+                                            await productionOrderServices.AddOrderItemHistory(newItem, true);
+
+                                            statusUpdatedItems.Add(newItem);
+
+                                            result.Add(newItem);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (orderItems != null && orderItems.Any())
+                        {
+                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                        }
+                    }
+                }
+
+            }
+
+            return result;
+        }
+
         [HttpPost]
         [Route("update_production")]
         public async Task<ActionResult<ProductionOrderItem>> UpdateProductionAsync(
@@ -289,22 +422,25 @@ namespace Avalia.Urdal.API.Controllers
 
             await productionOrderServices.UpdateOrderItemsAndAdjustStock(obj.Order_Id, new List<ProductionOrderItem> { obj }, warehouseId ?? 0, locationId ?? 0, batchNumber);
 
-            if (obj != null && obj.Status != null && !obj.Status.Equals(lastWorkState.Id))
+            if (obj != null && obj.Status != null)
             {
-                //update status now
-                obj.Status = new_status;
-                obj.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED;
-                obj.Comments = string.Empty;
-                obj.In_Production = obj.Produced;
-                obj.Produced = null;
-                obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
-                //add history
-                await productionOrderServices.AddOrderItemHistory(obj, true);
-            }
-            else if (obj != null && obj.Status != null && obj.Status.Equals(lastWorkState.Id))
-            {
-                obj.In_Production = obj.Produced;
-                obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                if (obj.Status.Equals(lastWorkState.Id))
+                {
+                    obj.In_Production = obj.Produced;
+                    obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                }
+                else
+                {
+                    //update status now
+                    obj.Status = new_status;
+                    obj.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED;
+                    obj.Comments = string.Empty;
+                    obj.In_Production = obj.Produced;
+                    obj.Produced = null;
+                    obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                    //add history
+                    await productionOrderServices.AddOrderItemHistory(obj, true);
+                }
             }
 
             return obj;

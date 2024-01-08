@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
         }
 
-        private async Task<TripletexSetting> getTripletexConfiguration()
+        public async Task<TripletexSetting> getTripletexConfiguration()
         {
             var tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
             return tripletexConfiguration;
@@ -1307,9 +1307,22 @@ namespace Avalia.Urdal.API.Services
                 var worktypeObj = await _worktypeRepository.GetById(hour.Work_Id ?? 0);
                 if (worktypeObj != null)
                 {
+                    // if the worktype not synced, then sync it to tripletex
+                    if (string.IsNullOrEmpty(worktypeObj.Tripletex_Id))
+                    {
+                        var workType = await SyncWorktypeToTripletexActivity(worktypeObj);
+                        if (workType != null)
+                        {
+                            worktypeObj.Tripletex_Id = workType.id.ToString();
+                            worktypeObj.Tripletex_Url = workType.url;
+                            worktypeObj = await _worktypeRepository.Update(worktypeObj);
+                        }
+                    }
+
                     int activityTripletexId = CommonHelper.ParseStringToInt(worktypeObj.Tripletex_Id);
                     tripletexTimeEntry.activity = new TripletexEntity() { id = activityTripletexId, url = worktypeObj.Tripletex_Url };
                 }
+
                 // setting up employee!
                 var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
                 if (userObj != null)
@@ -1372,7 +1385,11 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string _sessionToken = await returnSessionToken();
-            var tripletexProduct = await mapProductToTripletexProduct(product);
+
+            var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
+            var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
+
+            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/product";
 
@@ -1555,7 +1572,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product)
+        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
             tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
@@ -1587,6 +1604,15 @@ namespace Avalia.Urdal.API.Services
                             tripletexProduct.productUnit = units[0];
                         }
                     }
+                }
+            }
+
+            if(product.VATId != null)
+            {
+                var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)product.VATId);
+                if (vatType != null)
+                {
+                    tripletexProduct.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
                 }
             }
 

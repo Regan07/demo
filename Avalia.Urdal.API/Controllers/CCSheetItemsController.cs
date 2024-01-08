@@ -147,12 +147,17 @@ namespace Avalia.Urdal.API.Controllers
             var productObj = await productsRepository.GetById(obj.ProductId);
             if (productObj != null)
             {
-                obj.CostPrice = productObj.CostPrice ?? 0;
+                if (obj.CostPrice == null || obj.CostPrice == 0)
+                {
+                    obj.CostPrice = productObj.CostPrice;
+                }
                 obj.SalesPrice = productObj.SalesPrice ?? 0;
             }
 
             obj.Created_By = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
+            obj.Updated_On = DateTime.Now;
+            obj.Updated_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 
             return newObj;

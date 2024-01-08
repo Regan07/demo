@@ -23,10 +23,13 @@ namespace Avalia.Urdal.API.Models
         public int? Type_Id { get; set; }
         public int? ProjectLeadId { get; set; }
         public List<string> Columns { get; set; }
+        public int ReportType { get; set; } // 1-default offer list, 2-Offer per product
+        public string Locale { get; set; } // 1-default offer list, 2-Offer per product
     }
 
     public class ShareOfferReportModel : ReportsOfferRequestModel
     {
+        public int? OfferId { get; set; }
         public List<string> To { get; set; }
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
         public string Content { get; set; }

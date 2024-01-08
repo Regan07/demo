@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Configurations;
+using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 
@@ -31,6 +32,11 @@ namespace Avalia.Urdal.API.Models
         public bool copy_equipments { get; set; }
         public bool copy_buildings { get; set; }
         public bool copy_checklists { get; set; }
+    }
+
+    public class OrderIndexReference
+    {
+        public int order_index { get; set; }
     }
 
 }

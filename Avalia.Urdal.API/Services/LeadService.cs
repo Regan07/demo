@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
@@ -22,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<Customer> _customerManipulations;
         private readonly IDBRepository<LeadContact> _leadContactRepository;
+        private readonly IDBRepository<LeadAddress> _leadAddressRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
         private readonly IAuthServices _authServices;
@@ -33,11 +35,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerManipulations,
             IDBRepository<User> userRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
+            IDBRepository<LeadAddress> leadAddressRepository,
             IAuthServices authServices,
             IDBRepository<LeadHistory> leadHistoryRepo)
         {
             _leadRepository = leadRepository;
             _leadContactRepository = leadContactRepository;
+            _leadAddressRepository = leadAddressRepository;
             _userRepository = userRepository;
             _leadStatusRepository = leadStatusRepository;
             _customerManipulations = customerManipulations;
@@ -53,21 +57,11 @@ namespace Avalia.Urdal.API.Services
             return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
         }
 
-        public async Task<string> ExportLeads(List<int> leadIds)
+        public async Task<string> ExportLeads(List<LeadPaginationModel> leads)
         {
-            var allLeads = await _leadRepository.GetAll();
             var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModelWithMainContact>();
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allLeadStatus = await _leadStatusRepository.GetAll();
-            List<Lead> leads = new List<Lead>();
-            if (leadIds != null && leadIds.Count > 0)
-            {
-                leads = allLeads.Where(x => leadIds.Contains(x.Id)).ToList();
-            }
-            else
-            {
-                leads = allLeads.ToList();
-            }
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Lead_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -414,10 +408,28 @@ namespace Avalia.Urdal.API.Services
                 leadHistory.NewStatus = newObj.Status;
                 leadHistory.CreatedOn = DateTime.Now;
                 leadHistory.Comments = "Updated!";
+                leadHistory.Type = Constants.LEAD_STATUS_CHANGED;
                 leadHistory.CreatedBy = _authServices.GetUserId();
                 await _leadHistoryRepo.Add(leadHistory);
             }
             return true;
+        }
+
+        public async Task CreateMainAddress(Lead leadObj)
+        {
+            if (!string.IsNullOrEmpty(leadObj.Address))
+            {
+                //need to add main address
+                LeadAddress leadAddress = new LeadAddress();
+                leadAddress.Address1 = leadObj.Address;
+                leadAddress.PostCode = leadObj.PostCode;
+                leadAddress.City = leadObj.City;
+                leadAddress.IsMain = true;
+                leadAddress.IsDefault = true;
+                leadAddress.Lead_Id = leadObj.Id;
+                leadAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                await _leadAddressRepository.Add(leadAddress);
+            }
         }
         private bool isStatusChanged<T>(T model1, T model2)
         {

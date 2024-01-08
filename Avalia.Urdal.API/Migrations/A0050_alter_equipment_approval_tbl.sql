@@ -1,0 +1,2 @@
+﻿ALTER TABLE OrderRentalApproval
+ALTER COLUMN [Days] DECIMAL(18, 2)

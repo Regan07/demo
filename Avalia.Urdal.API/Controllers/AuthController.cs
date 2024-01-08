@@ -1,14 +1,20 @@
 ﻿using AutoMapper;
+using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
@@ -59,15 +65,17 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        [HttpGet]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-
-            )//
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromBody] Building model, string testVal)//
         {
             try
             {
+                var test = model;
+                var test2 = JsonConvert.SerializeObject(model);
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
             }
@@ -165,6 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices] ILoggerManager logger,
+            [FromServices] IRedisConnectionManager redisConnectionManager,
             LoginModel login)
         {
 
@@ -220,13 +229,13 @@ namespace Avalia.Urdal.API.Controllers
                             sharePointConfigDone = true;
                         }
 
-                        IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
                         IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                        user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
+                        user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                         if (user == null)
                         {
-                            var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                             if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for first logging in user
                             {
                                 throw new Exception("New user login is restricted by your admin!");
@@ -253,7 +262,9 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
                             user.Is_Employee = true;
-                            user = await _commonManipulations.Add(user);
+
+                            IUserServices userServices = new UserServices(_configuration, redisConnectionManager, dbName, domain);
+                            user = await userServices.Add(user);
                         }
                     }
                     else
@@ -328,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
                         sharePointConfigDone = true;
                     }
 
-                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
+                    IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
                     if (originalDomain.ToLower() == customerDomain.ToLower())
@@ -360,10 +371,10 @@ namespace Avalia.Urdal.API.Controllers
                     //validate by password
                     if (sp_user != null)
                     {
-                        user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Equals(sp_user.UserPrincipalName.ToLower()));
+                        user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Equals(sp_user.UserPrincipalName.ToLower()));
                         if (user == null)
                         {
-                            var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                             if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for the first user
                             {
                                 throw new Exception("New user login is restricted by your admin!");
@@ -386,7 +397,9 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Employee = true;
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
-                            user = await _commonManipulations.Add(user);
+
+                            IUserServices userServices = new UserServices(_configuration, redisConnectionManager, dbName, domain);
+                            user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)
                             {
@@ -523,6 +536,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Role_Id,
                     user.Initial,
                     user.Default_Dashboard,
+                    user.DepartmentIds,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -582,8 +596,8 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone = true;
                 }
 
-                IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
-                user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
+                user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
                 if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
                     return Unauthorized();
@@ -794,6 +808,8 @@ namespace Avalia.Urdal.API.Controllers
                     user.IsAdmin,
                     user.Role_Id,
                     user.Initial,
+                    user.Default_Dashboard,
+                    user.DepartmentIds,
                     commonSetting,
                     modules,
                     isSuperAdmin,

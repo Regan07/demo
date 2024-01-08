@@ -195,6 +195,11 @@ namespace Avalia.Urdal.API.Models
         public const string ATTACHMENT_SALE = "SALE";
         public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
 
+        // product insurance cost type 
+        public const string INSURANCE_COST_TYPE_PRICE = "price";
+        public const string INSURANCE_COST_TYPE_PERCENTAGE = "percentage";
+
+
         /*************** Warehouse part ***************/
 
         public const string WAREHOUSE = "warehouse";
@@ -296,6 +301,7 @@ namespace Avalia.Urdal.API.Models
         public const int KID_TEMPLATE_TRUCKTECH_NEW = 3;
         public const int KID_TEMPLATE_6_DIGITS_KID = 4;
         public const int KID_TEMPLATE_FIKEN = 5;
+        public const int KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS = 6;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -313,6 +319,7 @@ namespace Avalia.Urdal.API.Models
         public const string BUDGET_TYPE_QUARTERLY = "quarterly";
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
+        public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
@@ -372,7 +379,8 @@ namespace Avalia.Urdal.API.Models
         public const int INVOICE_PDF_TEMPLATE_URDAL = 2;
         public const int INVOICE_PDF_TEMPLATE_TRUCKTECH = 3;
         public const int INVOICE_PDF_TEMPLATE_DF_RENTAL = 4;
-
+        public const int INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER = 5;
+        public const int INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE = 6;
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
         public const string LEAD_IMPORT_DUPLICATES_FROM_SYSTEM = "duplicates_from_system";
@@ -406,6 +414,9 @@ namespace Avalia.Urdal.API.Models
         public const string BANK = "bank";
         public const string CASHIER = "cashier";
 
+        // lead constants
+        public const string LEAD_STATUS_CHANGED = "status_changed";
 
+        public const string OFFER_FILTER_NO_ZONE = "no_zone";
     }
 }

@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
@@ -1413,6 +1413,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
             parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
+
+            parameters.Add("@status", paginationRequest.Status ?? -1);
 
             string ids = string.Empty;
             if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)

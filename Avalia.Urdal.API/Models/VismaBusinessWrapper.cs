@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -138,6 +140,8 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaBusinessVocher
     {
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal amountDomestic { get; set; }
         public int creditAccountNo { get; set; }
         public int? creditTaxCode { get; set; }
@@ -163,6 +167,8 @@ namespace Avalia.Urdal.API.Models
         public string orgUnit10 { get; set; }
         public string orgUnit11 { get; set; }
         public string orgUnit12 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal amountInCurrency { get; set; }
         public int currencyNo { get; set; }
         public string webPage { get; set; }

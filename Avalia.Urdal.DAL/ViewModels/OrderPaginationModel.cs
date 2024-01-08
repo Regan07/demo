@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -33,7 +35,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CurrentUserParticipantStatus_UserId { get; set; }
         public int? CurrentUserParticipantStatus_State { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
 
         public int? Total { get; set; }

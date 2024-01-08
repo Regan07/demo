@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -11,6 +13,8 @@ namespace Avalia.Urdal.API.Models
     public class DashboardChartResult
     {
         public string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Value { get; set; }
         public int Order { get; set; }
     }
@@ -26,12 +30,24 @@ namespace Avalia.Urdal.API.Models
     {
         public int TotalCustomers { get; set; }
         public int TotalOrders { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalHours { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalAbsenceHours { get; set; }
         public int TotalUnAssignedOrders { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ThisMonthSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ThisYearSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalOfferValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal TotalAcceptedOfferValue { get; set; }
     }
 
@@ -45,9 +61,16 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderDashboardWidgetChartResult
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Hours_To_Approve { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Hours_To_Invoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Orderlines_To_Invoice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Orderlines_Invoiced { get; set; }
         public List<DashboardChartResult> Sales_Report { get; set; }
     }
@@ -65,7 +88,10 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderDashboardHoursResult
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Hours { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Break_Hours { get; set; }
         public List<OrderDashboardHourAdditionsResult> HourAdditionsResult { get; set; }
     }
@@ -73,6 +99,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int Addition_Id { get; set; }
         public string Addition_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Addition_Hours { get; set; }
 
     }

@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -63,15 +65,33 @@ namespace Avalia.Urdal.API.Models
 
     public class InvoiceTotalValues
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Mva { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal InvoiceTotal { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DB { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DG { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal DG_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Rounding_Value { get; set; }
+
     }
 
     public class InvoiceEquipmentModel

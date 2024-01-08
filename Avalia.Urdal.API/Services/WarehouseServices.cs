@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IAuthServices _authServices;
         private readonly Object _lockObject = new object();
 
         public WarehouseServices(
@@ -92,7 +93,8 @@ namespace Avalia.Urdal.API.Services
              IMapper mapper,
              ILoggerManager logger,
              IConfiguration configuration,
-             ISmtpMailboxServices smtpMailboxServices)
+             ISmtpMailboxServices smtpMailboxServices,
+             IAuthServices authServices)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehouseLocationGroupRepository = warehouseLocationGroupRepository;
@@ -126,6 +128,54 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _smtpMailboxServices = smtpMailboxServices;
+            _authServices = authServices;
+        }
+
+        public async Task<List<Warehouse>> GetMyWarehouses()
+        {
+            var result = await _warehouseManipulations.GetMultiple(x => x.IsActive);
+            var currentUserId = _authServices.GetUserId();
+            var userObj = await _userRepository.GetSingle(x => x.Id == currentUserId);
+            if (userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
+            {
+                var userDepartments = new List<int>();
+                try
+                {
+                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                }
+                catch
+                {
+                    userDepartments = new List<int>();
+                }
+
+                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds)
+                                           || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
+
+                return result.OrderBy(x => x.Name).ToList();
+            }
+
+            return new List<Warehouse>();
+        }
+
+        public async Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations()
+        {
+            List<WarehouseWithLocations> listOfWarehouseWithLocations = new List<WarehouseWithLocations>();
+            var warehouses = await GetMyWarehouses();
+            if (warehouses != null && warehouses.Count() > 0)
+            {
+                foreach (var warehouse in warehouses)
+                {
+                    WarehouseWithLocations warehouseWithLocations = new WarehouseWithLocations();
+                    warehouseWithLocations.Warehouse = warehouse;
+                    var locations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouse.Id);
+                    if (locations != null && locations.Count() > 0)
+                    {
+                        warehouseWithLocations.WarehouseLocation = locations.ToList();
+                    }
+                    listOfWarehouseWithLocations.Add(warehouseWithLocations);
+                }
+            }
+            return listOfWarehouseWithLocations;
         }
 
         public async Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations)
@@ -738,11 +788,11 @@ namespace Avalia.Urdal.API.Services
                             {
                                 string subject = $"Order report {order.Number}";
                                 string body = "Vennlig hilsen / Best regards<br/>";
-                                body = body + "Ditt Kilab team<br/>";
-                                body = body + $"<img src='{_configuration["NosoImageForMailProfile"]}'/><br/>";
-                                body = body + "T: +47 411 60 930<br/>";
-                                body = body + "post@nosoas.no<br/>";
-                                body = body + "www.nosoas.no";
+                                body = body + "Ditt Digitool team<br/>";
+                              //  body = body + $"<img src='{_configuration["NosoImageForMailProfile"]}'/><br/>";
+                              //  body = body + "T: +47 411 60 930<br/>";
+                               // body = body + "post@nosoas.no<br/>";
+                               // body = body + "www.avalia.no";
                                 MailSender.SendMailAsync(_smtpConfiguration, customerObj.Email, new List<string> { customerObj.Email }, null, null, subject, body, new List<AttachmentModel>() { new AttachmentModel { OriginalFileName = Path.GetFileName(pdfFilePath), PhysicalPath = pdfFilePath } });
                             }
                         }
@@ -1341,34 +1391,53 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds)
         {
+            orderlineIds ??= new List<int>();
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
             if (saleOrderObj != null)
             {
+                var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id);
 
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null
-                                        && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
+                var orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
+                                                                                    && x.SupplierId != null && x.SupplierId != 0
+                                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0)).ToList();
 
-                int defaultWarehouseId = 0;
-                var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                if (defaultWarehouseObj != null)
+                List<OrderOverview> allOverviews = new List<OrderOverview>();
+                if (orderLines != null && orderLines.Any())
                 {
-                    defaultWarehouseId = defaultWarehouseObj.Id;
-                }
+                    List<OrderOverview> allChildren = new List<OrderOverview>();
+                    foreach (var orderLine in orderLines)
+                    {
+                        // remove the package and create order only for the children!
+                        if (orderLine.IsPackage == true)
+                        {
+                            await getAllTheContentInThePackage(allOrderLines.ToList(), orderLine.Id, allChildren);
+                        } else
+                        {
+                            allOverviews.Add(orderLine);
+                        }
+                    }
 
-                var unitMatrixes = await _unitMatrixManipulations.GetAll();
+                    allOverviews.AddRange(allChildren);
 
-                //int defaultLocationId = 0;
-                //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
-                //if(defaultLocationObj != null)
-                //{
-                //    defaultLocationId = defaultLocationObj.Id;
-                //}
+                    int defaultWarehouseId = 0;
+                    var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultWarehouseObj != null)
+                    {
+                        defaultWarehouseId = defaultWarehouseObj.Id;
+                    }
 
-                if (orderLines != null && orderLines.Count() > 0)
-                {
-                    var groupedBySupplierList = orderLines.GroupBy(x => new { x.SupplierId, x.WarehouseId });
+                    //int defaultLocationId = 0;
+                    //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
+                    //if(defaultLocationObj != null)
+                    //{
+                    //    defaultLocationId = defaultLocationObj.Id;
+                    //}
+
+                    var unitMatrixes = await _unitMatrixManipulations.GetAll();
+
+                    var groupedBySupplierList = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).GroupBy(x => new { x.SupplierId, x.WarehouseId });
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
                         WarehouseOrder warehouseOrder = new WarehouseOrder();
@@ -1390,7 +1459,8 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
                         if (saleOrderObj.Number != null)
                         {
-                            warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                            // warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                            warehouseOrder.SalesReference = saleOrderObj.Number.Value.ToString();
                         }
 
                         warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
@@ -1422,15 +1492,40 @@ namespace Avalia.Urdal.API.Services
 
                             //update the orderitem ref in orderline
                             item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
+                            item.SupplierOrderId = warehouseOrder.Id;
                             await _orderOverviewManipulations.Update(item);
                         }
 
                     }
-
+                }
+                else
+                {
+                    throw new Exception("No supplier is selected on supplier column!");
                 }
             }
 
             return true;
+        }
+
+        private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)
+        {
+            // copy it's content as well!
+            var children = overviewPackageContents.Where(x => x.PackageId == actualId || x.MainPackageId == actualId);
+            if (children != null)
+            {
+                foreach (var item in children)
+                {
+                    if (item.IsPackage == true)
+                    {
+                        // nested!
+                        await getAllTheContentInThePackage(overviewPackageContents, item.Id, allChildren);
+                    }
+                    else
+                    {
+                        allChildren.Add(item);
+                    }
+                }
+            }
         }
 
         public async Task<string> GetTypeOfOrderOrProduct(string value)

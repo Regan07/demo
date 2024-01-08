@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -154,6 +155,8 @@ namespace Avalia.Urdal.API.Services
                 var isFolderExists = await existingFolder.ExistsAsync();
                 if (isFolderExists.Value)
                 {
+                    // If there another folder exist with name of "folderName", it will throw the following issue
+                    // "The specified resource already exists."
                     existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
                     return existingFolder;
                 }
@@ -163,6 +166,8 @@ namespace Avalia.Urdal.API.Services
             await newSubFolder.CreateIfNotExistsAsync();
             return newSubFolder;
         }
+
+        
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
         {
@@ -266,25 +271,50 @@ namespace Avalia.Urdal.API.Services
         public async Task CopyFolder(string sourcePath, string destPath)
         {
             var setting = await getSetting();
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, sourcePath);
-            var items = shareDirectoryClient.GetFilesAndDirectories();
-            foreach (var item in items)
-            {
-                ShareFileClient file = shareDirectoryClient.GetFileClient(item.Name);
-                // Ensure that the source file exists
-                if (await file.ExistsAsync())
-                {
-                    // Get a reference to the destination file
-                    ShareFileClient destFile = new ShareFileClient(setting.ConnectionString, setting.ShareName, destPath);
 
-                    // Start the copy operation
-                    await destFile.StartCopyAsync(file.Uri);
-                    if (await destFile.ExistsAsync())
-                    {
-                    }
+            ShareDirectoryClient sourceDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, sourcePath);
+            ShareDirectoryClient destinationDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+
+            await CopyDirectoryAsync(sourceDirectoryClient, destinationDirectoryClient);
+        }
+
+
+        private async Task CopyDirectoryAsync(ShareDirectoryClient source, ShareDirectoryClient destination)
+        {
+            var sourceFolderItems = source.GetFilesAndDirectoriesAsync();
+            await foreach (var item in sourceFolderItems)
+            {
+                if (item.IsDirectory)
+                {
+                    var sourceSubdirectory = source.GetSubdirectoryClient(item.Name);
+                    var destinationSubdirectory = destination.GetSubdirectoryClient(item.Name);
+
+                    await destinationSubdirectory.CreateIfNotExistsAsync();
+                    await CopyDirectoryAsync(sourceSubdirectory, destinationSubdirectory);
+                } else
+                {
+                    var sourceFileClient = source.GetFileClient(item.Name);
+                    var destinationFileClient = destination.GetFileClient(item.Name);
+
+                    var sourceFileProperties = await sourceFileClient.GetPropertiesAsync();
+                    await destinationFileClient.CreateAsync(sourceFileProperties.Value.ContentLength); // Create an empty file in the destination
+                    var copyOperation = await destinationFileClient.StartCopyAsync(sourceFileClient.Uri);
+
+                    await WaitForCopyOperationAsync(destinationFileClient, copyOperation);
                 }
             }
         }
+
+        private async Task WaitForCopyOperationAsync(ShareFileClient fileClient, ShareFileCopyInfo operation)
+        {
+            while (operation.CopyStatus == CopyStatus.Pending)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                //
+                var ds = await fileClient.GetPropertiesAsync();
+            }
+        }
+
 
         public async Task<string> DownloadFile(string path, string fileName)
         {

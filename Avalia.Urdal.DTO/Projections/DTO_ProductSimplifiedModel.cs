@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_ProductSimplifiedModelWithMinStock : DTO_ProductSimplifiedModelWithName
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinStock { get; set; }
     }
 
@@ -57,6 +60,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? UnitId { get;set; }
         public virtual int? Group_Id { get; set; }
+        public virtual string Barcode { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithWorkflowId : DTO_ProductSimplifiedModelWithMinStockAndBatchRequired
@@ -65,6 +69,7 @@ namespace Avalia.Urdal.DTO.Projections
     }
     public class DTO_ProductSimplifiedModelWithWorkflowAndIsPackage : DTO_ProductSimplifiedModelWithWorkflowId
     {
+        public virtual int? UnitId { get; set; }
         public virtual bool IsPackage { get; set; }
     }
 
@@ -75,16 +80,23 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_ProductSimplifiedModeForOrderPWA : DTO_ProductSimplifiedModelWithBarcode
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual int? Workflow_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Available { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndVat : DTO_ProductSimplifiedModelWithName
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
         public virtual int? VATId { get; set; }
+        public virtual bool BatchRequired { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat
@@ -92,8 +104,20 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Group_Id { get; set; }
     }
 
+    public class DTO_ProductSimplifiedModelForNestedPackage : DTO_ProductSimplifiedModelWithPriceAndGroup
+    {
+        public virtual bool IsPackage { get; set; }
+        public virtual bool BatchRequired { get; set; }
+        public virtual int? EarningGroupId { get; set; }
+        public virtual bool? Equipment { get; set; }
+        public virtual bool? SetNoDiscountAndEarning { get; set; }
+        public virtual bool? StockItem { get; set; }
+        public virtual int? Workflow_Id { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithSalePriceAndVatAndInsuranceRate : DTO_ProductSimplifiedModelWithPriceAndVat
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceRate { get; set; }
     }
 
@@ -116,6 +140,15 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Workflow_Id { get; set; }
     }
+
+    public class DTO_ProductSimplifiedModelWithNameNumberAndWorkflow : DTO_IdEntity
+    {
+        public virtual string Name { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Workflow_Id { get; set; }
+        public virtual int? UnitId { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithUnit : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? UnitId { get; set; }
@@ -130,7 +163,11 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_ProductSimplifiedManageReturnAndTakeOut : DTO_ProductSimplifiedModelWithWorkflow
     {
         public virtual bool BatchRequired { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Weight { get; set; }
     }
 

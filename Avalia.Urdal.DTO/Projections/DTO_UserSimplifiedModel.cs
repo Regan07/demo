@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -39,6 +41,8 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_UserSimplefiedModelWithCostPerHour : DTO_UserSimplifiedModel
     {
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost_Per_Hour { get; set; }
     }
     public class DTO_UserSimplefiedModelWithCordelId : DTO_UserSimplifiedModel

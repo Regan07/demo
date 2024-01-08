@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+﻿using Avalia.Urdal.API.Services.
+    HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -123,7 +124,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             string dbName = tenant.DBName;
             IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-            IBinServices binServices = new BinServices(_configuration, dbName);
             var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
             if (refObj != null)
             {
@@ -134,7 +134,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (orderObj != null)
                     {
                         await orderRepository.Delete(orderObj);
-                        await binServices.AddToBin((int)ModuleIdConstants.ORDER, orderObj);
                     }
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
@@ -144,7 +143,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (appointmentObj != null)
                     {
                         await appointmentRepository.Delete(appointmentObj);
-                        await binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, appointmentObj);
 
                         IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
                         //delete recurrence if any
@@ -154,7 +152,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             foreach (var item in recurrences)
                             {
                                 await _appointmentRecurrentRepository.Delete(item);
-                                await binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
                             }
                         }
                     }
@@ -185,7 +182,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         _logger.LogInfo($"Outlook event Obj: {JsonConvert.SerializeObject(outlookEvent)}");
 
                         IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
-                        IBinServices binServices = new BinServices(_configuration, dbName);
 
                         IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
                         var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -280,7 +276,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     //sync all the recurrences
                                     if (appointmentObj.IsRecurrent)
                                     {
-                                        await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, binServices, sharePointCredential.AccessToken, appointmentObj, outlookEvent, userName, systemConfig);
+                                        await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, sharePointCredential.AccessToken, appointmentObj, outlookEvent, userName, systemConfig);
                                     }
                                 }
                             }
@@ -298,7 +294,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             //sync all the recurrences
                             if(appointment.IsRecurrent)
                             {
-                                await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, binServices, sharePointCredential.AccessToken, appointment, outlookEvent, userName, systemConfig);
+                                await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, sharePointCredential.AccessToken, appointment, outlookEvent, userName, systemConfig);
                             }
 
                             //Update outlook references
@@ -331,7 +327,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         //whatever logic changes done here , need to be done in OutlookServices as well
         public async Task CreateOrUpdateRecurrentEvents(IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository, 
-            IBinServices _binServices,
             string accessToken, Appointment appointment, Microsoft.Graph.Event mainEvent, string username, SystemConfiguration systemConfig)
 
         {
@@ -352,6 +347,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 List<int> newOccurenceIds = new List<int>();
 
                 _logger.LogInfo("Main event id: " + mainEvent.Id);
+                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
+
                 var newRecurrences = new List<AppointmentOccurrence>();
                 foreach (var eventObj in outlookOccurences)
                 {
@@ -375,9 +372,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             eventEndDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventEndDateTime.Value, _headerTimeZone);
                         }
                     }
-
+                    
                     // Outlook creates a new set of occurrence events based on the modifications made
-                    var recurrance = new AppointmentOccurrence
+                    var newOcurrance = new AppointmentOccurrence
                     {
                         Name = eventObj.Subject,
                         Description = eventObj.Body != null ? eventObj.Body.Content : string.Empty,
@@ -391,21 +388,32 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         UpdatedBy = -1
                     };
 
-                    newRecurrences.Add(recurrance);
+                    if (eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+                    {
+                        newOcurrance.MeetingLocation = eventObj.Location.DisplayName;
+                    }
+
+                    // exist in old occurence
+                    var oldOccurence = oldOccurences.FirstOrDefault(x => x.StartDate.Value.Date == eventStartDateTime.Value.Date);
+                    if (oldOccurence != null)
+                    {
+                        newOcurrance.Status = oldOccurence.Status;
+                    }
+
+                    newRecurrences.Add(newOcurrance);
                 }
 
+                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
+                
                 // delete old occurences
-                var oldOccurences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
                 if (oldOccurences != null && oldOccurences.Any())
                 {
                     foreach (var oldOccurence in oldOccurences)
                     {
                         await _appointmentRecurrentRepository.Delete(oldOccurence);
-                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, oldOccurence);
                     }
                 }
 
-                await _appointmentRecurrentRepository.AddMultiple(newRecurrences);
 
             }
             else

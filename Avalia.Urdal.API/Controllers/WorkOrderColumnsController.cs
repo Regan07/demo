@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -74,6 +75,27 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<List<WorkOrderColumn>>> BulkUpdate([FromBody] List<WorkOrderColumn> list)
+        {
+            var result = new List<WorkOrderColumn>();
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        var obj = await _commonManipulations.GetSingle(x => x.Id == list[i].Id);
+                        obj.OrderNo = list[i].OrderNo;
+                        await _commonManipulations.Update(obj);
+                        result.Add(obj);
+                    }
+                }
+            }
+            return result;
         }
 
         [HttpDelete("{id}")]

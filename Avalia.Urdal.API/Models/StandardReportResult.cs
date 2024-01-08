@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DTO;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -13,7 +15,11 @@ namespace Avalia.Urdal.API.Models
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public List<HourDetailModel> Hours { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double EstimationHrs { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double Progress { get; set; }
     }
 

@@ -45,11 +45,17 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductCategory> On_ProductCategoryDelete(ProductCategory productCategory);
         Task<List<ProductCategory>> On_ProductCategoryDelete(List<ProductCategory> productCategories);
 
+        Task<ProductGroup> On_ProductGroupCreate(ProductGroup productGroup);
+        Task<ProductGroup> On_ProductGroupCategoryUpdate(ProductGroup productGroup);
+        Task<ProductGroup> On_ProductGroupCategoryDelete(ProductGroup productGroup);
+        Task<List<ProductGroup>> On_ProductGroupCategoryDelete(List<ProductGroup> productGroups);
+
+
         Task<bool> On_ProductImport(List<Product> product);
         Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
 
         Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj);
-        Task SyncTheApprovedHour(Hour hour);
-        Task RemoveTheHourEntry(Hour hour);
+        Task SyncTheApprovedHour(List<Hour> hour);
+        Task RemoveTheHourEntry(List<Hour> hour);
     }
 }

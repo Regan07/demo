@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -21,6 +23,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Equipment_HourMeter { get; set; }
         public string Checklist_Id { get; set; }
         public string Name { get; set; }
@@ -38,7 +42,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Order_Number { get; set; }
         public string Order_Name { get; set; }
         public int Order_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DrainFill_DrainQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DrainFill_FillQty { get; set; }
         public string DrainFill_DrainProductNumber { get; set; }
         public string DrainFill_FillProductNumber { get; set; }
@@ -52,6 +60,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ChecklistFooter { get; set; }
         public bool IsBlikraComponent { get; set; }
         public bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ChecklistProgressPercentage { get; set; }
         public string MachineServiceRadioStatus { get; set; }
         public bool? AllowCustomizedChecklistDownloadName { get; set; }
