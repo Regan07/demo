@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.SharePoint.Client;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -64,6 +65,15 @@ namespace Avalia.Urdal.API.Controllers
             UserFilter filter) // Grouped by User, Status
         {
             return await dashboardServices.GetLeadsChartDataForUserAndAdmin(filter);
+        }
+
+        [HttpPost]
+        [Route("get_leads_chart_data")]
+        public async Task<ActionResult<List<LeadsStatusByResponsible>>> GetLeadsChartData(
+            [FromServices] IDashboardServices dashboardServices,
+            UserFilter filter) // Grouped by User, Status
+        {
+            return await dashboardServices.GetLeadsChartData(filter);
         }
     }
 }

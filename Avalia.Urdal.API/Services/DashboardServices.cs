@@ -327,6 +327,44 @@ namespace Avalia.Urdal.API.Services
             return chartData;
         }
 
+        public async Task<List<LeadsStatusByResponsible>> GetLeadsChartData(UserFilter filter)
+        {
+            var allLeadStatuses = await _leadStatusRepository.GetAll();
+            var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+            {
+                allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
+            }
+            var listOfStatuses = allLeadStatuses.ToList();
+            listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Staus not set", Color = "#808080", IsActive = true });
+            List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
+            leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
+
+            List<LeadsStatusByResponsible> groupedItems = leadResult.GroupBy(item => new { item.Responsible, item.ResponsibleName })
+                .Select(group => new LeadsStatusByResponsible
+                {
+                    Responsible = group.Key.Responsible,
+                    ResponsibleName = group.Key.ResponsibleName,
+                    Statuses = listOfStatuses
+                    .GroupJoin(
+                        group,
+                        status => status.Id,
+                        chartItem => chartItem.Status,
+                        (status, chartItemsGroup) => new StatusWithLeadCount
+                        {
+                            Status = status.Id,
+                            LeadStatusName = status.Name, // ?? "Staus not set",
+                            LeadStatusColor = status.Color, // ?? "#808080",
+                            TotalLeads = chartItemsGroup.Any() ? chartItemsGroup.Count() : 0
+                        })
+                    .ToList()
+                })
+                .ToList();
+
+            return groupedItems;
+        }
+
         private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
