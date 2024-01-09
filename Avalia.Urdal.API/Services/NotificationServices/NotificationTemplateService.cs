@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.NotificationTemplate;
+﻿using Avalia.Urdal.BLL.Models.NotificationTemplate;
 using System.Collections.Generic;
 using System.Linq;
 

@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -23,7 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {

@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;

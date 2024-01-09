@@ -2,7 +2,7 @@
 using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Extensions;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ServiceRegistrations;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CronJobs;

@@ -2,16 +2,18 @@
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.Cache
 {
-    public class CacheServices : ICacheServices
+    public class CacheServices<T> : ICacheServices<T> where T : class
     {
         private readonly ITenantProvider _tenantProvider;
         private readonly IConfiguration _configuration;
@@ -36,7 +38,7 @@ namespace Avalia.Urdal.Cache
             _connectionManager = connectionManager;
         }
 
-        public async Task SetStringAsync(string key, string value)
+        public async Task SetSingleAsync(T value)
         {
             //check if cache is enabled or not
             bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
@@ -47,10 +49,24 @@ namespace Avalia.Urdal.Cache
 
             IDatabase cache = _connectionManager.GetDatabase();
 
-            await cache.StringSetAsync(getKeyName(key), value);
+            await cache.StringSetAsync(getKeyName(), JsonSerializer.Serialize(value));
         }
 
-        public async Task<string> GetStringAsync(string key)
+        public async Task SetListAsync(IEnumerable<T> listValue)
+        {
+            //check if cache is enabled or not
+            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            if (turnOffCache)
+            {
+                return;
+            }
+
+            IDatabase cache = _connectionManager.GetDatabase();
+
+            await cache.StringSetAsync(getKeyName(), JsonSerializer.Serialize(listValue));
+        }
+
+        public async Task<T> GetSingleAsync()
         {
             //check if cache is enabled or not
             bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
@@ -61,11 +77,39 @@ namespace Avalia.Urdal.Cache
 
             IDatabase cache = _connectionManager.GetDatabase();
 
-
-            return await cache.StringGetAsync(getKeyName(key));
+            var responseString = await cache.StringGetAsync(getKeyName());
+            if (!string.IsNullOrEmpty(responseString))
+            {
+                var result = JsonSerializer.Deserialize<T>(responseString);
+                return result;
+            }
+            return null;
         }
 
-        public async Task DeleteKey(string key)
+        public async Task<List<T>> GetListAsync()
+        {
+            //check if cache is enabled or not
+            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            if (turnOffCache)
+            {
+                return null;
+            }
+
+            IDatabase cache = _connectionManager.GetDatabase();
+
+            var responseString = await cache.StringGetAsync(getKeyName());
+            if (!string.IsNullOrEmpty(responseString))
+            {
+                var result = JsonSerializer.Deserialize<List<T>>(responseString);
+                if(result != null && result.Count > 0)
+                {
+                    return result;
+                }
+            }
+            return null;
+        }
+
+        public async Task DeleteKey()
         {
             //check if cache is enabled or not
             bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
@@ -75,7 +119,7 @@ namespace Avalia.Urdal.Cache
             }
             IDatabase cache = _connectionManager.GetDatabase();
 
-            await cache.KeyDeleteAsync(getKeyName(key));
+            await cache.KeyDeleteAsync(getKeyName());
         }
 
         public async Task DeleteAllKeysOfTenant()
@@ -97,8 +141,9 @@ namespace Avalia.Urdal.Cache
             }
         }
 
-        private string getKeyName(string key)
+        private string getKeyName()
         {
+            string key = nameof(T);
             if (string.IsNullOrEmpty(key))
             {
                 throw new Exception("Provided Cache key is empty!");
