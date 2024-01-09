@@ -928,6 +928,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "reminderDueDate", SectionKey = "invoice", Key = "reminderDueDate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "assignment", SectionKey = "order", Key = "assignment" });
             translations.Add(new InvoiceReportTranslatons() { Property = "address", SectionKey = "boligmappa", Key = "address" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "assignmentAddress", SectionKey = "order", Key = "assignmentAddress" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -2364,7 +2365,7 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm table-border'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
-                                    <th colspan='2' class='text-center'>" + translation.assignment + translation.address + @"</th>
+                                    <th colspan='2' class='text-center'>" + translation.assignmentAddress +@"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
