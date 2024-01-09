@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services
                     composeSms.to = sms.To;
                     composeSms.from = authTokenAndSender.sender;
 
-                    if ((sms.ModuleId != null && sms.ModuleId > 0) && (sms.RecordId != null && sms.RecordId > 0))
+                    if (sms.ModuleId != null && sms.RecordId != null)
                     {
                         var moduleRef = new SmsSentTrackModuleRef() { 
                                                                         ModuleId = sms.ModuleId ?? 0, 

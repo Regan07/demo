@@ -10,6 +10,8 @@ namespace Avalia.Urdal.API.Models
     public class SmsRequestModel
     {
         public string Phone { get; set; }
+        public int? ModuleId { get; set; }
+        public int? RecordId { get; set; }
     }
 
     public class SmsSentTrackModuleRef
