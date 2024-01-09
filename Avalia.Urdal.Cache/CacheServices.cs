@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using StackExchange.Redis;
 using System;
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.Cache
             }
 
             IDatabase cache = _connectionManager.GetDatabase();
+
 
             return await cache.StringGetAsync(getKeyName(key));
         }
