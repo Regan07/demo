@@ -1733,7 +1733,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr class='comment-row'><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                     }
                     // find mva-sats - if atleast one has 25% then 25% or 0%
                     if (invoiceItems.Any(x => x.Vat >= 25))
@@ -1834,7 +1834,13 @@ namespace Avalia.Urdal.API.Services
                           }
                           .table-sm > thead > tr > th{
                             padding: 0.5rem !important;
-                          } 
+                          }
+                          .table-product>:not(caption)>*>* {
+                            padding: 0px 0.5rem !important;
+                          }
+                          .table-product > thead > tr > th{
+                            padding: 0.5rem !important;
+                          }
                           .table-borderless > :not(caption) > * > * {
                             border-bottom-width: 0 !important;
                             border: none !important;
@@ -1877,6 +1883,9 @@ namespace Avalia.Urdal.API.Services
                         }
                         .set_width_50_percent {
                             width: 50% !important;
+                        }
+                        .comment-row > td {
+                          padding-bottom: 8px !important;
                         }
                         </style>
                       </head>
@@ -1990,7 +1999,7 @@ namespace Avalia.Urdal.API.Services
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
-                              <table class='table table-borderless table-sm products_list'>
+                              <table class='table table-borderless table-product products_list'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     " + getHeaders + @"

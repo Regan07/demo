@@ -486,6 +486,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+                    // same date orders, sorted by order number
+                    newApprovalList.EquipmentsList = newApprovalList.EquipmentsList.OrderBy(x => x.OrderNumber).ToList();
                     approvalList.Add(newApprovalList);
                 }
             }
