@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Models.Production
         public string Status_Text { get; set; }
         public bool Having_Return_Production { get; set; }
         public int ChecklistCount { get; set; }
+        public decimal CompletedChecklistPercentage { get; set; }
     }
 
     public class ProductionOrderViewByProduct

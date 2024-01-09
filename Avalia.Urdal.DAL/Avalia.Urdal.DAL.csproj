@@ -37,11 +37,6 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>AdminDBModelGeneratorConfig.tt</DependentUpon>
     </Compile>
-    <Compile Update="Models\DBModelGeneratorConfig.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>DBModelGeneratorConfig.tt</DependentUpon>
-    </Compile>
   </ItemGroup>
 
 </Project>

@@ -79,30 +79,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ProductionOrderChecklist>> PutAsync(int id, [FromBody] Dictionary<string, object> parameters,
+        public async Task<ActionResult<ProductionOrderChecklist>> PutAsync(int id, 
+            [FromBody] ChecklistSaveModel<ProductionOrderChecklist> checklistSaveModel,
             [FromServices] IAuthServices authServices)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                if (parameters.ContainsKey("updated_on"))
+                var checklistObj = checklistSaveModel.Checklist;
+                if (checklistObj != null)
                 {
-                    parameters["updated_on"] = DateTime.Now;
+                    obj.Status = checklistObj.Status;
                 }
-                else
-                {
-                    parameters.Add("updated_on", DateTime.Now);
-                }
-
-                if (parameters.ContainsKey("updated_by"))
-                {
-                    parameters["updated_by"] = authServices.GetUserId();
-                }
-                else
-                {
-                    parameters.Add("updated_by", authServices.GetUserId());
-                }
-                var newObj = await _dBRepository.Update(obj, parameters);
+                obj.Updated_On = DateTime.Now;
+                var userId = authServices.GetUserId();
+                obj.Updated_By = userId;
+                var newObj = await _dBRepository.Update(obj);
                 return newObj;
             }
             else
