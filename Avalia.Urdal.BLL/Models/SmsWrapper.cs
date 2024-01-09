@@ -10,7 +10,16 @@ namespace Avalia.Urdal.BLL.Models
     public class SmsRequestModel
     {
         public string Phone { get; set; }
+        public int? ModuleId { get; set; }
+        public int? RecordId { get; set; }
     }
+
+    public class SmsSentTrackModuleRef
+    {
+        public int ModuleId { get; set; }
+        public int RecordId { get; set; }
+    }
+
 
     public class SmsViewModel
     {
@@ -23,6 +32,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class SmsSendModel
     {
+        public int? ModuleId { get; set; }
+        public int? RecordId { get; set; }
         public string From { get; set; }
         public string To { get; set; }
         public string SmsContent { get; set; }

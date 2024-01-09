@@ -1,5 +1,4 @@
-﻿using Avalia.Urdal.API.Services;
-using System;
+﻿using System;
 
 namespace Avalia.Urdal.BLL.Models
 {

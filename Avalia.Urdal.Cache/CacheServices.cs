@@ -143,7 +143,7 @@ namespace Avalia.Urdal.Cache
 
         private string getKeyName()
         {
-            string key = nameof(T);
+            string key = typeof(T).Name;
             if (string.IsNullOrEmpty(key))
             {
                 throw new Exception("Provided Cache key is empty!");

@@ -30,6 +30,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API
 {
@@ -152,7 +153,7 @@ namespace Avalia.Urdal.API
             services.AddSignalR();
 
             //auto mapper
-            services.AddAutoMapper(typeof(Startup));
+            services.AddAutoMapper(typeof(AutoMapping));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
             services.AddSingleton<IAuthServices, AuthServices>();

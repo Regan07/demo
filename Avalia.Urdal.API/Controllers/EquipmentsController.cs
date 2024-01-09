@@ -1246,6 +1246,8 @@ namespace Avalia.Urdal.API.Controllers
                                 var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
                                 smsModel.To = $"{dialCode}{customerObj.Phone}";
+                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                                smsModel.RecordId = customerObj.Id;
                                 smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                                 smsList.Add(smsModel);
                             }

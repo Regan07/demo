@@ -596,13 +596,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 switch (outlookEventPattern.Type)
                 {
                     case RecurrencePatternType.Daily:
-                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY;
+                        appointment.RecurrentType = BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY;
                         break;
                     case RecurrencePatternType.AbsoluteMonthly:
-                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH;
+                        appointment.RecurrentType = BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH;
                         break;
                     case RecurrencePatternType.Weekly:
-                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK;
+                        appointment.RecurrentType = BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK;
                         break;
                     default:
                         break;

@@ -8,7 +8,7 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
-    class BoligmappaAuthTokenResponse
+    public class BoligmappaAuthTokenResponse
     {
         public string access_token { get; set; }
         public string token_type { get; set; }

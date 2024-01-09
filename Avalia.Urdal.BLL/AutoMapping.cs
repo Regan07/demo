@@ -8,7 +8,7 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
 
-namespace Avalia.Urdal.API.Services
+namespace Avalia.Urdal.BLL
 {
     public class AutoMapping : Profile
     {

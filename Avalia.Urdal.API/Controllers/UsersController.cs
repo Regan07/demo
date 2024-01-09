@@ -548,10 +548,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.ids != null && model.ids.Any())
             {
                 var users = await _commonManipulations.GetMultiple(x => model.ids.Contains(x.Id));
-                if (users != null && users.Count() > 0)
+                if (users != null && users.Any())
                 {
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
@@ -562,12 +562,14 @@ namespace Avalia.Urdal.API.Controllers
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{user.Mobile}";
                             smsModel.SmsContent = model.Body;
+                            smsModel.ModuleId = (int)ModuleIdConstants.EMPLOYEE;
+                            smsModel.RecordId = user.Id;
                             // smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }
                     }
 
-                    if (smsList.Count > 0)
+                    if (smsList.Any())
                     {
                         await smsServices.SendMessage(smsList);
                     }

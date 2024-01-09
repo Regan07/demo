@@ -151,5 +151,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         #endregion
 
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
+        #region Leads
+        Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
+        #endregion
     }
 }

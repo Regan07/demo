@@ -50,6 +50,9 @@ namespace Avalia.Urdal.BLL.Models
         public string to { get; set; }
         public string body { get; set; }
         public string status { get; set; }
+        public string message_id { get; set; }
+        public string message_price { get; set; }
+        public string custom_string { get; set; }
         public string from { get; set; }
         public string status_code { get; set; }
         public string status_text { get; set; }
@@ -68,6 +71,7 @@ namespace Avalia.Urdal.BLL.Models
         public string source { get; set; }
         public string body { get; set; }
         public string to { get; set; }
+        public string custom_string { get; set; }
     }
 
 

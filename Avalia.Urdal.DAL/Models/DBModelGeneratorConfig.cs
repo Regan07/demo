@@ -780,6 +780,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateOn { get; set; }
         public virtual string To { get; set; }
         public virtual string SmsModel { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual int? RecordId { get; set; }
     }
 
     /// <summary>
@@ -1522,6 +1524,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool ShowFaciltiesAddress { get; set; }
         public virtual bool InitialStockEnabled { get; set; }
         public virtual bool EnableProductStockItem { get; set; }
+        public virtual bool? Enable_Only_PO_To_Digitool_Sync { get; set; }
         public virtual int? ProductionModuleLayout { get; set; }
         public virtual bool? ShowOnlyMyDepartmentUsers { get; set; }
         public virtual bool IsSupplierSyncFromExternal { get; set; }
@@ -2686,8 +2689,8 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual string ClientId { get; set; }
-        public virtual string ClientSecret { get; set; }
+        // public virtual string ClientId { get; set; }
+        // public virtual string ClientSecret { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }

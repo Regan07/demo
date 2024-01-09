@@ -730,11 +730,12 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+
                             var costDiff = costValue / (countedVal == 0 ? 1 : countedVal);
                             costDiff = Math.Round(costDiff, 2, MidpointRounding.AwayFromZero);
                             
-                            var newCostPrice = (ccsheetItem.SalesPrice * ccsheetItem.OnStock) - (costDiff * countedVal);
-                            worksheet.Cells[$"K{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(newCostPrice ?? 0);
+                            var newCostPrice = ((ccsheetItem.SalesPrice ?? 0) * ccsheetItem.OnStock) - (costDiff * countedVal);
+                            worksheet.Cells[$"K{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(newCostPrice);
 
                             worksheet.Cells[$"L{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((newCostPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
                         }
@@ -746,7 +747,10 @@ namespace Avalia.Urdal.API.Services
                 }
                 return filePath;
             }
-            else { throw new Exception("Ccsheet contains no items!"); }
+            else 
+            {
+                throw new Exception("Ccsheet contains no items!"); 
+            }
         }
 
         #region Private_Methods
