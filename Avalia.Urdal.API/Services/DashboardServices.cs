@@ -336,32 +336,45 @@ namespace Avalia.Urdal.API.Services
             {
                 allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
             }
+            allUsers = allUsers.OrderBy(x => x.Name).ToList();
+
             var listOfStatuses = allLeadStatuses.ToList();
-            listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Staus not set", Color = "#808080", IsActive = true });
+            listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
             List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
             leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
 
-            List<RecordsByStatus> groupedItems = leadResult.GroupBy(item => new { item.Responsible, item.ResponsibleName })
-                .Select(group => new RecordsByStatus
-                {
-                    Label = group.Key.ResponsibleName,
-                    Values= listOfStatuses
-                    .GroupJoin(
-                        group,
-                        status => status.Id,
-                        chartItem => chartItem.Status,
-                        (status, chartItemsGroup) => new RecordsCountByStatus
-                        {
-                            Status = status.Id,
-                            StatusName = status.Name, // ?? "Staus not set",
-                            StatusColor = status.Color, // ?? "#808080",
-                            Total = chartItemsGroup.Any() ? chartItemsGroup.Count() : 0
-                        })
-                    .ToList()
-                })
-                .ToList();
+            // Dictionary for quick lookup of leads by user and status
+            var leadsLookup = leadResult
+                .GroupBy(lead => new { lead.Responsible, lead.Status })
+                .ToDictionary(g => g.Key, g => g.Count());
 
-            return groupedItems;
+            List<RecordsByStatus> usersWithStatuses = new List<RecordsByStatus>();
+
+            foreach (var user in allUsers)
+            {
+                var userWithStatuses = new RecordsByStatus
+                {
+                    Label = user.Name,
+                    Values = new List<RecordsCountByStatus>()
+                };
+
+                foreach (var status in listOfStatuses)
+                {
+                    int totalLeads = leadsLookup.TryGetValue(new { Responsible = user.Id, Status = status.Id }, out int count) ? count : 0;
+
+                    userWithStatuses.Values.Add(new RecordsCountByStatus
+                    {
+                        Total = totalLeads,
+                        Status = status.Id,
+                        StatusName = status.Name,
+                        StatusColor = status.Color
+                    });
+                }
+
+                usersWithStatuses.Add(userWithStatuses);
+            }
+
+            return usersWithStatuses;
         }
 
         /* Get Lead phones history for chart */
@@ -390,25 +403,29 @@ namespace Avalia.Urdal.API.Services
                 end = (DateTime)filter.EndDate;
             }
             int view = filter.View;
+
+            var allLeadStatuses = await _leadStatusRepository.GetAll();
+            var listOfStatuses = allLeadStatuses.ToList();
+            listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
             if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
             {
-                return await Task.Run(() => getLeadsCallHistoryByWeek(callHistories, start, end));
+                return await Task.Run(() => getLeadsCallHistoryByWeek(callHistories, start, end, listOfStatuses));
             }
             else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
             {
-                return await Task.Run(() => getLeadsCallHistoryByMonth(callHistories, start, end));
+                return await Task.Run(() => getLeadsCallHistoryByMonth(callHistories, start, end, listOfStatuses));
             }
             else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
             {
-                return await Task.Run(() => getLeadsCallHistoryByYear(callHistories, start, end));
+                return await Task.Run(() => getLeadsCallHistoryByYear(callHistories, start, end, listOfStatuses));
             }
             else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
             {
-                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end));
+                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end, listOfStatuses));
             }
             else
             {
-                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end));
+                return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end, listOfStatuses));
             }
 
         }
@@ -512,7 +529,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         /* Get Lead Call history By view type */
-        private List<RecordsByStatus> getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
         {
             List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
@@ -523,22 +540,20 @@ namespace Avalia.Urdal.API.Services
                     RecordsByStatus recordsByStatus = new RecordsByStatus();
                     var records = leadsCallHistories.Where(x => x.Date.Date == day.Date);
                     recordsByStatus.Label = day.ToString("dd.MM.yyyy");
-                    recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
-                            .Select(group => new RecordsCountByStatus
-                            {
-                                Total = group.Count(),
-                                Status= group.Key.StatusAfter ?? 0,
-                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
-                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
-                            }).ToList();
-                    recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                    recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                        Status = ls.Id,
+                        StatusName = ls.Name ?? "Status not set",
+                        StatusColor = ls.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
                     result.Add(recordsByStatus);
                 }
             }
             return result;
         }
 
-        private List<RecordsByStatus> getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
         {
             List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
@@ -564,15 +579,13 @@ namespace Avalia.Urdal.API.Services
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         var callHistories = records.SelectMany(x => x.callHistories).ToList();
                         recordsByStatus.Label = $"Week-{week}-{year}";
-                        recordsByStatus.Values = callHistories.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
-                            .Select(group => new RecordsCountByStatus
-                            {
-                                Total = group.Count(),
-                                Status = group.Key.StatusAfter ?? 0,
-                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
-                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
-                            }).ToList();
-                        recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                        recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                        {
+                            Total = callHistories.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                            Status = ls.Id,
+                            StatusName = ls.Name ?? "Status not set",
+                            StatusColor = ls.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
                         result.Add(recordsByStatus);
                     }
                 }
@@ -581,7 +594,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        private List<RecordsByStatus> getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
         {
             List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
@@ -597,15 +610,13 @@ namespace Avalia.Urdal.API.Services
                         var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
                         var culture = CultureInfo.CreateSpecificCulture("no");
                         recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year}";
-                        recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
-                            .Select(group => new RecordsCountByStatus
-                            {
-                                Total = group.Count(),
-                                Status = group.Key.StatusAfter ?? 0,
-                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
-                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
-                            }).ToList();
-                        recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                        recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                        {
+                            Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                            Status = ls.Id,
+                            StatusName = ls.Name ?? "Status not set",
+                            StatusColor = ls.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
                         result.Add(recordsByStatus);
                     }
                 }
@@ -613,7 +624,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        private List<RecordsByStatus> getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end)
+        private List<RecordsByStatus> getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
         {
             List<RecordsByStatus> result = new List<RecordsByStatus>();
             if (leadsCallHistories != null)
@@ -626,15 +637,13 @@ namespace Avalia.Urdal.API.Services
                     RecordsByStatus recordsByStatus = new RecordsByStatus();
                     var records = leadsCallHistories.Where(x => x.Date.Year == year);
                     recordsByStatus.Label = "" + year;
-                    recordsByStatus.Values = records.GroupBy(x => new { x.StatusAfter, x.Lead_Status_After_Name, x.Lead_Status_After_Color })
-                            .Select(group => new RecordsCountByStatus
-                            {
-                                Total = group.Count(),
-                                Status = group.Key.StatusAfter ?? 0,
-                                StatusName = group.Key.Lead_Status_After_Name ?? "Status not set",
-                                StatusColor = group.Key.Lead_Status_After_Color ?? "#808080"
-                            }).ToList();
-                    recordsByStatus.Values = recordsByStatus.Values.OrderBy(x => x.Status).ToList();
+                    recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                        Status = ls.Id,
+                        StatusName = ls.Name ?? "Status not set",
+                        StatusColor = ls.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
                     result.Add(recordsByStatus);
                 }
             }

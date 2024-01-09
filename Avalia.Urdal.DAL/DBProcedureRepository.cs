@@ -1078,8 +1078,8 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                     from CustomerCallHistory 
                     Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
-	                    AND (CustomerCallHistory.[Date] >= @dateFrom OR @dateFrom IS NULL)
-	                    AND (CustomerCallHistory.[Date] <= @dateTill OR @dateTill IS NULL)";
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@dateFrom", filter.StartDate);
