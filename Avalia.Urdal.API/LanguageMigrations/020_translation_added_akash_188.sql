@@ -2159,3 +2159,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'no_raw_materials', N'No raw materials', N'No raw materials', N'No raw materials', N'No raw materials')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sms' AND [Key] = 'historyOfCustomerPhoneNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'sms', N'historyOfCustomerPhoneNumber', N'History of customer phone number', N'History of customer phone number', N'History of customer phone number', N'History of customer phone number')
+END;
