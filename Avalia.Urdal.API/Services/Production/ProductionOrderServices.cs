@@ -252,8 +252,8 @@ namespace Avalia.Urdal.API.Services.Production
 
                                 if (productionOrderItemViewModel.ChecklistCount > 0)
                                 {
-                                    int totalChecklistsCount = productionOrderItemViewModel.ChecklistCount;
-                                    int completedChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id && x.Status == Constants.CHECKLIST_STATUS_COMPLETED);
+                                    decimal totalChecklistsCount = productionOrderItemViewModel.ChecklistCount;
+                                    decimal completedChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id && x.Status == Constants.CHECKLIST_STATUS_COMPLETED);
 
                                     productionOrderItemViewModel.CompletedChecklistPercentage = (completedChecklistCount / totalChecklistsCount) * 100;
                                 }
