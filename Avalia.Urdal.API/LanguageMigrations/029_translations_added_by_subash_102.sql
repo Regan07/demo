@@ -1373,3 +1373,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'syste
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'systemConfig', N'supplierSyncFromExternal', N'Sync suppliers from external', N'Sync suppliers from external', N'Sync suppliers from external', N'Sync suppliers from external')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'alreadyCounted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'alreadyCounted', N'Already counted', N'Telt i denne lokasjon', N'Already counted', N'Already counted')
+END;
