@@ -17,13 +17,20 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
-    <ProjectReference Include="..\Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="AdminModels\AdminDBModelGeneratorConfig.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <LastGenOutput>AdminDBModelGeneratorConfig.cs</LastGenOutput>
+    </None>
+    <None Update="Models\DBModelGeneratorConfig.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>DBModelGeneratorConfig.cs</LastGenOutput>
+    </None>
+    <None Update="Models\GenericModelGenerator.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>GenericModelGenerator.cs</LastGenOutput>
     </None>
   </ItemGroup>
 
