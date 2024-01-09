@@ -479,3 +479,19 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'rentalStartDateWarning', N'At least one of the products is exceeding the from date than the selected start date, please correct it', N'At least one of the products is exceeding the from date than the selected start date, please correct it',  N'At least one of the products is exceeding the from date than the selected start date, please correct it', N'At least one of the products is exceeding the from date than the selected start date, please correct it')
 END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'assignmentAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'assignmentAddress', N'Assignment address', N'Oppdragsadresse',  N'Assignment address', N'Assignment address')
+END
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'checklistFieldDeleteMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'checklistFieldDeleteMsg', N'Deleting this will cause data loss', N'Deleting this will cause data loss',  N'Deleting this will cause data loss', N'Deleting this will cause data loss')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'proceedWithNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'proceedWithNew', N'Proceed with new', N'Proceed with new',  N'Proceed with new', N'Proceed with new')
+END
+   
