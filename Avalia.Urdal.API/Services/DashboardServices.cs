@@ -327,7 +327,7 @@ namespace Avalia.Urdal.API.Services
             return chartData;
         }
 
-        public async Task<List<LeadsStatusByResponsible>> GetLeadsChartData(UserFilter filter)
+        public async Task<List<RecordsByStatus>> GetLeadsChartData(UserFilter filter)
         {
             var allLeadStatuses = await _leadStatusRepository.GetAll();
             var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
@@ -341,22 +341,21 @@ namespace Avalia.Urdal.API.Services
             List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
             leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
 
-            List<LeadsStatusByResponsible> groupedItems = leadResult.GroupBy(item => new { item.Responsible, item.ResponsibleName })
-                .Select(group => new LeadsStatusByResponsible
+            List<RecordsByStatus> groupedItems = leadResult.GroupBy(item => new { item.Responsible, item.ResponsibleName })
+                .Select(group => new RecordsByStatus
                 {
-                    Responsible = group.Key.Responsible,
-                    ResponsibleName = group.Key.ResponsibleName,
-                    Statuses = listOfStatuses
+                    Label = group.Key.ResponsibleName,
+                    Values= listOfStatuses
                     .GroupJoin(
                         group,
                         status => status.Id,
                         chartItem => chartItem.Status,
-                        (status, chartItemsGroup) => new StatusWithLeadCount
+                        (status, chartItemsGroup) => new RecordsCountByStatus
                         {
                             Status = status.Id,
-                            LeadStatusName = status.Name, // ?? "Staus not set",
-                            LeadStatusColor = status.Color, // ?? "#808080",
-                            TotalLeads = chartItemsGroup.Any() ? chartItemsGroup.Count() : 0
+                            StatusName = status.Name, // ?? "Staus not set",
+                            StatusColor = status.Color, // ?? "#808080",
+                            Total = chartItemsGroup.Any() ? chartItemsGroup.Count() : 0
                         })
                     .ToList()
                 })

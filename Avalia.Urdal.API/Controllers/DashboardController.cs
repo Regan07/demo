@@ -245,12 +245,5 @@ namespace Avalia.Urdal.API.Controllers
             if (year == 0) year = DateTime.Now.Year;
             return await _budgetService.GetProjectsBudgetDashboardOverview(year);
         }
-
-        [HttpPost]
-        [Route("get_leads_callhistories")]
-        public async Task<ActionResult<List<RecordsByStatus>>> GetLeadsCallHistories(ViewTypeDatePeriodFilterModel filter)
-        {
-            return await _dashboardServices.GetLeadCallHistoryForChart(filter);
-        }
     }
 }
