@@ -2630,3 +2630,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'addNewRows', N'Add new rows', N'Add new rows', N'Add new rows', N'Add new rows')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadCallsChart')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadCallsChart',
+    N'Lead calls chart',
+    N'Lead calls chart',
+    N'Lead calls chart',
+    N'Lead calls chart'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'numberOfCallsChartTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'numberOfCallsChartTitle',
+    N'Number of calls by status',
+    N'Number of calls by status',
+    N'Number of calls by status',
+    N'Number of calls by status'
+)
+END;
