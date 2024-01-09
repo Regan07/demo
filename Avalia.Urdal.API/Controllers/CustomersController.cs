@@ -611,6 +611,8 @@ namespace Avalia.Urdal.API.Controllers
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
                             smsModel.SmsContent = model.Body;
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = obj.Id;
                             smsList.Add(smsModel);
                         }
                     }

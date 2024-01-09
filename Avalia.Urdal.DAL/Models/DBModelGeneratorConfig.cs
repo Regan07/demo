@@ -780,6 +780,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateOn { get; set; }
         public virtual string To { get; set; }
         public virtual string SmsModel { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual int? RecordId { get; set; }
     }
 
     /// <summary>
