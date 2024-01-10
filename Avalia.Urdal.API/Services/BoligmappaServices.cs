@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Boligmappa Configuration not found");
             }
             config = await GetAccessTokenFromRefreshToken(config);
-            
+
             return config;
         }
 
@@ -95,7 +95,6 @@ namespace Avalia.Urdal.API.Services
                 
                 model = await updateTokenValues(model, tokenResponse);
             }
-            
             return model;
         }
 
@@ -199,7 +198,6 @@ namespace Avalia.Urdal.API.Services
                     using (HttpClient client1 = new HttpClient())
                     {
                         MultipartFormDataContent formDataContent = new MultipartFormDataContent();
-                    
                         // Read the PDF file as bytes
                         byte[] fileBytes = File.ReadAllBytes(filePath);
                         ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
@@ -368,9 +366,10 @@ namespace Avalia.Urdal.API.Services
 
                 var responseText = await response.Content.ReadAsStringAsync();
                 if (response.IsSuccessStatusCode)
-                { 
+                {
                     return responseText;
-                } else
+                }
+                else
                 {
                     var error = JsonConvert.DeserializeObject<BoligmappaErrorResponse>(responseText);
                     throw new Exception(error.code);
