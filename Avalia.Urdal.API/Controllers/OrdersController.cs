@@ -27,6 +27,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using OfficeOpenXml.FormulaParsing.Utilities;
+using AutoMapper.Execution;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1839,6 +1841,45 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
             return newObj;
+        }
+
+        [HttpDelete]
+        [Route("save_fixed_price_linessave_fixed_price_lines/{order_id}")]
+        public async Task<ActionResult<Order>> SaveFixedPriceOrderLines(MultipleIntIds ids, int order_id)
+        {
+            var order = await _dBRepository.GetById(order_id);
+            if (order != null)
+            {
+                if (ids != null && ids.ids != null && ids.ids.Any())
+                {
+
+                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+                    if (orderOverviews != null && orderOverviews.Any())
+                    {
+                        order.FixedPrice_OrderOverviewIds = JsonConvert.SerializeObject(ids.ids);
+                        order = await _dBRepository.Update(order);
+
+
+                        foreach(var orderOverview in orderOverviews)
+                        {
+                            orderOverview.Is_Excluded = ids.ids.Contains(orderOverview.Id);
+
+                            await _orderOverviewRepository.Update(orderOverview);
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception("No orderlines selected !");
+                }
+
+                return order;
+            }
+            else
+            {
+                return NotFound();
+            }
+
         }
 
         [HttpDelete("{id}")]
