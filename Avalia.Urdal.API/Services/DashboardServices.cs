@@ -466,11 +466,16 @@ namespace Avalia.Urdal.API.Services
                               };
                 var startYear = start.Year;
                 var endYear = end.Year;
-                var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
-                var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int week = startWeek; week <= endWeek; week++)
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetIso8601WeekOfYear(new DateTime(year, 12, 31));
+
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
                     {
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         barChart.Labels.Add($"Week-{week}-{year}");
@@ -569,16 +574,20 @@ namespace Avalia.Urdal.API.Services
                               };
                 var startYear = start.Year;
                 var endYear = end.Year;
-                var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
-                var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int week = startWeek; week <= endWeek; week++)
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetIso8601WeekOfYear(new DateTime(year, 12, 31));
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
                     {
                         RecordsByStatus recordsByStatus = new RecordsByStatus();
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         var callHistories = records.SelectMany(x => x.callHistories).ToList();
-                        recordsByStatus.Label = $"Week-{week}-{year}";
+                        recordsByStatus.Label = $"Wk-{week}-{year}";
                         recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
                         {
                             Total = callHistories.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
