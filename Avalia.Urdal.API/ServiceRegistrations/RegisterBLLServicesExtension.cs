@@ -21,6 +21,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEquipmentTypeServices, EquipmentTypeServices>();
             services.AddScoped<IEquipmentFabricateServices, EquipmentFabricateServices>();
             services.AddScoped<IEquipmentModelServices, EquipmentModelServices>();
+            services.AddScoped<IProductTypeServices, ProductTypeServices>();
+
             services.AddScoped<ICachingServices, CachingServices>();
 
             //caching services
