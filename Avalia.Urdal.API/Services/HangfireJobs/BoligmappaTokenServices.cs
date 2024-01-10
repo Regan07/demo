@@ -1,8 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -71,12 +70,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (!string.IsNullOrEmpty(model.AccessToken))
                     {
                         var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
-                        
+
                         Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewRefreshToken() - db : {dbName}");
             }
