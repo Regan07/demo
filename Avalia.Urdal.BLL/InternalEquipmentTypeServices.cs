@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.BLL
 {
-    public class InternalEquipmentTypeServices
+    public class InternalEquipmentTypeServices : IInternalEquipmentTypeServices
     {
         private readonly IDBRepository<InternalEquipmentType> _dBRepository;
         private readonly ICacheServices<InternalEquipmentType> _cacheServices;

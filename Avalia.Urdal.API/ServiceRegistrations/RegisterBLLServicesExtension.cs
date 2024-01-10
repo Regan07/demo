@@ -13,49 +13,97 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterBLLServices(this IServiceCollection services)
         {
-            services.AddScoped<IOrderStatusListRepository, OrderStatusListRepository>();
-            services.AddScoped<IUserServices, UserServices>();
-            services.AddScoped<IOrderTypeServices, OrderTypeServices>();
-            services.AddScoped<IOfferStatusListServices, OfferStatusListServices>();
-            services.AddScoped<IEquipmentCategoryServices, EquipmentCategoryServices>();
-            services.AddScoped<IEquipmentTypeServices, EquipmentTypeServices>();
-            services.AddScoped<IEquipmentFabricateServices, EquipmentFabricateServices>();
-            services.AddScoped<IEquipmentModelServices, EquipmentModelServices>();
-            services.AddScoped<IProductTypeServices, ProductTypeServices>();
 
             services.AddScoped<ICachingServices, CachingServices>();
 
             //caching services
-            services.AddScoped<ICacheServices<OrderType>, CacheServices<OrderType>>();
-            services.AddScoped<ICacheServices<OrderStatusList>, CacheServices<OrderStatusList>>();
             services.AddScoped<ICacheServices<User>, CacheServices<User>>();
             services.AddScoped<ICacheServices<ActiveUserModel>, CacheServices<ActiveUserModel>>();
+            services.AddScoped<IUserServices, UserServices>();
 
-            //new adding
+
+            //order listitems
+            services.AddScoped<ICacheServices<OrderType>, CacheServices<OrderType>>();
+            services.AddScoped<IOrderTypeServices, OrderTypeServices>();
+
+            services.AddScoped<ICacheServices<OrderStatusList>, CacheServices<OrderStatusList>>();
+            services.AddScoped<IOrderStatusListRepository, OrderStatusListRepository>();
+
+            services.AddScoped<ICacheServices<OrderCategory>, CacheServices<OrderCategory>>();
+            services.AddScoped<IOrderCategoryServices, OrderCategoryServices>();
+
+            services.AddScoped<ICacheServices<OrderStandard>, CacheServices<OrderStandard>>();
+            services.AddScoped<IOrderStandardServices, OrderStandardServices>();
+
+            //offer listitems
+            services.AddScoped<ICacheServices<OfferType>, CacheServices<OfferType>>();
+            services.AddScoped<IOfferTypeServices, OfferTypeServices>();
+
             services.AddScoped<ICacheServices<OfferStatusList>, CacheServices<OfferStatusList>>();
+            services.AddScoped<IOfferStatusListServices, OfferStatusListServices>();
 
+            //Hour
             services.AddScoped<ICacheServices<AbsenceType>, CacheServices<AbsenceType>>();
             services.AddScoped<ICacheServices<WorkType>, CacheServices<WorkType>>();
 
+            //azure
             services.AddScoped<ICacheServices<AzureStorageSetting>, CacheServices<AzureStorageSetting>>();
 
+            //sharepoint
+            services.AddScoped<ICacheServices<SharePointSetting>, CacheServices<SharePointSetting>>();
+
+            //Appointment
             services.AddScoped<ICacheServices<CalendarMeetingState>, CacheServices<CalendarMeetingState>>();
             services.AddScoped<ICacheServices<CalendarMeetingType>, CacheServices<CalendarMeetingType>>();
 
             //equipment listitems
             services.AddScoped<ICacheServices<EquipmentCategory>, CacheServices<EquipmentCategory>>();
+            services.AddScoped<IEquipmentCategoryServices, EquipmentCategoryServices>();
+
             services.AddScoped<ICacheServices<EquipmentType>, CacheServices<EquipmentType>>();
+            services.AddScoped<IEquipmentTypeServices, EquipmentTypeServices>();
+
             services.AddScoped<ICacheServices<EquipmentFabricate>, CacheServices<EquipmentFabricate>>();
+            services.AddScoped<IEquipmentFabricateServices, EquipmentFabricateServices>();
+
             services.AddScoped<ICacheServices<EquipmentModel>, CacheServices<EquipmentModel>>();
+            services.AddScoped<IEquipmentModelServices, EquipmentModelServices>();
+
+            //Internal equipment listitems
+            services.AddScoped<ICacheServices<InternalEquipmentCategory>, CacheServices<InternalEquipmentCategory>>();
+            services.AddScoped<IInternalEquipmentCategoryServices, InternalEquipmentCategoryServices>();
+
+            services.AddScoped<ICacheServices<InternalEquipmentType>, CacheServices<InternalEquipmentType>>();
+            services.AddScoped<IInternalEquipmentTypeServices, InternalEquipmentTypeServices>();
+
+            services.AddScoped<ICacheServices<InternalEquipmentFabricate>, CacheServices<InternalEquipmentFabricate>>();
+            services.AddScoped<IInternalEquipmentFabricateServices, InternalEquipmentFabricateServices>();
+
+            services.AddScoped<ICacheServices<InternalEquipmentModel>, CacheServices<InternalEquipmentModel>>();
+            services.AddScoped<IInternalEquipmentModelServices, InternalEquipmentModelServices>();
 
             //customer listitems
+            services.AddScoped<ICacheServices<CustomerIndustry>, CacheServices<CustomerIndustry>>();
+            services.AddScoped<ICustomerIndustryServices, CustomerIndustryServices>();
 
+            services.AddScoped<ICacheServices<CustomerPriority>, CacheServices<CustomerPriority>>();
+            services.AddScoped<ICustomerPriorityServices, CustomerPriorityServices>();
+
+            services.AddScoped<ICacheServices<CustomerShipment>, CacheServices<CustomerShipment>>();
+            services.AddScoped<ICustomerShipmentServices, CustomerShipmentServices>();
 
             //product listitems
             services.AddScoped<ICacheServices<ProductType>, CacheServices<ProductType>>();
+            services.AddScoped<IProductTypeServices, ProductTypeServices>();
+
             services.AddScoped<ICacheServices<ProductGroup>, CacheServices<ProductGroup>>();
+
             services.AddScoped<ICacheServices<ProductEarningGroup>, CacheServices<ProductEarningGroup>>();
+            services.AddScoped<IProductEarningGroupServices, ProductEarningGroupServices>();
+
             services.AddScoped<ICacheServices<ProductUnit>, CacheServices<ProductUnit>>();
+
+
 
             //
 
