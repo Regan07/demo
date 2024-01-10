@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -1719,7 +1719,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/account";
-            var values = await GetTripletexEntities<Models.TripletexLedgerAccount>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexLedgerAccount>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)
@@ -1738,7 +1738,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/vatType"; // /ledger/vattype
-            var values = await GetTripletexEntities<Models.TripletexVatType>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexVatType>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)

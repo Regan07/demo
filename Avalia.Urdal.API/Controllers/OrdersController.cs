@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
@@ -1001,11 +1001,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ProductionOrder productionOrder = new ProductionOrder();
                 productionOrder.Number = await productionOrderServices.GetOrderNumber();
-                productionOrder.Status = Models.Constants.ORDER_STATE_DRAFT;
+                productionOrder.Status = BLL.Models.Constants.ORDER_STATE_DRAFT;
                 productionOrder.Order_Date = orderObj.StartDate;
                 productionOrder.Start_Date = orderObj.StartDate;
                 productionOrder.End_Date = orderObj.EndDate;
-                productionOrder.Priority = Models.Constants.ORDER_PRIORITY_MEDIUM;
+                productionOrder.Priority = BLL.Models.Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
                 productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);

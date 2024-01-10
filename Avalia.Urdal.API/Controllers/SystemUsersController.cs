@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.BLL.Interfaces;
@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_new")]
         public async Task<ActionResult<SystemUser>> CreateNew(
             [FromServices] IConfiguration configuration,
+            [FromServices] IMapper mapper,
             [FromServices] IRedisConnectionManager redisConnectionManager,
             SystemUser obj, string domain, bool willUseMob = false)
         {
@@ -109,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
                 user.Is_Active = true;
                 user.Mobile = obj.Phone;
                 user.Name = obj.Name;
-                IUserServices userServices = new UserServices(configuration, redisConnectionManager, tenant.DBName, tenant.Domain);
+                IUserServices userServices = new UserServices(configuration, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
                 await userServices.Add(user);
             }
 
@@ -119,7 +121,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("add_employee")]
         public async Task<ActionResult<bool>> AddEmployee(
-            [FromServices] IConfiguration configuration, 
+            [FromServices] IConfiguration configuration,
+            [FromServices] IMapper mapper,
             [FromServices] IRedisConnectionManager redisConnectionManager,
             SystemUser obj, string domain)
         {
@@ -148,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Mobile = existingObj.Phone;
                     user.Name = existingObj.Name;
 
-                    IUserServices userServices = new UserServices(configuration, redisConnectionManager, tenant.DBName, tenant.Domain);
+                    IUserServices userServices = new UserServices(configuration, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
                     await usersRepository.Add(user);
                 }
 

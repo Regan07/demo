@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -637,14 +637,14 @@ namespace Avalia.Urdal.API.Services
 
                 switch (appointment.RecurrentType)
                 {
-                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
                         while (startDate <= endDate)
                         {
                             listOfDaysForEvents.Add(startDate);
                             startDate = startDate.AddDays(appointment.RecurrentInterval.Value);
                         }
                         break;
-                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
                         var daysOfWeekIndices = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
                         int interval = appointment.RecurrentInterval ?? 0;
 
@@ -666,7 +666,7 @@ namespace Avalia.Urdal.API.Services
                             startDate = startDate.AddDays(7 * interval);
                         }
                         break;
-                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
                         while (startDate <= endDate)
                         {
                             listOfDaysForEvents.Add(startDate);
@@ -989,17 +989,17 @@ namespace Avalia.Urdal.API.Services
                         }
                         switch (appointment.RecurrentType)
                         {
-                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
                                 {
                                     patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.Daily, Interval = appointment.RecurrentInterval };
                                     break;
                                 }
-                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
                                 {
                                     patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.Weekly, Interval = appointment.RecurrentInterval, DaysOfWeek = listOfDays, Index = (WeekIndex)interval };
                                     break;
                                 }
-                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
                                 {
                                     int dayOfMonth = appointment.StartDate.Value.Day;
                                     patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.AbsoluteMonthly, Interval = appointment.RecurrentInterval, DayOfMonth = dayOfMonth, Index = (WeekIndex)interval };

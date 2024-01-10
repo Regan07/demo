@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.CoBuilder;
+﻿using Avalia.Urdal.BLL.Models.CoBuilder;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Microsoft.Extensions.Caching.Memory;

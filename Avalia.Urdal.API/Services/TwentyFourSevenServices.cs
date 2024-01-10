@@ -5,7 +5,7 @@ using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -481,11 +481,34 @@ namespace Avalia.Urdal.API.Services
                         productObj.TwentyFour7Id = tsProduct.Id;
                         productObj.Name = tsProduct.Name;
                         productObj.Number = tsProduct.No;
-                        productObj.CostPrice = tsProduct.Cost;
-                        productObj.SalesPrice = tsProduct.Price;
+                        if (tsProduct.Cost < (decimal)-1e28 || tsProduct.Cost > (decimal)1e28)
+                        {
+                            // Value is too extreme, set it to a default value (e.g., 0)
+                            productObj.CostPrice = 0;
+                        }
+                        else
+                        {
+
+                            productObj.CostPrice = tsProduct.Cost;
+                        }
+                        if (tsProduct.Price < (decimal)-1e28 || tsProduct.Price > (decimal)1e28)
+                        {
+                            productObj.SalesPrice = 0;
+                        }
+                        else
+                        {
+                            productObj.SalesPrice = tsProduct.Price;
+                        }
                         productObj.VATId = (int)tsProduct.TaxRate;
                         productObj.Description = tsProduct.Description;
-                        productObj.Weight = tsProduct.Weight;
+                        if(tsProduct.Weight < (decimal)-1e28 || tsProduct.Weight > (decimal)1e28)
+                        {
+                            productObj.Weight = 0;
+                        }
+                        else
+                        {
+                            productObj.Weight = tsProduct.Weight;
+                        }
 
                         if (productObj.VATId != 0)
                         {
@@ -498,6 +521,7 @@ namespace Avalia.Urdal.API.Services
                             productObj.Group_Id = groupObj.Id;
                         }
                         productObj.IsActive = true;
+                       // _loggerManager.LogInfo("Product trying to insert: " + JsonConvert.SerializeObject(productObj));
                         await _productsRepository.Add(productObj);
                     }
                 }

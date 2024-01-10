@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.CoBuilder;
+﻿using Avalia.Urdal.BLL.Models.CoBuilder;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CoBuilder

@@ -32,7 +32,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //cache service
             services.AddSingleton<IRedisConnectionManager, RedisConnectionManager>();
-            services.AddScoped<ICacheServices, CacheServices>();
 
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();

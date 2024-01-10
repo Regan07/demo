@@ -17,9 +17,9 @@ namespace Avalia.Urdal.BLL
     public class OrderTypeServices : IOrderTypeServices
     {
         private readonly IDBRepository<OrderType> _dBRepository;
-        private readonly ICacheServices _cacheServices;
+        private readonly ICacheServices<OrderType> _cacheServices;
         public OrderTypeServices(IDBRepository<OrderType> dBRepository,
-            ICacheServices cacheServices)
+            ICacheServices<OrderType> cacheServices)
         {
             _dBRepository = dBRepository;
             _cacheServices = cacheServices;
@@ -28,44 +28,35 @@ namespace Avalia.Urdal.BLL
         public async Task<IEnumerable<OrderType>> GetAll()
         {
             //read from cache
-            var cacheResultStr = await _cacheServices.GetStringAsync(nameof(OrderType));
-            if (!string.IsNullOrEmpty(cacheResultStr))
+            var cacheResult = await _cacheServices.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
             {
-                var results = JsonConvert.DeserializeObject<List<OrderType>>(cacheResultStr);
-                if (results != null && results.Count > 0)
-                {
-                    return results;
-                }
+                return cacheResult;
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
             //store on cache before return to client
-            await _cacheServices.SetStringAsync(nameof(OrderType), JsonConvert.SerializeObject(dbResults));
+            await _cacheServices.SetListAsync(dbResults);
             return dbResults;
         }
 
         public async Task<IEnumerable<OrderType>> GetActive(MultipleIntIds ids)
         {
-            string cacheKey = $"{nameof(OrderType)}";
             //read from cache
-            var cacheResultStr = await _cacheServices.GetStringAsync(cacheKey);
-            if (!string.IsNullOrEmpty(cacheResultStr))
+            var cacheResult = await _cacheServices.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
             {
-                var results = JsonConvert.DeserializeObject<List<OrderType>>(cacheResultStr);
-                if (results != null && results.Count > 0)
+                if(ids != null && ids.ids != null && ids.ids.Count > 0)
                 {
-                    if(ids != null && ids.ids != null && ids.ids.Count > 0)
-                    {
-                        results = results.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
-                    }
-                    return results;
+                    cacheResult = cacheResult.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
                 }
+                return cacheResult;
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
             dbResults = dbResults.OrderBy(x => x.Name).ToList();
             //store on cache before return to client
-            await _cacheServices.SetStringAsync(cacheKey, JsonConvert.SerializeObject(dbResults));
+            await _cacheServices.SetListAsync(dbResults);
 
             //MUST DO THIS CONDITION AFTER SAVING TO CACHE
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
@@ -188,7 +179,7 @@ namespace Avalia.Urdal.BLL
 
         private async Task ClearCache()
         {
-            await _cacheServices.DeleteKey(nameof(OrderType));
+            await _cacheServices.DeleteKey();
         }
 
         private async Task UpdateDefaultListItem(OrderType obj)

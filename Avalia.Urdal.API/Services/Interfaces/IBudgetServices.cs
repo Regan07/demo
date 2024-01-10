@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DTO.Charts;
 using System.Collections.Generic;
 using System.Threading.Tasks;
