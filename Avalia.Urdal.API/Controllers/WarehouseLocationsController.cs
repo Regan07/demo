@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var stockExistsOnLocation = stockRepository.GetSingle(x => x.LocationId == obj.Id && x.OnStock != 0);
+                var stockExistsOnLocation = await stockRepository.GetSingle(x => x.LocationId == obj.Id && x.OnStock != 0);
                 if (stockExistsOnLocation != null)
                 {
                     throw new Exception("Cannot delete location as it still contains stock.");
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var locationIDs = ids.ids;
 
-                var stockExistsOnLocation = stockRepository.GetSingle(x => locationIDs.Contains(x.LocationId) && x.OnStock != 0);
+                var stockExistsOnLocation = await stockRepository.GetSingle(x => locationIDs.Contains(x.LocationId) && x.OnStock != 0);
                 if (stockExistsOnLocation != null)
                 {
                     throw new Exception("Cannot delete location as it still contains stock.");
