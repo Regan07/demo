@@ -116,6 +116,5 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
     }
 }
