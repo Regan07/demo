@@ -1417,7 +1417,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (orderLines == null && !orderLines.Any())
                 {
-                    throw new Exception("The selected order lines already have a supplier order.");
+                    throw new Exception("The selected orderlines already have a supplier order.");
                 }
 
                 //orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
@@ -1521,18 +1521,16 @@ namespace Avalia.Urdal.API.Services
                                 item.SupplierOrderId = warehouseOrder.Id;
                                 await _orderOverviewManipulations.Update(item);
                             }
-
                         }
                     } 
                     else
                     {
                         throw new Exception("Some orderlines doesn't have a warehouse/supplier");
                     }
-
                 }
                 else
                 {
-                    throw new Exception("No supplier is selected on supplier column!");
+                    throw new Exception("No orderline found to create supplier order");
                 }
             }
 
