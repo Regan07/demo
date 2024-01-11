@@ -21,6 +21,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<ActiveUserModel>, CacheServices<ActiveUserModel>>();
             services.AddScoped<IUserServices, UserServices>();
 
+            // department
+            services.AddScoped<ICacheServices<Department>, CacheServices<Department>>();
+            services.AddScoped<IDepartmentServices, DepartmentServices>();
 
             //order listitems
             services.AddScoped<ICacheServices<OrderType>, CacheServices<OrderType>>();
@@ -35,6 +38,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<OrderStandard>, CacheServices<OrderStandard>>();
             services.AddScoped<IOrderStandardServices, OrderStandardServices>();
 
+            services.AddScoped<ICacheServices<ChecklistDefault>, CacheServices<ChecklistDefault>>();
+            services.AddScoped<IChecklistDefaultServices, ChecklistDefaultServices>();
+
             //offer listitems
             services.AddScoped<ICacheServices<OfferType>, CacheServices<OfferType>>();
             services.AddScoped<IOfferTypeServices, OfferTypeServices>();
@@ -44,7 +50,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //Hour
             services.AddScoped<ICacheServices<AbsenceType>, CacheServices<AbsenceType>>();
+            services.AddScoped<IAbsenceTypeServices, AbsenceTypeServices>();
+
             services.AddScoped<ICacheServices<WorkType>, CacheServices<WorkType>>();
+
+            services.AddScoped<ICacheServices<HourAddition>, CacheServices<HourAddition>>();
+            services.AddScoped<IHourAdditionServices, HourAdditionServices>();
 
             //azure
             services.AddScoped<ICacheServices<AzureStorageSetting>, CacheServices<AzureStorageSetting>>();
@@ -54,7 +65,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             //Appointment
             services.AddScoped<ICacheServices<CalendarMeetingState>, CacheServices<CalendarMeetingState>>();
+            services.AddScoped<ICalendarMeetingStateServices, CalendarMeetingStateServices>();
+
             services.AddScoped<ICacheServices<CalendarMeetingType>, CacheServices<CalendarMeetingType>>();
+            services.AddScoped<ICalendarMeetingTypeServices, CalendarMeetingTypeServices>();
 
             //equipment listitems
             services.AddScoped<ICacheServices<EquipmentCategory>, CacheServices<EquipmentCategory>>();
@@ -68,6 +82,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ICacheServices<EquipmentModel>, CacheServices<EquipmentModel>>();
             services.AddScoped<IEquipmentModelServices, EquipmentModelServices>();
+            
+            services.AddScoped<ICacheServices<Refrigerant>, CacheServices<Refrigerant>>();
+            services.AddScoped<IRefrigerantServices, RefrigerantServices>();
 
             //Internal equipment listitems
             services.AddScoped<ICacheServices<InternalEquipmentCategory>, CacheServices<InternalEquipmentCategory>>();
