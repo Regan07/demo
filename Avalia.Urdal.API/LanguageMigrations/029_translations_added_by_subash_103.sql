@@ -1378,3 +1378,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccshe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'alreadyCounted', N'Already counted', N'Telt i denne lokasjon', N'Already counted', N'Already counted')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'productionOrder' AND [Key] = 'hideProductionOrderTabs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'productionOrder', N'hideProductionOrderTabs', N'Hide production order tabs', N'Hide production order tabs', N'Hide production order tabs', N'Hide production order tabs')
+END;
