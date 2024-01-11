@@ -473,7 +473,7 @@ namespace Avalia.Urdal.API.Services
                     // Determine the start week for the current year
                     int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
                     // Determine the end week for the current year
-                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetIso8601WeekOfYear(new DateTime(year, 12, 31));
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
 
                     for (int week = currentStartWeek; week <= currentEndWeek; week++)
                     {
@@ -499,7 +499,11 @@ namespace Avalia.Urdal.API.Services
 
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int month = start.Month; month <= end.Month; month++)
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
                     {
                         var records = orders.Where(x => x.StartDate != null && x.StartDate.Value.Year == year && x.StartDate.Value.Month == month);
                         var culture = CultureInfo.CreateSpecificCulture("no");
@@ -581,13 +585,13 @@ namespace Avalia.Urdal.API.Services
                     // Determine the start week for the current year
                     int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
                     // Determine the end week for the current year
-                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetIso8601WeekOfYear(new DateTime(year, 12, 31));
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
                     for (int week = currentStartWeek; week <= currentEndWeek; week++)
                     {
                         RecordsByStatus recordsByStatus = new RecordsByStatus();
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         var callHistories = records.SelectMany(x => x.callHistories).ToList();
-                        recordsByStatus.Label = $"Wk-{week}-{year}";
+                        recordsByStatus.Label = $"Wk-{week}-{year % 100}";
                         recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
                         {
                             Total = callHistories.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
@@ -613,12 +617,16 @@ namespace Avalia.Urdal.API.Services
 
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int month = start.Month; month <= end.Month; month++)
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
                     {
                         RecordsByStatus recordsByStatus = new RecordsByStatus();
                         var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
                         var culture = CultureInfo.CreateSpecificCulture("no");
-                        recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year}";
+                        recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year % 100}";
                         recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
                         {
                             Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
