@@ -102,6 +102,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProductEarningGroupServices, ProductEarningGroupServices>();
 
             services.AddScoped<ICacheServices<ProductUnit>, CacheServices<ProductUnit>>();
+            services.AddScoped<IProductUnitServices, ProductUnitServices>();
 
 
 
