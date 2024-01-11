@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly ILoggerManager _logger;
         public FikenServices(
             IFikenAPIConfiguration fikenAPIConfiguration,
             IDBRepository<FikenConfiguration> faikenConfigRepository,
@@ -36,7 +37,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Product> productsRepository,
-            IDBRepository<Invoice> invoicesRepository)
+            IDBRepository<Invoice> invoicesRepository,
+            ILoggerManager logger)
         {
             _fikenAPIConfiguration = fikenAPIConfiguration;
             _faikenConfigRepository = faikenConfigRepository;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _productsRepository = productsRepository;
             _invoicesRepository = invoicesRepository;
+            _logger = logger;
         }
 
         private async Task<FikenConfiguration> getFaikenConfiguration()
@@ -526,6 +529,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    _logger.LogError("Fiken error: " + responseBody);
                     var errorResonse = JsonConvert.DeserializeObject<FikenErrorResponse>(responseBody);
                     if (errorResonse != null)
                     {
