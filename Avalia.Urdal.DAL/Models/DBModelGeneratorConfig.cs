@@ -1528,6 +1528,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionModuleLayout { get; set; }
         public virtual bool? ShowOnlyMyDepartmentUsers { get; set; }
         public virtual bool IsSupplierSyncFromExternal { get; set; }
+        public virtual bool HideProductionOrderTabs { get; set; }
     }
 
     /// <summary>
