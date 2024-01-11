@@ -2650,3 +2650,23 @@ BEGIN
     N'Number of calls by status'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'earningOnSale')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'earningOnSale',
+    N'Earning on sale',
+    N'Earning on sale',
+    N'Earning on sale',
+    N'Earning on sale'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'earningOnCost')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'earningOnCost',
+    N'Earning on cost',
+    N'Earning on cost',
+    N'Earning on cost',
+    N'Earning on cost'
+)
+END;
