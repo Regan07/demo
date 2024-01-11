@@ -35,6 +35,7 @@ namespace Avalia.Urdal.BLL
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
+            dbResults = dbResults.OrderBy(x => x.Name);
             //store on cache before return to client
             await _cacheServices.SetListAsync(dbResults);
             return dbResults;
@@ -46,22 +47,24 @@ namespace Avalia.Urdal.BLL
             var cacheResult = await _cacheServices.GetListAsync();
             if (cacheResult != null && cacheResult.Count > 0)
             {
-                if(ids != null && ids.ids != null && ids.ids.Count > 0)
+                cacheResult = cacheResult.Where(x => x.IsActive == true).ToList();
+                if (ids != null && ids.ids != null && ids.ids.Count > 0)
                 {
-                    cacheResult = cacheResult.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
+                    cacheResult = cacheResult.Where(x => ids.ids.Contains(x.Id)).ToList();
                 }
                 return cacheResult;
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
-            dbResults = dbResults.OrderBy(x => x.Name).ToList();
+            dbResults = dbResults.OrderBy(x => x.Name);
             //store on cache before return to client
             await _cacheServices.SetListAsync(dbResults);
 
             //MUST DO THIS CONDITION AFTER SAVING TO CACHE
+            dbResults = dbResults.Where(x => x.IsActive == true);
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                dbResults = dbResults.Where(x => x.IsActive == true && ids.ids.Contains(x.Id)).ToList();
+                dbResults = dbResults.Where(x => ids.ids.Contains(x.Id));
             }
 
             return dbResults;
