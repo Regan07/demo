@@ -547,6 +547,7 @@ namespace Avalia.Urdal.API.Services
                         if (errorResponse != null && errorResponse.Count > 0)
                         {
                             string errorDescription = string.Join(',', errorResponse.Select(x => x.message));
+                            throw new Exception(errorDescription);
                         }
                     }
                     catch (Exception ex)
