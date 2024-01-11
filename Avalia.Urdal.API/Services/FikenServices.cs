@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(customerObj.Fiken_Id))
             {
                 FikenContactPerson fikenContact = new FikenContactPerson();
-                
+
                 string url = $"contacts/{customerObj.Fiken_Id}/contactPerson";
                 string method = "POST";
                 if (!string.IsNullOrEmpty(contact.Fiken_Id))
@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Services
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
                 var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
-                if(!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
+                if (!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
                 {
                     invoiceComments = invoiceComments.Substring(0, 499);
                 }
@@ -343,7 +343,7 @@ namespace Avalia.Urdal.API.Services
                     //fikenLine.gross = invoiceItem.Price ?? 0;
                     fikenLine.incomeAccount = "3000";
 
-                    if(invoiceItem.Vat == 0)
+                    if (invoiceItem.Vat == 0)
                     {
                         fikenLine.incomeAccount = "3100";//on 22.6.23 hotfix done for 
                     }
@@ -439,7 +439,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             fikenCustomer.phoneNumber = customer.Phone;
-           
+
             fikenCustomer.daysUntilInvoicingDueDate = customer.PaymentTerm ?? 0;
             if ((customer.IsCustomer != null && (bool)customer.IsCustomer) || (customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer))
             {
@@ -530,14 +530,21 @@ namespace Avalia.Urdal.API.Services
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogError("Fiken error: " + responseBody);
-                    var errorResonse = JsonConvert.DeserializeObject<FikenErrorResponse>(responseBody);
-                    if (errorResonse != null)
+                    try
                     {
-                        throw new Exception(errorResonse.error_description);
+                        var errorResonse = JsonConvert.DeserializeObject<FikenErrorResponse>(responseBody);
+                        if (errorResonse != null)
+                        {
+                            throw new Exception(errorResonse.error_description);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Exception(responseBody);
                     }
                 }
 
-                if (returnBodyContent) return responseBody; 
+                if (returnBodyContent) return responseBody;
 
                 if (response.Headers != null && response.Headers.Contains("Location"))
                 {
@@ -547,7 +554,7 @@ namespace Avalia.Urdal.API.Services
                         return value;
                     }
                 }
-                
+
                 throw new Exception(responseBody);
             }
             catch (WebException ex)
