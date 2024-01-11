@@ -2415,7 +2415,7 @@ namespace Avalia.Urdal.API.Services
                 if (neworderOverview.IsPackage == true)
                 {
                     // copy it's nested as well!
-                    await copyNestedItemFromOrderToOrder(overviewPackageContents, offerOverviewObj, 0, newOrder.Id, userId);
+                    await copyNestedItemFromOrderToOrder(parentOrder, overviewPackageContents, offerOverviewObj, 0, newOrder.Id, userId);
                 }
                 else
                 {
@@ -2426,7 +2426,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task copyNestedItemFromOrderToOrder(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        private async Task copyNestedItemFromOrderToOrder(Order order, IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
         {
             var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
             newOrderlineObj.Id = 0;
@@ -2446,7 +2446,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (childItem.IsPackage == true)
                 {
-                    await copyNestedItemFromOrderToOrder(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                    await copyNestedItemFromOrderToOrder(order, overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
                 }
                 else
                 {

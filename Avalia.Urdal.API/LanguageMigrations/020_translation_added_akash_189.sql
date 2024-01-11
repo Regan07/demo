@@ -2165,3 +2165,25 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sms' 
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'sms', N'historyOfCustomerPhoneNumber', N'History of customer phone number', N'History of customer phone number', N'History of customer phone number', N'History of customer phone number')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'asPerSettingAllNewLinesWillExcluded')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'asPerSettingAllNewLinesWillExcluded', N'As per the setting all new lines will be excluded!', N'As per the setting all new lines will be excluded!', N'As per the setting all new lines will be excluded!', N'As per the setting all new lines will be excluded!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'asPerSettingSalesPriceAlwaysSameAsCostPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'asPerSettingSalesPriceAlwaysSameAsCostPrice', N'As per settings, the sales price is always the same as the cost price', N'As per settings, the sales price is always the same as the cost price', N'As per settings, the sales price is always the same as the cost price', N'As per settings, the sales price is always the same as the cost price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'includeSelectedEndExcludeOthers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'includeSelectedEndExcludeOthers', N'Include selected and exclude others', N'Include selected and exclude others', N'Include selected and exclude others', N'Include selected and exclude others')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'setCostPriceToSalesPriceAutomatically')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'setCostPriceToSalesPriceAutomatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically')
+END;
+

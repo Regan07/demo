@@ -512,6 +512,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+
+                        //if (orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
+                        //{
+                        //    item.Base_Price = item.Net_Price;
+                        //}
+
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
