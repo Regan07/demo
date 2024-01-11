@@ -162,4 +162,5 @@ namespace Avalia.Urdal.API.Models
     {
         public string logref { get; set; }
         public string message { get; set; }
+    }
 }
