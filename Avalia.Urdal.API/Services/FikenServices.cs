@@ -539,9 +539,20 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     catch (Exception ex)
-                    {
-                        throw new Exception(responseBody);
+                    {   
                     }
+                    try
+                    {
+                        var errorResponse = JsonConvert.DeserializeObject<List<FikenErrorResponse2>>(responseBody);
+                        if (errorResponse != null && errorResponse.Count > 0)
+                        {
+                            string errorDescription = string.Join(',', errorResponse.Select(x => x.message));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                    }
+                    throw new Exception(responseBody);
                 }
 
                 if (returnBodyContent) return responseBody;
