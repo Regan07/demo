@@ -2499,7 +2499,14 @@ namespace Avalia.Urdal.API.Services
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
 
-            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
+            var myWarehouseIds = new List<int>();
+            var myWarehouses = await _warehouseServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                myWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+            }
+
+            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => myWarehouseIds.Contains(x.WarehouseId) && x.WarehouseId == warehouse_id);
 
             var reservedStocksForSaleOrderForCurrentOrderLine = await GetWarehouseReservedStocksForSaleOrder(order_id, orderoverview_id);
             if (reservedStocksForSaleOrderForCurrentOrderLine != null && reservedStocksForSaleOrderForCurrentOrderLine.Count > 0)
