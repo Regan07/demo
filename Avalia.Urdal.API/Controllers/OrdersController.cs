@@ -29,6 +29,7 @@ using System.Text;
 using System.Threading.Tasks;
 using OfficeOpenXml.FormulaParsing.Utilities;
 using AutoMapper.Execution;
+using NuGet.Packaging.Signing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1843,26 +1844,52 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        [HttpDelete]
-        [Route("save_fixed_price_linessave_fixed_price_lines/{order_id}")]
-        public async Task<ActionResult<Order>> SaveFixedPriceOrderLines(MultipleIntIds ids, int order_id)
+        [HttpPost]
+        [Route("change_state_of_costprice_to_saleprice_config/{order_id}")]
+        public async Task<ActionResult<Order>> EnableOrDisableSetCostPriceTo(int order_id, bool makeEnabled = true)
         {
             var order = await _dBRepository.GetById(order_id);
             if (order != null)
             {
-                if (ids != null && ids.ids != null && ids.ids.Any())
-                {
+                order.SetCostPriceToSalePriceAutomatically = makeEnabled;
+                order = await _dBRepository.Update(order);
 
+                //var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+
+                //if (orderOverviews != null && orderOverviews.Any())
+                //{
+                //    var ids = orderOverviews.Select(x => x.Id).ToList();
+                //    await _orderOverviewServices.DoBulkCostPriceToSalePriceUpdate(order_id, ids);
+                //}
+
+                return order;
+            }
+            else
+            {
+                return NotFound();
+            }
+
+        }
+
+        [HttpPost]
+        [Route("save_fixed_price_lines/{order_id}")]
+        public async Task<ActionResult<Order>> SaveFixedPriceOrderLines([FromBody] List<int> orderOverViewIds, int order_id)
+        {
+            var order = await _dBRepository.GetById(order_id);
+            if (order != null)
+            {
+                if (orderOverViewIds != null && orderOverViewIds.Any())
+                {
                     var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
                     if (orderOverviews != null && orderOverviews.Any())
                     {
-                        order.FixedPrice_OrderOverviewIds = JsonConvert.SerializeObject(ids.ids);
+                        order.IncludeSelectedAndExcludeNewOrderlines = true;
                         order = await _dBRepository.Update(order);
 
 
                         foreach(var orderOverview in orderOverviews)
                         {
-                            orderOverview.Is_Excluded = ids.ids.Contains(orderOverview.Id);
+                            orderOverview.Is_Excluded = !orderOverViewIds.Contains(orderOverview.Id);
 
                             await _orderOverviewRepository.Update(orderOverview);
                         }

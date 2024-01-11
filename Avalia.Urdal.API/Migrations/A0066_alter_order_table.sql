@@ -1,2 +1,3 @@
 ﻿ALTER TABLE [Order]
-ADD FixedPrice_OrderOverviewIds varchar(max);
+ADD IncludeSelectedAndExcludeNewOrderlines bit,
+    SetCostPriceToSalePriceAutomatically bit;
