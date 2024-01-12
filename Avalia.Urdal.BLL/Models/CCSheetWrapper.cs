@@ -107,4 +107,14 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string FileName { get; set; }
     }
+    public class CCSheetItemsFilter
+    {
+        public int CCSheetId { get; set; }
+        public int ProductId { get; set; }
+        public string ProductBarCode { get; set; }
+        public string ProductNumber { get; set; }
+        public string LocationName { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+    }
 }
