@@ -2189,6 +2189,6 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'dontSetCostPriceToSalesPriceAutomatically')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'dontSetCostPriceToSalesPriceAutomatically', N'Dont set cost price to sales price automatically', N'Dont set cost price to sales price automatically', N'Dont set cost price to sales price automatically', N'Dont set cost price to sales price automatically')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'dontSetCostPriceToSalesPriceAutomatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically')
 END;
 
