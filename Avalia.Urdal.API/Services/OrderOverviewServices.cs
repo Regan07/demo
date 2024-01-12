@@ -1697,6 +1697,18 @@ namespace Avalia.Urdal.API.Services
         public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
             decimal costPrice = orderOverview.Net_Price ?? 0;
+
+            //calculate saleprice with costprice earning if exists
+            if (orderOverview.CostEarning_Percentage == null)
+            {
+                orderOverview.CostEarning_Percentage = 0;
+            }
+            if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
+            {
+                //if the costearning is available, calculate the earning and set to sale price
+                orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+            }
+
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
             // Currency logic should work only when we add Product
@@ -1733,7 +1745,6 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverview.Earning_Percentage = 0;
             }
-
             //new calculation from front-end logic
 
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)

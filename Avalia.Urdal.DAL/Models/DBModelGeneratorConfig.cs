@@ -2096,6 +2096,10 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
+
         public virtual bool? Is_Excluded_From_Invoice { get; set; }
         public virtual bool? StockAdjusted { get; set; }
         public virtual bool? IsFreight { get; set; }
