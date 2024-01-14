@@ -330,9 +330,9 @@ namespace Avalia.Urdal.API.Services
                             response.Code = newObj.Code;
                         }
                     }
-                    catch(Exception ex)
+                    catch (Exception ex)
                     {
-                        if(isCustomer)
+                        if (isCustomer)
                         {//if isCustomer == true, it means the error is coming from Save method and did not occur in Get method, so we need to throw it
                             throw ex;
                         }
@@ -420,6 +420,13 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = (customerFromDb.Name ?? "");
+
+            var tenantDomain = _authServices.GetDomain();
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            {
+                _customer.Code = customerFromDb.Custom_Number ?? 0;
+            }
+
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == customerFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
@@ -473,7 +480,7 @@ namespace Avalia.Urdal.API.Services
             //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
             //    }
             //}
-            
+
             _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
             {
@@ -1172,7 +1179,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             try
                             {
-                                var poProductId = CommonHelper.ParseStringToLong(External_Id); 
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
                                 if (poProductId != 0)
                                 {
                                     var poProduct = api.Product.Get(poProductId);
@@ -1198,7 +1205,7 @@ namespace Avalia.Urdal.API.Services
                     invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
                     invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                    if(item.Discount == 100)
+                    if (item.Discount == 100)
                     {
                         //if only the discount is = 100 % then do this, since it creates issue while syncing
                         invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
@@ -1217,32 +1224,32 @@ namespace Avalia.Urdal.API.Services
                     //}
 
                     invoiceItem.AccountCode = accountCode;//
-                    if(item.VatCode != null)
+                    if (item.VatCode != null)
                     {
                         invoiceItem.VatCode = item.VatCode.ToString();
                     }
-                    else if(item.Vat != null)
+                    else if (item.Vat != null)
                     {
                         var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
-                        if(saleAccountObj != null)
+                        if (saleAccountObj != null)
                         {
                             List<int> vatIds = new List<int>();
-                            if(saleAccountObj.VatId != null)
+                            if (saleAccountObj.VatId != null)
                             {
                                 vatIds.Add((int)saleAccountObj.VatId);
                             }
                             if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
                             {
                                 var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
-                                if(relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                if (relatedVatCodes != null && relatedVatCodes.Count > 0)
                                 {
                                     vatIds.AddRange(relatedVatCodes);
                                 }
                             }
-                            if(vatIds.Count > 0)
+                            if (vatIds.Count > 0)
                             {
                                 var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
-                                if(taxObj != null && taxObj.VatCode != null)
+                                if (taxObj != null && taxObj.VatCode != null)
                                 {
                                     invoiceItem.VatCode = taxObj.VatCode.ToString();
                                 }
@@ -1255,7 +1262,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //Need to add the rounding line as well
-            if(roundValue != 0)
+            if (roundValue != 0)
             {
                 OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
                 invoiceItem.UnitCostPrice = roundValue;
@@ -1298,7 +1305,7 @@ namespace Avalia.Urdal.API.Services
 
             string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
-            
+
             api.VoucherDocumentation.Save(voucherDoc);
             return true;
         }

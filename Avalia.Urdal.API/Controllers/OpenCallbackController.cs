@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
 
                     // 
                     foreach(var prouct in products)
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
                     await orderFromMailServices.AddOrUpdateBulkProducts(model);
                     return true;
                 }
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
                     await orderFromMailServices.AddOrUpdateBulkOrders(model);
                     return true;
                 }
