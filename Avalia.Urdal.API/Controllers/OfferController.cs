@@ -268,6 +268,44 @@ namespace Avalia.Urdal.API.Controllers
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          OfferPaginationRequest paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
+
+            PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
+
+            var parameters = await constructOrderPaginationParams(paginationRequest);
+
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                orderPaginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = orderPaginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                orderPaginationResult.items = list.AsEnumerable();
+            }
+
+            return orderPaginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            OfferPaginationRequest paginationRequest, bool fromPwa)
+        {
+            var parameters = await constructOrderPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateOffersCount(parameters);
+        }
+
+
+        private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
+        {
+
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
@@ -306,13 +344,19 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
             parameters.Add("@status", status);
 
-            PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
+            string projectLeadIds = string.Empty;
+            if (paginationRequest.ProjectLeadIds != null && paginationRequest.ProjectLeadIds.Any())
+            {
+                projectLeadIds = JsonConvert.SerializeObject(paginationRequest.ProjectLeadIds);
+            }
+            parameters.Add("@projectLeadIds", projectLeadIds);
+
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
@@ -324,9 +368,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
-            return orderPaginationResult;
+            return parameters;
         }
 
         [HttpPost]

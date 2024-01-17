@@ -110,6 +110,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetPaginateOffersCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string procedure = "P_GetOfferPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
         public async Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
