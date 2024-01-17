@@ -13,6 +13,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -97,7 +98,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> SendMessage(List<SmsSendModel> smsList)
         {
-            if (smsList.Count > 0)
+            if (smsList.Any())
             {
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
@@ -116,7 +117,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         var moduleRef = new SmsSentTrackModuleRef() { 
                                                                         ModuleId = sms.ModuleId ?? 0, 
-                                                                        RecordId = sms.RecordId ?? 0  };
+                                                                        RecordId = sms.RecordId ?? 0  
+                                                                    };
 
 
                         composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);

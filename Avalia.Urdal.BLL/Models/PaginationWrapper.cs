@@ -157,6 +157,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
     }
 
     public class ExpensePaginationRequest : PaginationRequest
