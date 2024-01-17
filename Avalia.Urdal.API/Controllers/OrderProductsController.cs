@@ -28,6 +28,7 @@ using System.Threading.Tasks;
 using Dapper;
 using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -471,11 +472,13 @@ namespace Avalia.Urdal.API.Controllers
             string warehouseIds = string.Empty;
             if (request.WarehouseIds != null && request.WarehouseIds.Any())
             {
-
+                warehouseIds = JsonConvert.SerializeObject(request.WarehouseIds);
             }
             parameters.Add("@warehouseIds", warehouseIds);
 
             var results = await _dBProcedureRepository.GetLocationsWithNoStockForReport(parameters);
+
+            results = results.OrderBy(x => x.WarehosueName);
 
             return results;
         }
