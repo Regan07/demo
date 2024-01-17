@@ -60,6 +60,7 @@ namespace Avalia.Urdal.BLL.Models.Production
         public string Product_Name { get; set; }
         public string User_Name { get; set; }
         public string Product_Number { get; set; }
+        public string Product_SerialNumber { get; set; }
         public string Status_Text { get; set; }
         public bool Having_Return_Production { get; set; }
         public int ChecklistCount { get; set; }
