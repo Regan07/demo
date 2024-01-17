@@ -1350,14 +1350,15 @@ namespace Avalia.Urdal.API.Services
 
                                 if (recOrder.Id == 0)
                                 {
+                                    receivedOrder.SupplierId = order.SupplierId;
+                                    receivedOrder.CostPrice = item.CostPrice;
+                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
+
                                     await updateSupplierOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), allProductSuppliers.ToList());
                                     // FIFO LOGIC
 
                                     receivedOrder.ExpiryDate = recOrder.ExpiryDate;
-                                    receivedOrder.SupplierId = order.SupplierId;
                                     receivedOrder.UsedQty = 0;
-                                    receivedOrder.CostPrice = item.CostPrice;
-                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
                                     await _receivedOrdersManipulations.Add(receivedOrder);
 
                                     //update respective sale order line for location
@@ -1784,7 +1785,12 @@ namespace Avalia.Urdal.API.Services
                         // FIFO LOGIC
                         receivedOrder.SupplierId = 0;
                         receivedOrder.UsedQty = 0;
-                        if (productObj != null)
+                        if (item.CostPrice != null)
+                        {
+                            receivedOrder.CostPrice = item.CostPrice;
+                            receivedOrder.CostPriceNOK = item.CostPriceNOK;
+                        }
+                        else if (productObj != null)
                         {
                             receivedOrder.CostPrice = productObj.CostPrice;
                             receivedOrder.CostPriceNOK = productObj.CostPrice;
@@ -3128,7 +3134,13 @@ namespace Avalia.Urdal.API.Services
                     stock.LocationName = locationObj.Name;
                 }
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (productObj != null)
+
+                if (item.CostPrice != null && item.CostPrice != 0)
+                {
+                    stock.CostPrice = item.CostPrice;
+                    stock.CostPriceNOK = item.CostPriceNOK;
+                }
+                else if (productObj != null)
                 {
                     stock.CostPrice = productObj.CostPrice;
                     stock.CostPriceNOK = productObj.CostPrice;
