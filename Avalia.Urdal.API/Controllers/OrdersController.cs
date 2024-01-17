@@ -288,6 +288,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@user_id", userId);
             parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
             parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+            parameters.Add("@havingSupplierInvoicesOnly", paginationRequest.HavingSupplierInvoicesOnly ? 1 : 0);
 
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
