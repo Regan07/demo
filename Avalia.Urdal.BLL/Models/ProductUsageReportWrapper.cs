@@ -9,6 +9,11 @@ namespace Avalia.Urdal.BLL.Models
     {
     }
 
+    public class ProductUsageLocationWithNoStockFilter
+    {
+        public List<int> WarehouseIds { get; set; }
+    }
+
     public class ProductUsagePerEmployeeReportFilter
     {
         public List<int> Employees { get; set; }

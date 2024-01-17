@@ -2192,3 +2192,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'dontSetCostPriceToSalesPriceAutomatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'locationsWithNoStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'report', N'locationsWithNoStock', N'Locations with no stock', N'Lokasjoner uten beholdning', N'Locations with no stock', N'Locations with no stock')
+END;
+

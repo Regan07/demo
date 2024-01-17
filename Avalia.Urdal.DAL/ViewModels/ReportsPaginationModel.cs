@@ -11,6 +11,16 @@ namespace Avalia.Urdal.DAL.ViewModels
         
     }
 
+    public class ProductUsageLocationWithNoStockResult
+    {
+        public string LocationName { get; set; }
+        public string WarehosueName { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+    }
+
+
+
     public class DrainFillReportsResult : DrainFill
     {
         public string UserName { get; set; }
