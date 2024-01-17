@@ -425,7 +425,7 @@ namespace Avalia.Urdal.API.Services
                                 itemObjBatch.Updated_On = DateTime.Now;
                                 await _cCSheetItemManipulations.Update(itemObjBatch, param);
                             }
-                            else if (itemObj != null)
+                            else if (!productObj.BatchRequired && itemObj != null)
                             {
                                 // check if the product and location or batch already exists!
                                 if (itemObj.Counted == null) itemObj.Counted = 0;
