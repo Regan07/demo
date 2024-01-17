@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Services.Production
                                 
                                 productionOrderItemViewModel.Product_Name = product.Name;
                                 productionOrderItemViewModel.Product_Number = product.Number;
-                                productionOrderItemViewModel.Product_SerialNumber = product.Barcode;
+                                productionOrderItemViewModel.Product_Barcode = product.Barcode;
                                 int status = 0;
                                 if (productionOrderItem.Status != null)
                                 {
