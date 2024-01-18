@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
+        private readonly IWarehouseServices _warehousServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
             ICurrencyServices currencyServices,
+            IWarehouseServices warehousServices,
             IDBRepository<Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository)
         {
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _stockServices = stockServices;
+            _warehousServices = warehousServices;
             _translationRepository = translationRepository;
             _dBProcedureRepository = dBProcedureRepository;
         }
@@ -469,12 +472,19 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<IEnumerable<ProductUsageLocationWithNoStockResult>> filterLocatrionsWithZeroStock(ProductUsageLocationWithNoStockFilter request)
         {
             DynamicParameters parameters = new DynamicParameters();
-            string warehouseIds = string.Empty;
+            
+            // string warehouseIds = string.Empty;
+
+            var myWarehouses = await _warehousServices.GetMyWarehouses();
+            
+            var myWarehouseIds = myWarehouses.Select(x => x.Id);
+
             if (request.WarehouseIds != null && request.WarehouseIds.Any())
             {
-                warehouseIds = JsonConvert.SerializeObject(request.WarehouseIds);
+                myWarehouseIds = myWarehouseIds.Where(x => request.WarehouseIds.Contains(x));
+                // warehouseIds = JsonConvert.SerializeObject(request.WarehouseIds);
             }
-            parameters.Add("@warehouseIds", warehouseIds);
+            parameters.Add("@warehouseIds", JsonConvert.SerializeObject(myWarehouseIds));
 
             var results = await _dBProcedureRepository.GetLocationsWithNoStockForReport(parameters);
 
