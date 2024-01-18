@@ -3497,8 +3497,8 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.referencecomment + @"</td>
-                                    <td class='text-right'>" + payload.ReferenceComment + @"</td>
+                                    <td class='fw-bold' style='width: 40%;'>" + translation.projectAddress + @"</td>
+                                    <td class='text-right' style='width: 60%'>" + payload.ProjectAddressString + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
