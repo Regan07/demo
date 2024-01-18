@@ -230,6 +230,8 @@ namespace Avalia.Urdal.API.Controllers
             var _exitData = await _toDoList.GetById(id);
             if (_exitData != null)
             {
+                var oldObj = CommonHelper.Clone(_exitData);
+
                 obj.Id = _exitData.Id;
                 obj.UpdatedBy = _authServices.GetUserId();
                 obj.UpdatedDate = DateTime.Now;
@@ -269,14 +271,20 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+                var newObjClone = CommonHelper.Clone(newObj);
 
                 if (oldTitle != newObj.Title)
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
-                var dbName = _authServices.GetDbName();
-                await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                if ((oldObj.AssignedTo != newObjClone.AssignedTo)
+                    || (oldObj.DueDate != newObjClone.DueDate))
+                {
+                    var dbName = _authServices.GetDbName();
+                    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                }
+
 
                 return newObj;
             }
