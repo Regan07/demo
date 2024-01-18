@@ -2670,3 +2670,24 @@ BEGIN
     N'Earning on cost'
 )
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'facility')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'facility',
+    N'Anlegg:',
+    N'Anlegg:',
+    N'Anlegg:',
+    N'Anlegg:'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'facilityAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'facilityAddress',
+    N'Anleggsadresse(r):',
+    N'Anleggsadresse(r):',
+    N'Anleggsadresse(r):',
+    N'Anleggsadresse(r):'
+)
+END;

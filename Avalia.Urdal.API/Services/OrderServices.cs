@@ -20,6 +20,8 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOutlookServices _outlookServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IMapper _mapper;
         private int userId = 0;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
@@ -134,6 +137,7 @@ namespace Avalia.Urdal.API.Services
             IChecklistServices checklistServices,
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
+            INotificationHangfireServices notificationHangfireServices,
 
             IMapper mapper)
         {
@@ -188,6 +192,7 @@ namespace Avalia.Urdal.API.Services
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
+            _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -2177,6 +2182,9 @@ namespace Avalia.Urdal.API.Services
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
 
+            var dbName = _authServices.GetDbName();
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
+
             return newObj;
         }
 
@@ -2363,6 +2371,9 @@ namespace Avalia.Urdal.API.Services
 
                         }
                     }
+
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
                 }
             }
         }

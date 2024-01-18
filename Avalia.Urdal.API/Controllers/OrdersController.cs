@@ -30,6 +30,8 @@ using System.Threading.Tasks;
 using OfficeOpenXml.FormulaParsing.Utilities;
 using AutoMapper.Execution;
 using NuGet.Packaging.Signing;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -91,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpMailboxServices smtpMailboxServices,
             IOrderServices orderServices,
             IOutlookServices outlookServices,
+            INotificationHangfireServices notificationHangfireServices,
             IMapper mapper
            )
         {
@@ -117,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
+            _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
         }
 
@@ -891,6 +896,9 @@ namespace Avalia.Urdal.API.Controllers
                         await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
 
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
@@ -903,6 +911,7 @@ namespace Avalia.Urdal.API.Controllers
                 // create default checklists
                 await Task.Run(() => _orderServices.CreateDefaultChecklistsForOrders(createdOrders));
             }
+
             return createdOrderIds;
         }
 
@@ -1259,6 +1268,9 @@ namespace Avalia.Urdal.API.Controllers
                             await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
                     }
+
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
@@ -1353,6 +1365,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObjClone = CommonHelper.Clone(obj);
+
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
@@ -1542,6 +1556,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updatedObj = await _dBRepository.Update(newObj);
 
+                var newObjClone = CommonHelper.Clone(updatedObj);
+
                 if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
                 {
                     if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
@@ -1600,6 +1616,12 @@ namespace Avalia.Urdal.API.Controllers
                             await tasksRepository.Update(item);
                         }
                     }
+                }
+
+                if (oldObjClone.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
+                {
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
                 // sync order in outlook calendar

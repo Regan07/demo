@@ -323,6 +323,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? HSECircleId { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
+        public virtual string ToDoReminderJobId { get; set; }
 
     }
 
@@ -3451,6 +3452,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateNumber { get; set; }
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string NotifyTo { get; set; }
+        public virtual string ExpertiseExpiredReminderJobId { get; set; }
     }
 
     /// <summary>
@@ -5586,6 +5588,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? IncludeSelectedAndExcludeNewOrderlines { get; set; }
         public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
+        public virtual string BankGuaranteeReminderJobId { get; set; }
 
     }
 
