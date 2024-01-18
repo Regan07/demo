@@ -104,6 +104,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
             //
             var participantEmails = await _reminderProcedure.GetOrderParticipantEmails_ByOrderId(model.Rel_Id);
+
+
             if (participantEmails != null)
             {
                 foreach (var item in participantEmails)

@@ -5587,6 +5587,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? IncludeSelectedAndExcludeNewOrderlines { get; set; }
         public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
+        public virtual string BankGuaranteeReminderJobId { get; set; }
 
     }
 
