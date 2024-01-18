@@ -3451,6 +3451,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateNumber { get; set; }
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string NotifyTo { get; set; }
+        public virtual string ExpertiseExpiredReminderJobId { get; set; }
     }
 
     /// <summary>

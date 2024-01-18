@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -166,18 +167,26 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
+        public async Task<ActionResult<Expertise>> Post([FromServices] INotificationHangfireServices notificationHangfireServices,
+                                                        [FromServices] IAuthServices authServices,
+                                                        Expertise obj)
         {
             //sync to sharepoint
-            obj = await sharePointFolderServices.SyncExpertiseFolder(obj);
+            obj = await _sharePointFolderServices.SyncExpertiseFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
+
+            var dbName = authServices.GetDbName();
+
+            await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
-                 [FromBody] Expertise parameters)
+        public async Task<ActionResult<Expertise>> Put([FromServices] INotificationHangfireServices notificationHangfireServices,
+                                                       [FromServices] IAuthServices authServices,
+                                                       [FromBody] Expertise parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -191,6 +200,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
+
+                var dbName = authServices.GetDbName();
+
+                await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+
                 return newObj;
             }
             else
@@ -205,6 +219,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                // delete the reminder jobs
+                if (!string.IsNullOrEmpty(obj.ExpertiseExpiredReminderJobId))
+                {
+                    Hangfire.BackgroundJob.Delete(obj.ExpertiseExpiredReminderJobId);
+                }
+
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -219,6 +239,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                // delete the reminder jobs
+                var records = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    foreach(var record in records)
+                    {
+                        if (!string.IsNullOrEmpty(record.ExpertiseExpiredReminderJobId))
+                        {
+                            Hangfire.BackgroundJob.Delete(record.ExpertiseExpiredReminderJobId);
+                        }
+                    }
+                }
+
                 return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

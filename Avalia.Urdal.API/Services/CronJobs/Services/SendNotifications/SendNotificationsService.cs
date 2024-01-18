@@ -80,17 +80,18 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             //Send_Expertise_Expires_Reminder_NotificationEmail
             else if (request.notification_type.Trim() == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
             {
-                //send Bank Guarantee notifcation
-                await UpdateNotificationStatus(_data, _in_process);
-                var result = await Send_Expertise_Expires_Reminder_NotificationEmail(_data);
-                if (result.status)
-                {
-                    await UpdateNotificationStatus(_data, _sent, result.errorMessage);
-                }
-                else
-                {
-                    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
-                }
+                // following section moved to hangfire, its not needed anymore
+
+                //await UpdateNotificationStatus(_data, _in_process);
+                //var result = await Send_Expertise_Expires_Reminder_NotificationEmail(_data);
+                //if (result.status)
+                //{
+                //    await UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                //}
+                //else
+                //{
+                //    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                //}
             }
         }
         private async Task<ResultBase> Send_BankGuarantee_NotificationEmail(NotificationsQueueEmail model)
@@ -174,68 +175,68 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
 
         }
-        private async Task<ResultBase> Send_Expertise_Expires_Reminder_NotificationEmail(NotificationsQueueEmail model)
-        {
-            ResultBase _emailResult = new ResultBase();
-            List<string> to = new List<string>();
-            List<string> cc = new List<string>();
-            var expertiseObj = await _expertiseRepo.GetById(model.Rel_Id);
-            _emailResult.status = false;
+        //private async Task<ResultBase> Send_Expertise_Expires_Reminder_NotificationEmail(NotificationsQueueEmail model)
+        //{
+        //    ResultBase _emailResult = new ResultBase();
+        //    List<string> to = new List<string>();
+        //    List<string> cc = new List<string>();
+        //    var expertiseObj = await _expertiseRepo.GetById(model.Rel_Id);
+        //    _emailResult.status = false;
 
-            if (expertiseObj != null)
-            {
-                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
-                if (expertiseObj.UserId > 0)
-                {
-                    var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);
-                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
-                    {
-                        to.Add(userObj.Email);
-                    }
-                }
-                if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
-                {
-                    try
-                    {
-                        var notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
-                        if (notifyTo != null && notifyTo.Count > 0)
-                        {
-                            cc = allUsers.Where(x => notifyTo.Contains(x.Id) && !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).ToList();
-                        }
-                    } 
-                    catch
-                    {
+        //    if (expertiseObj != null)
+        //    {
+        //        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+        //        var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
+        //        if (expertiseObj.UserId > 0)
+        //        {
+        //            var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);
+        //            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+        //            {
+        //                to.Add(userObj.Email);
+        //            }
+        //        }
+        //        if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
+        //        {
+        //            try
+        //            {
+        //                var notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
+        //                if (notifyTo != null && notifyTo.Count > 0)
+        //                {
+        //                    cc = allUsers.Where(x => notifyTo.Contains(x.Id) && !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).ToList();
+        //                }
+        //            } 
+        //            catch
+        //            {
 
-                    }
-                }
+        //            }
+        //        }
 
-                if (to.Count > 0)
-                {
-                    //get email body
-                    string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
-                    string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
+        //        if (to.Count > 0)
+        //        {
+        //            //get email body
+        //            string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
+        //            string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                    var _messageBody = await _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+        //            var _messageBody = await _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
 
-                    string body = _messageBody.EmailTemplate.Replace("{Title}", expertiseTitle).Replace("{ExpireDate}", expertiseExpiresDate);
-                    string subject = "Expertise expires reminder for " + expertiseObj.Title;
-                    _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, cc, null, subject, body, null);
-                    _emailResult.errorMessage = _emailResult.errorMessage + "|" + to.FirstOrDefault();
-                }
-                else
-                {
-                    _emailResult.errorMessage = "no email address is available for send an email for expertise expires reminder id #" + model.Rel_Id.ToString();
-                }
-            } else
-            {
-                _emailResult.errorMessage = "Not found: expertise expires reminder id #" + model.Rel_Id.ToString();
-            }
-            return _emailResult;
+        //            string body = _messageBody.EmailTemplate.Replace("{Title}", expertiseTitle).Replace("{ExpireDate}", expertiseExpiresDate);
+        //            string subject = "Expertise expires reminder for " + expertiseObj.Title;
+        //            _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, cc, null, subject, body, null);
+        //            _emailResult.errorMessage = _emailResult.errorMessage + "|" + to.FirstOrDefault();
+        //        }
+        //        else
+        //        {
+        //            _emailResult.errorMessage = "no email address is available for send an email for expertise expires reminder id #" + model.Rel_Id.ToString();
+        //        }
+        //    } else
+        //    {
+        //        _emailResult.errorMessage = "Not found: expertise expires reminder id #" + model.Rel_Id.ToString();
+        //    }
+        //    return _emailResult;
 
 
 
-        }
+        //}
         private async Task UpdateNotificationStatus(NotificationsQueueEmail model, string Notification_Status, string toEmailAddress = null)
         {
             try
