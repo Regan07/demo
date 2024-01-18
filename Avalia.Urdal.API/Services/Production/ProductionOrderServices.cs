@@ -1084,7 +1084,7 @@ namespace Avalia.Urdal.API.Services.Production
             string number = string.Empty;
             var prefix = _configuration["ProductionOrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = await _orderManipulations.GetAll();
+            var allOrders = await _orderManipulations.GetMultiple(x => !x.IsCreatedFromSaleOrder);
             if (allOrders != null && allOrders.Count() > 0)
             {
                 List<int> numbersList = new List<int>();

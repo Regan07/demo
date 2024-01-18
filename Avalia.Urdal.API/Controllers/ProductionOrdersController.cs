@@ -251,6 +251,7 @@ namespace Avalia.Urdal.API.Controllers
             ProductionOrder obj)
         {
             obj.Number = await productionOrderServices.GetOrderNumber();
+            obj.IsCreatedFromSaleOrder = false;
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncProductionOrder(obj);
             var newObj = await _commonManipulations.Add(obj);

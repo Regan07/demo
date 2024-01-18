@@ -1004,13 +1004,14 @@ namespace Avalia.Urdal.API.Controllers
             if (productionPackExists && orderOverviewList.Count() > 0)
             {
                 ProductionOrder productionOrder = new ProductionOrder();
-                productionOrder.Number = await productionOrderServices.GetOrderNumber();
+                productionOrder.Number = $"P{orderObj.Number}";// await productionOrderServices.GetOrderNumber();
                 productionOrder.Status = BLL.Models.Constants.ORDER_STATE_DRAFT;
                 productionOrder.Order_Date = orderObj.StartDate;
                 productionOrder.Start_Date = orderObj.StartDate;
                 productionOrder.End_Date = orderObj.EndDate;
                 productionOrder.Priority = BLL.Models.Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
+                productionOrder.IsCreatedFromSaleOrder = true;
                 //sync to sharepoint
                 productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
