@@ -71,6 +71,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? UnitId { get; set; }
         public virtual bool IsPackage { get; set; }
+        public virtual string Barcode { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithBarcode : DTO_ProductSimplifiedModelWithMinStockAndBatchRequired

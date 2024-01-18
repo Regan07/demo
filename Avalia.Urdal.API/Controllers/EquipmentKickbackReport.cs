@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             var fileName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await FilterCallHistoryReport(shareReportModel);
                 string xlsxFile = await GenerateReportExcel(results);
@@ -97,20 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await FilterCallHistoryReport(shareReportModel);
-                string xlsxFile = await GenerateReportExcel(results);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+           
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;

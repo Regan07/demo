@@ -53,6 +53,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
         public bool OnlyUnAssignedOrders { get; set; }
+        public bool HavingSupplierInvoicesOnly { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }
@@ -157,6 +158,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
     }
 
     public class ExpensePaginationRequest : PaginationRequest

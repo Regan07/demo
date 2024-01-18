@@ -2187,3 +2187,19 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'setCostPriceToSalesPriceAutomatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically', N'Set cost price to sales price automatically')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'dontSetCostPriceToSalesPriceAutomatically')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'orderOverview', N'dontSetCostPriceToSalesPriceAutomatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically', N'Don''t set cost price to sales price automatically')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'locationsWithNoStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'report', N'locationsWithNoStock', N'Locations with no stock', N'Lokasjoner uten beholdning', N'Locations with no stock', N'Locations with no stock')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'havingSupplierInvoicesOnly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'havingSupplierInvoicesOnly', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only')
+END;
+

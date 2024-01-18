@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
                     (equipmentChecklists != null && equipmentChecklists.Count() > 0))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
-                    string filesLocation = tempPath + $"order_{id}/";
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
                         Directory.CreateDirectory(filesLocation);
@@ -648,7 +648,7 @@ namespace Avalia.Urdal.API.Controllers
                     (equipmentChecklists != null && equipmentChecklists.Count() > 0))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
-                    string filesLocation = tempPath + $"order_{id}/";
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
                         Directory.CreateDirectory(filesLocation);
