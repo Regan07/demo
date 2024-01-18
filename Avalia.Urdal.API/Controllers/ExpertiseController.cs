@@ -191,6 +191,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObjClone = CommonHelper.Clone(obj);
+
                 string oldTitle = obj.Title;
                 var newObj = await _dBRepository.Update(parameters);
 
@@ -201,9 +203,14 @@ namespace Avalia.Urdal.API.Controllers
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
-                var dbName = authServices.GetDbName();
+                var newObjClone = CommonHelper.Clone(newObj);
 
-                await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+                if ((oldObjClone.Notification != newObjClone.Notification))
+                {
+                    var dbName = authServices.GetDbName();
+
+                    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+                }
 
                 return newObj;
             }
