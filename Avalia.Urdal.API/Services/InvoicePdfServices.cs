@@ -395,21 +395,36 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
-                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER };
-                    if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType)) // Discount and Vat columns should be always shown in the above 3 templates, even if all rows are having value "0"
+                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER }; /* Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, as of this case #21180, for df rental don't include discount column if no row have discount value*/
+                    if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType)) // Discount and Vat columns should be always shown in the above 2 templates, even if all rows are having value "0"
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
                         if (!anyHasDiscount)
                         {
                             headers = headers.Where(x => !discountList.Contains(x.Value)).ToList();
-                            headers[1].ReportWidth = "27%";
+                            if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
+                            {
+                                var descriptionColumnIndex = headers.FindIndex(x => x.Value == "Description");
+                                headers[descriptionColumnIndex].ReportWidth = "35%";
+                            } else
+                            {
+                                headers[1].ReportWidth = "27%";
+                            }
                         }
 
                         bool anyHasVat = listOfInvoiceItems.Where(x => x.Vat > 0).Count() > 0;
                         if (!anyHasVat)
                         {
                             headers = headers.Where(x => !vatList.Contains(x.Value)).ToList();
-                            headers[1].ReportWidth = "27%";
+                            if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
+                            {
+                                var descriptionColumnIndex = headers.FindIndex(x => x.Value == "Description");
+                                headers[descriptionColumnIndex].ReportWidth = "35%";
+                            }
+                            else
+                            {
+                                headers[1].ReportWidth = "27%";
+                            }
                         }
                     }
                 }
