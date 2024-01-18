@@ -323,6 +323,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? HSECircleId { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
+        public virtual string ToDoReminderJobId { get; set; }
 
     }
 
