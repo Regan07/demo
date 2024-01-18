@@ -168,6 +168,8 @@ namespace Avalia.Urdal.DTO
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierPrice { get; set; }
+        public string SalesAccountName { get; set; }
+        public string SalesAccountNumber { get; set; }
     }
 
     public class ProductEarningAndDiscount
