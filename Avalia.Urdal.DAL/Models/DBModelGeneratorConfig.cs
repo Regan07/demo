@@ -2020,6 +2020,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RoundTrip_Km { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string ProductGroupIds { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
     }
 
     /// <summary>
@@ -2628,6 +2629,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? LeadId { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? DeliveryAddress { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
     }
 
     /// <summary>
@@ -5027,6 +5030,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferHourPricing table.
+    /// </summary>
+    [Table("OfferHourPricing", Schema = "dbo")]
+    public partial class OfferHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EventStatusList table.
     /// </summary>
     [Table("EventStatusList", Schema = "dbo")]
@@ -5607,10 +5628,10 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the BuildingPricing table.
+    /// A class which represents the BuildingHourPricing table.
     /// </summary>
-    [Table("BuildingPricing", Schema = "dbo")]
-    public partial class BuildingPricing
+    [Table("BuildingHourPricing", Schema = "dbo")]
+    public partial class BuildingHourPricing
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

@@ -444,6 +444,9 @@ namespace Avalia.Urdal.API.Controllers
                 offerBuilding.Offer_Id = newObj.Id;
                 offerBuilding.Building_Id = building_id;
                 await _offerBuildingRepository.Add(offerBuilding);
+
+
+                // clone the building pricingOptions into offerPrice
             }
 
             //set offer reference to deviation
