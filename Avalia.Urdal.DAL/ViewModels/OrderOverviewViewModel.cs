@@ -43,8 +43,5 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? StockItem { get; set; }
         public bool? IsGenerateWIN { get; set; }
         public bool? IsOpenStructure { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Product_SalesPrice { get; set; }
     }
 }
