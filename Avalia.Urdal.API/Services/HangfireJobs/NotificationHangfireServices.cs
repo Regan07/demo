@@ -204,9 +204,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
 
-                        string webUrl = _configuration["WebUrl"];
-                        string taskUrl = $"{webUrl}expertise/actions/{expertiseObj.Id}";
-                        string expertiseUrl = $"<a href='{taskUrl}'>{expertiseTitle}</a>";
+                        string webUrl = $"{_configuration["WebUrl"]}expertise/actions/{expertiseObj.Id}";
+                        string expertiseUrl = $"<a href='{webUrl}'>{expertiseTitle}</a>";
 
                         string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 

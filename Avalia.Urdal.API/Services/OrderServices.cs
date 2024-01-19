@@ -2051,7 +2051,7 @@ namespace Avalia.Urdal.API.Services
                         orderHourPricings.Add(offerHourPricing);
                     }
 
-                    await _buildingHourPricingRepository.AddMultiple(orderHourPricings);
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
                 }
 
                 //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
