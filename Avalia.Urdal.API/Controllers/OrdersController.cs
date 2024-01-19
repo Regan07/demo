@@ -1106,19 +1106,22 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] IDBRepository<Equipment> equipmentsRepository,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+           [FromServices] IDBRepository<OrderHourPricing> orderHourPricingRepository,
+           [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
            [FromServices] IOrderOverviewServices orderOverviewServices,
            [FromBody] List<int> building_ids, bool include_equipment_products
            )
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
-            if (building_ids != null && building_ids.Count > 0)
+            if (building_ids != null && building_ids.Any())
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
                 var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
+                var allBuildingHourPricings = await buildingHourPricingRepository.GetMultiple(x => building_ids.Contains(x.BuildingId));
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault == true);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault == true);
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
@@ -1213,7 +1216,31 @@ namespace Avalia.Urdal.API.Controllers
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
+                    obj.HasFixedPrice = item.HasFixedPrice;
+                    obj.IsHourlyBased = item.IsHourlyBased;
+
                     var newObj = await _dBRepository.Add(obj);
+
+                    // clone pricing options
+                    var buildingHourPricings = allBuildingHourPricings.Where(x => x.BuildingId == item.Id);
+                    if (buildingHourPricings != null && buildingHourPricings.Any())
+                    {
+                        var orderHourPricings = new List<OrderHourPricing>();
+                        foreach (var buildingHourPricing in buildingHourPricings)
+                        {
+                            var offerHourPricing = new OrderHourPricing()
+                            {
+                                OrderId = newObj.Id,
+                                Type = buildingHourPricing.Type,
+                                ProductId = buildingHourPricing.ProductId,
+                                WorkTypeId = buildingHourPricing.WorkTypeId,
+                                SalePrice = buildingHourPricing.SalePrice
+                            };
+                            orderHourPricings.Add(offerHourPricing);
+                        }
+
+                        await orderHourPricingRepository.AddMultiple(orderHourPricings);
+                    }
 
 
                     if (newObj.Project_Id > 0)
