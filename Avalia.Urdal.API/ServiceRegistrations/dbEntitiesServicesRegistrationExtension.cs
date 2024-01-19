@@ -871,7 +871,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<RentalSetting>, DBRepository<RentalSetting>>();
             services.AddScoped<IPDOData<RentalSetting>, PDOData<RentalSetting>>();
-            
+
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();
 
