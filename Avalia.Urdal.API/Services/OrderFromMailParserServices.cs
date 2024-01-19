@@ -42,10 +42,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
         private readonly ICurrencyServices _currencyServices;
+        private readonly string _tenantDomain;
 
-        public OrderFromMailParserServices(IConfiguration configuration, string dbName,
+        public OrderFromMailParserServices(IConfiguration configuration, string dbName, string tenantDomain,
             IOrderOverviewServices orderOverViewService)
         {
+            _tenantDomain = tenantDomain;
             _orderRepository = new DBRepository<Order>(configuration, dbName);
             _customerRepository = new DBRepository<Customer>(configuration, dbName);
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, dbName);
@@ -118,7 +120,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     _enabledIntegrations = new List<string>();
                 }
-                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_enabledIntegrations, allCustomers);
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_tenantDomain, _enabledIntegrations, allCustomers);
 
                 var createdCustomer = await _customerRepository.Add(customer);
                 await createMainAddressAndFacilityAddress(createdCustomer);

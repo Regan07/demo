@@ -373,6 +373,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
+            [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepo,
+            [FromServices] IDBRepository<OfferHourPricing> offerHourPricingRepo,
+            [FromServices] IDBRepository<Building> buildingRepo,
             [FromServices] IDBRepository<Event> eventsRepository,
             Offer obj, int equipment_id, int building_id)
         {
@@ -439,11 +442,43 @@ namespace Avalia.Urdal.API.Controllers
 
             if (building_id > 0)
             {
-                //add orderequipment relation
-                OfferBuilding offerBuilding = new OfferBuilding();
-                offerBuilding.Offer_Id = newObj.Id;
-                offerBuilding.Building_Id = building_id;
-                await _offerBuildingRepository.Add(offerBuilding);
+
+                var buildingObj = await buildingRepo.GetById(building_id);
+                if (buildingObj != null)
+                {
+                    //add orderequipment relation
+                    OfferBuilding offerBuilding = new OfferBuilding();
+                    offerBuilding.Offer_Id = newObj.Id;
+                    offerBuilding.Building_Id = building_id;
+                    await _offerBuildingRepository.Add(offerBuilding);
+
+
+                    newObj.HasFixedPrice = buildingObj.HasFixedPrice;
+                    newObj.IsHourlyBased = buildingObj.IsHourlyBased;
+                    newObj = await _offerRepository.Update(obj);
+
+                    // clone pricing options
+                    var buildingHourPricings = await buildingHourPricingRepo.GetMultiple(x => x.BuildingId == building_id);
+                    if (buildingHourPricings != null && buildingHourPricings.Any())
+                    {
+                        var offerHourPricings = new List<OfferHourPricing>();
+                        foreach (var buildingHourPricing in buildingHourPricings)
+                        {
+                            var offerHourPricing = new OfferHourPricing()
+                            {
+                                OfferId = newObj.Id,
+                                Type = buildingHourPricing.Type,
+                                ProductId = buildingHourPricing.ProductId,
+                                WorkTypeId = buildingHourPricing.WorkTypeId,
+                                SalePrice = buildingHourPricing.SalePrice
+                            };
+                            offerHourPricings.Add(offerHourPricing);
+                        }
+
+                        await offerHourPricingRepo.AddMultiple(offerHourPricings);
+                    }
+                }
+
             }
 
             //set offer reference to deviation
@@ -584,7 +619,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromBody] CopyOfferModel model)
         {
-            if (model.Ids != null && model.Ids.Count > 0)
+            if (model.Ids != null && model.Ids.Any())
             {
                 await offerServices.CopyOffers(model);
             }

@@ -6,4 +6,13 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string ProductName { get; set; }
     }
+    public class BuildingPricingWrapper : BuildingHourPricing
+    {
+        public string ProductName { get; set; }
+    }
+
+    public class OfferHourPricingWrapper : OfferHourPricing
+    {
+        public string ProductName { get; set; }
+    }
 }
