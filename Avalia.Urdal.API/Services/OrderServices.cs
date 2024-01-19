@@ -2237,6 +2237,8 @@ namespace Avalia.Urdal.API.Services
             var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
             var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
             var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
+            var allOrderHourPricings = await _orderHourPricingRepository.GetMultiple(x => model.order_ids.Contains(x.OrderId));
+
             foreach (var currentOrder in allOrders)
             {
                 var item = CommonHelper.Clone(currentOrder);
@@ -2370,6 +2372,27 @@ namespace Avalia.Urdal.API.Services
                         {
 
                         }
+                    }
+
+                    // clone the pricing options
+                    var orderPricings = allOrderHourPricings.Where(x => x.OrderId == currentOrder.Id);
+                    if (orderPricings != null && orderPricings.Any())
+                    {
+                        var newOrderHourPricings = new List<OrderHourPricing>();
+                        foreach (var orderHourPricing in orderPricings)
+                        {
+                            var newOrderHourPricing = new OrderHourPricing()
+                            {
+                                OrderId = newOrder.Id,
+                                Type = orderHourPricing.Type,
+                                ProductId = orderHourPricing.ProductId,
+                                WorkTypeId = orderHourPricing.WorkTypeId,
+                                SalePrice = orderHourPricing.SalePrice
+                            };
+                            newOrderHourPricings.Add(newOrderHourPricing);
+                        }
+
+                        await _orderHourPricingRepository.AddMultiple(newOrderHourPricings);
                     }
 
                     var dbName = _authServices.GetDbName();

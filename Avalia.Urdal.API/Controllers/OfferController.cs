@@ -587,7 +587,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromBody] CopyOfferModel model)
         {
-            if (model.Ids != null && model.Ids.Count > 0)
+            if (model.Ids != null && model.Ids.Any())
             {
                 await offerServices.CopyOffers(model);
             }

@@ -1273,11 +1273,11 @@ namespace Avalia.Urdal.API.Controllers
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
                 }
             }
-            if (createdOrderIds != null && createdOrderIds.Count > 0)
+            if (createdOrderIds != null && createdOrderIds.Any())
             {
                 return createdOrderIds;
             }
-            if (createdOrders != null && createdOrders.Count > 0)
+            if (createdOrders != null && createdOrders.Any())
             {
                 // create default checklists
                 await Task.Run(() => _orderServices.CreateDefaultChecklistsForOrders(createdOrders));
@@ -1292,7 +1292,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                if (model.order_ids != null && model.order_ids.Count > 0)
+                if (model.order_ids != null && model.order_ids.Any())
                 {
                     await _orderServices.CopyOrder(model);
                  
