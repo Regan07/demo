@@ -5606,6 +5606,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BuildingPricing table.
+    /// </summary>
+    [Table("BuildingPricing", Schema = "dbo")]
+    public partial class BuildingPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentPart table.
     /// </summary>
     [Table("EquipmentPart", Schema = "dbo")]
