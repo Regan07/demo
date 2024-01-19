@@ -203,11 +203,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         //get email body
 
                         string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
+
+                        string webUrl = _configuration["WebUrl"];
+                        string taskUrl = $"{webUrl}expertise/actions/{expertiseObj.Id}";
+                        string expertiseUrl = $"<a href='{taskUrl}'>{expertiseTitle}</a>";
+
                         string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
                         var templateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
 
-                        string body = templateContent.EmailTemplate.Replace("{Title}", expertiseTitle).Replace("{ExpireDate}", expertiseExpiresDate);
+                        string body = templateContent.EmailTemplate.Replace("{Title}", expertiseUrl).Replace("{ExpireDate}", expertiseExpiresDate);
                         string subject = "Expertise expires reminder for " + expertiseObj.Title;
 
                         MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
