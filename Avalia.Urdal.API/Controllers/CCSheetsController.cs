@@ -317,6 +317,8 @@ namespace Avalia.Urdal.API.Controllers
                         orderItem.Qty = counted - item.OnStock;
                         orderItem.ReceivedQty = item.Counted - item.OnStock;
                         orderItem.LocationId = item.LocationId;
+                        orderItem.CostPrice = item.CostPrice;
+                        orderItem.CostPriceNOK = item.CostPrice;
                         var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == obj.WarehouseId && x.LocationId == item.LocationId);
                         if (productObj != null)
                         {
