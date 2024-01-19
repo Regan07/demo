@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
+
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
             IDBRepository<Product> productManipulations,
@@ -57,7 +59,8 @@ namespace Avalia.Urdal.API.Services
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository)
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
@@ -75,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _configuration = configuration;
             _authServices = authServices;
+            _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
 
 
             //TestPO();
@@ -1011,6 +1015,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+
+            var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
+
             //Get the rounding value
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(dynamicParameters);
 
@@ -1095,7 +1102,18 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.CurrencyCode = _powerOfficeConfiguration.CurrencyCode;
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
-            outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
+
+            string departmentCode = _powerOfficeConfiguration.DepartmentCode;
+            if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
+            {
+                var powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)orderObj.PowerOfficeDepartmentCodeId);
+                if(powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                {
+                    departmentCode = powerOfficeDepartmentCodeObj.Code;
+                }
+            }
+            outgoingInvoice.DepartmentCode = departmentCode;
+
             outgoingInvoice.VoucherDate = invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value.Date : DateTime.Today;
 
             outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
@@ -1133,7 +1151,6 @@ namespace Avalia.Urdal.API.Services
 
             if (invoiceObj.Order_Id != 0)
             {
-                var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
                 if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
                 {
                     var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
