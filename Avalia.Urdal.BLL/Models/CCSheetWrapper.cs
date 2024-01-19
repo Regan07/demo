@@ -70,6 +70,9 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? SalesPrice { get; set; }
         public string ProductGroupNumber { get; set; }
         public string ProductGroupName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ProductCostPrice { get; set; }
     }
 
     public class CCSheetSaveModel

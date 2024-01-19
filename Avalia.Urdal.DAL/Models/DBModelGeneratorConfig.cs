@@ -323,6 +323,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? HSECircleId { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
+        public virtual string ToDoReminderJobId { get; set; }
 
     }
 
@@ -3451,6 +3452,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateNumber { get; set; }
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string NotifyTo { get; set; }
+        public virtual string ExpertiseExpiredReminderJobId { get; set; }
     }
 
     /// <summary>
@@ -3591,6 +3593,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
+        public virtual bool IsCreatedFromSaleOrder { get; set; }
         public virtual string WorkOrderTypes { get; set; }
         public virtual string AzureSharePath { get; set; }
     }
@@ -5585,6 +5588,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? IncludeSelectedAndExcludeNewOrderlines { get; set; }
         public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
+        public virtual string BankGuaranteeReminderJobId { get; set; }
 
     }
 
@@ -5599,6 +5603,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Building_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BuildingPricing table.
+    /// </summary>
+    [Table("BuildingPricing", Schema = "dbo")]
+    public partial class BuildingPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+        public virtual decimal? SalePrice { get; set; }
     }
 
     /// <summary>
