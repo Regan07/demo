@@ -703,9 +703,12 @@ namespace Avalia.Urdal.API.Services
                 if (address != null && address.value != null)
                 {
                     postalAddress = address.value;
-                    customerObj.Address = postalAddress.addressLine1;
-                    customerObj.City = postalAddress.city;
-                    customerObj.PostCode = postalAddress.postalCode;
+                    if(postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
+                    {
+                        customerObj.Address = postalAddress.addressLine1;
+                        customerObj.City = postalAddress.city;
+                        customerObj.PostCode = postalAddress.postalCode;
+                    }
                 }
             }
 
