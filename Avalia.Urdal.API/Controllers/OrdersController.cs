@@ -1119,8 +1119,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
                 var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
-                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault == true);
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
                 foreach (var item in allBuildings)
                 {
