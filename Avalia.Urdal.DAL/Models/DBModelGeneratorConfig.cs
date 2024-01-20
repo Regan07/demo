@@ -852,6 +852,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OutlookEmailAddress { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual string DepartmentIds { get; set; }
+        public virtual int? PowerOfficeDepartmentCodeId { get; set; }
     }
 
     /// <summary>
@@ -5575,7 +5576,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AdminComments { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
-
+        public virtual int? PowerOfficeDepartmentCodeId { get; set; }
     }
 
     /// <summary>
@@ -6839,6 +6840,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual string FileStorageReference { get; set; }
         public virtual string FileName { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PowerOfficeDepartmentCode table.
+    /// </summary>
+    [Table("PowerOfficeDepartmentCode", Schema = "dbo")]
+    public class PowerOfficeDepartmentCode
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Code { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 }
 
