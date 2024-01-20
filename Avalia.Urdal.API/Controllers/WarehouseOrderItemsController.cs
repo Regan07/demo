@@ -532,6 +532,20 @@ namespace Avalia.Urdal.API.Controllers
             else return new WarehouseOrder();
         }
 
+        [HttpPut]
+        [Route("update_cost_price/{id}")]
+        public async Task<ActionResult<bool>> UpdateCostPrice(int id, CCSheetItem objs,
+             [FromServices] IDBRepository<CCSheetItem> _ccsheetItemsRepository)
+        {
+            var ccsheetObj = await _ccsheetItemsRepository.GetById(id);
+            if (ccsheetObj != null)
+            {
+                ccsheetObj.CostPrice = objs.CostPrice;
+                await _ccsheetItemsRepository.Update(ccsheetObj);
+            }
+            return true;
+        }
+
         //[HttpPost]
         //[Route("create_order_from_material/{id}/{type}")]
         //public async Task<ActionResult<bool>> CreateSupplierOrderFromMaterials(int id, int type,
