@@ -343,6 +343,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
+            [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -382,6 +383,16 @@ namespace Avalia.Urdal.API.Controllers
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
                     moduleId = 4;
                     recordId = obj.Offer_Id;
+                }
+            }
+            else if (module == "hse")
+            {
+                var obj = await hseChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = (int)ModuleIdConstants.HSE;
                 }
             }
             checklistName = CommonHelper.getSafeName(checklistName);

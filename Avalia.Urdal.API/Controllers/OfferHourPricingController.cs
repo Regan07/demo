@@ -18,61 +18,58 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class BuildingPricingController : ControllerBase
+    public class OfferHourPricingController : ControllerBase
     {
 
-        private readonly IDBRepository<BuildingPricing> _commonManipulations;
+        private readonly IDBRepository<OfferHourPricing> _commonManipulations;
         private readonly IDBRepository<Product> _productRepo;
 
-        public BuildingPricingController(IDBRepository<BuildingPricing> commonManipulations, IDBRepository<Product> productRepo)
+        public OfferHourPricingController(IDBRepository<OfferHourPricing> commonManipulations, IDBRepository<Product> productRepo)
         {
             _commonManipulations = commonManipulations;
             _productRepo = productRepo;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<BuildingPricing>> Get()
+        public async Task<IEnumerable<OfferHourPricing>> Get()
         {
             return await _commonManipulations.GetAll();
         }
 
         [HttpGet]
-        [Route("get_by_building/{building_id}")]
-        public async Task<IEnumerable<BuildingPricingWrapper>> GetByProduct(int building_id)
+        [Route("get_by_offer/{offer_id}")]
+        public async Task<IEnumerable<OfferHourPricingWrapper>> GetByProduct(int offer_id)
         {
-            var buildingPricing = await _commonManipulations.GetMultiple(x => x.BuildingId == building_id);
-            List<BuildingPricingWrapper> buildingPricings = new List<BuildingPricingWrapper>();
+            var orderPricing = await _commonManipulations.GetMultiple(x => x.OfferId == offer_id);
+            var orderHourPricings = new List<OfferHourPricingWrapper>();
 
-            if (buildingPricing != null)
+            if (orderPricing != null)
             {
-                foreach (var record in buildingPricing)
+                foreach (var record in orderPricing)
                 {
-                    BuildingPricingWrapper buildingPrice = new BuildingPricingWrapper();
-                    var stringObj = JsonConvert.SerializeObject(record);
-                    buildingPrice = JsonConvert.DeserializeObject<BuildingPricingWrapper>(stringObj);
+                    var orderHourPrice = JsonConvert.DeserializeObject<OfferHourPricingWrapper>(JsonConvert.SerializeObject(record));
                     if (record.ProductId != null && record.ProductId != 0)
                     {
 
                         var productObj = await _productRepo.GetSingle(x => x.Id == record.ProductId);
                         if (productObj != null)
                         {
-                            buildingPrice.ProductName = $"{productObj.Number ?? string.Empty} - {productObj.Name ?? string.Empty}";
-                            buildingPricings.Add(buildingPrice);
+                            orderHourPrice.ProductName = $"{productObj.Number ?? string.Empty} - {productObj.Name ?? string.Empty}";
+                            orderHourPricings.Add(orderHourPrice);
                         }
-                    }
-                    else
+                    } else
                     {
-                        buildingPricings.Add(buildingPrice);
+                        orderHourPricings.Add(orderHourPrice);
                     }
 
                 }
             }
-            return buildingPricings;
+           return orderHourPricings;
         }
 
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<BuildingPricing>> Get(int id)
+        public async Task<ActionResult<OfferHourPricing>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -89,21 +86,21 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<OrderHourPricing> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<OfferHourPricing> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<BuildingPricing>> Post(BuildingPricing obj)
+        public async Task<ActionResult<OfferHourPricing>> Post(OfferHourPricing obj)
         {
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<BuildingPricing>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<OfferHourPricing>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -147,9 +144,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<List<BuildingPricing>>> BulkUpdate([FromBody] List<BuildingPricing> list)
+        public async Task<ActionResult<List<OfferHourPricing>>> BulkUpdate([FromBody] List<OfferHourPricing> list)
         {
-            var result = new List<BuildingPricing>();
+            var result = new List<OfferHourPricing>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)

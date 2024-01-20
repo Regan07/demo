@@ -895,7 +895,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if(item.RentEnd == null)
                     {
-                        item.RentEnd = DateTime.Now.Date;//need to set this date to today's date so that it gets visible on the calendar
+                        item.RentEnd = filter.End.Date;//need to set this date to end date so that it gets visible on the calendar
                     }
                 }
             }

@@ -857,6 +857,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderHourPricing>, DBRepository<OrderHourPricing>>();
             services.AddScoped<IPDOData<OrderHourPricing>, PDOData<OrderHourPricing>>();
 
+            services.AddScoped<IDBRepository<OfferHourPricing>, DBRepository<OfferHourPricing>>();
+            services.AddScoped<IPDOData<OfferHourPricing>, PDOData<OfferHourPricing>>();
+
+            services.AddScoped<IDBRepository<BuildingHourPricing>, DBRepository<BuildingHourPricing>>();
+            services.AddScoped<IPDOData<BuildingHourPricing>, PDOData<BuildingHourPricing>>();
+
             services.AddScoped<IDBRepository<AppointmentOccurrence>, DBRepository<AppointmentOccurrence>>();
             services.AddScoped<IPDOData<AppointmentOccurrence>, PDOData<AppointmentOccurrence>>();
 
@@ -865,9 +871,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<RentalSetting>, DBRepository<RentalSetting>>();
             services.AddScoped<IPDOData<RentalSetting>, PDOData<RentalSetting>>();
-
-            services.AddScoped<IDBRepository<BuildingPricing>, DBRepository<BuildingPricing>>();
-            services.AddScoped<IPDOData<BuildingPricing>, PDOData<BuildingPricing>>();
 
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();

@@ -69,6 +69,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        
+        private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -127,6 +129,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -181,6 +184,7 @@ namespace Avalia.Urdal.API.Services
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
 
             _syncForIntegrations = syncForIntegrations;
@@ -2014,6 +2018,8 @@ namespace Avalia.Urdal.API.Services
                     obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
 
                     obj.IsHourlyBased = building.IsHourlyBased;
+                    obj.HasFixedPrice = building.HasFixedPrice;
+
                     obj.HourCostPrice = building.HourCostPrice;
                     obj.HourSalePrice = building.HourSalePrice;
 
@@ -2027,19 +2033,40 @@ namespace Avalia.Urdal.API.Services
 
             if(wasAddedFromBuilding)
             {
-                if (newObj.IsHourlyBased != null && (bool)newObj.IsHourlyBased && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
-                {//add sale price for all worktypes
-                    var allWorkTypes = await _workTypesRepository.GetAll();
-                    foreach (var worktype in allWorkTypes)
+                // clone pricing options
+                var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == building_id);
+                if (buildingHourPricings != null && buildingHourPricings.Any())
+                {
+                    var orderHourPricings = new List<OrderHourPricing>();
+                    foreach (var buildingHourPricing in buildingHourPricings)
                     {
-                        OrderHourPricing orderHourPricing = new OrderHourPricing();
-                        orderHourPricing.Type = "worktype";
-                        orderHourPricing.OrderId = newObj.Id;
-                        orderHourPricing.WorkTypeId = worktype.Id;
-                        orderHourPricing.SalePrice = newObj.HourSalePrice;
-                        await _orderHourPricingRepository.Add(orderHourPricing);
+                        var offerHourPricing = new OrderHourPricing()
+                        {
+                            OrderId = newObj.Id,
+                            Type = buildingHourPricing.Type,
+                            ProductId = buildingHourPricing.ProductId,
+                            WorkTypeId = buildingHourPricing.WorkTypeId,
+                            SalePrice = buildingHourPricing.SalePrice
+                        };
+                        orderHourPricings.Add(offerHourPricing);
                     }
+
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
                 }
+
+                //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
+                //{//add sale price for all worktypes
+                //    var allWorkTypes = await _workTypesRepository.GetAll();
+                //    foreach (var worktype in allWorkTypes)
+                //    {
+                //        OrderHourPricing orderHourPricing = new OrderHourPricing();
+                //        orderHourPricing.Type = "worktype";
+                //        orderHourPricing.OrderId = newObj.Id;
+                //        orderHourPricing.WorkTypeId = worktype.Id;
+                //        orderHourPricing.SalePrice = newObj.HourSalePrice;
+                //        await _orderHourPricingRepository.Add(orderHourPricing);
+                //    }
+                //}
             }
 
             if (newObj.Project_Id > 0)
@@ -2237,6 +2264,8 @@ namespace Avalia.Urdal.API.Services
             var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
             var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
             var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
+            var allOrderHourPricings = await _orderHourPricingRepository.GetMultiple(x => model.order_ids.Contains(x.OrderId));
+
             foreach (var currentOrder in allOrders)
             {
                 var item = CommonHelper.Clone(currentOrder);
@@ -2370,6 +2399,27 @@ namespace Avalia.Urdal.API.Services
                         {
 
                         }
+                    }
+
+                    // clone the pricing options
+                    var orderPricings = allOrderHourPricings.Where(x => x.OrderId == currentOrder.Id);
+                    if (orderPricings != null && orderPricings.Any())
+                    {
+                        var newOrderHourPricings = new List<OrderHourPricing>();
+                        foreach (var orderHourPricing in orderPricings)
+                        {
+                            var newOrderHourPricing = new OrderHourPricing()
+                            {
+                                OrderId = newOrder.Id,
+                                Type = orderHourPricing.Type,
+                                ProductId = orderHourPricing.ProductId,
+                                WorkTypeId = orderHourPricing.WorkTypeId,
+                                SalePrice = orderHourPricing.SalePrice
+                            };
+                            newOrderHourPricings.Add(newOrderHourPricing);
+                        }
+
+                        await _orderHourPricingRepository.AddMultiple(newOrderHourPricings);
                     }
 
                     var dbName = _authServices.GetDbName();
