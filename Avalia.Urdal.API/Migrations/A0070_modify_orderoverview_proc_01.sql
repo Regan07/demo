@@ -139,7 +139,6 @@ BEGIN
     SalesAccount.AccountNumber as SaleAccountNumber,
     Product.StockItem as StockItem,
 	Product.OpenStructure as IsOpenStructure,
-	Product.SalesPrice as Product_SalesPrice,
     IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
                     (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
                                 ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
