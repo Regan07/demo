@@ -3106,6 +3106,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFromProductionOrder { get; set; }
         public virtual bool? Is_Defect_Batch { get; set; }
         public virtual bool? Is_WIN { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
     }
 
     /// <summary>
