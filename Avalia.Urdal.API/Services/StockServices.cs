@@ -1349,6 +1349,8 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.ReceivedOn = DateTime.Now;
                                 receivedOrder.Discount = item.Discount;
                                 receivedOrder.Discounted = item.Discounted;
+                                receivedOrder.CostPrice = item.CostPrice;
+                                receivedOrder.CostPriceNOK = item.CostPriceNOK;
 
                                 if (recOrder.Id == 0)
                                 {
@@ -1489,6 +1491,17 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                             }
                                         }
+                                    }
+                                } else
+                                {
+                                    var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                                    if (obj != null)
+                                    {
+                                        obj.Discount = item.Discount;
+                                        obj.Discounted = item.Discounted;
+                                        obj.CostPrice = item.CostPrice;
+                                        obj.CostPriceNOK = item.CostPriceNOK;
+                                        await _receivedOrdersManipulations.Update(obj);
                                     }
                                 }
                             }
