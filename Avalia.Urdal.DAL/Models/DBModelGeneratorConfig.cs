@@ -1206,6 +1206,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CategoryId { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? FollowUp { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual DateTime? LeakControl_Date { get; set; }
@@ -1599,6 +1600,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Uid { get; set; }
         public virtual int? Type { get; set; }
         public virtual string Type_Text { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_Amount { get; set; }
         public virtual int? Client { get; set; }
 
@@ -3318,6 +3320,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Days { get; set; }
         public virtual int? RecurringPeriodCount { get; set; }
     }
@@ -5646,6 +5649,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? WorkTypeId { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
     }
 
@@ -6111,6 +6115,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasNextServiceCalculation { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DefaultHours { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
