@@ -224,40 +224,43 @@ namespace Avalia.Urdal.DAL
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                        if (variableObj != null)
+                        if (!string.IsNullOrEmpty(item.Key))
                         {
-                            string variableName = variableObj.OriginalName;
-                            PropertyInfo propertyInfo = type.GetProperty(variableName);
-                            if (propertyInfo != null)
+                            var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
+                            if (variableObj != null)
                             {
-                                Type propertyType = propertyInfo.PropertyType;
-                                if (IsNullableType(propertyType) && item.Value == null)
+                                string variableName = variableObj.OriginalName;
+                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                if (propertyInfo != null)
                                 {
-                                    propertyInfo.SetValue(obj, item.Value, null);
-                                }
-                                else
-                                {
-                                    if (item.Value != null)
+                                    Type propertyType = propertyInfo.PropertyType;
+                                    if (IsNullableType(propertyType) && item.Value == null)
                                     {
-                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-
-                                        //validate number values
-                                        if(propertyType == typeof(decimal) || propertyType == typeof(decimal?) 
-                                            || propertyType == typeof(double) || propertyType == typeof(double?)
-                                            || propertyType == typeof(float) || propertyType == typeof(float?))
+                                        propertyInfo.SetValue(obj, item.Value, null);
+                                    }
+                                    else
+                                    {
+                                        if (item.Value != null)
                                         {
-                                            //check if the value passed is in correct number format
-                                            // Explicitly convert the value to a string using CultureInfo.InvariantCulture
-                                            string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+                                            var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
 
-                                            if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                            //validate number values
+                                            if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
+                                                || propertyType == typeof(double) || propertyType == typeof(double?)
+                                                || propertyType == typeof(float) || propertyType == typeof(float?))
                                             {
-                                                throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                                //check if the value passed is in correct number format
+                                                // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                                string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                                if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                                {
+                                                    throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                                }
                                             }
+                                            var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                            propertyInfo.SetValue(obj, value, null);
                                         }
-                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                        propertyInfo.SetValue(obj, value, null);
                                     }
                                 }
                             }
@@ -282,44 +285,47 @@ namespace Avalia.Urdal.DAL
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                        if (variableObj != null)
+                        if (!string.IsNullOrEmpty(item.Key))
                         {
-                            string variableName = variableObj.OriginalName;
-                            PropertyInfo propertyInfo = type.GetProperty(variableName);
-                            if (propertyInfo != null)
+                            var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
+                            if (variableObj != null)
                             {
-                                Type propertyType = propertyInfo.PropertyType;
-                                if (IsNullableType(propertyType) && item.Value == null)
+                                string variableName = variableObj.OriginalName;
+                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                if (propertyInfo != null)
                                 {
-                                    propertyInfo.SetValue(obj, item.Value, null);
-                                }
-                                else
-                                {
-                                    if (item.Value != null)
+                                    Type propertyType = propertyInfo.PropertyType;
+                                    if (IsNullableType(propertyType) && item.Value == null)
                                     {
-                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-
-                                        //validate numbers
-                                        if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
-                                            || propertyType == typeof(double) || propertyType == typeof(double?)
-                                            || propertyType == typeof(float) || propertyType == typeof(float?))
-                                        {
-                                            //check if the value passed is in correct number format
-                                            // Explicitly convert the value to a string using CultureInfo.InvariantCulture
-                                            string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
-
-                                            if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
-                                            {
-                                                throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
-                                            }
-                                        }
-
-                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                        propertyInfo.SetValue(obj, value, null);
+                                        propertyInfo.SetValue(obj, item.Value, null);
                                     }
-                                }
+                                    else
+                                    {
+                                        if (item.Value != null)
+                                        {
+                                            var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
 
+                                            //validate numbers
+                                            if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
+                                                || propertyType == typeof(double) || propertyType == typeof(double?)
+                                                || propertyType == typeof(float) || propertyType == typeof(float?))
+                                            {
+                                                //check if the value passed is in correct number format
+                                                // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                                string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                                if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                                {
+                                                    throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                                }
+                                            }
+
+                                            var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                            propertyInfo.SetValue(obj, value, null);
+                                        }
+                                    }
+
+                                }
                             }
                         }
                     }
