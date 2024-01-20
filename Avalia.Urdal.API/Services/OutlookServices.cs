@@ -455,7 +455,7 @@ namespace Avalia.Urdal.API.Services
 
                         //delete recurrence if any
                         var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
-                        if (recurrences != null && recurrences.Count() > 0)
+                        if (recurrences != null && recurrences.Any())
                         {
                             foreach (var item in recurrences)
                             {

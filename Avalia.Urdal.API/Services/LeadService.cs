@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Services
                     .Where(x => x.Count() > 1)
                     .Select(x => x.First());
 
-            if (duplicatedItem != null && duplicatedItem.Count() > 0)
+            if (duplicatedItem != null && duplicatedItem.Any())
             {
                 // items with duplciate names!
                 duplicatedNames.AddRange(duplicatedItem.Select(x => x.Name));

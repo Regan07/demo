@@ -541,7 +541,7 @@ namespace Avalia.Urdal.API.Services
             var items = result.Where(x => x.Folder != null);
             if (items != null)
             {
-                if (items.Count() > 0)
+                if (items.Any())
                 {
                     var folder = items.FirstOrDefault(x => x.Name == name);
                     return mapFolderToModel(folder);

@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Controllers
                 var orderEquipments = await orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
                 var equipments = await equipmentsRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithOnlyBuildingId>(x => orderEquipmentIds.Contains(x.Id));
-                if (equipments != null && equipments.Count() > 0)
+                if (equipments != null && equipments.Any())
                 {
                     var relatedIds = equipments.Select(x => x.Building_Id);
                     buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id) && !relatedIds.Contains(x.Id));
@@ -273,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             productsPaginationResult.items = await dBProcedureRepository.PaginateBuildings(parameters);
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }
 

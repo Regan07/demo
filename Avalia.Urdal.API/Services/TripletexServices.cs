@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Services
 
             tripletexCustomer.phoneNumber = customer.Phone;
             var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (contactAddresses != null && contactAddresses.Count() > 0)
+            if (contactAddresses != null && contactAddresses.Any())
             {
                 {
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);

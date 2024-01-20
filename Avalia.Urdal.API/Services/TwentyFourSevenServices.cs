@@ -603,7 +603,7 @@ namespace Avalia.Urdal.API.Services
 
             var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
 
-            if (addresses.Count() > 0)
+            if (addresses.Any())
             {
                 company.Addresses = new _24SevenIntegration.CompanyReference.Addresses();
                 foreach (var item in addresses)
