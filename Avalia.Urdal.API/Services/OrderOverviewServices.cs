@@ -1698,16 +1698,16 @@ namespace Avalia.Urdal.API.Services
         {
             decimal costPrice = orderOverview.Net_Price ?? 0;
 
-            //calculate saleprice with costprice earning if exists
-            if (orderOverview.CostEarning_Percentage == null)
-            {
-                orderOverview.CostEarning_Percentage = 0;
-            }
-            if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
-            {
-                //if the costearning is available, calculate the earning and set to sale price
-                orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
-            }
+            ////calculate saleprice with costprice earning if exists
+            //if (orderOverview.CostEarning_Percentage == null)
+            //{
+            //    orderOverview.CostEarning_Percentage = 0;
+            //}
+            //if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
+            //{
+            //    //if the costearning is available, calculate the earning and set to sale price
+            //    orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+            //}
 
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
