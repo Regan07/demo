@@ -2228,7 +2228,7 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                if (order != null && order.SetCostPriceToSalePriceAutomatically == true)
+                                if (orderOverview.Id == 0 && order != null && order.SetCostPriceToSalePriceAutomatically == true)
                                 {
                                     orderOverview.Base_Price = orderOverview.Net_Price;
                                 }

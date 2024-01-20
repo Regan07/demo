@@ -1084,7 +1084,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await deleteRelatedPackageItems(obj);
                         var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
-                        if (packageItems != null && packageItems.Count() > 0)
+                        if (packageItems != null && packageItems.Any())
                         {
                             foreach (var item in packageItems)
                             {
@@ -1099,7 +1099,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //then need to delete its children as well
                         var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
-                        if (allChildren != null && allChildren.Count() > 0)
+                        if (allChildren != null && allChildren.Any())
                         {
                             foreach (var item in allChildren)
                             {

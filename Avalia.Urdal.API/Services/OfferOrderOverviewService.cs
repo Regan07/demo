@@ -731,84 +731,84 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
-        private async Task<Customer> getInvoiceCustomer(int offer_id)
-        {
-            var order = await _offersRepository.GetById(offer_id);
-            if (order == null)
-            {
-                order = new Offer();
-            }
-            var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
-            if (customerObj != null)
-            {
-                if (customerObj.Company_Id != null)
-                {
-                    customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
-                }
-            }
-            if (customerObj == null)
-            {
-                customerObj = new Customer();
-            }
-            return customerObj;
-        }
-        private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
-        {
-            var obj = await _offerOrderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
-            if (obj == null)
-            {
-                obj = new OfferOrderOverview();
-                obj.Description = "Statlig kuldemedieavgift";
-            }
-            obj.Offer_Id = orderOverview.Offer_Id;
-            obj.Entry_Id = orderOverview.Entry_Id;
-            obj.Entry_Type = orderOverview.Entry_Type;
-            obj.IsTaxRow = true;
-            obj.RelatedTaxProductRowId = orderOverview.Id;
-            obj.Qty = orderOverview.Qty;
+        //private async Task<Customer> getInvoiceCustomer(int offer_id)
+        //{
+        //    var order = await _offersRepository.GetById(offer_id);
+        //    if (order == null)
+        //    {
+        //        order = new Offer();
+        //    }
+        //    var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
+        //    if (customerObj != null)
+        //    {
+        //        if (customerObj.Company_Id != null)
+        //        {
+        //            customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+        //        }
+        //    }
+        //    if (customerObj == null)
+        //    {
+        //        customerObj = new Customer();
+        //    }
+        //    return customerObj;
+        //}
+        //private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
+        //{
+        //    var obj = await _offerOrderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
+        //    if (obj == null)
+        //    {
+        //        obj = new OfferOrderOverview();
+        //        obj.Description = "Statlig kuldemedieavgift";
+        //    }
+        //    obj.Offer_Id = orderOverview.Offer_Id;
+        //    obj.Entry_Id = orderOverview.Entry_Id;
+        //    obj.Entry_Type = orderOverview.Entry_Type;
+        //    obj.IsTaxRow = true;
+        //    obj.RelatedTaxProductRowId = orderOverview.Id;
+        //    obj.Qty = orderOverview.Qty;
 
-            obj.Entered_Qty = orderOverview.Qty;
-            obj.To_Invoice = (decimal)orderOverview.Qty;
-            obj.Net_Price = tax;
-            obj.Base_Price = tax;
-            obj.Discount = orderOverview.Discount;
-            obj.Earning_Percentage = orderOverview.Earning_Percentage;
-            obj.Cost = obj.Qty * obj.Net_Price;
+        //    obj.Entered_Qty = orderOverview.Qty;
+        //    obj.To_Invoice = (decimal)orderOverview.Qty;
+        //    obj.Net_Price = tax;
+        //    obj.Base_Price = tax;
+        //    obj.Discount = orderOverview.Discount;
+        //    obj.Earning_Percentage = orderOverview.Earning_Percentage;
+        //    obj.Cost = obj.Qty * obj.Net_Price;
 
-            decimal salePrice = obj.Base_Price ?? 0;
-            decimal qty = obj.Qty ?? 0;
-            obj.Vat = 0;
-            decimal vat = obj.Vat ?? 0;
-            if (vat != 0)
-            {
-                vat = vat / 100;
-            }
+        //    decimal salePrice = obj.Base_Price ?? 0;
+        //    decimal qty = obj.Qty ?? 0;
+        //    obj.Vat = 0;
+        //    decimal vat = obj.Vat ?? 0;
+        //    if (vat != 0)
+        //    {
+        //        vat = vat / 100;
+        //    }
 
-            //new calculation from front-end logic
+        //    //new calculation from front-end logic
 
-            if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
-            {
-                salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
-            }
-            var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
-            var sumIncVat = sumExVat * (1 + vat);
-            obj.Sum_Ex_Vat = sumExVat;
-            obj.Price = sumIncVat;
-            obj.DB = 0;
-            obj.DG = 0;
-            obj.Created_On = orderOverview.Created_On;
-            obj.Created_By = orderOverview.Created_By;
-            obj.Modified_On = orderOverview.Modified_On;
-            obj.Modified_By = orderOverview.Modified_By;
-            if (obj.Id == 0)
-            {
-                await _offerOrderOverviewRepository.Add(obj);
-            }
-            else
-            {
-                await _offerOrderOverviewRepository.Update(obj);
-            }
-        }
+        //    if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
+        //    {
+        //        salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
+        //    }
+        //    var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+        //    var sumIncVat = sumExVat * (1 + vat);
+        //    obj.Sum_Ex_Vat = sumExVat;
+        //    obj.Price = sumIncVat;
+        //    obj.DB = 0;
+        //    obj.DG = 0;
+        //    obj.Created_On = orderOverview.Created_On;
+        //    obj.Created_By = orderOverview.Created_By;
+        //    obj.Modified_On = orderOverview.Modified_On;
+        //    obj.Modified_By = orderOverview.Modified_By;
+        //    if (obj.Id == 0)
+        //    {
+        //        await _offerOrderOverviewRepository.Add(obj);
+        //    }
+        //    else
+        //    {
+        //        await _offerOrderOverviewRepository.Update(obj);
+        //    }
+        //}
 
         public async Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones)
         {
@@ -1026,7 +1026,7 @@ namespace Avalia.Urdal.API.Services
 
 
                     orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
-                    if (orderEarningAndDiscounts.Count() > 0
+                    if (orderEarningAndDiscounts.Any()
                         || earningWithoutGroupSelected != null
                         || discountWithoutGroupSelected != null)
                     {

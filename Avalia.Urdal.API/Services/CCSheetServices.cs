@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
                 if (locationGroups != null && locationGroups.Count > 0)
                 {
                     var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId) && x.WarehouseId == sheet.WarehouseId);
-                    if (locations != null && locations.Count() > 0)
+                    if (locations != null && locations.Any())
                     {
                         var allLocationIds = locations.Select(x => x.Id).ToList();
                         sheet.LocationIds = JsonConvert.SerializeObject(allLocationIds);
@@ -338,7 +338,7 @@ namespace Avalia.Urdal.API.Services
         {
             {
                 var openSheets = await _cCSheetManipulations.GetMultiple(x => x.WarehouseId == warehouseId && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
-                if (openSheets != null && openSheets.Count() > 0)
+                if (openSheets != null && openSheets.Any())
                 {
                     bool checkIfValueTrue = false;
                     foreach (var ccsheet in openSheets)
@@ -518,7 +518,7 @@ namespace Avalia.Urdal.API.Services
                 var getCCSheets = getCCSheetsResult.ToList();
                 List<int> myWarehouseIds = new List<int>();
                 var myWarehouses = await _warehouseServices.GetMyWarehouses();
-                if (myWarehouses != null && myWarehouses.Count() > 0)
+                if (myWarehouses != null && myWarehouses.Any())
                 {
                     myWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
                 }

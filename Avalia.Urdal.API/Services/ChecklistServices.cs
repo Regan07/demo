@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Services
             var columns = visibleColumns.Where(x => CommonChecklistAllColumns.Contains(x)).ToList();
 
             List<AllModuleChecklistPagiantionModel> checklistsToExport = new List<AllModuleChecklistPagiantionModel>();
-            if (checklistsSelected != null && checklistsSelected.Count() > 0)
+            if (checklistsSelected != null && checklistsSelected.Any())
             {
                 foreach (var checklist in checklistsSelected)
                 {
@@ -399,7 +399,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (checklistsToExport != null && checklistsToExport.Count() > 0) {
+                if (checklistsToExport != null && checklistsToExport.Any()) {
                     foreach (var item in checklistsToExport)
                     {
                         row++;
@@ -753,7 +753,7 @@ namespace Avalia.Urdal.API.Services
                 // Components not using name in field directly will be handled here // add condition above section to not enter there
                 // Type: 19, 
                 var surveyComponents = fields.FindAll(x => x.Type == 19);
-                if (surveyComponents != null && surveyComponents.Count() > 0)
+                if (surveyComponents != null && surveyComponents.Any())
                 {
                     foreach (var surveyComponent in surveyComponents)
                     {

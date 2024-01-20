@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Services
             batteryChart.LineChartItems = new List<LineChartItem>();
 
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
-            if (records != null && records.Count() > 0)
+            if (records != null && records.Any())
             {
                 var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.EquipmentId == filter.EquipmentId && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
-            if (records != null && records.Count() > 0)
+            if (records != null && records.Any())
             {
                 records = records.OrderBy(x => x.DateOn);
                 var groupedByDateTimeList = records.GroupBy(x => x.DateOn);
@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Services
 
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date >= filter.Date.Date
                                                                         && x.DateOn.Value.Date <= filter.EndDate.Date && !string.IsNullOrEmpty(x.Data));
-            if (records != null && records.Count() > 0)
+            if (records != null && records.Any())
             {
                 var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Services
 
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date >= filter.Date.Date
                                                                         && x.DateOn.Value.Date <= filter.EndDate.Date && !string.IsNullOrEmpty(x.Data));
-            if (records != null && records.Count() > 0)
+            if (records != null && records.Any())
             {
                 var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
