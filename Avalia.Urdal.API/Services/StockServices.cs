@@ -1347,10 +1347,10 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
                                 receivedOrder.ReceivedOn = DateTime.Now;
-                                receivedOrder.Discount = item.Discount;
-                                receivedOrder.Discounted = item.Discounted;
-                                receivedOrder.CostPrice = item.CostPrice;
-                                receivedOrder.CostPriceNOK = item.CostPriceNOK;
+                                receivedOrder.Discount = recOrder.Discount;
+                                receivedOrder.Discounted = recOrder.Discounted;
+                                receivedOrder.CostPrice = recOrder.CostPrice;
+                                receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
 
                                 if (recOrder.Id == 0)
                                 {
@@ -1497,10 +1497,10 @@ namespace Avalia.Urdal.API.Services
                                     var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
                                     if (obj != null)
                                     {
-                                        obj.Discount = item.Discount;
-                                        obj.Discounted = item.Discounted;
-                                        obj.CostPrice = item.CostPrice;
-                                        obj.CostPriceNOK = item.CostPriceNOK;
+                                        obj.Discount = recOrder.Discount;
+                                        obj.Discounted = recOrder.Discounted;
+                                        obj.CostPrice = recOrder.CostPrice;
+                                        obj.CostPriceNOK = recOrder.CostPriceNOK;
                                         await _receivedOrdersManipulations.Update(obj);
                                     }
                                 }
