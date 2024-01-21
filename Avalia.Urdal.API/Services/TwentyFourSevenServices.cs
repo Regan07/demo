@@ -5,7 +5,7 @@ using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -603,7 +603,7 @@ namespace Avalia.Urdal.API.Services
 
             var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
 
-            if (addresses.Count() > 0)
+            if (addresses.Any())
             {
                 company.Addresses = new _24SevenIntegration.CompanyReference.Addresses();
                 foreach (var item in addresses)

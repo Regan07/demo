@@ -1,0 +1,10 @@
+﻿using Avalia.Urdal.DAL.Models;
+
+namespace Avalia.Urdal.BLL.Models
+{
+    public class OfferOverviewModel : OfferOrderOverview
+    {
+        public bool IsOpenStructure { get; set; }
+        public string UnitName { get; set; }
+    }
+}

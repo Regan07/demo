@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
@@ -27,6 +27,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using OfficeOpenXml.FormulaParsing.Utilities;
+using AutoMapper.Execution;
+using NuGet.Packaging.Signing;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -60,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -88,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpMailboxServices smtpMailboxServices,
             IOrderServices orderServices,
             IOutlookServices outlookServices,
+            INotificationHangfireServices notificationHangfireServices,
             IMapper mapper
            )
         {
@@ -114,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
+            _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
         }
 
@@ -285,6 +293,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@user_id", userId);
             parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
             parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+            parameters.Add("@havingSupplierInvoicesOnly", paginationRequest.HavingSupplierInvoicesOnly ? 1 : 0);
 
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
@@ -887,6 +896,9 @@ namespace Avalia.Urdal.API.Controllers
                         await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
 
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Count > 0)
@@ -899,6 +911,7 @@ namespace Avalia.Urdal.API.Controllers
                 // create default checklists
                 await Task.Run(() => _orderServices.CreateDefaultChecklistsForOrders(createdOrders));
             }
+
             return createdOrderIds;
         }
 
@@ -1000,13 +1013,14 @@ namespace Avalia.Urdal.API.Controllers
             if (productionPackExists && orderOverviewList.Count() > 0)
             {
                 ProductionOrder productionOrder = new ProductionOrder();
-                productionOrder.Number = await productionOrderServices.GetOrderNumber();
-                productionOrder.Status = Models.Constants.ORDER_STATE_DRAFT;
+                productionOrder.Number = $"P{orderObj.Number}";// await productionOrderServices.GetOrderNumber();
+                productionOrder.Status = BLL.Models.Constants.ORDER_STATE_DRAFT;
                 productionOrder.Order_Date = orderObj.StartDate;
                 productionOrder.Start_Date = orderObj.StartDate;
                 productionOrder.End_Date = orderObj.EndDate;
-                productionOrder.Priority = Models.Constants.ORDER_PRIORITY_MEDIUM;
+                productionOrder.Priority = BLL.Models.Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
+                productionOrder.IsCreatedFromSaleOrder = true;
                 //sync to sharepoint
                 productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
@@ -1092,21 +1106,24 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] IDBRepository<Equipment> equipmentsRepository,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
+           [FromServices] IDBRepository<OrderHourPricing> orderHourPricingRepository,
+           [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
            [FromServices] IOrderOverviewServices orderOverviewServices,
            [FromBody] List<int> building_ids, bool include_equipment_products
            )
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
-            if (building_ids != null && building_ids.Count > 0)
+            if (building_ids != null && building_ids.Any())
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
                 var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
-                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allBuildingHourPricings = await buildingHourPricingRepository.GetMultiple(x => building_ids.Contains(x.BuildingId));
+                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault == true);
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
                 foreach (var item in allBuildings)
                 {
@@ -1199,7 +1216,31 @@ namespace Avalia.Urdal.API.Controllers
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
+                    obj.HasFixedPrice = item.HasFixedPrice;
+                    obj.IsHourlyBased = item.IsHourlyBased;
+
                     var newObj = await _dBRepository.Add(obj);
+
+                    // clone pricing options
+                    var buildingHourPricings = allBuildingHourPricings.Where(x => x.BuildingId == item.Id);
+                    if (buildingHourPricings != null && buildingHourPricings.Any())
+                    {
+                        var orderHourPricings = new List<OrderHourPricing>();
+                        foreach (var buildingHourPricing in buildingHourPricings)
+                        {
+                            var offerHourPricing = new OrderHourPricing()
+                            {
+                                OrderId = newObj.Id,
+                                Type = buildingHourPricing.Type,
+                                ProductId = buildingHourPricing.ProductId,
+                                WorkTypeId = buildingHourPricing.WorkTypeId,
+                                SalePrice = buildingHourPricing.SalePrice
+                            };
+                            orderHourPricings.Add(offerHourPricing);
+                        }
+
+                        await orderHourPricingRepository.AddMultiple(orderHourPricings);
+                    }
 
 
                     if (newObj.Project_Id > 0)
@@ -1254,13 +1295,16 @@ namespace Avalia.Urdal.API.Controllers
                             await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
                     }
+
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
                 }
             }
-            if (createdOrderIds != null && createdOrderIds.Count > 0)
+            if (createdOrderIds != null && createdOrderIds.Any())
             {
                 return createdOrderIds;
             }
-            if (createdOrders != null && createdOrders.Count > 0)
+            if (createdOrders != null && createdOrders.Any())
             {
                 // create default checklists
                 await Task.Run(() => _orderServices.CreateDefaultChecklistsForOrders(createdOrders));
@@ -1275,7 +1319,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                if (model.order_ids != null && model.order_ids.Count > 0)
+                if (model.order_ids != null && model.order_ids.Any())
                 {
                     await _orderServices.CopyOrder(model);
                  
@@ -1348,6 +1392,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObjClone = CommonHelper.Clone(obj);
+
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
@@ -1537,6 +1583,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updatedObj = await _dBRepository.Update(newObj);
 
+                var newObjClone = CommonHelper.Clone(updatedObj);
+
                 if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
                 {
                     if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
@@ -1595,6 +1643,12 @@ namespace Avalia.Urdal.API.Controllers
                             await tasksRepository.Update(item);
                         }
                     }
+                }
+
+                if (oldObjClone.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
+                {
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
                 // sync order in outlook calendar
@@ -1839,6 +1893,71 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("change_state_of_costprice_to_saleprice_config/{order_id}")]
+        public async Task<ActionResult<Order>> EnableOrDisableSetCostPriceTo(int order_id, bool makeEnabled = true)
+        {
+            var order = await _dBRepository.GetById(order_id);
+            if (order != null)
+            {
+                order.SetCostPriceToSalePriceAutomatically = makeEnabled;
+                order = await _dBRepository.Update(order);
+
+                //var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+
+                //if (orderOverviews != null && orderOverviews.Any())
+                //{
+                //    var ids = orderOverviews.Select(x => x.Id).ToList();
+                //    await _orderOverviewServices.DoBulkCostPriceToSalePriceUpdate(order_id, ids);
+                //}
+
+                return order;
+            }
+            else
+            {
+                return NotFound();
+            }
+
+        }
+
+        [HttpPost]
+        [Route("save_fixed_price_lines/{order_id}")]
+        public async Task<ActionResult<Order>> SaveFixedPriceOrderLines([FromBody] List<int> orderOverViewIds, int order_id)
+        {
+            var order = await _dBRepository.GetById(order_id);
+            if (order != null)
+            {
+                if (orderOverViewIds != null && orderOverViewIds.Any())
+                {
+                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+                    if (orderOverviews != null && orderOverviews.Any())
+                    {
+                        order.IncludeSelectedAndExcludeNewOrderlines = true;
+                        order = await _dBRepository.Update(order);
+
+
+                        foreach(var orderOverview in orderOverviews)
+                        {
+                            orderOverview.Is_Excluded = !orderOverViewIds.Contains(orderOverview.Id);
+
+                            await _orderOverviewRepository.Update(orderOverview);
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception("No orderlines selected !");
+                }
+
+                return order;
+            }
+            else
+            {
+                return NotFound();
+            }
+
         }
 
         [HttpDelete("{id}")]

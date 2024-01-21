@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.Production;
+﻿using Avalia.Urdal.BLL.Models.Production;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces

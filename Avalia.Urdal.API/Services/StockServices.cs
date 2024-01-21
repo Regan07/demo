@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -1347,17 +1347,22 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
                                 receivedOrder.ReceivedOn = DateTime.Now;
+                                receivedOrder.Discount = recOrder.Discount;
+                                receivedOrder.Discounted = recOrder.Discounted;
+                                receivedOrder.CostPrice = recOrder.CostPrice;
+                                receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
 
                                 if (recOrder.Id == 0)
                                 {
+                                    receivedOrder.SupplierId = order.SupplierId;
+                                    receivedOrder.CostPrice = item.CostPrice;
+                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
+
                                     await updateSupplierOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), allProductSuppliers.ToList());
                                     // FIFO LOGIC
 
                                     receivedOrder.ExpiryDate = recOrder.ExpiryDate;
-                                    receivedOrder.SupplierId = order.SupplierId;
                                     receivedOrder.UsedQty = 0;
-                                    receivedOrder.CostPrice = item.CostPrice;
-                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
                                     await _receivedOrdersManipulations.Add(receivedOrder);
 
                                     //update respective sale order line for location
@@ -1486,6 +1491,17 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                             }
                                         }
+                                    }
+                                } else
+                                {
+                                    var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                                    if (obj != null)
+                                    {
+                                        obj.Discount = recOrder.Discount;
+                                        obj.Discounted = recOrder.Discounted;
+                                        obj.CostPrice = recOrder.CostPrice;
+                                        obj.CostPriceNOK = recOrder.CostPriceNOK;
+                                        await _receivedOrdersManipulations.Update(obj);
                                     }
                                 }
                             }
@@ -1784,7 +1800,12 @@ namespace Avalia.Urdal.API.Services
                         // FIFO LOGIC
                         receivedOrder.SupplierId = 0;
                         receivedOrder.UsedQty = 0;
-                        if (productObj != null)
+                        if (item.CostPrice != null)
+                        {
+                            receivedOrder.CostPrice = item.CostPrice;
+                            receivedOrder.CostPriceNOK = item.CostPriceNOK;
+                        }
+                        else if (productObj != null)
                         {
                             receivedOrder.CostPrice = productObj.CostPrice;
                             receivedOrder.CostPriceNOK = productObj.CostPrice;
@@ -3128,7 +3149,13 @@ namespace Avalia.Urdal.API.Services
                     stock.LocationName = locationObj.Name;
                 }
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (productObj != null)
+
+                if (item.CostPrice != null && item.CostPrice != 0)
+                {
+                    stock.CostPrice = item.CostPrice;
+                    stock.CostPriceNOK = item.CostPriceNOK;
+                }
+                else if (productObj != null)
                 {
                     stock.CostPrice = productObj.CostPrice;
                     stock.CostPriceNOK = productObj.CostPrice;

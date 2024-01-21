@@ -2,7 +2,7 @@
 using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                var val = EncryptDecryptHelper.Encrypt("Irene123!");
                 var test = model;
                 var test2 = JsonConvert.SerializeObject(model);
                 string mailcontent = $@"<p>test</p>";
@@ -173,6 +174,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices] ILoggerManager logger,
+            [FromServices] IMapper mapper,
             [FromServices] IRedisConnectionManager redisConnectionManager,
             LoginModel login)
         {
@@ -263,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user.Is_Employee = true;
 
-                            IUserServices userServices = new UserServices(_configuration, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, mapper, redisConnectionManager, dbName, domain);
                             user = await userServices.Add(user);
                         }
                     }
@@ -398,7 +400,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
 
-                            IUserServices userServices = new UserServices(_configuration, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, mapper, redisConnectionManager, dbName, domain);
                             user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)

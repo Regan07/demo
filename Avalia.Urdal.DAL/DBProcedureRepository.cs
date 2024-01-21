@@ -110,6 +110,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetPaginateOffersCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string procedure = "P_GetOfferPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
         public async Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -180,6 +192,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ProductUsageLocationWithNoStockResult>> GetLocationsWithNoStockForReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductUsageLocationWithNoStockResult>("P_GetLocationsWithNoStockForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -583,7 +604,7 @@ namespace Avalia.Urdal.DAL
                 try
                 {
                     var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
-                    if (result != null && result.Count() > 0)
+                    if (result != null && result.Any())
                     {
                         return result.FirstOrDefault();
                     }
@@ -1065,6 +1086,29 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return projectsBudgetDashboardOverviewModel;
             }
         }
+
+        public async Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    Select CustomerCallHistory.*
+	                    ,LeadStatus.Name as Lead_Status_After_Name
+	                    ,LeadStatus.Color as Lead_Status_After_Color
+                    from CustomerCallHistory 
+                    Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
+                    Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@dateFrom", filter.StartDate);
+                parameters.Add("@dateTill", filter.EndDate);
+                return await _con.QueryAsync<CustomerCallHistoryReportResult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
         #endregion
 
 

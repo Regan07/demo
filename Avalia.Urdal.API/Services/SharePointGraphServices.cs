@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -541,7 +541,7 @@ namespace Avalia.Urdal.API.Services
             var items = result.Where(x => x.Folder != null);
             if (items != null)
             {
-                if (items.Count() > 0)
+                if (items.Any())
                 {
                     var folder = items.FirstOrDefault(x => x.Name == name);
                     return mapFolderToModel(folder);

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.OpencartWrapper;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.OpencartWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Services
 {

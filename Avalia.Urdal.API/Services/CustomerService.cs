@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,6 +27,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IAuthServices _authServices;
+
+
         public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Building> buildingsRepository,
@@ -36,7 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactRepository,
             IDBRepository<DiscountGroup> productDiscountEarningRepository,
             IDBRepository<HourWorktypeDiscountEarning> hourDiscountEarningRepository,
-            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository)
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IAuthServices authServices)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -48,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _sharePointFolderServices = sharePointFolderServices;
+            _authServices = authServices;
         }
 
         public async Task<Customer> CreateAsync(Customer obj)
@@ -470,7 +475,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            return CustomerHelper.GetNextCustomerNumber(enabledIntegrations, allRecords);
+            return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords);
         }
 
         public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)

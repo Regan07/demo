@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -26,6 +26,42 @@ namespace Avalia.Urdal.API.Controllers
         {
             _smsServices = smsServices;
             _smsSentTrackRepository = smsSentTrackRepository;
+        }
+
+        [HttpPost]
+        [Route("read_history")]
+        public async Task<List<SmsViewModel>> ReadHistory(SmsRequestModel obj)
+        {
+            // Return all messages
+            var result = new List<SmsViewModel>();
+            if (obj != null)
+            {
+                IEnumerable<SmsSentTrack> smsSentTracks = null;
+                if (obj.ModuleId != null && obj.RecordId != null && obj.ModuleId > 0 && obj.RecordId > 0)
+                {
+                    // read history by module and record
+                    smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => x.ModuleId == obj.ModuleId && x.RecordId ==  obj.RecordId);
+                }
+                else
+                {
+                    // read history by phone number
+                    smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
+                }
+
+                if (smsSentTracks != null && smsSentTracks.Any())
+                {
+                    smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
+                    foreach (var smsTrack in smsSentTracks)
+                    {
+                        if (!string.IsNullOrEmpty(smsTrack.SmsModel))
+                        {
+                            var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
+                            result.Add(model);
+                        }
+                    }
+                }
+            }
+            return result;
         }
 
 

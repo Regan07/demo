@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
@@ -268,6 +268,44 @@ namespace Avalia.Urdal.API.Controllers
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          OfferPaginationRequest paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
+
+            PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
+
+            var parameters = await constructOrderPaginationParams(paginationRequest);
+
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                orderPaginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = orderPaginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                orderPaginationResult.items = list.AsEnumerable();
+            }
+
+            return orderPaginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            OfferPaginationRequest paginationRequest, bool fromPwa)
+        {
+            var parameters = await constructOrderPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateOffersCount(parameters);
+        }
+
+
+        private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
+        {
+
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
@@ -306,13 +344,19 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
             parameters.Add("@status", status);
 
-            PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
+            string projectLeadIds = string.Empty;
+            if (paginationRequest.ProjectLeadIds != null && paginationRequest.ProjectLeadIds.Any())
+            {
+                projectLeadIds = JsonConvert.SerializeObject(paginationRequest.ProjectLeadIds);
+            }
+            parameters.Add("@projectLeadIds", projectLeadIds);
+
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
@@ -324,13 +368,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
-            return orderPaginationResult;
+            return parameters;
         }
 
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
+            [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepo,
+            [FromServices] IDBRepository<OfferHourPricing> offerHourPricingRepo,
+            [FromServices] IDBRepository<Building> buildingRepo,
             [FromServices] IDBRepository<Event> eventsRepository,
             Offer obj, int equipment_id, int building_id)
         {
@@ -397,11 +442,43 @@ namespace Avalia.Urdal.API.Controllers
 
             if (building_id > 0)
             {
-                //add orderequipment relation
-                OfferBuilding offerBuilding = new OfferBuilding();
-                offerBuilding.Offer_Id = newObj.Id;
-                offerBuilding.Building_Id = building_id;
-                await _offerBuildingRepository.Add(offerBuilding);
+
+                var buildingObj = await buildingRepo.GetById(building_id);
+                if (buildingObj != null)
+                {
+                    //add orderequipment relation
+                    OfferBuilding offerBuilding = new OfferBuilding();
+                    offerBuilding.Offer_Id = newObj.Id;
+                    offerBuilding.Building_Id = building_id;
+                    await _offerBuildingRepository.Add(offerBuilding);
+
+
+                    newObj.HasFixedPrice = buildingObj.HasFixedPrice;
+                    newObj.IsHourlyBased = buildingObj.IsHourlyBased;
+                    newObj = await _offerRepository.Update(obj);
+
+                    // clone pricing options
+                    var buildingHourPricings = await buildingHourPricingRepo.GetMultiple(x => x.BuildingId == building_id);
+                    if (buildingHourPricings != null && buildingHourPricings.Any())
+                    {
+                        var offerHourPricings = new List<OfferHourPricing>();
+                        foreach (var buildingHourPricing in buildingHourPricings)
+                        {
+                            var offerHourPricing = new OfferHourPricing()
+                            {
+                                OfferId = newObj.Id,
+                                Type = buildingHourPricing.Type,
+                                ProductId = buildingHourPricing.ProductId,
+                                WorkTypeId = buildingHourPricing.WorkTypeId,
+                                SalePrice = buildingHourPricing.SalePrice
+                            };
+                            offerHourPricings.Add(offerHourPricing);
+                        }
+
+                        await offerHourPricingRepo.AddMultiple(offerHourPricings);
+                    }
+                }
+
             }
 
             //set offer reference to deviation
@@ -542,7 +619,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromBody] CopyOfferModel model)
         {
-            if (model.Ids != null && model.Ids.Count > 0)
+            if (model.Ids != null && model.Ids.Any())
             {
                 await offerServices.CopyOffers(model);
             }
@@ -1083,6 +1160,56 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_building_related/{building_id}")]
+        public async Task<IEnumerable<OfferPaginationModel>> GetBuildingRelated(
+           [FromServices] IDBRepository<OfferBuilding> offerBuildingRepository,
+           [FromServices] IDBRepository<OfferType> offerTypeRepository,
+           [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
+           [FromServices] IDBRepository<Customer> customerRepository,
+           int building_id)
+        {
+            List<OfferPaginationModel> result = new List<OfferPaginationModel>();
+            var offerBuildings = await offerBuildingRepository.GetMultiple(x => x.Building_Id == building_id);
+            var offerIds = offerBuildings.Select(x => x.Offer_Id);
+            var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
+
+            if (offers != null && offers.Any())
+            {
+                var offerTypes = await offerTypeRepository.GetAll();
+                var offerStatusList = await offerStatusListRepository.GetAll();
+                var offerCustomerIds = offers.Select(x => x.Customer_Id ?? 0).ToList();
+                var customers = await customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => offerCustomerIds.Contains(x.Id));
+
+                foreach (var item in offers)
+                {
+                    OfferPaginationModel model = new OfferPaginationModel();
+                    model.Id = item.Id;
+                    model.Name = item.Name;
+                    model.Number = item.Number;
+                    model.Status = item.Status;
+                    model.Description = item.Description;
+                    model.StartDate = item.StartDate;
+                    model.SharePoint_Id = item.SharePoint_Id;
+                    model.Customer_Id = item.Customer_Id;
+                    model.Type = item.Type;
+
+                    var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
+                    model.Type_Name = typeObj != null ? typeObj.Name : string.Empty;
+
+                    var statusObj = offerStatusList.FirstOrDefault(x => x.Status == item.Status);
+                    model.Status_Name = statusObj != null ? statusObj.Name : string.Empty;
+
+                    var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        model.CustomerName = customerObj.Name;
+                    }
+                    result.Add(model);
+                }
+            }
+            return result;
+        }
         private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId)
         {
             List<ModuleAttachments> attachments = new List<ModuleAttachments>();

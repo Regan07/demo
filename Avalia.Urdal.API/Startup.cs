@@ -2,10 +2,9 @@
 using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Extensions;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ServiceRegistrations;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
@@ -30,6 +29,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API
 {
@@ -152,7 +152,7 @@ namespace Avalia.Urdal.API
             services.AddSignalR();
 
             //auto mapper
-            services.AddAutoMapper(typeof(Startup));
+            services.AddAutoMapper(typeof(AutoMapping));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
             services.AddSingleton<IAuthServices, AuthServices>();

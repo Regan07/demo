@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
@@ -15,5 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<DashboardWidgetViewModel>> GetDashboardWidgets(bool fromPwa);
         Task<PcKasseDashboard> GetPcKasseDashboardAsync(PcKasseFilterModel pcKasseFilterModel);
         Task<Base_ChartJsonData> GetLeadsChartDataForUserAndAdmin(UserFilter filter);
+        Task<List<RecordsByStatus>> GetLeadsChartData(UserFilter filter);
+        Task<List<RecordsByStatus>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
     }
 }

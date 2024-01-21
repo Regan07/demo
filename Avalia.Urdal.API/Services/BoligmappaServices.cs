@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -92,10 +92,9 @@ namespace Avalia.Urdal.API.Services
             {
                 var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
                 var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
-
+                
                 model = await updateTokenValues(model, tokenResponse);
             }
-
             return model;
         }
 
@@ -199,7 +198,6 @@ namespace Avalia.Urdal.API.Services
                     using (HttpClient client1 = new HttpClient())
                     {
                         MultipartFormDataContent formDataContent = new MultipartFormDataContent();
-
                         // Read the PDF file as bytes
                         byte[] fileBytes = File.ReadAllBytes(filePath);
                         ByteArrayContent fileContent = new ByteArrayContent(fileBytes);

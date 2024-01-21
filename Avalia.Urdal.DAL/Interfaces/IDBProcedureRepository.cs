@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OfferPerProduct>> GetOfferReportPerProduct(DynamicParameters parameters);
         Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters);
         Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
+        Task<int> GetPaginateOffersCount(DynamicParameters parameters);
         Task<IEnumerable<ExpensePaginationModel>> PaginateExpenses(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> GetPaginateProductsCount(DynamicParameters parameters);
         Task<IEnumerable<ChecklistPaginationModel>> PaginateChecklists(DynamicParameters parameters);
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters);
+        Task<IEnumerable<ProductUsageLocationWithNoStockResult>> GetLocationsWithNoStockForReport(DynamicParameters parameters);
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
         Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
         Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
@@ -151,5 +153,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         #endregion
 
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
+        #region Leads
+        Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
+        #endregion
     }
 }

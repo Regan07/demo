@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -13,6 +13,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -97,7 +98,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> SendMessage(List<SmsSendModel> smsList)
         {
-            if (smsList.Count > 0)
+            if (smsList.Any())
             {
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
@@ -111,6 +112,18 @@ namespace Avalia.Urdal.API.Services
                     composeSms.source = "Digitool";
                     composeSms.to = sms.To;
                     composeSms.from = authTokenAndSender.sender;
+
+                    if (sms.ModuleId != null && sms.RecordId != null)
+                    {
+                        var moduleRef = new SmsSentTrackModuleRef() { 
+                                                                        ModuleId = sms.ModuleId ?? 0, 
+                                                                        RecordId = sms.RecordId ?? 0  
+                                                                    };
+
+
+                        composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);
+                    }
+
                     messages.messages.Add(composeSms);
                 }
 
@@ -118,16 +131,32 @@ namespace Avalia.Urdal.API.Services
                 var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
                 if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                 {
+                    var userId = _authServices.GetUserId();
                     foreach (var message in result.data.messages)
                     {
                         var smsView = mapSmsToView(message);
                         //add sent track
                         SmsSentTrack smsSentTrack = new SmsSentTrack();
-                        var userId = -1;
-                        if (_authServices != null) userId = _authServices.GetUserId();
                         smsSentTrack.SentBy = userId;
                         smsSentTrack.DateOn = DateTime.Now;
                         smsSentTrack.To = smsView.To;
+                        if (!string.IsNullOrEmpty(message.custom_string))
+                        {
+                            try
+                            {
+                                var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
+
+                                if (moduleRef != null)
+                                {
+                                    smsSentTrack.ModuleId = moduleRef.ModuleId;
+                                    smsSentTrack.RecordId = moduleRef.RecordId;
+                                }
+                            } catch
+                            {
+
+                            }
+
+                        }
                         smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                         await _smsSentTrackRepository.Add(smsSentTrack);
                     }

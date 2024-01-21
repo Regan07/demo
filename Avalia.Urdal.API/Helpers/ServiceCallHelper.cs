@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 using System;
 using System.Net.Http;
 using System.Text;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Helpers
 {

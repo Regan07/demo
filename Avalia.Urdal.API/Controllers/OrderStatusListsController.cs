@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -72,12 +72,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<OrderStatusList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<OrderStatusList>> Put(int id, [FromBody] OrderStatusList model)
         {
             var obj = await _orderStatusListRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = await _orderStatusListRepository.Update(obj, parameters);
+                var newObj = await _orderStatusListRepository.Update(model);
                 return newObj;
             }
             else

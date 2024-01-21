@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL;
@@ -148,12 +148,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_employees_with_orders_count")]
         public async Task<ActionResult<List<EmployeeViewModel>>> GetEmployees(
             [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<UserRole> userRolesRepository,
             [FromServices] IDBRepository<Department> departmentRepository,
             EmployeeViewFilter filter)
         {
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
             var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
             var employees = employeesEnumList.OrderBy(x => x.Name).ToList();
+
+            var employeesClone = CommonHelper.Clone(employees);
+
+            
             IEnumerable<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate> allOrders = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
             if (filter.ShowOrdersCount)
             {
@@ -203,6 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var allDepartments = await departmentRepository.GetAll();
+            var allUserRoles = await userRolesRepository.GetAll();
             foreach (var employee in employees)
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
@@ -227,6 +233,38 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             employeeView.Department_Name = string.Join(",", userDepartments.Select(x => x.Name));
                         }
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(employeeView.HR_ResponsibleIds))
+                {
+                    var hrResponsibleIds = new List<int>();
+                    try
+                    {
+                        hrResponsibleIds = JsonConvert.DeserializeObject<List<int>>(employeeView.HR_ResponsibleIds);
+                    }
+                    catch
+                    {
+                        hrResponsibleIds = new List<int>();
+                    }
+
+                    if (hrResponsibleIds != null && hrResponsibleIds.Any())
+                    {
+                        var hrResponsibles = employeesClone.Where(x => hrResponsibleIds.Contains(x.Id));
+
+                        if (hrResponsibles != null && hrResponsibles.Any())
+                        {
+                            employeeView.Hr_Responsible_Name = string.Join(",", hrResponsibles.Select(x => x.Name));
+                        }
+                    }
+                }
+
+                if (employee.Role_Id != null && employee.Role_Id > 0)
+                {
+                    var roleObj = allUserRoles.FirstOrDefault(x => x.Id == employee.Role_Id);
+                    if (roleObj != null)
+                    {
+                        employeeView.UserRole_Name = roleObj.Name;
                     }
                 }
 
@@ -548,10 +586,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.ids != null && model.ids.Any())
             {
                 var users = await _commonManipulations.GetMultiple(x => model.ids.Contains(x.Id));
-                if (users != null && users.Count() > 0)
+                if (users != null && users.Any())
                 {
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
@@ -562,12 +600,14 @@ namespace Avalia.Urdal.API.Controllers
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{user.Mobile}";
                             smsModel.SmsContent = model.Body;
+                            smsModel.ModuleId = (int)ModuleIdConstants.EMPLOYEE;
+                            smsModel.RecordId = user.Id;
                             // smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }
                     }
 
-                    if (smsList.Count > 0)
+                    if (smsList.Any())
                     {
                         await smsServices.SendMessage(smsList);
                     }

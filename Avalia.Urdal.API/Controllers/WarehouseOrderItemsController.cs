@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -530,6 +530,20 @@ namespace Avalia.Urdal.API.Controllers
             var getOrder = await _orderManipulations.GetById(id);
             if (getOrder != null) return getOrder;
             else return new WarehouseOrder();
+        }
+
+        [HttpPut]
+        [Route("update_cost_price/{id}")]
+        public async Task<ActionResult<bool>> UpdateCostPrice(int id, CCSheetItem objs,
+             [FromServices] IDBRepository<CCSheetItem> _ccsheetItemsRepository)
+        {
+            var ccsheetObj = await _ccsheetItemsRepository.GetById(id);
+            if (ccsheetObj != null)
+            {
+                ccsheetObj.CostPrice = objs.CostPrice;
+                await _ccsheetItemsRepository.Update(ccsheetObj);
+            }
+            return true;
         }
 
         //[HttpPost]

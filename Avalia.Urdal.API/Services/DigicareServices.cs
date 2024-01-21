@@ -6,7 +6,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Azure.Core;
 using Avalia.Urdal.API.Services.Interfaces;
 using System.Linq;

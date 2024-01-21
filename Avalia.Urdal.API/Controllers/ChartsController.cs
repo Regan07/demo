@@ -1,11 +1,15 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.SharePoint.Client;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -64,6 +68,24 @@ namespace Avalia.Urdal.API.Controllers
             UserFilter filter) // Grouped by User, Status
         {
             return await dashboardServices.GetLeadsChartDataForUserAndAdmin(filter);
+        }
+
+        [HttpPost]
+        [Route("get_leads_chart_data")]
+        public async Task<ActionResult<List<RecordsByStatus>>> GetLeadsChartData(
+            [FromServices] IDashboardServices dashboardServices,
+            UserFilter filter) // Grouped by User, Status
+        {
+            return await dashboardServices.GetLeadsChartData(filter);
+        }
+
+        [HttpPost]
+        [Route("get_leads_callhistories")]
+        public async Task<ActionResult<List<RecordsByStatus>>> GetLeadsCallHistories(
+            [FromServices] IDashboardServices dashboardServices,
+            ViewTypeDatePeriodFilterModel filter)
+        {
+            return await dashboardServices.GetLeadCallHistoryForChart(filter);
         }
     }
 }

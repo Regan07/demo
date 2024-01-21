@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -13,7 +14,7 @@ namespace Avalia.Urdal.BLL.Interfaces
     {
         Task<User> GetById(int id);
         Task<IEnumerable<User>> GetAll();
-        Task<IEnumerable<User>> GetAllActiveUsers();
+        Task<IEnumerable<ActiveUserModel>> GetAllActiveUsers();
         Task<User> Add(User obj);
         Task<User> Update(int id, [FromBody] Dictionary<string, object> parameters);
         Task<User> Update(User obj);

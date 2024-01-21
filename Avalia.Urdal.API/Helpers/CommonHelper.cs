@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
@@ -57,7 +57,22 @@ namespace Avalia.Urdal.API.Helpers
             // Return the week of our adjusted day
             return CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(time, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
         }
+        /* Get WeekNumbers Count of the year */
+        public static int GetLastIso8601WeekNumberOfYear(int year)
+        {
+            DateTime lastDayOfYear = new DateTime(year, 12, 31);
+            // Find the last Thursday of the year or the day itself if it's a Thursday
+            while (lastDayOfYear.DayOfWeek != DayOfWeek.Thursday)
+            {
+                lastDayOfYear = lastDayOfYear.AddDays(-1);
+            }
 
+            // Get the week number for this date
+            Calendar calendar = CultureInfo.InvariantCulture.Calendar;
+            int weekNumber = calendar.GetWeekOfYear(lastDayOfYear, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            return weekNumber;
+        }
+        /**/
         public static List<DateTime> GetAllBetweenDates(DateTime start, DateTime end)
         {
             var dates = new List<DateTime>();

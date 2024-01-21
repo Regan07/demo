@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -22,24 +22,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OrderTypesController : ControllerBase
     {
-        private readonly IOrderTypeServices _orderTypeServices;
+        private readonly IOrderTypeServices _services;
         public OrderTypesController(
-            IOrderTypeServices orderTypeServices)
+            IOrderTypeServices services)
         {
-            _orderTypeServices = orderTypeServices;
+            _services = services;
         }
 
         [HttpGet]
         public async Task<IEnumerable<OrderType>> Get()
         {
-            var result = await _orderTypeServices.GetAll();
-            return result.OrderBy(x => x.Name);
+            var result = await _services.GetAll();
+            return result;
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<OrderType>> Get(int id)
         {
-            var obj = await _orderTypeServices.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -64,23 +64,23 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_active")]
         public async Task<IEnumerable<OrderType>> GetActive(MultipleIntIds ids)
         {
-            return await _orderTypeServices.GetActive(ids);
+            return await _services.GetActive(ids);
         }
 
         [HttpPost]
         public async Task<ActionResult<OrderType>> Post(OrderType obj)
         {
-            var newObj = await _orderTypeServices.Add(obj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _orderTypeServices.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _orderTypeServices.Update(obj, parameters);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -92,10 +92,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _orderTypeServices.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _orderTypeServices.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -109,13 +109,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _orderTypeServices.DeleteMultiple(ids);
+                return await _services.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
             }
         }
-
     }
 }

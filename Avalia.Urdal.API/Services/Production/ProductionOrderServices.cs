@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -235,6 +235,7 @@ namespace Avalia.Urdal.API.Services.Production
                                 
                                 productionOrderItemViewModel.Product_Name = product.Name;
                                 productionOrderItemViewModel.Product_Number = product.Number;
+                                productionOrderItemViewModel.Product_Barcode = product.Barcode;
                                 int status = 0;
                                 if (productionOrderItem.Status != null)
                                 {
@@ -248,8 +249,21 @@ namespace Avalia.Urdal.API.Services.Production
 
                                 productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
 
+                                productionOrderItemViewModel.CompletedChecklistPercentage = 0;
+
+                                if (productionOrderItemViewModel.ChecklistCount > 0)
+                                {
+                                    decimal totalChecklistsCount = productionOrderItemViewModel.ChecklistCount;
+                                    decimal completedChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id && x.Status == Constants.CHECKLIST_STATUS_COMPLETED);
+
+                                    productionOrderItemViewModel.CompletedChecklistPercentage = (completedChecklistCount / totalChecklistsCount) * 100;
+                                }
+
+                                if (productionOrderItemViewModel.CompletedChecklistPercentage > 0) productionOrderItemViewModel.CompletedChecklistPercentage = Math.Round(productionOrderItemViewModel.CompletedChecklistPercentage, 2, MidpointRounding.AwayFromZero);
+
+
                                 var currentProductReturnProduction = allReturnProduction.Where(x => x.Product_Production_Id == productionOrderItem.Id && x.Status != null && x.Status.Equals(productionOrderItem.Status));
-                                if (currentProductReturnProduction != null && currentProductReturnProduction.Count() > 0)
+                                if (currentProductReturnProduction != null && currentProductReturnProduction.Any())
                                 {
                                     productionOrderItemViewModel.Having_Return_Production = true;
                                 }
@@ -299,7 +313,7 @@ namespace Avalia.Urdal.API.Services.Production
                         productionOrderViewByProduct.Product_Id = productObj.Id;
                         productionOrderViewByProduct.Product_Name = $"{productObj.Number} - {productObj.Name}";
                         var currentProductProductionItems = allProductionItems.Where(x => x.Product_Id == item.Product_Id && x.Order_Id == item.Order_Id && x.ProductionItemId == item.Id);
-                        if (currentProductProductionItems != null && currentProductProductionItems.Count() > 0)
+                        if (currentProductProductionItems != null && currentProductProductionItems.Any())
                         {
                             if (productionOrderViewByProduct.Started_Date == null)
                             {
@@ -655,7 +669,7 @@ namespace Avalia.Urdal.API.Services.Production
                 if (returnOrderObj != null)
                 {
                     var returnOrderItems = await _returnProductionItemsManipulations.GetMultiple(x => x.ReturnProduction_Id == returnOrderObj.Id && x.Section != null && x.Section.Equals(Constants.RETURN_PRODUCTION_SECTION_RETURN));
-                    if (returnOrderItems != null && returnOrderItems.Count() > 0)
+                    if (returnOrderItems != null && returnOrderItems.Any())
                     {
                         alreadyReturnedProducts = returnOrderItems.Select(x => x.Product_Id).ToList();
                     }
@@ -695,7 +709,7 @@ namespace Avalia.Urdal.API.Services.Production
                 if (returnOrderObj != null)
                 {
                     var returnOrderItems = await _returnProductionItemsManipulations.GetMultiple(x => x.ReturnProduction_Id == returnOrderObj.Id && x.Section != null && x.Section.Equals(Constants.RETURN_PRODUCTION_SECTION_TAKE));
-                    if (returnOrderItems != null && returnOrderItems.Count() > 0)
+                    if (returnOrderItems != null && returnOrderItems.Any())
                     {
                         alreadyReturnedProducts = returnOrderItems.Select(x => x.Product_Id).ToList();
                     }
@@ -1070,8 +1084,8 @@ namespace Avalia.Urdal.API.Services.Production
             string number = string.Empty;
             var prefix = _configuration["ProductionOrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = await _orderManipulations.GetAll();
-            if (allOrders != null && allOrders.Count() > 0)
+            var allOrders = await _orderManipulations.GetMultiple(x => !x.IsCreatedFromSaleOrder);
+            if (allOrders != null && allOrders.Any())
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOrders)

@@ -17,6 +17,7 @@ namespace Avalia.Urdal.DTO.Production
     public class ProductionWorkList
     {
         public int Id { get; set; }
+        public int? CustomerId { get; set; }
         public string CustomerName { get; set; }
         public string CustomerPhone { get; set; }
         public string CustomerPhone_DailCode { get; set; }
