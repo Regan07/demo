@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;

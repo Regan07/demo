@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
                 if (locationGroups != null && locationGroups.Count > 0)
                 {
                     var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId) && x.WarehouseId == sheet.WarehouseId);
-                    if (locations != null && locations.Count() > 0)
+                    if (locations != null && locations.Any())
                     {
                         var allLocationIds = locations.Select(x => x.Id).ToList();
                         sheet.LocationIds = JsonConvert.SerializeObject(allLocationIds);
@@ -293,6 +293,7 @@ namespace Avalia.Urdal.API.Services
                         stock.ProductBarcode = productObj.Barcode;
                         stock.ProductName = productObj.Name;
                         stock.ProductNumber = productObj.Number;
+                        stock.ProductCostPrice = productObj.CostPrice ?? 0;
 
                         var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
 
@@ -337,7 +338,7 @@ namespace Avalia.Urdal.API.Services
         {
             {
                 var openSheets = await _cCSheetManipulations.GetMultiple(x => x.WarehouseId == warehouseId && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
-                if (openSheets != null && openSheets.Count() > 0)
+                if (openSheets != null && openSheets.Any())
                 {
                     bool checkIfValueTrue = false;
                     foreach (var ccsheet in openSheets)
@@ -517,7 +518,7 @@ namespace Avalia.Urdal.API.Services
                 var getCCSheets = getCCSheetsResult.ToList();
                 List<int> myWarehouseIds = new List<int>();
                 var myWarehouses = await _warehouseServices.GetMyWarehouses();
-                if (myWarehouses != null && myWarehouses.Count() > 0)
+                if (myWarehouses != null && myWarehouses.Any())
                 {
                     myWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
                 }
@@ -573,7 +574,7 @@ namespace Avalia.Urdal.API.Services
         {
             var obj = await GetSheetStocks(ccsheet_id);
 
-            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == obj.WarehouseId && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0);
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == obj.WarehouseId);
 
             if (obj == null) return null;
             if (obj.Stocks != null && obj.Stocks.Count > 0)
@@ -659,11 +660,11 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                     worksheet.Cells[$"I{row}"].Value = "Totalt";
                     worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"J{row}"].Value = "Diff";
+                    worksheet.Cells[$"J{row}"].Value = "Cost price new";
                     worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"K{row}"].Value = "Cost price new";
+                    worksheet.Cells[$"K{row}"].Value = "Total counted value";
                     worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"L{row}"].Value = "Total counted value";
+                    worksheet.Cells[$"L{row}"].Value = "Diff";
                     worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                     //Hours
@@ -688,20 +689,39 @@ namespace Avalia.Urdal.API.Services
 
                         worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(ccsheetItem.SalesPrice ?? 0);
 
-                        worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.SalesPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
+                        var totalValue = Math.Round((ccsheetItem.SalesPrice * ccsheetItem.OnStock) ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(totalValue);
 
-                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero));
-
-                        var groupedList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId).GroupBy(x => x.LocationId.ToString());
+                        // Get total stock with its received price details inorder to do the subtraction!
+                        var totalStockList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId).GroupBy(x => x.LocationId.ToString());
                         if (!string.IsNullOrEmpty(ccsheetItem.BatchNumber))
                         {
-                            groupedList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId && x.BatchNumber == ccsheetItem.BatchNumber).GroupBy(x => x.BatchNumber);
+                            totalStockList = allStocks.Where(x => x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId && x.BatchNumber == ccsheetItem.BatchNumber).GroupBy(x => x.BatchNumber);
+                        }
+                        decimal totalVal = 0;
+                        foreach (var totalItem in totalStockList)
+                        {
+                            foreach (var currentReceivedItem in totalItem)
+                            {
+                                decimal receivedQty = currentReceivedItem.ReceivedQty;
+                                if (receivedQty > 0)
+                                {
+                                    totalVal += receivedQty * currentReceivedItem.CostPriceNOK ?? 0;
+                                }
+                            }
+                        }
+
+                        // Calculate the cost price for counted qties!
+                        var groupedList = allStocks.Where(x => (x.ReceivedQty + x.AdjustedQty ?? 0) > 0 && x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId).GroupBy(x => x.LocationId.ToString());
+                        if (!string.IsNullOrEmpty(ccsheetItem.BatchNumber))
+                        {
+                            groupedList = allStocks.Where(x => (x.ReceivedQty + x.AdjustedQty ?? 0) > 0 && x.ProductId == ccsheetItem.ProductId && x.LocationId == ccsheetItem.LocationId && x.BatchNumber == ccsheetItem.BatchNumber).GroupBy(x => x.BatchNumber);
                         }
                         decimal countedVal = ccsheetItem.Counted ?? 0;
                         decimal costValue = 0;
+                        decimal restStock = countedVal;
                         foreach (var item in groupedList)
                         {
-                            decimal restStock = countedVal;
                             if (restStock > 0)
                             {
                                 foreach (var currentReceivedItem in item)
@@ -730,14 +750,18 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-                            var costDiff = costValue / (countedVal == 0 ? 1 : countedVal);
-                            costDiff = Math.Round(costDiff, 2, MidpointRounding.AwayFromZero);
-                            
-                            var newCostPrice = (ccsheetItem.SalesPrice * ccsheetItem.OnStock) - (costDiff * countedVal);
-                            worksheet.Cells[$"K{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(newCostPrice ?? 0);
-
-                            worksheet.Cells[$"L{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((newCostPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
                         }
+
+                        // if counted value is more than onstock then consider the price from product view!
+                        totalVal += restStock > 0 ? (restStock * ccsheetItem.ProductCostPrice) : 0;
+                            
+                        var newCostPrice = countedVal > 0 ? totalVal - costValue : 0;
+                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(newCostPrice);
+
+                        var totalCountedVal = Math.Round((newCostPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero);
+                        worksheet.Cells[$"K{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(totalCountedVal);
+
+                        worksheet.Cells[$"L{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(totalCountedVal - totalValue, 2, MidpointRounding.AwayFromZero));
 
                     }
                     worksheet.Cells.AutoFitColumns();
@@ -746,7 +770,10 @@ namespace Avalia.Urdal.API.Services
                 }
                 return filePath;
             }
-            else { throw new Exception("Ccsheet contains no items!"); }
+            else 
+            {
+                throw new Exception("Ccsheet contains no items!"); 
+            }
         }
 
         #region Private_Methods

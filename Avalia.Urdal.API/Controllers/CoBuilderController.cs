@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models.CoBuilder;
+using Avalia.Urdal.BLL.Models.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;

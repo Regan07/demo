@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -86,6 +86,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.Created_By = _authServices.GetUserId();
             obj.Created_On = DateTime.Now;
+            obj.Updated_By = obj.Created_By;
+            obj.Updated_On = DateTime.Now;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -341,6 +343,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
+            [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -380,6 +383,16 @@ namespace Avalia.Urdal.API.Controllers
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
                     moduleId = 4;
                     recordId = obj.Offer_Id;
+                }
+            }
+            else if (module == "hse")
+            {
+                var obj = await hseChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = (int)ModuleIdConstants.HSE;
                 }
             }
             checklistName = CommonHelper.getSafeName(checklistName);

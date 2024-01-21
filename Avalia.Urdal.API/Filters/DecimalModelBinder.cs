@@ -15,7 +15,7 @@
 //using Microsoft.Graph;
 //using Avalia.Urdal.API.Helpers;
 //using Newtonsoft.Json;
-//using Avalia.Urdal.API.Models;
+//using Avalia.Urdal.BLL.Models;
 
 //public class DecimalModelBinder : IModelBinder
 //{

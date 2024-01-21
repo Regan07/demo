@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -604,9 +604,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.Phone_Numbers != null && model.Phone_Numbers.Count() > 0)
+            var smsList = new List<SmsSendModel>();
+
+            if (model.Phone_Numbers != null && model.Phone_Numbers.Any())
             {
-                var smsList = new List<SmsSendModel>();
                 foreach (string phoneNumber in model.Phone_Numbers)
                 {
                     if (!string.IsNullOrEmpty(phoneNumber))
@@ -614,20 +615,17 @@ namespace Avalia.Urdal.API.Controllers
                         var smsModel = new SmsSendModel();
                         smsModel.To = phoneNumber;
                         smsModel.SmsContent = model.Body;
+                        smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
+                        smsModel.RecordId = -1;
                         smsList.Add(smsModel);
                     }
                 }
-                if (smsList.Count > 0)
-                {
-                    await smsServices.SendMessage(smsList);
-                }
             }
-            else if (model.ids != null && model.ids.Count > 0) // This is the old code block
+            else if (model.ids != null && model.ids.Any()) // This is the old code block
             {
                 var objs = await _commonManipulations.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
-                if (objs != null && objs.Count() > 0)
+                if (objs != null && objs.Any())
                 {
-                    var smsList = new List<SmsSendModel>();
                     foreach (var obj in objs)
                     {
                         if (!string.IsNullOrEmpty(obj.Phone))
@@ -635,17 +633,20 @@ namespace Avalia.Urdal.API.Controllers
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
+                            smsModel.RecordId = obj.Id;
                             smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }
                     }
-
-                    if (smsList.Count > 0)
-                    {
-                        await smsServices.SendMessage(smsList);
-                    }
                 }
             }
+
+            if (smsList.Any())
+            {
+                await smsServices.SendMessage(smsList);
+            }
+
             return true;
         }
         private async Task addHistoryWithCommnets(AddHistoryForLead obj)

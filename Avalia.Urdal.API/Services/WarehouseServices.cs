@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -161,14 +161,14 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseWithLocations> listOfWarehouseWithLocations = new List<WarehouseWithLocations>();
             var warehouses = await GetMyWarehouses();
-            if (warehouses != null && warehouses.Count() > 0)
+            if (warehouses != null && warehouses.Any())
             {
                 foreach (var warehouse in warehouses)
                 {
                     WarehouseWithLocations warehouseWithLocations = new WarehouseWithLocations();
                     warehouseWithLocations.Warehouse = warehouse;
                     var locations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouse.Id);
-                    if (locations != null && locations.Count() > 0)
+                    if (locations != null && locations.Any())
                     {
                         warehouseWithLocations.WarehouseLocation = locations.ToList();
                     }
@@ -949,7 +949,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == orderId);
             //var allMaterials = await _orderOverviewManipulations.GetAll();
             List<int> orderItemIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
+            if (orderObj != null && orderItems != null && orderItems.Any())
             {
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
             }
@@ -1135,7 +1135,7 @@ namespace Avalia.Urdal.API.Services
 
             List<int> orderItemIds = new List<int>();
             List<int> productIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
+            if (orderObj != null && orderItems != null && orderItems.Any())
             {
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
                 productIds = orderItems.Select(x => x.ProductId).ToList();
@@ -1399,9 +1399,30 @@ namespace Avalia.Urdal.API.Services
             {
                 var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id);
 
-                var orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
-                                                                                    && x.SupplierId != null && x.SupplierId != 0
-                                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0)).ToList();
+                var orderLines = allOrderLines.Where(x => orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0).ToList();
+
+                if (orderLines == null && !orderLines.Any())
+                {
+                    throw new Exception("No products were found in the selected orderlines.");
+                }
+
+                orderLines = orderLines.Where(x => x.SupplierId != null && x.SupplierId != 0).ToList();
+
+                if (orderLines == null && !orderLines.Any())
+                {
+                    throw new Exception("Some orderlines does not have a supplier.");
+                }
+
+                orderLines = orderLines.Where(x => x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0).ToList();
+
+                if (orderLines == null && !orderLines.Any())
+                {
+                    throw new Exception("The selected orderlines already have a supplier order.");
+                }
+
+                //orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
+                //                                                                    && x.SupplierId != null && x.SupplierId != 0
+                //                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0)).ToList();
 
                 List<OrderOverview> allOverviews = new List<OrderOverview>();
                 if (orderLines != null && orderLines.Any())
@@ -1421,86 +1442,95 @@ namespace Avalia.Urdal.API.Services
 
                     allOverviews.AddRange(allChildren);
 
-                    int defaultWarehouseId = 0;
-                    var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultWarehouseObj != null)
+                    allOverviews = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).ToList();
+
+                    if (allOverviews.Any())
                     {
-                        defaultWarehouseId = defaultWarehouseObj.Id;
-                    }
-
-                    //int defaultLocationId = 0;
-                    //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
-                    //if(defaultLocationObj != null)
-                    //{
-                    //    defaultLocationId = defaultLocationObj.Id;
-                    //}
-
-                    var unitMatrixes = await _unitMatrixManipulations.GetAll();
-
-                    var groupedBySupplierList = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).GroupBy(x => new { x.SupplierId, x.WarehouseId });
-                    foreach (var groupedBySupplier in groupedBySupplierList)
-                    {
-                        WarehouseOrder warehouseOrder = new WarehouseOrder();
-                        warehouseOrder.Type = Constants.ORDER_TYPE_SUPPLIER;
-                        warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
-                        warehouseOrder.Number = await GetOrderNumber();
-                        warehouseOrder.OrderDate = DateTime.Now.Date;
-                        warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
-
-                        if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
+                        int defaultWarehouseId = 0;
+                        var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultWarehouseObj != null)
                         {
-                            warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
-                        }
-                        else
-                        {
-                            warehouseOrder.WarehouseId = defaultWarehouseId;
+                            defaultWarehouseId = defaultWarehouseObj.Id;
                         }
 
-                        warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
-                        if (saleOrderObj.Number != null)
-                        {
-                            // warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
-                            warehouseOrder.SalesReference = saleOrderObj.Number.Value.ToString();
-                        }
+                        //int defaultLocationId = 0;
+                        //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
+                        //if(defaultLocationObj != null)
+                        //{
+                        //    defaultLocationId = defaultLocationObj.Id;
+                        //}
 
-                        warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
+                        var unitMatrixes = await _unitMatrixManipulations.GetAll();
 
-                        //add warehouseorderitems
-                        foreach (var item in groupedBySupplier)
+                        var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
+
+                        foreach (var groupedBySupplier in groupedBySupplierList)
                         {
-                            WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
-                            warehouseOrderItem.OrderId = warehouseOrder.Id;
-                            warehouseOrderItem.ProductId = (int)item.Product_Id;
-                            decimal qty = item.Qty ?? 0;
-                            warehouseOrderItem.Qty = qty;
-                            if (item.Unit_Id != null)
+                            WarehouseOrder warehouseOrder = new WarehouseOrder();
+                            warehouseOrder.Type = Constants.ORDER_TYPE_SUPPLIER;
+                            warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
+                            warehouseOrder.Number = await GetOrderNumber();
+                            warehouseOrder.OrderDate = DateTime.Now.Date;
+                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+
+                            if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
                             {
-                                var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
-                                if (unitMatrixObj != null)
-                                {
-                                    warehouseOrderItem.UnitId = unitMatrixObj.Id;
-                                }
+                                warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
                             }
-                            decimal costPrice = item.Net_Price ?? 0;
-                            warehouseOrderItem.CostPrice = costPrice;
-                            warehouseOrderItem.CostPriceNOK = costPrice;
-                            warehouseOrderItem.ProductNumber = item.Number;
-                            warehouseOrderItem.ProductText = item.Description;
-                            warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
-                            warehouseOrderItem.SaleOrderlineId = item.Id;
-                            warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+                            else
+                            {
+                                warehouseOrder.WarehouseId = defaultWarehouseId;
+                            }
 
-                            //update the orderitem ref in orderline
-                            item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
-                            item.SupplierOrderId = warehouseOrder.Id;
-                            await _orderOverviewManipulations.Update(item);
+                            warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                            if (saleOrderObj.Number != null)
+                            {
+                                // warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
+                                warehouseOrder.SalesReference = saleOrderObj.Number.Value.ToString();
+                            }
+
+                            warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
+
+                            //add warehouseorderitems
+                            foreach (var item in groupedBySupplier)
+                            {
+                                WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
+                                warehouseOrderItem.OrderId = warehouseOrder.Id;
+                                warehouseOrderItem.ProductId = (int)item.Product_Id;
+                                decimal qty = item.Qty ?? 0;
+                                warehouseOrderItem.Qty = qty;
+                                if (item.Unit_Id != null)
+                                {
+                                    var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
+                                    if (unitMatrixObj != null)
+                                    {
+                                        warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                                    }
+                                }
+                                decimal costPrice = item.Net_Price ?? 0;
+                                warehouseOrderItem.CostPrice = costPrice;
+                                warehouseOrderItem.CostPriceNOK = costPrice;
+                                warehouseOrderItem.ProductNumber = item.Number;
+                                warehouseOrderItem.ProductText = item.Description;
+                                warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
+                                warehouseOrderItem.SaleOrderlineId = item.Id;
+                                warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+
+                                //update the orderitem ref in orderline
+                                item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
+                                item.SupplierOrderId = warehouseOrder.Id;
+                                await _orderOverviewManipulations.Update(item);
+                            }
                         }
-
+                    } 
+                    else
+                    {
+                        throw new Exception("Some orderlines doesn't have a warehouse/supplier");
                     }
                 }
                 else
                 {
-                    throw new Exception("No supplier is selected on supplier column!");
+                    throw new Exception("No orderline found to create supplier order");
                 }
             }
 

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -206,6 +206,42 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null)
             {
                 return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+        [HttpPost]
+        [Route("get_sheet_items")]
+        public async Task<ActionResult<CCSheetItem>> GetSheetItems(CCSheetItemsFilter ccsheetItemsFilter,
+           [FromServices] IDBRepository<Product> productsRepository, [FromServices] IDBRepository<WarehouseLocation> _warehouseLocationManipulations)
+        {
+            if (ccsheetItemsFilter.CCSheetId != 0)
+            {
+                var ccsheetItem = await _dBRepository.GetById(ccsheetItemsFilter.CCSheetId);
+                return ccsheetItem;
+            }
+            else if (!string.IsNullOrEmpty(ccsheetItemsFilter.LocationName))
+            {
+                var warehouseLocations = _warehouseLocationManipulations.GetSingle(x => x.Name == ccsheetItemsFilter.LocationName);
+                var ccsheetItem = await _dBRepository.GetSingle(x => x.ProductId == ccsheetItemsFilter.ProductId && x.BatchNumber == ccsheetItemsFilter.BatchNumber && warehouseLocations.Id == x.LocationId);
+                return ccsheetItem;
+            }
+            else if (!string.IsNullOrEmpty(ccsheetItemsFilter.ProductBarCode) || !string.IsNullOrEmpty(ccsheetItemsFilter.ProductNumber) || ccsheetItemsFilter.ProductId != 0)
+            {
+                var productObj = await productsRepository.GetSingle(x => x.Barcode == ccsheetItemsFilter.ProductBarCode || x.Number == ccsheetItemsFilter.ProductNumber || x.Id == ccsheetItemsFilter.ProductId);
+                CCSheetItem ccsheetProductItem;
+                if (productObj != null)
+                {
+                    ccsheetProductItem = await _dBRepository.GetSingle(x => x.LocationId == ccsheetItemsFilter.LocationId && x.BatchNumber == ccsheetItemsFilter.BatchNumber && x.ProductId == productObj.Id);
+
+                }
+                else
+                {
+                    ccsheetProductItem = await _dBRepository.GetSingle(x => x.LocationId == ccsheetItemsFilter.LocationId && x.BatchNumber == ccsheetItemsFilter.BatchNumber);
+                }
+                return ccsheetProductItem;
             }
             else
             {

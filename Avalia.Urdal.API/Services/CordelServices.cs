@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Services
             cordelCustomer.OrganisationNumber = customer.OrganizationNumber;
 
             var customerAddressList = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (customerAddressList != null && customerAddressList.Count() > 0)
+            if (customerAddressList != null && customerAddressList.Any())
             {
                 var customerAddress = customerAddressList.FirstOrDefault(x => x.IsMain != null && (bool)x.IsMain);
                 if (customerAddress == null) customerAddress = customerAddressList.FirstOrDefault();

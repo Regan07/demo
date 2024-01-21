@@ -857,6 +857,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderHourPricing>, DBRepository<OrderHourPricing>>();
             services.AddScoped<IPDOData<OrderHourPricing>, PDOData<OrderHourPricing>>();
 
+            services.AddScoped<IDBRepository<OfferHourPricing>, DBRepository<OfferHourPricing>>();
+            services.AddScoped<IPDOData<OfferHourPricing>, PDOData<OfferHourPricing>>();
+
+            services.AddScoped<IDBRepository<BuildingHourPricing>, DBRepository<BuildingHourPricing>>();
+            services.AddScoped<IPDOData<BuildingHourPricing>, PDOData<BuildingHourPricing>>();
+
             services.AddScoped<IDBRepository<AppointmentOccurrence>, DBRepository<AppointmentOccurrence>>();
             services.AddScoped<IPDOData<AppointmentOccurrence>, PDOData<AppointmentOccurrence>>();
 

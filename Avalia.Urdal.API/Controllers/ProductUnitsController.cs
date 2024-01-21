@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -20,23 +21,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ProductUnitsController : ControllerBase
     {
-        private readonly IDBRepository<ProductUnit> _commonManipulations;
-        public ProductUnitsController(IDBRepository<ProductUnit> commonManipulations)
+        private readonly IProductUnitServices _services;
+        public ProductUnitsController(
+            IProductUnitServices services)
         {
-            _commonManipulations = commonManipulations;
+            _services = services;
         }
 
         [HttpGet]
         public async Task<IEnumerable<ProductUnit>> Get()
         {
-            var list = await _commonManipulations.GetAll();
-            return list.OrderBy(x => x.Name);
+            var result = await _services.GetAll();
+            return result;
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ProductUnit>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -49,30 +51,35 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<ProductUnit> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<ProductUnit> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
+        [Route("get_active")]
+        public async Task<IEnumerable<ProductUnit>> GetActive(MultipleIntIds ids)
+        {
+            return await _services.GetActive(ids);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<ProductUnit>> Post(ProductUnit obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
-            await updateHourUnitListItem(newObj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ProductUnit>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
-                await updateHourUnitListItem(newObj);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +91,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -101,45 +108,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _services.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(ProductUnit obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
-            }
-        }
-
-        private async Task updateHourUnitListItem(ProductUnit obj)
-        {
-            if (obj.IsHourUnit != null && (bool)obj.IsHourUnit)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsHourUnit != null && (bool)x.IsHourUnit);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsHourUnit).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

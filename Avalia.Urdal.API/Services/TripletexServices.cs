@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Services
 
             tripletexCustomer.phoneNumber = customer.Phone;
             var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (contactAddresses != null && contactAddresses.Count() > 0)
+            if (contactAddresses != null && contactAddresses.Any())
             {
                 {
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
@@ -703,9 +703,12 @@ namespace Avalia.Urdal.API.Services
                 if (address != null && address.value != null)
                 {
                     postalAddress = address.value;
-                    customerObj.Address = postalAddress.addressLine1;
-                    customerObj.City = postalAddress.city;
-                    customerObj.PostCode = postalAddress.postalCode;
+                    if(postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
+                    {
+                        customerObj.Address = postalAddress.addressLine1;
+                        customerObj.City = postalAddress.city;
+                        customerObj.PostCode = postalAddress.postalCode;
+                    }
                 }
             }
 
@@ -1719,7 +1722,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/account";
-            var values = await GetTripletexEntities<Models.TripletexLedgerAccount>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexLedgerAccount>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)
@@ -1738,7 +1741,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/vatType"; // /ledger/vattype
-            var values = await GetTripletexEntities<Models.TripletexVatType>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexVatType>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)

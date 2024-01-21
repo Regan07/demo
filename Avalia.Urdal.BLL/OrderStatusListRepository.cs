@@ -16,9 +16,9 @@ namespace Avalia.Urdal.BLL
     public class OrderStatusListRepository : IOrderStatusListRepository
     {
         private readonly IDBRepository<OrderStatusList> _dBRepository;
-        private readonly ICacheServices _cacheServices;
+        private readonly ICacheServices<OrderStatusList> _cacheServices;
         public OrderStatusListRepository(IDBRepository<OrderStatusList> dBRepository,
-            ICacheServices cacheServices) 
+            ICacheServices<OrderStatusList> cacheServices) 
         {
             _dBRepository = dBRepository;
             _cacheServices = cacheServices;
@@ -27,21 +27,17 @@ namespace Avalia.Urdal.BLL
         public async Task<IEnumerable<OrderStatusList>> GetAll()
         {
             //read from cache
-            var cacheResultStr = await _cacheServices.GetStringAsync(nameof(OrderStatusList));
-            if(!string.IsNullOrEmpty(cacheResultStr))
+            var cacheResult = await _cacheServices.GetListAsync();
+            if(cacheResult != null && cacheResult.Count > 0)
             {
-                var results = JsonConvert.DeserializeObject<List<OrderStatusList>>(cacheResultStr);
-                if(results != null && results.Count > 0)
-                {
-                    return results;
-                }
+                return cacheResult;
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
             //sort the records before updating on cache
             dbResults = dbResults.OrderBy(x => x.Position);
             //store on cache before return to client
-            await _cacheServices.SetStringAsync(nameof(OrderStatusList), JsonConvert.SerializeObject(dbResults));
+            await _cacheServices.SetListAsync(dbResults);
             return dbResults;
         }
 
@@ -168,7 +164,7 @@ namespace Avalia.Urdal.BLL
 
         private async Task ClearCache()
         {
-            await _cacheServices.DeleteKey(nameof(OrderStatusList));
+            await _cacheServices.DeleteKey();
         }
 
         private async Task UpdateDefaultListItem(OrderStatusList obj)

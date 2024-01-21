@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.Production;
+﻿using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;

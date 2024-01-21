@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -52,6 +52,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<DefaultTermAndContent>> GetMultiple([FromBody] List<int> location_ids)
         {
             var objs = await _commonManipulations.GetMultiple(x => location_ids.Contains(x.LocationId));
+            return objs;
+        }
+
+        [HttpPost]
+        [Route("get_default_by_location")]
+        public async Task<IEnumerable<DefaultTermAndContent>> GetDefault([FromBody] List<int> location_ids)
+        {
+            var objs = await _commonManipulations.GetMultiple(x => location_ids.Contains(x.LocationId) && x.IsDefault == true && x.IsActive == true);
             return objs;
         }
 
@@ -117,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.IsDefault == true)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true && x.ModuleId == moduleid); //  || obj.IsServiceType == true
+                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true && x.ModuleId == moduleid && x.LocationId != 1 && x.LocationId != 3); //  || obj.IsServiceType == true
                 foreach (var item in allRecords)
                 {
                     var param = new Dictionary<string, object>();

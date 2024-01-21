@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,8 +11,8 @@ namespace Avalia.Urdal.BLL
 {
     public class CachingServices : ICachingServices
     {
-        private readonly ICacheServices _cacheServices;
-        public CachingServices(ICacheServices cacheServices) 
+        private readonly ICacheServices<OrderType> _cacheServices;
+        public CachingServices(ICacheServices<OrderType> cacheServices) 
         {
             _cacheServices = cacheServices;
         }

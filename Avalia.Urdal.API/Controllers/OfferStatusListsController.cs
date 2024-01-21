@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -21,22 +23,22 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferStatusListsController : ControllerBase
     {
 
-        private readonly IDBRepository<OfferStatusList> _commonManipulations;
-        public OfferStatusListsController(IDBRepository<OfferStatusList> commonManipulations)
+        private readonly IOfferStatusListServices _offerStatusListServices;
+        public OfferStatusListsController(IOfferStatusListServices offerStatusListServices)
         {
-            _commonManipulations = commonManipulations;
+            _offerStatusListServices = offerStatusListServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<OfferStatusList>> Get()
         {
-            return await _commonManipulations.GetAll();
+            return await _offerStatusListServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<OfferStatusList>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _offerStatusListServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -58,26 +60,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_active")]
+        public async Task<IEnumerable<OfferStatusList>> GetActive(MultipleIntIds ids)
+        {
+            return await _offerStatusListServices.GetActive(ids);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<OfferStatusList>> Post(OfferStatusList obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
-
-            // set status value from id
-            newObj.Status = newObj.Id;
-            newObj = await _commonManipulations.Update(newObj);
-
+            var newObj = await _offerStatusListServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OfferStatusList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _offerStatusListServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _offerStatusListServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -89,10 +91,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _offerStatusListServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _offerStatusListServices.Delete(obj);
             }
             else
             {
@@ -104,36 +106,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
-            {
-                bool IsInternalSelected = await _commonManipulations.GetSingle(x => x.IsInternal == true && ids.ids.Contains(x.Id)) != null;
-                if (IsInternalSelected)
-                {
-                    throw new Exception("Can't able to delete Internal status.");
-                }
-                return await _commonManipulations.DeleteMultiple(x => x.IsInternal == false && ids.ids.Contains(x.Id));
-            }
-            else
-            {
-                return NotFound();
-            }
+            return await _offerStatusListServices.DeleteMultiple(ids);
         }
 
-        private async Task UpdateDefaultListItem(OfferStatusList obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
-            }
-        }
     }
 }
