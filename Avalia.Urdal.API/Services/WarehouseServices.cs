@@ -1345,14 +1345,12 @@ namespace Avalia.Urdal.API.Services
                         if (productSupplier != null && productSupplier.Discounted != null)
                         {
                             var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.UnitId == productSupplier.UnitId);
-                            if (productSupplierUnit != null)
-                            {
-                                var unitMatrixQty = productSupplierUnit.Qty ?? 1;
+                            
+                            decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
 
-                                var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
+                            var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
 
-                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
-                            }
+                            orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
                         }
                     }
                     else
