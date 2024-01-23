@@ -640,6 +640,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            //newProject.DepartmentCode = 
             return api.Project.Save(newProject).Id.ToString();
         }
 

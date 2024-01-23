@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Services
             var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalProductId != null 
                                                                                     && x.EquipmentRentalProductId == orderRentalEquipmentProduct.Id 
                                                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0));
-            if(orderOverviews != null && orderOverviews.Count() > 0)
+            if(orderOverviews != null && orderOverviews.Any())
             {
                 var orderProductIds = orderOverviews.Select(x => x.Entry_Id);
                 var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
@@ -276,7 +276,7 @@ namespace Avalia.Urdal.API.Services
             if(approvalObjOfCurrentEquipment != null && shouldRecreateApproval)
             {
                 var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                if(orderOverviews != null && orderOverviews.Count() > 0)
+                if(orderOverviews != null && orderOverviews.Any())
                 {
                     var orderProductIds = orderOverviews.Select(x =>x.Entry_Id).ToList();
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && orderProductIds.Contains(x.Id));
@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Services
 
             List<OrderRentalApprovalList> approvalList = new List<OrderRentalApprovalList>();
             // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
-            if (rentalApprovals != null && rentalApprovals.Count() > 0)
+            if (rentalApprovals != null && rentalApprovals.Any())
             {
                 var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.CreatedOn).GroupBy(x => x.CreatedOn.Date);
                 var approvalIds = rentalApprovals.Select(x => x.Id).ToList();

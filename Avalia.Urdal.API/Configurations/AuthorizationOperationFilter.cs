@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Configurations
                                     .Union(context.MethodInfo.GetCustomAttributes(true))
                                     .OfType<AuthorizeAttribute>();
 
-            if (attributes != null && attributes.Count() > 0)
+            if (attributes != null && attributes.Any())
             {
                 var attr = attributes.ToList()[0];
 

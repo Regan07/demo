@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
         private readonly IAuthServices _authServices;
 
         public OfferOrderOverviewService(
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferAttachmentFile> offerAttachmentRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
+            IDBRepository<OfferHourPricing> offerHourPricingRepository,
             IAuthServices authServices)
         {
             _configuration = configuration;
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _offerAttachmentRepository = offerAttachmentRepository;
             _productSupplierRepository = productSupplierRepository;
+            _offerHourPricingRepository = offerHourPricingRepository;
 
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
@@ -144,6 +147,8 @@ namespace Avalia.Urdal.API.Services
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
                 }
 
+                var fixedSalePriceItems = await _offerHourPricingRepository.GetMultiple(x => x.OfferId == offerId);
+
                 foreach (var orderProduct in orderProducts)
                 {
                     if (orderProduct.IsPackage)
@@ -159,7 +164,7 @@ namespace Avalia.Urdal.API.Services
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
                                 orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                                 orderIndexObj.order_index++;
-                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, customerSaleTypeObj, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
 
                                 currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 // Update parent package prices
@@ -181,7 +186,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             OrderIndexReference orderIndexObj = new OrderIndexReference();
                             // adding a package!
-                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, offerObj, customerSaleTypeObj, exchangeRate, fromVismaLakksSync, 0, orderIndexObj);
+                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, offerObj, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, 0, orderIndexObj);
                         }
                     }
                     else
@@ -200,7 +205,7 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fromVismaLakksSync, false);
+                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
                             if (newProduct != null)
                             {
                                 currentPackageChildren.Add(newProduct);
@@ -221,7 +226,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fromVismaLakksSync, false);
+                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
                         }
                     }
                 }
@@ -291,6 +296,7 @@ namespace Avalia.Urdal.API.Services
                                                                         List<OfferOrderOverview> orderOverviews,
                                                                         Offer offerObj,
                                                                         CustomerSaleType customerSaleType,
+                                                                        IEnumerable<OfferHourPricing> fixedSalePriceItems,
                                                                         decimal exchangeRate, bool fromVismaLakksSync, int paddingIndex, OrderIndexReference orderIndexObj)
         {
             if (orderProduct.IsPackage)
@@ -320,11 +326,11 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, offerObj, customerSaleType, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, offerObj, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
                                 }
                                 else
                                 {
-                                    var addedContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fromVismaLakksSync, true);
+                                    var addedContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                                     if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
                                     {
                                         orderOverviews.Add(addedContent);
@@ -350,7 +356,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews) + 1;
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
-                    var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleType, fromVismaLakksSync, true);
+                    var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                     addedContent.IsPackage = true;
                     paddingIndex = paddingIndex + 1;
                     if (parentRow != null)
@@ -400,11 +406,11 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, offerObj, customerSaleType, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, offerObj, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
                                 }
                                 else
                                 {
-                                    var addedChildContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fromVismaLakksSync, true);
+                                    var addedChildContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                                     addedChildContent.PaddingIndex = paddingIndex;
                                     addedChildContent.PackageId = addedContent.Id;
 
@@ -500,6 +506,7 @@ namespace Avalia.Urdal.API.Services
             OfferProduct orderProduct, Offer offerObj,
             decimal exchangeRate,
             CustomerSaleType customerSaleTypeObj,
+            IEnumerable<OfferHourPricing> fixedSalePriceItems,
             bool fromVismaLakksSync,
             bool skipOrderProduct)
         {
@@ -595,6 +602,16 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
             orderOverview.Discount = orderProduct.Discount ?? 0;
             orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
+
+            if (orderProduct.ProductId != 0 && (offerObj.HasFixedPrice != null && offerObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+            {
+                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                if (orderHourPricing != null)
+                {
+                    orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                }
+            }
+
 
             //orderride the values by customer sale type
             if (customerSaleTypeObj != null)
@@ -714,84 +731,84 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
-        private async Task<Customer> getInvoiceCustomer(int offer_id)
-        {
-            var order = await _offersRepository.GetById(offer_id);
-            if (order == null)
-            {
-                order = new Offer();
-            }
-            var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
-            if (customerObj != null)
-            {
-                if (customerObj.Company_Id != null)
-                {
-                    customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
-                }
-            }
-            if (customerObj == null)
-            {
-                customerObj = new Customer();
-            }
-            return customerObj;
-        }
-        private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
-        {
-            var obj = await _offerOrderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
-            if (obj == null)
-            {
-                obj = new OfferOrderOverview();
-                obj.Description = "Statlig kuldemedieavgift";
-            }
-            obj.Offer_Id = orderOverview.Offer_Id;
-            obj.Entry_Id = orderOverview.Entry_Id;
-            obj.Entry_Type = orderOverview.Entry_Type;
-            obj.IsTaxRow = true;
-            obj.RelatedTaxProductRowId = orderOverview.Id;
-            obj.Qty = orderOverview.Qty;
+        //private async Task<Customer> getInvoiceCustomer(int offer_id)
+        //{
+        //    var order = await _offersRepository.GetById(offer_id);
+        //    if (order == null)
+        //    {
+        //        order = new Offer();
+        //    }
+        //    var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
+        //    if (customerObj != null)
+        //    {
+        //        if (customerObj.Company_Id != null)
+        //        {
+        //            customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+        //        }
+        //    }
+        //    if (customerObj == null)
+        //    {
+        //        customerObj = new Customer();
+        //    }
+        //    return customerObj;
+        //}
+        //private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
+        //{
+        //    var obj = await _offerOrderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
+        //    if (obj == null)
+        //    {
+        //        obj = new OfferOrderOverview();
+        //        obj.Description = "Statlig kuldemedieavgift";
+        //    }
+        //    obj.Offer_Id = orderOverview.Offer_Id;
+        //    obj.Entry_Id = orderOverview.Entry_Id;
+        //    obj.Entry_Type = orderOverview.Entry_Type;
+        //    obj.IsTaxRow = true;
+        //    obj.RelatedTaxProductRowId = orderOverview.Id;
+        //    obj.Qty = orderOverview.Qty;
 
-            obj.Entered_Qty = orderOverview.Qty;
-            obj.To_Invoice = (decimal)orderOverview.Qty;
-            obj.Net_Price = tax;
-            obj.Base_Price = tax;
-            obj.Discount = orderOverview.Discount;
-            obj.Earning_Percentage = orderOverview.Earning_Percentage;
-            obj.Cost = obj.Qty * obj.Net_Price;
+        //    obj.Entered_Qty = orderOverview.Qty;
+        //    obj.To_Invoice = (decimal)orderOverview.Qty;
+        //    obj.Net_Price = tax;
+        //    obj.Base_Price = tax;
+        //    obj.Discount = orderOverview.Discount;
+        //    obj.Earning_Percentage = orderOverview.Earning_Percentage;
+        //    obj.Cost = obj.Qty * obj.Net_Price;
 
-            decimal salePrice = obj.Base_Price ?? 0;
-            decimal qty = obj.Qty ?? 0;
-            obj.Vat = 0;
-            decimal vat = obj.Vat ?? 0;
-            if (vat != 0)
-            {
-                vat = vat / 100;
-            }
+        //    decimal salePrice = obj.Base_Price ?? 0;
+        //    decimal qty = obj.Qty ?? 0;
+        //    obj.Vat = 0;
+        //    decimal vat = obj.Vat ?? 0;
+        //    if (vat != 0)
+        //    {
+        //        vat = vat / 100;
+        //    }
 
-            //new calculation from front-end logic
+        //    //new calculation from front-end logic
 
-            if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
-            {
-                salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
-            }
-            var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
-            var sumIncVat = sumExVat * (1 + vat);
-            obj.Sum_Ex_Vat = sumExVat;
-            obj.Price = sumIncVat;
-            obj.DB = 0;
-            obj.DG = 0;
-            obj.Created_On = orderOverview.Created_On;
-            obj.Created_By = orderOverview.Created_By;
-            obj.Modified_On = orderOverview.Modified_On;
-            obj.Modified_By = orderOverview.Modified_By;
-            if (obj.Id == 0)
-            {
-                await _offerOrderOverviewRepository.Add(obj);
-            }
-            else
-            {
-                await _offerOrderOverviewRepository.Update(obj);
-            }
-        }
+        //    if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
+        //    {
+        //        salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
+        //    }
+        //    var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+        //    var sumIncVat = sumExVat * (1 + vat);
+        //    obj.Sum_Ex_Vat = sumExVat;
+        //    obj.Price = sumIncVat;
+        //    obj.DB = 0;
+        //    obj.DG = 0;
+        //    obj.Created_On = orderOverview.Created_On;
+        //    obj.Created_By = orderOverview.Created_By;
+        //    obj.Modified_On = orderOverview.Modified_On;
+        //    obj.Modified_By = orderOverview.Modified_By;
+        //    if (obj.Id == 0)
+        //    {
+        //        await _offerOrderOverviewRepository.Add(obj);
+        //    }
+        //    else
+        //    {
+        //        await _offerOrderOverviewRepository.Update(obj);
+        //    }
+        //}
 
         public async Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones)
         {
@@ -1009,7 +1026,7 @@ namespace Avalia.Urdal.API.Services
 
 
                     orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
-                    if (orderEarningAndDiscounts.Count() > 0
+                    if (orderEarningAndDiscounts.Any()
                         || earningWithoutGroupSelected != null
                         || discountWithoutGroupSelected != null)
                     {

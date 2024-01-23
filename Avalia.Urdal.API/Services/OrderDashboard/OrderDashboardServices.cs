@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services
                         else // all year
                         {
                             IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId);
-                            if (budgets != null && budgets.Count() > 0)
+                            if (budgets != null && budgets.Any())
                             {
                                 if (budgets.Count() == 1)
                                 {
@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Services
                         orderDashboardResult.HoursData.Total_Break_Hours = 0;
                         var orderHours = hours.Where(x => x.Order_Id == order.Id);
                         orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
-                        if (orderHours.Count() > 0)
+                        if (orderHours.Any())
                         {
                             foreach (var orderHour in orderHours)
                             {

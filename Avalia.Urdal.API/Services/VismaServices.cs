@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Services
             vismaExportHeader.Column_58 = invoice.Your_Reference;
 
             var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-            if (orderEquipments != null && orderEquipments.Count() > 0)
+            if (orderEquipments != null && orderEquipments.Any())
             {
                 var orderEquipmentObj = orderEquipments.FirstOrDefault();
                 if (orderEquipmentObj != null)

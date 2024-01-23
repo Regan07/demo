@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                var val = EncryptDecryptHelper.Encrypt("Irene123!");
                 var test = model;
                 var test2 = JsonConvert.SerializeObject(model);
                 string mailcontent = $@"<p>test</p>";

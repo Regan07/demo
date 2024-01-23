@@ -161,14 +161,14 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseWithLocations> listOfWarehouseWithLocations = new List<WarehouseWithLocations>();
             var warehouses = await GetMyWarehouses();
-            if (warehouses != null && warehouses.Count() > 0)
+            if (warehouses != null && warehouses.Any())
             {
                 foreach (var warehouse in warehouses)
                 {
                     WarehouseWithLocations warehouseWithLocations = new WarehouseWithLocations();
                     warehouseWithLocations.Warehouse = warehouse;
                     var locations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouse.Id);
-                    if (locations != null && locations.Count() > 0)
+                    if (locations != null && locations.Any())
                     {
                         warehouseWithLocations.WarehouseLocation = locations.ToList();
                     }
@@ -949,7 +949,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == orderId);
             //var allMaterials = await _orderOverviewManipulations.GetAll();
             List<int> orderItemIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
+            if (orderObj != null && orderItems != null && orderItems.Any())
             {
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
             }
@@ -1135,7 +1135,7 @@ namespace Avalia.Urdal.API.Services
 
             List<int> orderItemIds = new List<int>();
             List<int> productIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
+            if (orderObj != null && orderItems != null && orderItems.Any())
             {
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
                 productIds = orderItems.Select(x => x.ProductId).ToList();

@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
         {
             // all the package where this product involved!
             var productIncludedToPackage = await _productPackageRepository.GetMultiple(x => x.ProductId == product.Id);
-            if(productIncludedToPackage != null && productIncludedToPackage.Count() > 0)
+            if(productIncludedToPackage != null && productIncludedToPackage.Any())
             {
                 var groupedItems = productIncludedToPackage.GroupBy(x => x.PackageId);
 
