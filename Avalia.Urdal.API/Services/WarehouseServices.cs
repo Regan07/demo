@@ -1341,6 +1341,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderItemsModel.ProductNumber = item.ProductNumber;
                         orderItemsModel.ProductText = item.ProductText;
+
+                        if (productSupplier != null && productSupplier.Discounted != null)
+                        {
+                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.UnitId == productSupplier.UnitId);
+                            if (productSupplierUnit != null)
+                            {
+                                var unitMatrixQty = productSupplierUnit.Qty ?? 1;
+
+                                var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
+
+                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                            }
+                        }
                     }
                     else
                     {
