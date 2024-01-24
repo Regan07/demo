@@ -2712,6 +2712,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TextTemplate table.
+    /// </summary>
+    [Table("TextTemplate", Schema = "dbo")]
+    public partial class TextTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AzureFolderItem table.
     /// </summary>
     [Table("AzureFolderItem", Schema = "dbo")]

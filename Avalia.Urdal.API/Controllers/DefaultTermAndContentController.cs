@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.IsDefault == true)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true && x.ModuleId == moduleid && x.LocationId != 1 && x.LocationId != 3); //  || obj.IsServiceType == true
+                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true && x.ModuleId == moduleid && x.LocationId != 1 && x.LocationId != 3);
                 foreach (var item in allRecords)
                 {
                     var param = new Dictionary<string, object>();
@@ -133,26 +133,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         param.Add(nameof(item.IsDefault).ToLower(), false);
                     }
-                    // if (obj.IsServiceType != null && (bool)obj.IsServiceType)
-                    // {
-                    //     param.Add(nameof(item.IsServiceType).ToLower(), false);
-                    // }
+                    
                     await _commonManipulations.Update(item, param);
                 }
             }
-            /*if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _commonManipulations.Update(item, param);
-                    }
-                }
-            }*/
         }
 
     }

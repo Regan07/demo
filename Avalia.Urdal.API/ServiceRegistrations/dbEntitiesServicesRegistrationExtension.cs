@@ -96,6 +96,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<TwentyFourSevenConfiguration>, DBRepository<TwentyFourSevenConfiguration>>();
             services.AddScoped<IPDOData<TwentyFourSevenConfiguration>, PDOData<TwentyFourSevenConfiguration>>();
 
+            services.AddScoped<IDBRepository<TextTemplate>, DBRepository<TextTemplate>>();
+            services.AddScoped<IPDOData<TextTemplate>, PDOData<TextTemplate>>();
 
             services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
             services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
