@@ -22,13 +22,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IAuthServices _authServices;
+        private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
-            IDBRepository<SmsSentTrack> smsSentTrackRepository,
-            IAuthServices authServices)
+                            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+                            IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _authServices = authServices;
+
+            _userId = _authServices.GetUserId();
         }
 
         public SmsServices(IConfiguration configuration, string dbName)
@@ -131,7 +134,7 @@ namespace Avalia.Urdal.API.Services
                 var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
                 if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                 {
-                    var userId = _authServices.GetUserId();
+                    var userId = _userId;
                     foreach (var message in result.data.messages)
                     {
                         var smsView = mapSmsToView(message);
