@@ -2102,7 +2102,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach(var building in buildings)
                 {
-                    assignmentAddress += $"<tr><td class='fw-bold'  width='100%'>" + building.Short_Name + '-' + building.Address + ',' + building.Zip + ' ' + building.City +"</td></tr>";
+                    assignmentAddress += $"<tr><td class='fw-bold' width='100%'>" + building.Short_Name + '-' + building.Address + ',' + building.Zip + ' ' + building.City +"</td></tr>";
                 }
                 foreach (var item in invoiceItems)
                 {
@@ -2384,7 +2384,7 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm table-border'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
-                                    <th colspan='2' class='text-center'>" + translation.assignmentAddress +@"</th>
+                                    <th class='text-center'>" + translation.assignmentAddress +@"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
