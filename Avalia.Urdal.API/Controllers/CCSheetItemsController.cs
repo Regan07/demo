@@ -49,6 +49,13 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("check_if_exists/{id}")]
+        public async Task<ActionResult<bool>> CheckIfExists(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            return obj != null;
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -210,30 +217,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("get_sheet_items_for_product/{sheetid}")]
-        public async Task<ActionResult<CCSheetItem>> GetSheetItemsForProduct(CCSheetItemsFilter ccsheetItemsFilter,
-           [FromServices] IDBRepository<Product> productsRepository, int sheetid)
-        {
-            var productObj = await productsRepository.GetSingle(x => (x.Barcode == ccsheetItemsFilter.ProductBarCode || x.Number == ccsheetItemsFilter.ProductNumber ));
-            CCSheetItem ccsheetItem;
-            if (ccsheetItemsFilter.ProductId != 0)
-            {
-                ccsheetItem = await _dBRepository.GetSingle(x => x.ProductId == ccsheetItemsFilter.ProductId && x.LocationId == ccsheetItemsFilter.LocationId && x.CCSheetId == sheetid && x.BatchNumber == ccsheetItemsFilter.BatchNumber);
-                return ccsheetItem;
-            }
-            else
-            {
-                if (productObj != null)
-                {
-                    ccsheetItem = await _dBRepository.GetSingle(x => x.ProductId == productObj.Id && x.LocationId == ccsheetItemsFilter.LocationId && x.CCSheetId == sheetid && x.BatchNumber == ccsheetItemsFilter.BatchNumber);
-                    return ccsheetItem;
-                } else
-                {
-                    return NotFound();
-                }
             }
         }
     }
