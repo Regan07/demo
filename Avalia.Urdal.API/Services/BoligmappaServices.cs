@@ -105,6 +105,13 @@ namespace Avalia.Urdal.API.Services
             model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
 
+            if (!string.IsNullOrEmpty(model.TokenRenewalHangfireJobId))
+            {
+                Hangfire.BackgroundJob.Delete(model.TokenRenewalHangfireJobId);
+
+                model.TokenRenewalHangfireJobId = null;
+            }
+
             // Schedule token renewal jobs
             if (!string.IsNullOrEmpty(model.AccessToken))
             {
@@ -112,7 +119,7 @@ namespace Avalia.Urdal.API.Services
 
                 var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
 
-                Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
+                model.TokenRenewalHangfireJobId = Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
             }
 
             return await _boligmappaConfigRepository.Update(model);
