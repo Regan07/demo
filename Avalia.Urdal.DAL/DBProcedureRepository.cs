@@ -1342,6 +1342,24 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<string>> ReadIndustryCodeFromAllLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                              [IndustryCode]
+	                        FROM [Lead]
+	                        Where IndustryCode is not null and IndustryCode != '' 
+                            Group by IndustryCode";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
         public async Task<int> GetPaginateLeadsCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

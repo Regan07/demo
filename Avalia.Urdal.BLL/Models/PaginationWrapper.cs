@@ -312,6 +312,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> ResponsibleIds { get; set; }
         public List<string> Cities { get; set; }
+        public List<string> IndustryCodes { get; set; }
         public List<int> StatusIds { get; set; }
         public List<int> SecondaryStatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
