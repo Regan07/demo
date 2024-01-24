@@ -484,17 +484,15 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var locationObj = allLocations.FirstOrDefault(x => x.Id == stock.LocationId);
-                    if (locationObj != null)
+                    if (stock != null && stock.Id != 0)
                     {
-                        stock.LocationName = locationObj.Name;
-                    }
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == stock.LocationId);
+                        if (locationObj != null)
+                        {
+                            stock.LocationName = locationObj.Name;
+                        }
+                        stock.SalesPrice = stock.CostPrice;
 
-                    stock.SalesPrice = stock.CostPrice;
-
-                    // var productResultedObj = allProducts.FirstOrDefault(x => x.Id == stock.ProductId);
-                    if (productObj != null)
-                    {
                         stock.ProductBarcode = productObj.Barcode;
                         stock.ProductName = productObj.Name;
                         stock.ProductNumber = productObj.Number;
@@ -522,9 +520,10 @@ namespace Avalia.Urdal.API.Services
                             stock.ProductGroupNumber = productGroupObj.Name;
                             stock.ProductGroupName = productGroupObj.Number;
                         }
+                        return stock;
                     }
                 }
-                return stock;
+                return null;
             }
             else
             {
