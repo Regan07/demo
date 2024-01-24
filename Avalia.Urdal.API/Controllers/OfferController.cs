@@ -752,9 +752,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("send_the_offer")]
         public async Task<ActionResult<bool>> SendTheOffer(
-            [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
-            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
@@ -912,8 +910,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_offer_preview/{id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, string locale,
-            [FromServices] IAuthServices authServices, HtmlContentModel htmlContent)
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview([FromServices] IAuthServices authServices, 
+                                                                               [FromBody] HtmlContentModel htmlContent, int id)
         {
             var offerObj = await _offerRepository.GetById(id);
             if (offerObj == null)
@@ -963,9 +961,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
+        public async Task<ActionResult<string>> GeneratePdf([FromBody] HtmlContentModel htmlContent, int id)
         {
             var offerObj = await _offerRepository.GetById(id);
 
