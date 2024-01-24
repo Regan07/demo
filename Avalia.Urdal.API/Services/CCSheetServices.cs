@@ -442,87 +442,94 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CCSheetItemViewModel> FindCCSheetItemFromPWA(int sheetId, CCSheetItemsFilter ccsheetItemsFilter)
         {
-            var allLocations = await _warehouseLocationManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
-            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitIdAndGroupId>();
-            var allWorkflows = await _workFlowManipulations.GetAll();
-            var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
-            var allCCSheetItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetId);
-            var allProductUnits = await _productUnitManipulations.GetAll();
-            var allProductGroups = await _productGroupRepo.GetAll();
+            if (sheetId != 0 && ccsheetItemsFilter != null)
+            {
+                var allLocations = await _warehouseLocationManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitIdAndGroupId>();
+                var allWorkflows = await _workFlowManipulations.GetAll();
+                var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
+                var allCCSheetItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetId);
+                var allProductUnits = await _productUnitManipulations.GetAll();
+                var allProductGroups = await _productGroupRepo.GetAll();
 
-            DTO_ProductSimplifiedModelWithUnitIdAndGroupId productObj;
-            if (ccsheetItemsFilter.ProductId > 0)
-            {
-                productObj = allProducts.FirstOrDefault(x => x.Id == ccsheetItemsFilter.ProductId);
-            } 
-            else
-            {
-                productObj = allProducts.FirstOrDefault(x => (x.Barcode.Equals(ccsheetItemsFilter.ProductSearchTerm) || x.Number.Equals(ccsheetItemsFilter.ProductSearchTerm)));
-            }
-
-            CCSheetItemViewModel stock = new CCSheetItemViewModel();
-            if (productObj != null)
-            {
-                if (productObj.BatchRequired)
+                DTO_ProductSimplifiedModelWithUnitIdAndGroupId productObj;
+                if (ccsheetItemsFilter.ProductId > 0)
                 {
-                    var ccsheetItemObj = allCCSheetItems.FirstOrDefault(x => x.ProductId == productObj.Id && x.LocationId == ccsheetItemsFilter.LocationId && x.BatchNumber == ccsheetItemsFilter.BatchNumber);
-                    if (ccsheetItemObj != null)
-                    {
-                        var serializeItem = JsonConvert.SerializeObject(ccsheetItemObj);
-                        stock = JsonConvert.DeserializeObject<CCSheetItemViewModel>(serializeItem);
-                    }
-                }
+                    productObj = allProducts.FirstOrDefault(x => x.Id == ccsheetItemsFilter.ProductId);
+                } 
                 else
                 {
-                    var ccsheetItemObj = allCCSheetItems.FirstOrDefault(x => x.ProductId == productObj.Id && x.LocationId == ccsheetItemsFilter.LocationId);
-                    if (ccsheetItemObj != null)
-                    {
-                        var serializeItem = JsonConvert.SerializeObject(ccsheetItemObj);
-                        stock = JsonConvert.DeserializeObject<CCSheetItemViewModel>(serializeItem);
-                    }
+                    productObj = allProducts.FirstOrDefault(x => (!string.IsNullOrEmpty(x.Barcode) && x.Barcode.Equals(ccsheetItemsFilter.ProductSearchTerm)) || (!string.IsNullOrEmpty(x.Number) && x.Number.Equals(ccsheetItemsFilter.ProductSearchTerm)));
                 }
 
-                var locationObj = allLocations.FirstOrDefault(x => x.Id == stock.LocationId);
-                if (locationObj != null)
-                {
-                    stock.LocationName = locationObj.Name;
-                }
-
-                stock.SalesPrice = stock.CostPrice;
-
-                // var productResultedObj = allProducts.FirstOrDefault(x => x.Id == stock.ProductId);
+                CCSheetItemViewModel stock = new CCSheetItemViewModel();
                 if (productObj != null)
                 {
-                    stock.ProductBarcode = productObj.Barcode;
-                    stock.ProductName = productObj.Name;
-                    stock.ProductNumber = productObj.Number;
-                    stock.ProductCostPrice = productObj.CostPrice ?? 0;
-
-                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
-
-                    if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                    if (productObj.BatchRequired)
                     {
-                        stock.ProductHasBatch = productObj.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                        var ccsheetItemObj = allCCSheetItems.FirstOrDefault(x => x.ProductId == productObj.Id && x.LocationId == ccsheetItemsFilter.LocationId && x.BatchNumber == ccsheetItemsFilter.BatchNumber);
+                        if (ccsheetItemObj != null)
+                        {
+                            var serializeItem = JsonConvert.SerializeObject(ccsheetItemObj);
+                            stock = JsonConvert.DeserializeObject<CCSheetItemViewModel>(serializeItem);
+                        }
                     }
                     else
                     {
-                        stock.ProductHasBatch = productObj.BatchRequired;
-                    }
-                    var productUnitObj = allProductUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
-                    if (productUnitObj != null)
-                    {
-                        stock.ProductUnit = productUnitObj.Name;
+                        var ccsheetItemObj = allCCSheetItems.FirstOrDefault(x => x.ProductId == productObj.Id && x.LocationId == ccsheetItemsFilter.LocationId);
+                        if (ccsheetItemObj != null)
+                        {
+                            var serializeItem = JsonConvert.SerializeObject(ccsheetItemObj);
+                            stock = JsonConvert.DeserializeObject<CCSheetItemViewModel>(serializeItem);
+                        }
                     }
 
-                    var productGroupObj = allProductGroups.FirstOrDefault(x => x.Id == productObj.Group_Id);
-                    if (productGroupObj != null)
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == stock.LocationId);
+                    if (locationObj != null)
                     {
-                        stock.ProductGroupNumber = productGroupObj.Name;
-                        stock.ProductGroupName = productGroupObj.Number;
+                        stock.LocationName = locationObj.Name;
+                    }
+
+                    stock.SalesPrice = stock.CostPrice;
+
+                    // var productResultedObj = allProducts.FirstOrDefault(x => x.Id == stock.ProductId);
+                    if (productObj != null)
+                    {
+                        stock.ProductBarcode = productObj.Barcode;
+                        stock.ProductName = productObj.Name;
+                        stock.ProductNumber = productObj.Number;
+                        stock.ProductCostPrice = productObj.CostPrice ?? 0;
+
+                        var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+
+                        if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                        {
+                            stock.ProductHasBatch = productObj.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                        }
+                        else
+                        {
+                            stock.ProductHasBatch = productObj.BatchRequired;
+                        }
+                        var productUnitObj = allProductUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                        if (productUnitObj != null)
+                        {
+                            stock.ProductUnit = productUnitObj.Name;
+                        }
+
+                        var productGroupObj = allProductGroups.FirstOrDefault(x => x.Id == productObj.Group_Id);
+                        if (productGroupObj != null)
+                        {
+                            stock.ProductGroupNumber = productGroupObj.Name;
+                            stock.ProductGroupName = productGroupObj.Number;
+                        }
                     }
                 }
+                return stock;
             }
-            return stock;
+            else
+            {
+                return null;
+            }
         }
 
         public async Task<bool> CheckIfWeHaveAnOpenCCSheet(int productId, int warehouseId)
