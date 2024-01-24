@@ -695,7 +695,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-        
+
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual int? SecondaryResponsibleId { get; set; }
         public virtual bool? CustomerClub { get; set; }
@@ -2390,7 +2390,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
 
-}
+    }
 
     /// <summary>
     /// A class which represents the WarehouseLocation table.
@@ -6919,4 +6919,3 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 }
-
