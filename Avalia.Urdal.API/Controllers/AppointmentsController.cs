@@ -190,35 +190,29 @@ namespace Avalia.Urdal.API.Controllers
             // Sync appointment to Outlook!
             await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
 
-            if (newObj.ReminderInMins != null && newObj.ReminderInMins > 0)
+            if (domain == "avalia")
             {
-                if (domain == "avalia")
-                {
-                    domain = "avalia_no";
-                }
+                domain = "avalia_no";
+            }
 
-                if (!string.IsNullOrEmpty(domain))
-                {
-                    var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
+            if (!string.IsNullOrEmpty(domain))
+            {
+                var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
                     
-                    if (tenantObj != null)
+                if (tenantObj != null)
+                {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
+                    var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
+                    if (noticationView != null)
                     {
-                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
-                        var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
-                        if (noticationView != null)
-                        {
-                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
-                            newObj.HangfireJobId = jobId;
-                            newObj = await _commonManipulations.Update(newObj);
-                        }
-                    }
-                    else
-                    {
-                        throw new Exception($"No such tenant ({domain}) found!");
+                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                        newObj.HangfireJobId = jobId;
+                        newObj = await _commonManipulations.Update(newObj);
                     }
                 }
             }
+
             // await _outlookServices.CreateOrUpdateRecurrentEvents(newObj);
             return newObj;
         }
@@ -226,8 +220,10 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<Appointment> UpdateAppointmentSync(Appointment mappedSavedModel, Appointment newObj, string domain)
         {
             HasAppointmentUpdate hasAppointmentUpdate = CheckDiscrepancy(mappedSavedModel, newObj);
-            
-            
+
+            var userId = _authServices.GetUserId();
+            var dbName = _authServices.GetDbName();
+
             if (hasAppointmentUpdate.HasDiscrepancy)
             {
                 await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_UPDATED);
@@ -235,13 +231,11 @@ namespace Avalia.Urdal.API.Controllers
 
             var updateDataModel = CommonHelper.Clone(newObj);
             updateDataModel.UpdatedOn = DateTime.Now;
-            updateDataModel.UpdatedBy = _authServices.GetUserId();
+            updateDataModel.UpdatedBy = userId;
 
             // If the appointment's time has been modified then remove the existing Job and create new!
-            if (hasAppointmentUpdate.IsTimeModified)
+            // if (hasAppointmentUpdate.IsTimeModified)
             {
-                updateDataModel.IsReminderSent = false;
-
                 if (domain == "avalia")
                 {
                     domain = "avalia_no";
@@ -250,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (domain != null)
                 {
                     var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
-                    
+
                     if (tenantObj != null)
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -258,21 +252,18 @@ namespace Avalia.Urdal.API.Controllers
                         IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
 
                         var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
-                        
+
                         if (noticationView != null)
                         {
-                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
 
                             updateDataModel.HangfireJobId = jobId;
                         }
                     }
-                    else
-                    {
-                        throw new Exception($"No such tenant ({domain}) found!");
-                    }
                 }
-
             }
+
+
             updateDataModel = await _commonManipulations.Update(updateDataModel);
 
             //Update synced appointment to Outlook!
