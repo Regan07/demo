@@ -52,6 +52,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<TextTemplate> textTemplateRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -109,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoicesRepository = invoicesRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _currencyListRepository = currencyListRepository;
+            _textTemplateRepository = textTemplateRepository;
             _currencyServices = currencyServices;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
@@ -844,7 +848,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (equipmentAsMachineEnabled)
                     {
-                        obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
+                        obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
                     }
 
 
@@ -913,13 +917,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_order_equipment_description")]
-        public async Task<ActionResult<string>> GetOrderEquipmentDescriptionContent(
-            [FromServices] IModuleFolderServices moduleFolderServices,
-            [FromServices] IDBRepository<TextTemplate> textTemplateRepository,
-            int order_id, int equipmentId)
+        public async Task<string> GetOrderEquipmentDescriptionContent(int order_id, int equipmentId)
         {
             var description = string.Empty;
-            var templateContent = await textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
+            var templateContent = await _textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
             if (templateContent != null)
             {
                 description = templateContent.Content;
@@ -937,7 +938,7 @@ namespace Avalia.Urdal.API.Controllers
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
             if (moduleFields != null && moduleFields.Any())
             {
-                var moduleFieldValues = await moduleFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
 
                 foreach (var moduleField in moduleFields)
                 {
@@ -949,36 +950,6 @@ namespace Avalia.Urdal.API.Controllers
                         valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
                         description = description.Replace(placeholder, valueToSet);
                     }
-                }
-            }
-
-            return description;
-        }
-
-        [HttpGet]
-        [Route("get_description_from_order_equipment/{order_id}")]
-        public async Task<ActionResult<string>> GetDescriptionFromOrderEquipment(
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices] IDBRepository<Translation> translationRepository,
-            int order_id)
-        {
-            var description = string.Empty;
-            var firstOrderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order_id);
-            if (firstOrderEquipment != null)
-            {
-                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == firstOrderEquipment.Equipment_Id);
-                if (equipmentObj != null)
-                {
-                    var allFabricates = await equipmentFabricateRepository.GetAll();
-                    var allModels = await equipmentModelRepository.GetAll();
-                    var transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "producer")
-                                                                                                        || (x.SectionKey == "products" && x.Key == "model")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "pnr"));
-                    description = constructOrderDescriptionFromEquipment(equipmentObj, transltionObjsForDescription, allFabricates, allModels);
                 }
             }
 
@@ -1091,53 +1062,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-        private string constructOrderDescriptionFromEquipment(Equipment equipment, IEnumerable<Translation> transltionObjsForDescription, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
-        {
-            // construct description
-            var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
-            if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
-            
-            var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
-            if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
-            
-            var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
-            if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
-            
-            string fabricateName = string.Empty;
-            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
-            {
-                var equipmentFabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
-                if (equipmentFabricate != null)
-                {
-                    fabricateName = equipmentFabricate.Name;
-                }
-            }
-            var modelTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "products" && x.Key == "model"))?.No_Value;
-            if (string.IsNullOrEmpty(modelTranslation)) modelTranslation = "Model";
-            string modelName = string.Empty;
-            if (equipment.Model_Id != null && equipment.Model_Id > 0)
-            {
-                var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
-                if (equipmentModel != null)
-                {
-                    modelName = equipmentModel.Name;
-                }
-            }
-            var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
-            if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
-
-            var descriptionProps = new List<string>()
-            {
-                $"{serialNoTranslation} : {equipment.Serial_Number}",
-                $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}",
-                $"{fabricateTranslation}: {fabricateName}",
-                $"{modelTranslation} : {modelName}",
-                $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}"
-            };
-
-            return String.Join("<br>", descriptionProps.ToArray());
-        }
 
         [HttpPost]
         [Route("create_orders_from_facility")]

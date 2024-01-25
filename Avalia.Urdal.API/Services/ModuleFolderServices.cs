@@ -655,7 +655,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
