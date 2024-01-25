@@ -447,15 +447,46 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
-           if (obj == null)
+            if (obj == null)
             {
                 return obj;
             }
+            
+            var settings = await getSharepointSetting();
+            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
+
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var customerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (customerFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    // check and rename 
+                    if (obj.Id > 0)
+                    {
+                        var oldFolderName = spFolderObj.Name;
+                        var newFolderName = name;
+
+                        var isFolderRenameNeeded = oldFolderName != newFolderName;
+                        if (isFolderRenameNeeded)
+                        {
+                            try
+                            {
+                                var updateFolder = await _sharePointGraphServices.RenameFolder(obj.SharePoint_Id, newFolderName);
+                                if (updateFolder != null && !string.IsNullOrEmpty(updateFolder.WebUrl))
+                                {
+                                    obj.SharePoint_Link = updateFolder.WebUrl;
+                                    await _customerRepository.Update(obj);
+                                }
+                            }
+                            catch
+                            {
+                                
+                            }
+                        }
+                    }
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -463,8 +494,6 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var settings = await getSharepointSetting();
-                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
                 var moduleFolderId = await getCustomerBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -482,11 +511,42 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
+
+            var setting = await getSharepointSetting();
+            string name = ModuleFolderNamingHelper.GetLeadFolderName(obj, setting.CustomerFolderProperty);
+
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var customerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (customerFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    // check and rename 
+                    if (obj.Id > 0)
+                    {
+                        var oldFolderName = spFolderObj.Name;
+                        var newFolderName = name;
+
+                        var isFolderRenameNeeded = oldFolderName != newFolderName;
+                        if (isFolderRenameNeeded)
+                        {
+                            try
+                            {
+                                var updateFolder = await _sharePointGraphServices.RenameFolder(obj.SharePoint_Id, newFolderName);
+                                if (updateFolder != null && !string.IsNullOrEmpty(updateFolder.WebUrl))
+                                {
+                                    obj.SharePoint_Link = updateFolder.WebUrl;
+                                    await _leadRepository.Update(obj);
+                                }
+                            }
+                            catch
+                            {
+
+                            }
+                        }
+                    }
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -494,8 +554,6 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var setting = await getSharepointSetting();
-                string name = ModuleFolderNamingHelper.GetLeadFolderName(obj, setting.CustomerFolderProperty);
                 var moduleFolderId = await getLeadBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -508,38 +566,6 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<SharePointFolder> syncFolder(string parentFolderId, string folderId, string folderName)
-        {
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            SharePointFolder folderObj = null;
-            if (!string.IsNullOrEmpty(folderId))
-            {
-                folderObj = await _sharePointGraphServices.GetFolder(folderId);
-                if (folderObj == null)
-                {
-                    folderId = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(folderId))
-            {
-                folderObj = await _sharePointGraphServices.FindOrCreateFolder(parentFolderId, folderName);
-            }
-            else
-            {
-                var oldFolderName = folderObj != null && !string.IsNullOrEmpty(folderObj.Name) ? folderObj.Name : null;
-                var newFolderName = folderName;
-                var isFolderRenameNeeded = oldFolderName != newFolderName;
-
-                if (isFolderRenameNeeded)
-                {
-                    var isFolderRenamed = await _sharePointGraphServices.RenameFolder(folderId, newFolderName);
-                }
-            }
-
-            return folderObj;
-        }
-
         public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
         {
             if (obj == null)
@@ -547,11 +573,16 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            string name = ModuleFolderNamingHelper.GetProductionFolderName(obj);
+
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var productionFolderId = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (productionFolderId == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                } else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -559,7 +590,6 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetProductionFolderName(obj);
                 var moduleFolderId = await getProductionBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
@@ -577,11 +607,17 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
+
+            string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var employeeFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (employeeFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -589,7 +625,6 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
                 string parentFolderId = await getEmployeeBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
@@ -607,11 +642,17 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
+            string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
+
             // Following logic added, to prevent issues while folder is deleted form sharepoint
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var projectFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (projectFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -619,12 +660,11 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getProjectBaseFolder(), name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(await getProjectBaseFolder(), name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -646,8 +686,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -656,11 +700,11 @@ namespace Avalia.Urdal.API.Services
             {
                 string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
                 var moduleFolderId = await getEventsListFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -670,8 +714,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -681,11 +729,11 @@ namespace Avalia.Urdal.API.Services
             {
                 string name = ModuleFolderNamingHelper.GetChemicalListFolderName(obj);
                 var moduleFolderId = await getChemicalListFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -695,8 +743,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -705,11 +757,11 @@ namespace Avalia.Urdal.API.Services
             {
                 var moduleFolderId = await getExpertiseFolder();
                 string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -719,8 +771,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -730,11 +786,11 @@ namespace Avalia.Urdal.API.Services
             {
                 string name = ModuleFolderNamingHelper.GetProcessFolderName(obj);
                 var moduleFolderId = await getProcessFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -744,8 +800,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -754,11 +814,11 @@ namespace Avalia.Urdal.API.Services
             {
                 string name = ModuleFolderNamingHelper.GetTodoFolderName(obj);
                 var moduleFolderId = await getTodoFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -766,20 +826,27 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> SyncProductFolder(Product obj)
         {
-            var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-            if (folderObj == null)
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                obj.SharePoint_Id = null;
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
+                {
+                    obj.SharePoint_Id = null;
+                }
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 var moduleFolderId = await getProductBaseFolder();
                 string name = ModuleFolderNamingHelper.GetProductFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
             return obj;
@@ -789,8 +856,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -801,11 +872,11 @@ namespace Avalia.Urdal.API.Services
                 var moduleFolderId = await getEquipmentBaseFolder();
                 var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
                 string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                 }
             }
 
@@ -816,8 +887,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -828,11 +903,11 @@ namespace Avalia.Urdal.API.Services
                 var moduleFolderId = await getInternalEquipmentBaseFolder();
                 var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
                 var name = ModuleFolderNamingHelper.GetInternalEquipmentFolderName(obj, modelObj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                     await _internalEquipmentRepository.Update(obj);
                 }
             }
@@ -843,8 +918,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (folderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    //
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -853,11 +932,11 @@ namespace Avalia.Urdal.API.Services
             {
                 var moduleFolderId = await getEquipmentBaseFolder();
                 string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (spFolderObj != null)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    obj.SharePoint_Link = spFolderObj.WebUrl;
+                    obj.SharePoint_Id = spFolderObj.Id;
                     await _buildingsRepository.Update(obj);
                 }
             }

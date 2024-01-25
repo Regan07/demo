@@ -1158,15 +1158,17 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public async Task<bool> RenameFolder(string id, string name)
+        public async Task<SharePointFolder> RenameFolder(string id, string name)
         {
             var init = await initialize();
             var driveItem = new DriveItem
             {
                 Name = name
             };
+            
             var updatedFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().UpdateAsync(driveItem);
-            return true;
+
+            return mapFolderToModel(updatedFolder);
         }
 
         public async Task<SharePointDocument> UpdateDocumentMetaData(string id, Dictionary<string, object> properties)
