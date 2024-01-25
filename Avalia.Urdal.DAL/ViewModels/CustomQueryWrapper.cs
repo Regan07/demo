@@ -24,4 +24,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Order_Name { get; set; }
         public string Order_Number { get; set; }
     }
+
+    public class CustomQuery_EquipmentWithPlacholders : Equipment
+    {
+        public string FabricateName { get; set; }
+        public string ModelName { get; set; }
+    }
 }
