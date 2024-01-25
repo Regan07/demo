@@ -25,12 +25,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
-using OfficeOpenXml.FormulaParsing.Utilities;
-using AutoMapper.Execution;
-using NuGet.Packaging.Signing;
-using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
@@ -915,6 +910,51 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
+
+        [HttpGet]
+        [Route("get_order_equipment_description")]
+        public async Task<ActionResult<string>> GetOrderEquipmentDescriptionContent(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            [FromServices] IDBRepository<TextTemplate> textTemplateRepository,
+            int order_id, int equipmentId)
+        {
+            var description = string.Empty;
+            var templateContent = await textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
+            if (templateContent != null)
+            {
+                description = templateContent.Content;
+            }
+
+            if (equipmentId == 0 && order_id > 0)
+            {
+                var firstOrderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order_id);
+                if (firstOrderEquipment != null)
+                {
+                    equipmentId = firstOrderEquipment.Equipment_Id;
+                }
+            }
+
+            var moduleFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            if (moduleFields != null && moduleFields.Any())
+            {
+                var moduleFieldValues = await moduleFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+
+                foreach (var moduleField in moduleFields)
+                {
+                    string placeholder = "{" + moduleField.Name + "}";
+                    if (description.Contains(placeholder))
+                    {
+                        var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
+                        var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                        valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                        description = description.Replace(placeholder, valueToSet);
+                    }
+                }
+            }
+
+            return description;
+        }
+
         [HttpGet]
         [Route("get_description_from_order_equipment/{order_id}")]
         public async Task<ActionResult<string>> GetDescriptionFromOrderEquipment(
@@ -1057,10 +1097,13 @@ namespace Avalia.Urdal.API.Controllers
             // construct description
             var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
             if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
+            
             var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
             if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
+            
             var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
             if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
+            
             string fabricateName = string.Empty;
             if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
             {
@@ -2253,7 +2296,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var pdfName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
@@ -2261,7 +2305,8 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await _orderServices.GetReportResult(shareReportModel);
                 string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
@@ -2270,20 +2315,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
