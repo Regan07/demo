@@ -75,6 +75,21 @@ namespace Avalia.Urdal.BLL.Models
         public decimal ProductCostPrice { get; set; }
     }
 
+    public class CCSheetItemViewModel : CCSheetItem
+    {
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductBarcode { get; set; }
+        public bool ProductHasBatch { get; set; }
+        public string ProductUnit { get; set; }
+        public string LocationName { get; set; }
+        public string ProductGroupNumber { get; set; }
+        public string ProductGroupName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ProductCostPrice { get; set; }
+    }
+
     public class CCSheetSaveModel
     {
         public int SheetId { get; set; }
@@ -112,10 +127,8 @@ namespace Avalia.Urdal.BLL.Models
     }
     public class CCSheetItemsFilter
     {
-        public int CCSheetId { get; set; }
         public int ProductId { get; set; }
-        public string ProductBarCode { get; set; }
-        public string ProductNumber { get; set; }
+        public string ProductSearchTerm { get; set; }
         public string LocationName { get; set; }
         public int LocationId { get; set; }
         public string BatchNumber { get; set; }
