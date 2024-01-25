@@ -445,6 +445,32 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        private async Task<SharePointFolder> syncFolderName(string newFolderName, SharePointFolder spFolderObj)
+        {
+            if (spFolderObj != null)
+            {
+                var oldFolderName = spFolderObj.Name;
+
+                var isFolderRenameNeeded = oldFolderName != newFolderName;
+                if (isFolderRenameNeeded)
+                {
+                    try
+                    {
+                        var updateFolder = await _sharePointGraphServices.RenameFolder(spFolderObj.Id, newFolderName);
+                        if (updateFolder != null && !string.IsNullOrEmpty(updateFolder.WebUrl))
+                        {
+                            return updateFolder;
+                        }
+                    }
+                    catch
+                    {
+
+                    }
+                }
+            }
+            return null;
+        }
+
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
             if (obj == null)
@@ -464,25 +490,11 @@ namespace Avalia.Urdal.API.Services
                     // check and rename 
                     if (obj.Id > 0)
                     {
-                        var oldFolderName = spFolderObj.Name;
-                        var newFolderName = name;
-
-                        var isFolderRenameNeeded = oldFolderName != newFolderName;
-                        if (isFolderRenameNeeded)
+                        var updateFolder = await syncFolderName(name, spFolderObj);
+                        if (updateFolder != null)
                         {
-                            try
-                            {
-                                var updateFolder = await _sharePointGraphServices.RenameFolder(obj.SharePoint_Id, newFolderName);
-                                if (updateFolder != null && !string.IsNullOrEmpty(updateFolder.WebUrl))
-                                {
-                                    obj.SharePoint_Link = updateFolder.WebUrl;
-                                    await _customerRepository.Update(obj);
-                                }
-                            }
-                            catch
-                            {
-                                
-                            }
+                            obj.SharePoint_Link = updateFolder.WebUrl;
+                            await _customerRepository.Update(obj);
                         }
                     }
                 }
@@ -524,25 +536,11 @@ namespace Avalia.Urdal.API.Services
                     // check and rename 
                     if (obj.Id > 0)
                     {
-                        var oldFolderName = spFolderObj.Name;
-                        var newFolderName = name;
-
-                        var isFolderRenameNeeded = oldFolderName != newFolderName;
-                        if (isFolderRenameNeeded)
+                        var updateFolder = await syncFolderName(name, spFolderObj);
+                        if (updateFolder != null)
                         {
-                            try
-                            {
-                                var updateFolder = await _sharePointGraphServices.RenameFolder(obj.SharePoint_Id, newFolderName);
-                                if (updateFolder != null && !string.IsNullOrEmpty(updateFolder.WebUrl))
-                                {
-                                    obj.SharePoint_Link = updateFolder.WebUrl;
-                                    await _leadRepository.Update(obj);
-                                }
-                            }
-                            catch
-                            {
-
-                            }
+                            obj.SharePoint_Link = updateFolder.WebUrl;
+                            await _leadRepository.Update(obj);
                         }
                     }
                 }
