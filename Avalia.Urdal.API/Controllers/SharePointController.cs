@@ -482,7 +482,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("rename")]
-        public async Task<ActionResult<bool>> Rename(SharePointFolder model)
+        public async Task<ActionResult<SharePointFolder>> Rename(SharePointFolder model)
         {
             return await _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
