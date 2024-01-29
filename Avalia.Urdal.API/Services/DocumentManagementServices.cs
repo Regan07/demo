@@ -49,7 +49,11 @@ namespace Avalia.Urdal.API.Services
             int dmsType = await getDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
-                return await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                var folderObj = await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                if (folderObj != null)
+                {
+                    return true;
+                }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
