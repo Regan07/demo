@@ -1163,7 +1163,11 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             var driveItem = new DriveItem
             {
-                Name = name
+                Name = name,
+                AdditionalData = new Dictionary<string, object>()
+                {
+                    {"@microsoft.graph.conflictBehavior", "rename"}
+                }
             };
             
             var updatedFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().UpdateAsync(driveItem);
