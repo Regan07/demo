@@ -334,12 +334,13 @@ namespace Avalia.Urdal.API.Services
 
 
                 var orderItems = await GetWarehouseOrderItemsForReportByOrderId(order.Id);
-
+                string currencyName = "";
                 for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
                     for (int j = 0; j < headers.Count; j++)
                     {
+                        if (!string.IsNullOrEmpty(orderItems[i].Currency)) currencyName = orderItems[i].Currency;
                         switch (headers[j])
                         {
                             case "Number":
@@ -420,8 +421,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(sumVal, true);
                     }
-                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
+                    // var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
 
                     // tax column
                     row++;
@@ -429,14 +430,14 @@ namespace Avalia.Urdal.API.Services
                     decimal percentage = 0.25M;
                     var vatValue = sumVal * percentage; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(vatValue, true);
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
 
                     // tax column
                     row++;
                     worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total incl. vat";
                     var grandValue = sumVal + vatValue; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(grandValue, true);
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
                 }
 
                 for (int i = 1; i < 9; i++)
