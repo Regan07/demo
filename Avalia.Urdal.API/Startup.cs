@@ -30,6 +30,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.BLL;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API
 {
@@ -251,9 +252,9 @@ namespace Avalia.Urdal.API
                 Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
-            // var graphSUbscriptionService = new GraphSubscriptionServices();
 
-            // RecurringJob.AddOrUpdate("RenewOutlookWebhook_Subscription", () => graphSUbscriptionService.CreateOrRenewEventSubscriptions(), Cron.Daily());
+            // Register the recurring job
+            RecurringJob.AddOrUpdate<RecurringJobServices>("renewAllTenantBoligmappaTokens", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
 
             app.UseEndpoints(endpoints =>
             {

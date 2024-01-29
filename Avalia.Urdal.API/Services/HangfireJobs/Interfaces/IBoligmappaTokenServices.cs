@@ -6,7 +6,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
     public interface IBoligmappaTokenServices
     {
-        Task RenewTokensUsingHangfire(string dbName);
+        Task RenewAllTenantTokensUsingHangfire();
+        // Task RenewTokensUsingHangfire(string dbName);
         Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration);
     }
 }
