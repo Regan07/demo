@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API
 
 
             // Register the recurring job
-            RecurringJob.AddOrUpdate<RecurringJobServices>("renewAllTenantBoligmappaTokens", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
 
             app.UseEndpoints(endpoints =>
             {
