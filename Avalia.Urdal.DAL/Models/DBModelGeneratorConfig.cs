@@ -4055,6 +4055,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the EquipmentCategory table.
+    /// </summary>
+    [Table("EquipmentOwnStatusList", Schema = "dbo")]
+    public partial class EquipmentOwnStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+
     /// <summary>
     /// A class which represents the InternalEquipmentCategory table.
     /// </summary>
@@ -4249,6 +4265,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Fabricate_Id { get; set; }
         public virtual int? Model_Id { get; set; }
         public virtual int? Type_Id { get; set; }
+        public virtual int? Status_Id { get; set; }
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
