@@ -1355,9 +1355,6 @@ namespace Avalia.Urdal.API.Services
                                 if (recOrder.Id == 0)
                                 {
                                     receivedOrder.SupplierId = order.SupplierId;
-                                    receivedOrder.CostPrice = item.CostPrice;
-                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
-
                                     await updateSupplierOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), allProductSuppliers.ToList());
                                     // FIFO LOGIC
 
