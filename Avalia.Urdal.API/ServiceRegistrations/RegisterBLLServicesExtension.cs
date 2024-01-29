@@ -74,6 +74,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<EquipmentCategory>, CacheServices<EquipmentCategory>>();
             services.AddScoped<IEquipmentCategoryServices, EquipmentCategoryServices>();
 
+            services.AddScoped<ICacheServices<EquipmentOwnStatusList>, CacheServices<EquipmentOwnStatusList>>();
+            services.AddScoped<IEquipmentOwnStatusListServices, EquipmentOwnStatusListServices>();
+
             services.AddScoped<ICacheServices<EquipmentType>, CacheServices<EquipmentType>>();
             services.AddScoped<IEquipmentTypeServices, EquipmentTypeServices>();
 
