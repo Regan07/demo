@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Services
                 var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
                 if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                 {
-                    var userId = _authServices.GetUserId();
+                    var userId = _authServices != null ? _authServices.GetUserId() : 0;
                     foreach (var message in result.data.messages)
                     {
                         var smsView = mapSmsToView(message);
