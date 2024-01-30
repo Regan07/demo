@@ -1190,14 +1190,15 @@ namespace Avalia.Urdal.API.Services
                                     if (item.CostPriceNOK != null)
                                     {
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
+                                        decimal newCostPrice = 0;
                                         if (productObj != null && productObj.BatchRequired)
                                         {
-                                            var newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
-                                            orderOverviewObj.Net_Price = newCostPrice;
+                                            newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
                                         } else
                                         {
-                                            orderOverviewObj.Net_Price = (decimal)item.CostPriceNOK;
+                                            newCostPrice = item.CostPriceNOK ?? 0;
                                         }
+                                        orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                                     }
                                     orderOverviewObj.Discount = item.Discount;
                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
@@ -1549,15 +1550,17 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverviewObj != null)
                     {
                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
+                        decimal newCostPrice = 0;
                         if (productObj != null && productObj.BatchRequired)
                         {
-                            var newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
+                            newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
                             orderOverviewObj.Net_Price = newCostPrice;
                         }
                         else
                         {
-                            orderOverviewObj.Net_Price = item.CostPriceNOK;
+                            newCostPrice = item.CostPriceNOK ?? 0;
                         }
+                        orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                         await _orderMaterialManipulations.Update(orderOverviewObj);
                     }
 
@@ -3229,6 +3232,21 @@ namespace Avalia.Urdal.API.Services
             return orderLineCostPrice;
         }
 
+        private async Task<decimal> GetCurrencyConvertedCostPrice(int saleOrderId, decimal costPrice)
+        {
+            var orderObj = await _customerOrderManipulations.GetSingle(x => x.Id == saleOrderId);
+            if (orderObj != null && orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+            {
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    costPrice /= currencyExchangeRate.ExchangeRate;
+                }
+            }
+            return costPrice;
+        }
         private async Task<List<ReceivedOrderWrapper>> GetBatchnumbersByLocation(int product_id, int location_id, int order_id, int orderoverview_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
