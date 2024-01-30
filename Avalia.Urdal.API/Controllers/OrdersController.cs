@@ -914,6 +914,48 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
+        [HttpGet]
+        [Route("get_related_equipment_description/{id}")]
+        public async Task<ActionResult<string>> EquipmentDescription([FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+             [FromServices] IDBRepository<Equipment> equipmentRepository,
+            int id)
+        {
+            var orderEquipmentObj = await orderEquipmentRepository.GetSingle(x => x.Order_Id == id);
+            var description = string.Empty;
+            if (orderEquipmentObj != null)
+            {
+                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                if (equipmentObj != null)
+                {
+                    description = equipmentObj.Description;
+                }
+            }
+            return description;
+        }
+
+        [HttpGet]
+        [Route("get_overview_products_description/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescription([FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+                                                                            [FromServices] IDBRepository<Product> productRepository,
+                                                                            int id)
+        {
+            var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+            var description = String.Empty;
+            if (offerProducts.Any())
+            {
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var product in products)
+                    {
+                        description += product.StandardOfferText;
+                    }
+                }
+            }
+            return description;
+        }
+
 
         [HttpGet]
         [Route("get_order_equipment_description")]
