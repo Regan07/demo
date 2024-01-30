@@ -280,6 +280,8 @@ namespace Avalia.Urdal.API.Controllers
                             receivedOrder.BatchNumber = item.BatchNumber;
                             receivedOrder.CostPrice = productObj.CostPrice;
                             receivedOrder.CostPriceNOK = productObj.CostPrice;
+                            receivedOrder.Discounted = productObj.CostPrice;
+                            receivedOrder.DiscountedNOK = productObj.CostPrice;
                             await _receivedOrdersManipulations.Add(receivedOrder);
                         }
 
@@ -501,6 +503,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 stock.CostPrice = productObj.CostPrice;
                 stock.CostPriceNOK = productObj.CostPrice;
+                stock.Discounted = productObj.CostPrice;
+                stock.DiscountedNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }

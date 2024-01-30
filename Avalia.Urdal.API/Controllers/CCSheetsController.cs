@@ -346,6 +346,8 @@ namespace Avalia.Urdal.API.Controllers
                         orderItem.LocationId = item.LocationId;
                         orderItem.CostPrice = item.CostPrice;
                         orderItem.CostPriceNOK = item.CostPrice;
+                        orderItem.Discounted = item.CostPrice;
+                        orderItem.DiscountedNOK = item.CostPrice;
                         var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == obj.WarehouseId && x.LocationId == item.LocationId);
                         if (productObj != null)
                         {

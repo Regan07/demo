@@ -933,7 +933,7 @@ namespace Avalia.Urdal.API.Services
                                         if (restStock <= availableStock)
                                         {
                                             // Allocate the remaining stock and calculate cost value
-                                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
                                             costValue += restStock * costPrice;
                                             restStock = 0; // No remaining stock needed
                                             break; // Exit the loop as the required quantity is fulfilled
@@ -941,7 +941,7 @@ namespace Avalia.Urdal.API.Services
                                         else
                                         {
                                             // Allocate available stock and update the remaining required quantity
-                                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
                                             costValue += availableStock * costPrice;
                                             restStock -= availableStock; // Update remaining required quantity
                                         }
@@ -1036,7 +1036,7 @@ namespace Avalia.Urdal.API.Services
                         var stock = receivedQties + adjustedQties;
                         if (stock != 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
