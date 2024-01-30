@@ -119,6 +119,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderItemsModel.CostPrice = item.CostPrice;
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
+                orderItemsModel.DiscountedNOK = item.DiscountedNOK;
                 var adjustOrder = await _adjustOrderManipulations.GetSingle(x => x.OrderItemId == item.Id);
                 if (adjustOrder != null)
                 {

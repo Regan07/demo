@@ -1148,6 +1148,8 @@ namespace Avalia.Urdal.API.Services.Production
                         receivedOrder.BatchNumber = batchNumber;
                         receivedOrder.CostPrice = productObj.CostPrice;
                         receivedOrder.CostPriceNOK = productObj.CostPrice;
+                        receivedOrder.Discounted = productObj.CostPrice;
+                        receivedOrder.DiscountedNOK = productObj.CostPrice;
                         await _receivedOrdersManipulations.Add(receivedOrder);
 
                         // Adjust directly to Stock Table
@@ -1233,6 +1235,8 @@ namespace Avalia.Urdal.API.Services.Production
             {
                 stock.CostPrice = productObj.CostPrice;
                 stock.CostPriceNOK = productObj.CostPrice;
+                stock.Discounted = productObj.CostPrice;
+                stock.DiscountedNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }

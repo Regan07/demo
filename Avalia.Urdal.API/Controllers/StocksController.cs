@@ -432,7 +432,7 @@ namespace Avalia.Urdal.API.Controllers
                     var stock = receivedQties + adjustedQties;
                     if (stock != 0)
                     {
-                        decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                         costValue = costValue + (stock * costPrice);
                         productStock = productStock + stock;
                     }
@@ -570,7 +570,7 @@ namespace Avalia.Urdal.API.Controllers
                         var stock = receivedQties + adjustedQties;
                         if (stock != 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
