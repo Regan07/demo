@@ -1204,7 +1204,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     decimal discount = item.Discount ?? 0;
                     discounted = (discountedPrice - ((discountedPrice * discount) / 100));
-                    if (discounted != 0)
+                    if (discounted >= 0)
                     {
                         discountedPrice = discounted;
                     }
