@@ -522,7 +522,14 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var item in stocks)
             {
-                item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                if (filter.LocationIds != null && filter.LocationIds.Any())
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.Where(x => x.LocationId > 0 && filter.LocationIds.Contains(x.LocationId)).OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
+                else
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
             }
 
             return stocks;
