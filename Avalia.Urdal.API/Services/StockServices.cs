@@ -603,7 +603,7 @@ namespace Avalia.Urdal.API.Services
                         var stock = receivedQties + adjustedQties;
                         if (stock > 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -3273,7 +3273,7 @@ namespace Avalia.Urdal.API.Services
                 var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
                 if (currencyExchangeRate != null)
                 {
-                    costPrice /= currencyExchangeRate.ExchangeRate;
+                    costPrice = Math.Round((costPrice / currencyExchangeRate.ExchangeRate), 2, MidpointRounding.AwayFromZero);
                 }
             }
             return costPrice;
@@ -3319,8 +3319,8 @@ namespace Avalia.Urdal.API.Services
                 foreach (var batchObj in groupedByBatchNumber)
                 {
                     var availableQty = batchObj.ReceivedQty + batchObj.AdjustedQty;
-                    totalQty += (decimal)availableQty;
-                    totalUnitCost += (decimal)(availableQty * batchObj.CostPriceNOK);
+                    totalQty += availableQty ?? 0;
+                    totalUnitCost += (decimal)(availableQty * batchObj.DiscountedNOK);
                 }
                 model.UnitCost = totalUnitCost != 0 ? Math.Round(totalUnitCost / totalQty, 2, MidpointRounding.AwayFromZero) : 0;
 

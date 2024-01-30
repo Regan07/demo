@@ -244,8 +244,8 @@ namespace Avalia.Urdal.API.Controllers
                 foreach(var batchObj in groupedByBatchNumber)
                 {
                     var availableQty = batchObj.ReceivedQty + batchObj.AdjustedQty;
-                    totalQty += (decimal)availableQty;
-                    totalUnitCost += (decimal)(availableQty * batchObj.CostPriceNOK);
+                    totalQty += availableQty ?? 0;
+                    totalUnitCost += (decimal)(availableQty * batchObj.DiscountedNOK);
                 }
                 model.UnitCost = totalUnitCost != 0 ? Math.Round(totalUnitCost / totalQty, 2, MidpointRounding.AwayFromZero) : 0;
 
