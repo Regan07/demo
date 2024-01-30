@@ -252,7 +252,6 @@ namespace Avalia.Urdal.API
                 Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
-
             // Register the recurring job
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
 

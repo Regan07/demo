@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
                                 wp.Name_PO as po_name,
                                 wp.Name_SW as sw_name,
                                 wp.TranslationKey as translationkey 
-                                from WebPage as wp where Is_Mobile_Page = 0 and wp.IsEnabled = 1";
+                                from WebPage as wp where (Is_Mobile_Page is null OR Is_Mobile_Page = 0) and wp.IsEnabled = 1";
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
 

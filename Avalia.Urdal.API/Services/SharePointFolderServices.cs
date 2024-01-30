@@ -21,11 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
-        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
-        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -46,12 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
-            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Equipment> equipmentRepo,
@@ -72,12 +64,8 @@ namespace Avalia.Urdal.API.Services
             _sharePointSettingRepository = sharePointSettingRepository;
 
             _customerRepository = customerRepository;
-            _customerAddressRepository = customerAddressRepository;
             _internalEquipmentRepository = internalEquipmentRepository;
-            _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
-            _equipmentFabricateRepository = equipmentFabricateRepository;
-            _orderEquipmentRepository = orderEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
             _leadRepository = leadRepository;
@@ -326,11 +314,31 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> SyncOrderFolder(Order obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
+            
             // Following logic added, to prevent issues while folder is deleted form sharepoint
+            string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
+
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var offerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (offerFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    // check and rename 
+                    if (obj.Id > 0)
+                    {
+                        var updateFolder = await syncFolderName(name, spFolderObj);
+                        if (updateFolder != null)
+                        {
+                            obj.SharePoint_Link = updateFolder.WebUrl;
+                            await _ordersRepository.Update(obj);
+                        }
+                    }
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -341,7 +349,6 @@ namespace Avalia.Urdal.API.Services
                 var orderRootFolder = await GetModuleRootFolderForCustomer(obj.CustomerId, (int)ModuleIdConstants.ORDER);
                 if (orderRootFolder != null)
                 {
-                    string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
                     if (sPFolder != null)
                     {
@@ -363,11 +370,31 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Offer> SyncOfferFolder(Offer obj)
         {
+            if (obj == null)
+            {
+                return obj;
+            }
+
             // Following logic added, to prevent issues while folder is deleted form sharepoint
+            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var offerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (offerFolderObj == null)
+                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (spFolderObj != null)
+                {
+                    // check and rename 
+                    if (obj.Id > 0)
+                    {
+                        var updateFolder = await syncFolderName(name, spFolderObj);
+                        if (updateFolder != null)
+                        {
+                            obj.SharePoint_Link = updateFolder.WebUrl;
+                            await _offersRepo.Update(obj);
+                        }
+                    }
+                }
+                else
                 {
                     obj.SharePoint_Id = null;
                 }
@@ -385,7 +412,6 @@ namespace Avalia.Urdal.API.Services
                         var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
                         if (orderRootFolder != null)
                         {
-                            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
                             var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
                             if (sPFolder != null)
                             {
@@ -405,7 +431,6 @@ namespace Avalia.Urdal.API.Services
                         var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(leadObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
                         if (orderRootFolder != null)
                         {
-                            string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
                             var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
                             if (sPFolder != null)
                             {
@@ -633,7 +658,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string parentFolderId = await getEmployeeBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentFolderId, name);
                 if (sPFolder != null)
                 {
                     obj.SharePoint_Link = sPFolder.WebUrl;

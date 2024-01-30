@@ -2691,3 +2691,13 @@ BEGIN
     N'Anleggsadresse(r):'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'equipmentStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'equipmentStatus',
+    N'Equipment status',
+    N'Equipment status',
+    N'Equipment status',
+    N'Equipment status'
+)
+END;
