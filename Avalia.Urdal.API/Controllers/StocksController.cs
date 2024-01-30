@@ -757,6 +757,7 @@ namespace Avalia.Urdal.API.Controllers
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@searchterm", string.Empty);
                 parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@locationIds", string.Empty);
                 parameters.Add("@offset", 0);
                 parameters.Add("@limit", Int32.MaxValue);
                 parameters.Add("@productid", filter.ProductId ?? 0);
