@@ -206,9 +206,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
             // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
-            var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+            // Get only available batches
+            var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && ((x.ReceivedQty + x.AdjustedQty) > 0) && x.ProductId == product_id && x.LocationId == location_id);
+            getBatchNumbers = getBatchNumbers.OrderBy(x => x.ReceivedOn);
 
-            if(order_id != 0 && orderoverview_id != 0)
+            if (order_id != 0 && orderoverview_id != 0)
             {
                 var warehouseOrderItems = await _commonManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
                 if(warehouseOrderItems != null && warehouseOrderItems.Count() > 0)
@@ -236,6 +238,15 @@ namespace Avalia.Urdal.API.Controllers
                 var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
                 var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
                 model.OnStock = receivedQties + adjustedQties;
+                decimal totalUnitCost = 0;
+                decimal totalQty = 0;
+                foreach(var batchObj in groupedByBatchNumber)
+                {
+                    var availableQty = batchObj.ReceivedQty + batchObj.AdjustedQty;
+                    totalQty += (decimal)availableQty;
+                    totalUnitCost += (decimal)(availableQty * batchObj.CostPriceNOK);
+                }
+                model.UnitCost = totalUnitCost != 0 ? Math.Round(totalUnitCost / totalQty, 2, MidpointRounding.AwayFromZero) : 0;
 
                 //var orderMaterials = allOrderMaterials.Where(x => x.BatchNumber == model.BatchNumber && !x.IsApproved);
                 //if(orderMaterials != null)
