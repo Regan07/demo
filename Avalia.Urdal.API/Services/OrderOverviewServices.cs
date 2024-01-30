@@ -3198,6 +3198,8 @@ namespace Avalia.Urdal.API.Services
                 getExistingItem.AdjustedQty = qtyToAdjust;
                 getExistingItem.CostPrice = productObj.CostPrice ?? 0;
                 getExistingItem.CostPriceNOK = productObj.CostPrice ?? 0;
+                getExistingItem.Discounted = productObj.CostPrice ?? 0;
+                getExistingItem.DiscountedNOK = productObj.CostPrice ?? 0;
                 getExistingItem.ReceivedOn = DateTime.Now;
                 getExistingItem = await _receivedOrderRepository.Add(getExistingItem);
 
@@ -3348,6 +3350,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     receivedOrder.CostPrice = productObj.CostPrice;
                     receivedOrder.CostPriceNOK = productObj.CostPrice;
+                    receivedOrder.Discounted = productObj.CostPrice;
+                    receivedOrder.DiscountedNOK = productObj.CostPrice;
                 }
                 receivedOrder.Is_WIN = false;
 
@@ -3585,6 +3589,8 @@ namespace Avalia.Urdal.API.Services
             {
                 stock.CostPrice = productObj.CostPrice;
                 stock.CostPriceNOK = productObj.CostPrice;
+                stock.Discounted = productObj.CostPrice;
+                stock.DiscountedNOK = productObj.CostPrice;
             }
 
             var locationObj = await _warehouseLocationRepository.GetById(stock.LocationId);
