@@ -494,4 +494,21 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'proceedWithNew', N'Proceed with new', N'Proceed with new',  N'Proceed with new', N'Proceed with new')
 END
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'oneTimePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'oneTimePrice', N'One time price', N'Engangspris',  N'One time price', N'One time price')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'weeklyTotalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'weeklyTotalPrice', N'Weekly total price ex VAT', N'Weekly total price ex VAT',  N'Weekly total price ex VAT', N'Weekly total price ex VAT')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'dayTotalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'dayTotalPrice', N'Day total price ex VAT', N'Day total price ex VAT',  N'Day total price ex VAT', N'Day total price ex VAT')
+END
+   
    
