@@ -510,5 +510,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'dayTotalPrice', N'Day total price ex VAT', N'Day total price ex VAT',  N'Day total price ex VAT', N'Day total price ex VAT')
 END
-   
+
+   IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isNotPlanned')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isNotPlanned', N'Is not planned', N'Is not planned',  N'Is not planned', N'Is not planned')
+END      
    
