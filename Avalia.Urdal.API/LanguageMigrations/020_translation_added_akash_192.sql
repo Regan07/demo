@@ -2203,3 +2203,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'havingSupplierInvoicesOnly', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'deliveryterm', N'Delivery term', N'Delivery term', N'Delivery term', N'Delivery term')
+END;
+

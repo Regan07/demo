@@ -2640,6 +2640,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeliveryAddress { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
@@ -5685,6 +5687,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
         public virtual string BankGuaranteeReminderJobId { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
+        public virtual DateTime? OrderDate { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
