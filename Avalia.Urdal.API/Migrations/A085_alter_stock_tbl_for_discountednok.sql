@@ -7,7 +7,7 @@ UPDATE WarehouseOrderItem set Discounted = CostPrice where (Discount is null OR 
 
 GO
 
-UPDATE WarehouseOrderItem set DiscountedNOK = (CostPriceNOK - ((CostPriceNOK * Discount) / 100));
+UPDATE WarehouseOrderItem set DiscountedNOK = ROUND((CostPriceNOK - ((CostPriceNOK * Discount) / 100)), 2);
 
 GO
 
