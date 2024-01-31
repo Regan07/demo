@@ -134,7 +134,6 @@ namespace Avalia.Urdal.API.Services
             List<StockWrapper> stocks = new List<StockWrapper>();
             IEnumerable<Stock> allStocks = new List<Stock>();
             //filter stocks
-
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
@@ -146,6 +145,11 @@ namespace Avalia.Urdal.API.Services
             else 
             {
                 allStocks = await _stockManipulations.GetAll();
+            }
+
+            if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
+            {
+                allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
             }
 
             var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
@@ -518,7 +522,14 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var item in stocks)
             {
-                item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                if (filter.LocationIds != null && filter.LocationIds.Any())
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.Where(x => x.LocationId > 0 && filter.LocationIds.Contains(x.LocationId)).OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
+                else
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
             }
 
             return stocks;
