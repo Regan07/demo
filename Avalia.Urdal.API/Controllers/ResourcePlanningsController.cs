@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (filter.Show_UnAssigned)
                 {
                     var unAssignedOrders = filteredOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses, allOrderStatus);
+                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
                     if (unAssignedOrders != null && unAssignedOrders.Any())
                     {
                         resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
@@ -190,11 +190,11 @@ namespace Avalia.Urdal.API.Controllers
                             var viewModels = new List<ResourcePlanningViewModel>();
                             if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays) // it occurs on selected dates
                             {
-                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
+                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
                             }
                             else
                             {
-                                viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
+                                viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
                             }
                             if (viewModels != null && viewModels.Any())
                             {
@@ -547,7 +547,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses, IEnumerable<OrderStatusList> allOrderStatus)
+        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
         {
             List<ResourcePlanningViewModel> resultModels = new List<ResourcePlanningViewModel>();
 
@@ -652,11 +652,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             viewModel.OrderType = orderType.Name ?? string.Empty;
                         }
-                        var orderStatus = allOrderStatus.FirstOrDefault(x => x.Id == order.Status);
-                        if (orderStatus != null)
-                        {
-                            viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
-                        }
+
                         resultModels.Add(viewModel);
                     }
                 }
@@ -669,7 +665,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
             List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
             IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
-            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus)
+            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             foreach (var item in allDates)
@@ -761,11 +757,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             viewModel.ProjectName = projectObj.Name;
                         }
-                        var orderStatus = allOrderStatus.FirstOrDefault(x => x.Id == order.Status);
-                        if (orderStatus != null)
-                        {
-                            viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
-                        }
+
                         resourcePlanningViewModels.Add(viewModel);
                     }
                 }
@@ -788,7 +780,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
             IEnumerable<OrderPlan> allPlannedDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
             IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
-            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus)
+            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
@@ -875,11 +867,6 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.OrderType = orderType.Name ?? string.Empty;
                     }
 
-                    var orderStatus = allOrderStatus.FirstOrDefault(x => x.Id == order.Status);
-                    if (orderStatus != null)
-                    {
-                        viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
-                    }
                     resourcePlanningViewModels.Add(viewModel);
                 }
             }

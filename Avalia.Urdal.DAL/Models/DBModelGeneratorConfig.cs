@@ -6000,8 +6000,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
         public virtual bool RestrictInvoiceCreation { get; set; }
         public virtual int? Position { get; set; }
-        public virtual bool? IsNotPlanned { get; set; }
-
     }
 
     /// <summary>

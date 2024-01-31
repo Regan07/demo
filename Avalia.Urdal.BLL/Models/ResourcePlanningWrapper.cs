@@ -70,7 +70,6 @@ namespace Avalia.Urdal.BLL.Models
         public string Participant { get; set; }
         public int Projectlead_Id { get; set; }
         public int Status { get; set; }
-        public bool? IsNotPlanned { get; set; }
     }
 
     public class ResourcePlaningSaveResult
