@@ -1207,7 +1207,7 @@ namespace Avalia.Urdal.API.Services
                                             newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
                                         } else
                                         {
-                                            orderOverviewObj.Net_Price = (decimal)item.DiscountedNOK;
+                                            newCostPrice = (decimal)item.DiscountedNOK;
                                         }
                                         orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                                     }
@@ -1564,11 +1564,10 @@ namespace Avalia.Urdal.API.Services
                         if (productObj != null && productObj.BatchRequired)
                         {
                             newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
-                            orderOverviewObj.Net_Price = newCostPrice;
                         }
                         else
                         {
-                            orderOverviewObj.Net_Price = item.DiscountedNOK;
+                            newCostPrice = item.DiscountedNOK ?? 0;
                         }
                         orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                         await _orderMaterialManipulations.Update(orderOverviewObj);
