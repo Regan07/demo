@@ -2204,7 +2204,7 @@ BEGIN
 END;
 
 -- made a mistake on case sensitivity
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm')
+IF EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm')
 BEGIN
     Delete from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm'
 END;
