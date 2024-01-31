@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
                     var stock = receivedQties + adjustedQties;
                     if (stock != 0)
                     {
-                        decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                         costValue = costValue + (stock * costPrice);
                         productStock = productStock + stock;
                     }
@@ -603,7 +603,7 @@ namespace Avalia.Urdal.API.Controllers
                         var stock = receivedQties + adjustedQties;
                         if (stock != 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -890,12 +890,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
                     }
                     getProductWithMinStock.Add(packageProduct);
                 }
@@ -1022,12 +1024,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
 
                         packageProduct.SupplierId = getSupplier.SupplierId;
                         var supplierObj = allCustomers.FirstOrDefault(x => x.Id == getSupplier.SupplierId);

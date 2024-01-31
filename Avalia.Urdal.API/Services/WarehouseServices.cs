@@ -1018,7 +1018,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    orderItemsModel.DiscountedPrice = item.CostPrice ?? 0;
+                    orderItemsModel.DiscountedPrice = item.Discounted ?? 0; // item.CostPrice ?? 0;
                     var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == orderObj.SupplierId && x.CurrencyId > 0);
                     if (productSupplier == null)
                     {
@@ -1168,6 +1168,7 @@ namespace Avalia.Urdal.API.Services
                 orderItemsModel.CostPrice = item.CostPrice;
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
+                orderItemsModel.DiscountedNOK = item.DiscountedNOK;
 
                 orderItemsModel.SaleOrderId = item.SaleOrderId;
                 orderItemsModel.SaleOrderlineId = item.SaleOrderlineId;
@@ -1191,7 +1192,7 @@ namespace Avalia.Urdal.API.Services
                 //}
                 // else
                 // {
-                orderItemsModel.DiscountedPrice = item.CostPrice ?? 0;
+                orderItemsModel.DiscountedPrice = item.Discounted ?? 0; // item.CostPrice ?? 0;
                 // }
 
                 var totalOrdered = (orderItemsModel.Qty * orderItemsModel.UnitQty) ?? 0;
@@ -1203,7 +1204,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     decimal discount = item.Discount ?? 0;
                     discounted = (discountedPrice - ((discountedPrice * discount) / 100));
-                    if (discounted != 0)
+                    if (discounted >= 0)
                     {
                         discountedPrice = discounted;
                     }
@@ -1519,11 +1520,14 @@ namespace Avalia.Urdal.API.Services
                                     if (unitMatrixObj != null)
                                     {
                                         warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                                        warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
                                     }
                                 }
                                 decimal costPrice = item.Net_Price ?? 0;
                                 warehouseOrderItem.CostPrice = costPrice;
                                 warehouseOrderItem.CostPriceNOK = costPrice;
+                                warehouseOrderItem.Discounted = item.Discount > 0 ? Math.Round(costPrice - (costPrice * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPrice;
+                                warehouseOrderItem.DiscountedNOK = warehouseOrderItem.Discounted;
                                 warehouseOrderItem.ProductNumber = item.Number;
                                 warehouseOrderItem.ProductText = item.Description;
                                 warehouseOrderItem.SaleOrderId = saleOrderObj.Id;

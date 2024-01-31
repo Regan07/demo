@@ -2357,6 +2357,12 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual bool? Is_WIN { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -2799,6 +2805,9 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? SaleOrderId { get; set; }
         public virtual int? SaleOrderlineId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -2906,6 +2915,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3136,6 +3151,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3441,6 +3459,12 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3546,6 +3570,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? OcOrderId { get; set; }
         public virtual int? SbOrderId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
