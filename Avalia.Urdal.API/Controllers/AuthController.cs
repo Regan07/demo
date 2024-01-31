@@ -190,6 +190,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+                
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -224,6 +226,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         dbName = tenant.DBName;
                         domain = tenant.Domain;
+                        tenantCustomerDomain = tenant.CustomerSubDomain;
 
                         //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
                         if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
@@ -332,6 +335,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
+                    tenantCustomerDomain = tenant.CustomerSubDomain;
 
                     customerDomain = tenant.CustomerDomain;//Assign this because we are doing a validation below with originalDomain
 
@@ -528,6 +532,7 @@ namespace Avalia.Urdal.API.Controllers
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    customerDomain = tenantCustomerDomain,
                     domain,
                     availableTenants,
                     user.Name,
@@ -571,6 +576,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+
                 var sharePointConfigDone = false;
                 bool isSharePointUser = authServices.IsSharePointUser();
                 bool isSharePointUserFromAnotherDomain = false;
@@ -591,6 +598,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 dbName = tenant.DBName;
                 domain = tenant.Domain;
+                tenantCustomerDomain = tenant.CustomerSubDomain;
 
                 //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
                 if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
@@ -801,6 +809,7 @@ namespace Avalia.Urdal.API.Controllers
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     availableTenants,
                     user.Name,
