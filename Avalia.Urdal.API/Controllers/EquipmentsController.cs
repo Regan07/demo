@@ -1281,6 +1281,34 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate(EquipmentBulkUpdate bulkUpdate)
+        {
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Any() && !string.IsNullOrEmpty(bulkUpdate.EditedProperty))
+            {
+                var updateableRecords = await _dBRepository.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Any())
+                {
+                    var userId = _authServices.GetUserId();
+                    foreach (var model in updateableRecords)
+                    {
+                        var oldObj = CommonHelper.Clone(model);
+
+                        if (bulkUpdate.EditedProperty == "next_visit")
+                        {
+                            model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
+                        }
+
+                        model.UpdatedBy = userId;
+                        var newObj = await _dBRepository.Update(model);
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
         [HttpGet]
         [Route("check_if_equipment_exists")]
         public async Task<ActionResult<bool>> CheckIfEquipmentExists(int equipmentId, int orderId)

@@ -17,6 +17,13 @@ namespace Avalia.Urdal.BLL.Models
         public int SecondaryStatusId { get; set; }
     }
 
+    public class EquipmentBulkUpdate
+    {
+        public List<int> RecordIds { get; set; }
+        public string EditedProperty { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
+    }
+
     public class BulkUpdateOnProperty
     {
         public List<int> RecordIds { get; set; }
