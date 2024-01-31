@@ -148,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             var allWarehouseLocations = new List<WarehouseLocation>();
             if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
             {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Equals(paginationRequest.LocationSearchTerm));
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower());
                 allWarehouseLocations = locations.ToList();
             }
             if (myWarehouses != null && myWarehouses.Count() > 0)
