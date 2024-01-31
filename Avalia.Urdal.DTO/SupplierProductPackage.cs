@@ -25,6 +25,7 @@ namespace Avalia.Urdal.DTO
 
         public bool BatchRequired { get; set; }
         public string CurrencyName { get; set; }
+        public int? SupplierCurrencyId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discounted { get; set; }
