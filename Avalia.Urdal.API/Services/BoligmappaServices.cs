@@ -21,17 +21,20 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _loggerManager;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
         private readonly int _fetchRecordsCount = 10000;
         public BoligmappaServices(
             IAuthServices authServices,
             IConfiguration configuration,
+            ILoggerManager loggerManager,
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
             IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
+            _loggerManager = loggerManager;
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
@@ -90,7 +93,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (model.ExpiresIn < DateTime.Now)
             {
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
                 var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
                 
                 model = await updateTokenValues(model, tokenResponse);
@@ -105,15 +108,22 @@ namespace Avalia.Urdal.API.Services
             model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
 
-            // Schedule token renewal jobs
-            if (!string.IsNullOrEmpty(model.AccessToken))
-            {
-                var dbName = _authServices.GetDbName();
+            //if (!string.IsNullOrEmpty(model.TokenRenewalHangfireJobId))
+            //{
+            //    Hangfire.BackgroundJob.Delete(model.TokenRenewalHangfireJobId);
 
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
+            //    model.TokenRenewalHangfireJobId = null;
+            //}
 
-                Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
-            }
+            //// Schedule token renewal jobs
+            //if (!string.IsNullOrEmpty(model.AccessToken))
+            //{
+            //    var dbName = _authServices.GetDbName();
+
+            //    var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
+
+            //    model.TokenRenewalHangfireJobId = Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
+            //}
 
             return await _boligmappaConfigRepository.Update(model);
         }
