@@ -1,3 +1,3 @@
 ﻿ALTER TABLE [Note]
-ADD EquipmentId bit;
+ADD EquipmentId int;
 GO
