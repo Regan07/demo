@@ -361,7 +361,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             paginationResponse.items = listOfEquipmentViewWithChecklists;
 
-            paginationResponse.total = equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Count() > 0 ? (int)equipmentPaginateResponse.items.FirstOrDefault().Total : 0; ;
+            paginationResponse.total = 0; //equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Any() ? equipmentPaginateResponse.items.FirstOrDefault().Total : 
             return paginationResponse;
         }
 
@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = 0; // productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 
             var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
