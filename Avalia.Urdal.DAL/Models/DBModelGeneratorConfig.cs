@@ -6694,6 +6694,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual int? CallTrackingId { get; set; }
+        public virtual int? EquipmentId { get; set; }
 
     }
 

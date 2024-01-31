@@ -366,5 +366,6 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> LeadIds { get; set; }
         public List<int> EmployeeIds { get; set; }
         public List<int> AppointmentIds { get; set; }
+        public List<int> EquipmentIds { get; set; }
     }
 }
