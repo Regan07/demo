@@ -1520,6 +1520,7 @@ namespace Avalia.Urdal.API.Services
                                     if (unitMatrixObj != null)
                                     {
                                         warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                                        warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
                                     }
                                 }
                                 decimal costPrice = item.Net_Price ?? 0;
