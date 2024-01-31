@@ -1381,22 +1381,22 @@ namespace Avalia.Urdal.API.Services
                 orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId).ToList();
             }
 
-            if (filter.ResponsibleId != null && filter.ResponsibleId.Count > 0)
+            if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
             {
                 orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0)).ToList();
             }
 
-            if (filter.Status != null && filter.Status.Count > 0)
+            if (filter.Status != null && filter.Status.Any())
             {
                 orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0)).ToList();
             }
 
-            if (filter.TypeId != null && filter.TypeId.Count > 0)
+            if (filter.TypeId != null && filter.TypeId.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Type_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0)).ToList();
             }
 
-            if (orderIds != null && orderIds.Count > 0)
+            if (orderIds != null && orderIds.Any())
             {
                 orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
             }

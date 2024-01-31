@@ -18,35 +18,41 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class AppointmentBackgroundServices : IAppointmentBackgroundServices
     {
-        private readonly IBackgroundJobClient _backgroundJobClient;
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
 
-        public AppointmentBackgroundServices(IBackgroundJobClient backgroundJobClient,
-            IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration)
+        public AppointmentBackgroundServices(IConfiguration configuration,
+                                            ISmtpConfiguration smtpConfiguration)
         {
-            _backgroundJobClient = backgroundJobClient;
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
         }
 
         public string EnqueueBackgroundJob(AppointmentNotificationView reminderView, string dbName)
         {
-            string appointStartsAt = string.IsNullOrEmpty(reminderView.Appointment.StartAt) ? "00:00" : reminderView.Appointment.StartAt;
-            string appointmentDate = reminderView.Appointment.StartDate.Value.ToString("dd-MM-yyyy");
-            var dateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
-            int reminderInMins = (int)-reminderView.Appointment.ReminderInMins;
-            DateTime subtractedHourDate = dateTime.AddMinutes(reminderInMins); // Stored all the reminders in mins!
-            DateTime? reminderDateTime = (DateTime)CommonHelper.ParseStringToDate($"{subtractedHourDate.ToString("dd.MM.yyyy HH:mm")}");
-            if (DateTime.Now <= reminderDateTime)
+            if (reminderView.Appointment != null)
             {
-                TimeSpan timeElapsed = (DateTime)reminderDateTime - DateTime.Now;
-                double totalHoursElapsed = timeElapsed.TotalHours;
-                if (totalHoursElapsed > 0)
+                if (!string.IsNullOrEmpty(reminderView.Appointment.HangfireJobId))
                 {
-                    string jobId = _backgroundJobClient.Schedule(() => SendReminderFromHangFireAsync(reminderView, dbName), TimeSpan.FromHours(totalHoursElapsed));
-                    return jobId;
+                    Hangfire.BackgroundJob.Delete(reminderView.Appointment.HangfireJobId);
+                }
+
+                if (reminderView.Appointment.StartDate != null)
+                {
+                    string appointStartsAt = string.IsNullOrEmpty(reminderView.Appointment.StartAt) ? "00:00" : reminderView.Appointment.StartAt;
+                
+                    string appointmentDate = reminderView.Appointment.StartDate.Value.ToString("dd-MM-yyyy");
+                
+                    var appointmentDateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+                
+                    DateTime reminderDateTime = appointmentDateTime.AddMinutes(-1 * (reminderView.Appointment.ReminderInMins ?? 0)); // Stored all the reminders in mins!
+                
+                    if (reminderDateTime >= DateTime.Now)
+                    {
+                        string jobId = Hangfire.BackgroundJob.Schedule(() => SendReminderFromHangFireAsync(reminderView, dbName), reminderDateTime);
+
+                        return jobId;
+                    }
                 }
             }
             return null;
@@ -54,18 +60,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public bool DeleteHangfireJobId(string jobId)
         {
-            return _backgroundJobClient.Delete(jobId);
+            if (!string.IsNullOrEmpty(jobId))
+            {
+                Hangfire.BackgroundJob.Delete(jobId);
+            }
+
+            return true;
         }
 
         public async Task SendReminderFromHangFireAsync(AppointmentNotificationView reminderView, string dbName)
         {
-            ISmsServices _smsServices = new SmsServices(_configuration, dbName);
-            ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
-            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
-
             var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(reminderView.Appointment.NotificationType);
             if (typesToSendNotification != null)
             {
+                ISmsServices _smsServices = new SmsServices(_configuration, dbName);
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
+                IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
+
                 foreach (var type in typesToSendNotification)
                 {
                     if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)

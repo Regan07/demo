@@ -47,7 +47,8 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     name = $"{name}-{obj.Name}";
                 }
-            } else if (!string.IsNullOrEmpty(obj.Name))
+            } 
+            else if (!string.IsNullOrEmpty(obj.Name))
             {
                 name = obj.Name;
             }

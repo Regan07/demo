@@ -361,7 +361,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             paginationResponse.items = listOfEquipmentViewWithChecklists;
 
-            paginationResponse.total = equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Count() > 0 ? (int)equipmentPaginateResponse.items.FirstOrDefault().Total : 0; ;
+            paginationResponse.total = 0; //equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Any() ? equipmentPaginateResponse.items.FirstOrDefault().Total : 
             return paginationResponse;
         }
 
@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            productsPaginationResult.total = 0; // productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 
             var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
@@ -1279,6 +1279,34 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
 
             return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate(EquipmentBulkUpdate bulkUpdate)
+        {
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Any() && !string.IsNullOrEmpty(bulkUpdate.EditedProperty))
+            {
+                var updateableRecords = await _dBRepository.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Any())
+                {
+                    var userId = _authServices.GetUserId();
+                    foreach (var model in updateableRecords)
+                    {
+                        var oldObj = CommonHelper.Clone(model);
+
+                        if (bulkUpdate.EditedProperty == "next_visit")
+                        {
+                            model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
+                        }
+
+                        model.UpdatedBy = userId;
+                        var newObj = await _dBRepository.Update(model);
+                    }
+                }
+                return true;
+            }
+            return false;
         }
 
         [HttpGet]

@@ -190,6 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             product.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        product.SupplierCurrencyId = getSupplier.CurrencyId;
 
                         listOfProducts.Add(product);
                     }

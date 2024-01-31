@@ -328,11 +328,15 @@ namespace Avalia.Urdal.API.Services
 
                         if (defaultWarehouse != null && defaultWarehouseLocation != null)
                         {
-                            ProductWarehouseLocation defaultLocation = new ProductWarehouseLocation();
-                            defaultLocation.ProductId = addedProductObj.Id;
-                            defaultLocation.WarehouseId = defaultWarehouse.Id;
-                            defaultLocation.LocationId = defaultWarehouseLocation.Id;
-                            await _productDefaultWarehouseRepository.Add(defaultLocation);
+                            var defaultLocationObj = await _productDefaultWarehouseRepository.GetSingle(x => x.ProductId == addedProductObj.Id && x.WarehouseId == defaultWarehouse.Id);
+                            if (defaultLocationObj == null)
+                            {
+                                ProductWarehouseLocation withDefaultLocation = new ProductWarehouseLocation();
+                                withDefaultLocation.ProductId = addedProductObj.Id;
+                                withDefaultLocation.WarehouseId = defaultWarehouse.Id;
+                                withDefaultLocation.LocationId = defaultWarehouseLocation.Id;
+                                await _productDefaultWarehouseRepository.Add(withDefaultLocation);
+                            }
                         }
                     }
                 }

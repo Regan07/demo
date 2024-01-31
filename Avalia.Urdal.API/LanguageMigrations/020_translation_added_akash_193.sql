@@ -2203,3 +2203,14 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'havingSupplierInvoicesOnly', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only', N'Having supplier invoices only')
 END;
 
+-- made a mistake on case sensitivity
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm')
+BEGIN
+    Delete from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryterm'
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryTerm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'deliveryTerm', N'Delivery term', N'Delivery term', N'Delivery term', N'Delivery term')
+END;
+

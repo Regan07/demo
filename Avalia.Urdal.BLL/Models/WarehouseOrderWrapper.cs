@@ -168,6 +168,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderId { get; set; }
         public int? SaleOrderNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? UnitCost { get; set; }
     }
 
     public class WINWrapper

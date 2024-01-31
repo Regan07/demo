@@ -180,6 +180,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("read_industrycodes_from_all_lead")]
+        public async Task<ActionResult<List<string>>> ReadIndustryCodeFromAllLeads([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var result = await dBProcedureRepository.ReadIndustryCodeFromAllLeads();
+            return result.OrderBy(x => x).ToList();
+        }
+
+        [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> Export(LeadPaginationRequest paginationRequest,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -441,35 +449,42 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", sortOrder);
 
             var statusIds = string.Empty;
-            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
+            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Any())
             {
                 statusIds = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
             parameters.Add("@statusIds", statusIds);
 
             var secondaryStatusIds = string.Empty;
-            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Count > 0)
+            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Any())
             {
                 secondaryStatusIds = JsonConvert.SerializeObject(paginationRequest.SecondaryStatusIds);
             }
             parameters.Add("@secondaryStatusIds", secondaryStatusIds);
 
             var responsibleIds = string.Empty;
-            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
             {
                 responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
             var cites = string.Empty;
-            if (paginationRequest.Cities != null && paginationRequest.Cities.Count > 0)
+            if (paginationRequest.Cities != null && paginationRequest.Cities.Any())
             {
                 cites = JsonConvert.SerializeObject(paginationRequest.Cities);
             }
             parameters.Add("@cites", cites);
 
+            var industryCodes = string.Empty;
+            if (paginationRequest.IndustryCodes != null && paginationRequest.IndustryCodes.Any())
+            {
+                industryCodes = JsonConvert.SerializeObject(paginationRequest.IndustryCodes);
+            }
+            parameters.Add("@industryCodes", industryCodes);
+
             var secondaryResponsibleIds= string.Empty;
-            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
+            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Any())
             {
                 secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
             }

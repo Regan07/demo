@@ -19,8 +19,13 @@ namespace Avalia.Urdal.DTO
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPriceNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
+
         public bool BatchRequired { get; set; }
         public string CurrencyName { get; set; }
+        public int? SupplierCurrencyId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discounted { get; set; }

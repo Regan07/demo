@@ -30,6 +30,9 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_WarehouseReceivedOrderSimplifiedModelWithPrice : DTO_WarehouseReceivedOrderSimplifiedModel
     {
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
     }
 }

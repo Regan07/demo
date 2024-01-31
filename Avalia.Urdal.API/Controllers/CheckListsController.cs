@@ -200,6 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                 string pdfTemplatePath = checklistObj.PdfTemplatePath;
 
                 checklistObj.PdfTemplatePath = null;
+                checklistObj.TemplateOriginalName = string.Empty;
                 await _dBRepository.Update(checklistObj);
 
                 if (!string.IsNullOrEmpty(pdfTemplatePath))
@@ -289,7 +290,7 @@ namespace Avalia.Urdal.API.Controllers
                 var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
                 if (!System.IO.File.Exists(filePath))
                 {
-                    return Content("File not exists!");
+                    throw new Exception("File not exists!");
                 }
                 else
                 {

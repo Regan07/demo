@@ -190,6 +190,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+                
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -224,6 +226,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         dbName = tenant.DBName;
                         domain = tenant.Domain;
+                        tenantCustomerDomain = tenant.CustomerSubDomain;
 
                         //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
                         if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
@@ -332,6 +335,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
+                    tenantCustomerDomain = tenant.CustomerSubDomain;
 
                     customerDomain = tenant.CustomerDomain;//Assign this because we are doing a validation below with originalDomain
 
@@ -447,12 +451,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
-                if (listOfDomains != null && listOfDomains.Count > 0)
+                var availableTenantsV2 = new List<AvailableTenantsViewModel>();
+                if (listOfDomains != null && listOfDomains.Any())
                 {
                     var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
+                    tenants = tenants.OrderBy(x => x.Name).ToList();
                     foreach (var tenant in tenants)
                     {
                         availableTenants.Add(tenant.Domain, tenant.Name);
+                        availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = tenant.Name, Domain = tenant.Domain, CustomerDomain = tenant.CustomerSubDomain });
                     }
                 }
 
@@ -528,8 +535,10 @@ namespace Avalia.Urdal.API.Controllers
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    customerDomain = tenantCustomerDomain,
                     domain,
                     availableTenants,
+                    availableTenantsV2,
                     user.Name,
                     user.Id,
                     user.Email,
@@ -571,6 +580,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+
                 var sharePointConfigDone = false;
                 bool isSharePointUser = authServices.IsSharePointUser();
                 bool isSharePointUserFromAnotherDomain = false;
@@ -591,6 +602,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 dbName = tenant.DBName;
                 domain = tenant.Domain;
+                tenantCustomerDomain = tenant.CustomerSubDomain;
 
                 //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
                 if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
@@ -705,32 +717,22 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, model.FromPwa);
                 }
                 string roleid = string.Empty;
-                //if (user.Role_Id != null)
-                //{
-                //    roleid = Convert.ToInt32(user.Role_Id).ToString();
-                //    if (user.Role_Id == 1)
-                //    {
-                //        user.IsAdmin = true;
-                //    }
-                //    else
-                //    {
-                //        user.IsAdmin = false;
-                //    }
-                //}
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+                var availableTenantsV2 = new List<AvailableTenantsViewModel>();
                 if (systemUser != null)
                 {
-                    if (listOfDomains != null && listOfDomains.Count > 0)
+                    if (listOfDomains != null && listOfDomains.Any())
                     {
                         var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
-                        if (tenants != null && tenants.Count() > 0)
+                        if (tenants != null && tenants.Any())
                         {
                             tenants = tenants.OrderBy(x => x.Name).ToList();
                             foreach (var tenantObj in tenants)
                             {
                                 availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                                availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = tenant.Name, Domain = tenant.Domain, CustomerDomain = tenant.CustomerSubDomain });
                             }
                         }
                     }
@@ -801,8 +803,10 @@ namespace Avalia.Urdal.API.Controllers
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     availableTenants,
+                    availableTenantsV2,
                     user.Name,
                     user.Id,
                     user.Email,

@@ -34,52 +34,102 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConfiguration _configuration;
         private readonly ILoggerManager _loggerManager;
 
-        public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, IConfiguration configuration)
+        public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, IConfiguration configuration, ILoggerManager loggerManager)
         {
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _configuration = configuration;
+            _loggerManager = loggerManager;
         }
-
+        
         [AutomaticRetry(Attempts = 0)]
-        public async Task RenewTokensUsingHangfire(string dbName)
+        public async Task RenewAllTenantTokensUsingHangfire()
         {
             try
             {
                 IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+                var allTenants = await adminDBRepository.GetAll();
 
-                IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, dbName);
-
-                var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
-
-                if (model != null)
+                if (allTenants.Any())
                 {
-                    var tokenObj = await GetAccessTokenFromRefreshToken(model);
-
-
-                    if (tokenObj != null)
+                    foreach (var tenant in allTenants)
                     {
-                        model.AccessToken = tokenObj.access_token;
-                        model.RefreshToken = tokenObj.refresh_token;
-                        model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
-                        model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
+                        IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, tenant.DBName);
 
-                        model = await boligmappaConfigRepo.Update(model);
-                    }
+                        var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
 
-                    // Schedule job to token renewal
-                    if (!string.IsNullOrEmpty(model.AccessToken))
-                    {
-                        var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration);
+                        if (model != null)
+                        {
+                            var tokenObj = await GetAccessTokenFromRefreshToken(model);
 
-                        Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
+                            if (tokenObj != null)
+                            {
+                                model.AccessToken = tokenObj.access_token;
+                                model.RefreshToken = tokenObj.refresh_token;
+                                model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
+                                model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
+
+                            }
+
+                            model = await boligmappaConfigRepo.Update(model);
+                        }
                     }
                 }
-            }
+            } 
             catch (Exception ex)
             {
-                _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewRefreshToken() - db : {dbName}");
+                _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewAllTenantTokensUsingHangfire() -> Error: {ex.Message}, {ex.ToString()}");
             }
+
         }
+
+        //[AutomaticRetry(Attempts = 0)]
+        //public async Task RenewTokensUsingHangfire(string dbName)
+        //{
+        //    try
+        //    {
+        //        IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+
+        //        IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, dbName);
+
+        //        var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
+
+        //        if (model != null)
+        //        {
+        //            var tokenObj = await GetAccessTokenFromRefreshToken(model);
+
+
+        //            if (tokenObj != null)
+        //            {
+        //                model.AccessToken = tokenObj.access_token;
+        //                model.RefreshToken = tokenObj.refresh_token;
+        //                model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
+        //                model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
+
+        //            }
+
+        //            if (!string.IsNullOrEmpty(model.TokenRenewalHangfireJobId))
+        //            {
+        //                Hangfire.BackgroundJob.Delete(model.TokenRenewalHangfireJobId);
+
+        //                model.TokenRenewalHangfireJobId = null;
+        //            }
+
+        //            // Schedule job to token renewal
+        //            if (!string.IsNullOrEmpty(model.AccessToken))
+        //            {
+        //                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
+
+        //                model.TokenRenewalHangfireJobId = Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
+        //            }
+
+        //            model = await boligmappaConfigRepo.Update(model);
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewRefreshToken() - db : {dbName}, Error: {ex.Message}, {ex.ToString()}");
+        //    }
+        //}
 
         public async Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration)
         {

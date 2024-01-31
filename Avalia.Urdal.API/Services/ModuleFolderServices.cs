@@ -645,13 +645,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
-                                        [Equipment].*
+                                        [Equipment].*,
+	                                    EquipmentModel.Name As ModelName,
+	                                    EquipmentFabricate.Name As FabricateName
                                         from [Equipment]
+	                                    LEFT JOIN EquipmentModel ON EquipmentModel.Id = [Equipment].Model_Id
+	                                    LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = [Equipment].Fabricate_Id
                                         where [Equipment].Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Equipment>(query, parameters);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
