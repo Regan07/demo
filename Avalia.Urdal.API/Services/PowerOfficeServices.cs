@@ -1103,7 +1103,19 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No Customer found!");
             }
             outgoingInvoice.CurrencyRate = 0;
-            outgoingInvoice.CurrencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            string currencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            if(orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+            {
+                var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
+                if(currencyListObj != null)
+                {
+                    currencyCode = currencyListObj.Name ?? currencyCode;
+                }
+            }
+
+            outgoingInvoice.CurrencyCode = currencyCode;
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
 
