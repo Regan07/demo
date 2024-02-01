@@ -87,5 +87,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await dashboardServices.GetLeadCallHistoryForChart(filter);
         }
+
+        [HttpPost]
+        [Route("get_mailtemplate_mailhistories")]
+        public async Task<ActionResult<List<RecordsByMailTemplate>>> GetMailHistories(
+           [FromServices] IDashboardServices dashboardServices,
+           ViewTypeDatePeriodFilterModel filter)
+        {
+            return await dashboardServices.GetMailHistoryByTemplateForChart(filter);
+        }
     }
 }

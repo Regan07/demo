@@ -1109,6 +1109,27 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<MailHistoryByMailTemplatesReportResult>> GetMailHistoryForChart(ViewTypeDatePeriodFilterModel filter)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    Select MailSentHistory.*
+	                    ,MailTemplate.Title as MailTemplateName
+                    from MailSentHistory 
+                    Left join MailTemplate ON MailTemplate.Id = MailSentHistory.TemplateId
+                    Where (MailSentHistory.TemplateId is not null AND MailSentHistory.TemplateId != 0)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@dateFrom", filter.StartDate);
+                parameters.Add("@dateTill", filter.EndDate);
+                return await _con.QueryAsync<MailHistoryByMailTemplatesReportResult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
         #endregion
 
 

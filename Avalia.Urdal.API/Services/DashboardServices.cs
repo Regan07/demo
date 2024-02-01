@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
+        private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
         public DashboardServices(
             IAuthServices authServices,
             IDBRepository<Customer> customersRepository,
@@ -42,7 +43,8 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IAllChartsProcedureRepository dBChartsProcedureRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
-            IDBRepository<User> usersRepository)
+            IDBRepository<User> usersRepository,
+            IDBRepository<MailTemplate> mailTemplateRepository)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
             _leadStatusRepository = leadStatusRepository;
             _usersRepository = usersRepository;
+            _mailTemplateRepository = mailTemplateRepository;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -429,6 +432,56 @@ namespace Avalia.Urdal.API.Services
             }
 
         }
+        public async Task<List<RecordsByMailTemplate>> GetMailHistoryByTemplateForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
+        {
+            if (filter == null)
+            {
+                filter = new ViewTypeDatePeriodFilterModel();
+            }
+            var callHistories = await _dBProcedureRepository.GetMailHistoryForChart(filter); // Call histories between start and end date period
+
+            if (filter.View == 0)
+            {
+                filter.View = Constants.DASHBOARD_ORDER_VIEW_BY_DAY;
+            }
+            DateTime start = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            DateTime end = filter.StartDate.Value.AddMonths(1).AddDays(-1);
+
+            if (filter.StartDate != null)
+            {
+                start = (DateTime)filter.StartDate;
+            }
+
+            if (filter.EndDate != null)
+            {
+                end = (DateTime)filter.EndDate;
+            }
+            int view = filter.View;
+
+            var allMailTemplate = await _mailTemplateRepository.GetAll();
+            var listOfMailTemplates = allMailTemplate.ToList();
+            if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
+            {
+                return await Task.Run(() => getMailHistoryByWeek(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
+            {
+                return await Task.Run(() => getMailHistoryByMonth(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
+            {
+                return await Task.Run(() => getMailHistoryByYear(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
+            {
+                return await Task.Run(() => getMailHistoryByDay(callHistories, start, end, listOfMailTemplates));
+            }
+            else
+            {
+                return await Task.Run(() => getMailHistoryByDay(callHistories, start, end, listOfMailTemplates));
+            }
+
+        }
 
         private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
@@ -666,6 +719,137 @@ namespace Avalia.Urdal.API.Services
             }
             return result;
         }
+        /* Get Mail history by template id history By view type */
+        private List<RecordsByMailTemplate> getMailHistoryByDay(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var allDays = CommonHelper.GetAllBetweenDates(start, end);
+                foreach (var day in allDays)
+                {
+                    List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                    RecordsByMailTemplate recordsByTemplate = new RecordsByMailTemplate();
+                    var records = mailhistories.Where(x => x.SentOn.Date == day.Date);
+                    recordsByTemplate.Label = day.ToString("dd.MM.yyyy");
+                    recordsByTemplate.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                    {
+                        Total = records.Count(ch => (ch.TemplateId) == ls.Id),
+                        MailTemplate = ls.Id,
+                        MailTemplateName = ls.Title ?? "Status not set",
+                        MailTemplateColor = templateColors[index % templateColors.Count]
+                    }).OrderBy(x => x.MailTemplate).ToList();
+                    result.Add(recordsByTemplate);
+                }
+            }
+            return result;
+        }
+        private List<RecordsByMailTemplate> getMailHistoryByWeek(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var entries = from F in mailhistories
+                              group F by new { Year = F.SentOn.Year, Week = Math.Floor((decimal)F.SentOn.DayOfYear / 7) } into FGroup
+                              orderby FGroup.Key.Year, FGroup.Key.Week
+                              select new
+                              {
+                                  Year = FGroup.Key.Year,
+                                  Week = FGroup.Key.Week + 1,
+                                  mailhistories = FGroup.ToList()
+                              };
+                var startYear = start.Year;
+                var endYear = end.Year;
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
+                    {
+                        List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                        RecordsByMailTemplate recordsByTemplate = new RecordsByMailTemplate();
+                        var records = entries.Where(x => x.Week == week && x.Year == year);
+                        var mailHistories = records.SelectMany(x => x.mailhistories).ToList();
+                        recordsByTemplate.Label = $"Wk-{week}-{year % 100}";
+                        recordsByTemplate.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                        {
+                            Total = mailHistories.Count(ch => (ch.TemplateId) == ls.Id),
+                            MailTemplate = ls.Id,
+                            MailTemplateName = ls.Title ?? "Status not set",
+                            MailTemplateColor = templateColors[index % templateColors.Count]
+                        }).OrderBy(x => x.MailTemplate).ToList();
+                        result.Add(recordsByTemplate);
+                    }
+                }
 
+            }
+            return result;
+        }
+
+        private List<RecordsByMailTemplate> getMailHistoryByMonth(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
+                    {
+                        List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                        RecordsByMailTemplate recordsByMailTemplates = new RecordsByMailTemplate();
+                        var records = mailhistories.Where(x => x.SentOn.Year == year && x.SentOn.Month == month);
+                        var culture = CultureInfo.CreateSpecificCulture("no");
+                        recordsByMailTemplates.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year % 100}";
+                        recordsByMailTemplates.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                        {
+                            Total = mailhistories.Count(ch => (ch.TemplateId) == ls.Id),
+                            MailTemplate = ls.Id,
+                            MailTemplateName = ls.Title ?? "Status not set",
+                            MailTemplateColor = templateColors[index % templateColors.Count]
+                        }).OrderBy(x => x.MailTemplate).ToList();
+                        result.Add(recordsByMailTemplates);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByMailTemplate> getMailHistoryByYear(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                    RecordsByMailTemplate recordsByMailTemplates = new RecordsByMailTemplate();
+                    var records = mailhistories.Where(x => x.SentOn.Year == year);
+                    recordsByMailTemplates.Label = "" + year;
+                    recordsByMailTemplates.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                    {
+                        Total = mailhistories.Count(ch => (ch.TemplateId) == ls.Id),
+                        MailTemplate = ls.Id,
+                        MailTemplateName = ls.Title ?? "Status not set",
+                        MailTemplateColor = templateColors[index % templateColors.Count]
+                    }).OrderBy(x => x.MailTemplate).ToList();
+                    result.Add(recordsByMailTemplates);
+                }
+            }
+            return result;
+        }
     }
 }

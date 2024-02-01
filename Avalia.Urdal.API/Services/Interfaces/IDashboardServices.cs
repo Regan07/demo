@@ -17,5 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Base_ChartJsonData> GetLeadsChartDataForUserAndAdmin(UserFilter filter);
         Task<List<RecordsByStatus>> GetLeadsChartData(UserFilter filter);
         Task<List<RecordsByStatus>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
+        Task<List<RecordsByMailTemplate>> GetMailHistoryByTemplateForChart(ViewTypeDatePeriodFilterModel filter);
+        
     }
 }
