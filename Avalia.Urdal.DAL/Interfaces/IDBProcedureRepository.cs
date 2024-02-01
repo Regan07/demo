@@ -135,7 +135,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<ProjectsBudgetDashboardOverviewModel> GetProjectsBudgetDashboardOverview(DynamicParameters parameters);
         Task<IEnumerable<string>> ReadCitiesFromAllLeads();
-        Task<IEnumerable<string>> ReadIndustryCodeFromAllLeads();
+        Task<IEnumerable<LeadIndustryCodesListModel>> ReadIndustryCodeFromAllLeads();
         Task<int> GetPaginateLeadsCount(DynamicParameters parameters);
         Task<IEnumerable<LeadPaginationModel>> PaginateLeads(DynamicParameters parameters);
         Task<IEnumerable<LeadNotePaginationModel>> PaginateNotes(DynamicParameters parameters);
