@@ -330,6 +330,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
 
+                newObj.UpdatedAt = DateTime.Now;
+                newObj.UpdatedBy = _authServices.GetUserId();
+
+                newObj = await _dBRepository.Update(newObj);
+
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
@@ -579,10 +584,13 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var model in updateableRecords)
                     {
                         var oldObj = CommonHelper.Clone(model);
-                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) oldObj.ResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) oldObj.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
 
-                        var newObj = await _dBRepository.Update(model);
+                        oldObj.UpdatedAt = DateTime.Now;
+                        oldObj.UpdatedBy = _authServices.GetUserId();
+
+                        var newObj = await _dBRepository.Update(oldObj);
                     }
                 }
                 return true;
