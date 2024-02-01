@@ -61,4 +61,11 @@ namespace Avalia.Urdal.DTO
         public string OldStatusName { get; set; }
         public string OldStatusColor { get; set; }
     }
+
+    public class LeadIndustryCodesListModel
+    {
+        public string IndustryCode { get; set; }
+        public string IndustryText { get; set; }
+        public string IndustryCodeWithText { get; set; }
+    }
 }

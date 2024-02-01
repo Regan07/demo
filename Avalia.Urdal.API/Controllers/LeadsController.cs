@@ -182,10 +182,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("read_industrycodes_from_all_lead")]
-        public async Task<ActionResult<List<string>>> ReadIndustryCodeFromAllLeads([FromServices] IDBProcedureRepository dBProcedureRepository)
+        public async Task<ActionResult<List<LeadIndustryCodesListModel>>> ReadIndustryCodeFromAllLeads([FromServices] IDBProcedureRepository dBProcedureRepository)
         {
             var result = await dBProcedureRepository.ReadIndustryCodeFromAllLeads();
-            return result.OrderBy(x => x).ToList();
+            return result.OrderBy(x => x.IndustryCodeWithText).ToList();
         }
 
         [HttpPost]
@@ -565,7 +565,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0)
             {
-
+                paginationRequest.rowsPerPage = 0;
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
                 var parameters = constructPaginationParams(paginationRequest);

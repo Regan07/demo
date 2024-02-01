@@ -1342,7 +1342,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-        public async Task<IEnumerable<string>> ReadIndustryCodeFromAllLeads()
+        public async Task<IEnumerable<LeadIndustryCodesListModel>> ReadIndustryCodeFromAllLeads()
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -1350,12 +1350,14 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
                 string _query = string.Empty;
                 _query = @"SELECT 
-                              [IndustryCode]
-	                        FROM [Lead]
-	                        Where IndustryCode is not null and IndustryCode != '' 
-                            Group by IndustryCode";
+                            [IndustryCode],
+	                        IndustryText,
+	                        CONCAT_WS(' - ', NULLIF([IndustryCode], ''), NULLIF(IndustryText, '')) AS IndustryCodeWithText
+		                        FROM [Lead]
+		                        Where (IndustryCode is not null and IndustryCode != '' ) OR (IndustryText is not null and IndustryText != '')
+		                        Group by IndustryCode, IndustryText";
                 DynamicParameters parameters = new DynamicParameters();
-                var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                var result = await _con.QueryAsync<LeadIndustryCodesListModel>(_query, parameters, commandType: CommandType.Text);
                 return result;
             }
         }
