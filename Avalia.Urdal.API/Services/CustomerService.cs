@@ -530,9 +530,7 @@ namespace Avalia.Urdal.API.Services
                                     listToUpdate.Add(discountItem);
                                 }
                             }
-                            
                         }
-
 
                         var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.EARNING);
                         foreach (var earningItem in earningsList)
@@ -560,6 +558,12 @@ namespace Avalia.Urdal.API.Services
                             }
                             
                         }
+                    }
+                    else
+                    {
+                        //if nothing is found then add the new records
+
+
                     }
                 }
             }
