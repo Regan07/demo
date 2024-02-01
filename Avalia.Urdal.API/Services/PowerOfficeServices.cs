@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
             IConfiguration configuration,
@@ -75,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _productTaxRepository = productTaxRepository;
             _invoicePdfServices = invoicePdfServices;
+            _currencyListRepository = currencyListRepository;
             _logger = logger;
             _configuration = configuration;
             _authServices = authServices;
@@ -1100,7 +1103,19 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No Customer found!");
             }
             outgoingInvoice.CurrencyRate = 0;
-            outgoingInvoice.CurrencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            string currencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            if(orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+            {
+                var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
+                if(currencyListObj != null)
+                {
+                    currencyCode = currencyListObj.Name ?? currencyCode;
+                }
+            }
+
+            outgoingInvoice.CurrencyCode = currencyCode;
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
 
