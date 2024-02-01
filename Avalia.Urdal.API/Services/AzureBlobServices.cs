@@ -115,6 +115,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplaceBase64ImagesByBlobUrl(string htmlContent)
         {
+            if (string.IsNullOrEmpty(htmlContent))
+            {
+                htmlContent = string.Empty;
+            }
+
             var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
             // Match base64 images in the HTML content
             var matches = base64Regex.Matches(htmlContent);
