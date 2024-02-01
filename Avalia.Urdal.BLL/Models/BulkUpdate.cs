@@ -19,7 +19,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class LeadBulkUpdateOnAllMatched
     {
-        public LeadBulkUpdate LeadBulkUpdate { get; set; }
+        public BulkUpdateOnProperty LeadBulkUpdate { get; set; }
         public LeadPaginationRequest PaginationRequest { get; set; }
     }
 
