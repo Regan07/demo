@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 SendMail(_smtpConfiguration, share, userId);
+                share.TemplateId = share.MailTemplateId;
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
                 var newObj = await _mailSentHistoryRepo.Add(share);

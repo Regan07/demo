@@ -516,3 +516,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isNotPlanned', N'Is not planned', N'Is not planned',  N'Is not planned', N'Is not planned')
 END      
    
+  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'numberOfMailsPerTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'numberOfMailsPerTemplate', N'Number Of mails sent per template', N'Number Of mails sent per template',  N'Number Of mails sent per template', N'Number Of mails sent per template')
+END  
+
+  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'mailsChart')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'mailsChart', N'Mails chart', N'Mails chart',  N'Mails chart', N'Mails chart')
+END 
