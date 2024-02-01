@@ -699,6 +699,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual int? SecondaryResponsibleId { get; set; }
         public virtual bool? CustomerClub { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+        public virtual int? UpdatedBy { get; set; }
 
     }
 

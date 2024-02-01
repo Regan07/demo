@@ -63,6 +63,13 @@ namespace Avalia.Urdal.API.Services
                 obj.Custom_Number = await GetNextCustomerNumber();
             }
 
+            var userId = _authServices.GetUserId();
+
+            obj.CreatedAt = DateTime.Now;
+            obj.CreatedBy = userId;
+            obj.UpdatedAt = DateTime.Now;
+            obj.UpdatedBy = userId;
+
             var newObj = await _customerRepository.Add(obj);
 
             // sync to integrations
@@ -400,12 +407,12 @@ namespace Avalia.Urdal.API.Services
                     {
                         existingObj = await CreateAsync(existingObj);
 
-                        // existingObj = await _customerRepository.Add(existingObj);
-                        
-                        // await CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {
+                        existingObj.UpdatedAt = DateTime.Now;
+                        existingObj.UpdatedBy = _authServices.GetUserId();
+
                         existingObj = await _customerRepository.Update(existingObj);
                     }
                     //sync to integrations
@@ -523,9 +530,7 @@ namespace Avalia.Urdal.API.Services
                                     listToUpdate.Add(discountItem);
                                 }
                             }
-                            
                         }
-
 
                         var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.EARNING);
                         foreach (var earningItem in earningsList)
@@ -553,6 +558,12 @@ namespace Avalia.Urdal.API.Services
                             }
                             
                         }
+                    }
+                    else
+                    {
+                        //if nothing is found then add the new records
+
+
                     }
                 }
             }
