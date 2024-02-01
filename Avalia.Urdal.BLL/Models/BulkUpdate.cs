@@ -17,6 +17,12 @@ namespace Avalia.Urdal.BLL.Models
         public int SecondaryStatusId { get; set; }
     }
 
+    public class LeadBulkUpdateOnAllMatched
+    {
+        public LeadBulkUpdate LeadBulkUpdate { get; set; }
+        public LeadPaginationRequest PaginationRequest { get; set; }
+    }
+
     public class EquipmentBulkUpdate
     {
         public List<int> RecordIds { get; set; }
