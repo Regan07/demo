@@ -334,12 +334,19 @@ namespace Avalia.Urdal.API.Services
         {
             var allLeadStatuses = await _leadStatusRepository.GetAll();
             var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
-
+            allUsers = allUsers.OrderBy(x => x.Name).ToList();
+            var usersWithUnassingedUser = allUsers.ToList();
+            if (_authServices.IsAdmin())
+            {
+                DTO_UserSimplifiedModel userSimplifiedModel = new DTO_UserSimplifiedModel();
+                userSimplifiedModel.Id = -1;
+                userSimplifiedModel.Name = "TILGJENGELIG";
+                usersWithUnassingedUser.Add(userSimplifiedModel);
+            }
             if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
             {
-                allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
+                usersWithUnassingedUser = usersWithUnassingedUser.Where(x => filter.UserIds.Contains(x.Id)).ToList();
             }
-            allUsers = allUsers.OrderBy(x => x.Name).ToList();
 
             var listOfStatuses = allLeadStatuses.ToList();
             listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
@@ -353,7 +360,7 @@ namespace Avalia.Urdal.API.Services
 
             List<RecordsByStatus> usersWithStatuses = new List<RecordsByStatus>();
 
-            foreach (var user in allUsers)
+            foreach (var user in usersWithUnassingedUser)
             {
                 var userWithStatuses = new RecordsByStatus
                 {
