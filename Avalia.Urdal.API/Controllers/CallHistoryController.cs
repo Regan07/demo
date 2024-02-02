@@ -222,6 +222,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@leadIds", leadIds);
 
+            // Set normaluserid if not admin, and return only those customers/leads assigned to that userid call histories
+            int normalUserId = 0;
+            if (!_authServices.IsAdmin())
+            {
+                normalUserId = _authServices.GetUserId();
+            }
+            parameters.Add("@normalUserId", normalUserId);
             var results = await _dBProcedureRepository.GetCallHistoryReport(parameters);
 
             return results;
