@@ -536,14 +536,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var oldObj = CommonHelper.Clone(model);
 
-                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) oldObj.Responsible = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) oldObj.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) oldObj.Status = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) oldObj.SecondaryStatus = bulkUpdate.PropertyIntValue;
+                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) model.Responsible = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) model.Status = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) model.SecondaryStatus = bulkUpdate.PropertyIntValue;
 
-                        oldObj.UpdatedBy = userId;
-                        oldObj.UpdatedOn = DateTime.Now;
-                        var newObj = await _commonManipulations.Update(oldObj);
+                        model.UpdatedBy = userId;
+                        model.UpdatedOn = DateTime.Now;
+                        var newObj = await _commonManipulations.Update(model);
 
                         await _leadServices.AddHistoryAsync(newObj, oldObj);
                     }
@@ -582,14 +582,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var oldObj = CommonHelper.Clone(model);
 
-                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) oldObj.Responsible = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) oldObj.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) oldObj.Status = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) oldObj.SecondaryStatus = bulkUpdate.PropertyIntValue;
+                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) model.Responsible = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) model.Status = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) model.SecondaryStatus = bulkUpdate.PropertyIntValue;
 
-                        oldObj.UpdatedBy = userId;
-                        oldObj.UpdatedOn = DateTime.Now;
-                        var newObj = await _commonManipulations.Update(oldObj);
+                        model.UpdatedBy = userId;
+                        model.UpdatedOn = DateTime.Now;
+                        var newObj = await _commonManipulations.Update(model);
 
                         await _leadServices.AddHistoryAsync(newObj, oldObj);
                     }
