@@ -37,4 +37,18 @@ namespace Avalia.Urdal.BLL.Models
         public string StatusName { get; set; }
         public string StatusColor { get; set; }
     }
+
+    public class RecordsByMailTemplate
+    {
+        public string Label { get; set; } /* Labels will be date, week text, month name or year based on the view type */
+        public List<RecordsCountByMailTemplate> Values { get; set; }
+    }
+    public class RecordsCountByMailTemplate
+    {
+        public int Total { get; set; }
+
+        public int MailTemplate { get; set; }
+        public string MailTemplateName { get; set; }
+        public string MailTemplateColor { get; set; }
+    }
 }

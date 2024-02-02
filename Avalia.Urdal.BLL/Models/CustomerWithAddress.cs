@@ -50,6 +50,12 @@ namespace Avalia.Urdal.BLL.Models
         public int? MailSentId { get; set; }
     }
 
+    public class CustomerSearch
+    {
+        public int UserId { get; set; } // if user id sets then get only that user assigned customers
+        public string SearchTerm { get; set; }
+    }
+
     public class BulkAddHistoryForLeadOrCustomer
     {
         public Dictionary<int, int> RecordData { get; set; }

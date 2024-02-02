@@ -11,6 +11,7 @@ namespace Avalia.Urdal.DTO
         public int View { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+        public List<int> UserIds { get; set; }
     }
 
 }

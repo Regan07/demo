@@ -164,6 +164,26 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
+        [HttpPost]
+        [Route("search_customers")]
+        public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            CustomerSearch searchModel)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select Top(50) * from Customer
+                        Where Customer.IsActive = 1
+	                        AND 
+	                        (IsCustomer = 1 OR IsPrivateCustomer = 1)
+	                        AND
+	                        Name Like '%'+@searchTerm+'%'";
+            parameters.Add("@searchTerm", searchModel.SearchTerm ?? string.Empty);
+            if (searchModel.UserId > 0) query += $"AND (ResponsibleId = {searchModel.UserId} OR SecondaryResponsibleId = {searchModel.UserId})";
+            var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
+            return results;
+        }
+
         [HttpGet]
         [Route("bulk_insert_dummy_data/{count}")]
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)

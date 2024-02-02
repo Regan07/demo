@@ -1523,7 +1523,8 @@ namespace Avalia.Urdal.API.Services
                                         warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
                                     }
                                 }
-                                decimal costPrice = item.Net_Price ?? 0;
+                                var unitQty = warehouseOrderItem.UnitQty ?? 1;
+                                decimal costPrice = ((item.Net_Price ?? 0) / unitQty);
                                 warehouseOrderItem.CostPrice = costPrice;
                                 warehouseOrderItem.CostPriceNOK = costPrice;
                                 warehouseOrderItem.Discounted = item.Discount > 0 ? Math.Round(costPrice - (costPrice * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPrice;

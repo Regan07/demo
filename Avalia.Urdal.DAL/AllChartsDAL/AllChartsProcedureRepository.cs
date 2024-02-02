@@ -323,19 +323,23 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 
             //TODO : After test, following query will convert in proc
             string query = @"Select 
-		            [Lead].Responsible,
-		            [Lead].[Status],
-		            [User].Name as ResponsibleName,
-                    [User].IsSystemUser as IsSystemUser,
-		            LeadStatus.Name as LeadStatusName,
-		            LeadStatus.Color as LeadStatusColor
-	            from [Lead]
-	            Left join [User] On [User].Id = [Lead].Responsible
-	            Left join LeadStatus ON LeadStatus.Id = [Lead].Status
-                Where 
-                    (Responsible is not null AND Responsible != 0)
-                    AND 
-                    (IsSystemUser is null or IsSystemUser = 0)
+	                    CASE 
+		                    WHEN [Lead].Responsible IS NULL OR [Lead].Responsible = 0 THEN -1 
+	                    ELSE [Lead].Responsible 
+	                    END AS Responsible,
+	                    [Lead].[Status],
+	                    CASE 
+		                    WHEN [Lead].Responsible IS NULL OR [Lead].Responsible = 0 THEN 'TILGJENGELIG'
+	                    ELSE [User].Name
+	                    END AS ResponsibleName,
+                        [User].IsSystemUser as IsSystemUser,
+	                    LeadStatus.Name as LeadStatusName,
+	                    LeadStatus.Color as LeadStatusColor
+                    from [Lead]
+                    Left join [User] On [User].Id = [Lead].Responsible
+                    Left join LeadStatus ON LeadStatus.Id = [Lead].Status
+                    Where 
+                        (IsSystemUser is null or IsSystemUser = 0)
                     AND
                     (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds))))";
 

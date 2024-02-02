@@ -6875,6 +6875,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Body { get; set; }
         public virtual DateTime SentOn { get; set; }
         public virtual int SentBy { get; set; }
+        public virtual int TemplateId { get; set; }
     }
 
     /// <summary>
