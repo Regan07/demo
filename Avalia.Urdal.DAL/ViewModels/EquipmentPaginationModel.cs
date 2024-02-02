@@ -39,6 +39,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int RentedOrderCustomerId { get; set; }
         public int? OffersCount { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
+        public string Status_Name { get; set; } // EquipmentOwnStatus
         //
         // public int Total { get; set; }
     }
