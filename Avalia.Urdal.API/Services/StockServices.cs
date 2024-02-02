@@ -1185,6 +1185,10 @@ namespace Avalia.Urdal.API.Services
                 var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Id));
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
+                var allOrderItemIdsOnCurrentOrder = orderItems.Select(x => x.Id);
+                if (allOrderItemIdsOnCurrentOrder == null) allOrderItemIdsOnCurrentOrder = new List<int>();
+                var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => allOrderItemIdsOnCurrentOrder.Contains(x.OrderItemId));
+
                 foreach (var item in orderItems)
                 {
                     if (item.SaleOrderId != null && item.SaleOrderId != 0)
@@ -1201,15 +1205,11 @@ namespace Avalia.Urdal.API.Services
                                     if (item.DiscountedNOK != null)
                                     {
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
-                                        decimal newCostPrice = 0;
-                                        if (productObj != null && productObj.BatchRequired)
+                                        if (productObj != null)
                                         {
-                                            newCostPrice = await GetCostPrice(orderOverviewObj, productObj);
-                                        } else
-                                        {
-                                            newCostPrice = (decimal)item.DiscountedNOK;
+                                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
+                                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                                         }
-                                        orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
                                     }
                                     orderOverviewObj.Discount = item.Discount;
                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
@@ -1563,9 +1563,12 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverviewObj != null)
                     {
                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
-                        decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
-                        orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
-                        await _orderMaterialManipulations.Update(orderOverviewObj);
+                        if (productObj != null)
+                        {
+                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
+                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                            await _orderMaterialManipulations.Update(orderOverviewObj);
+                        }
                     }
 
                     var supplierOrderItem = supplierOrderItemsList.FirstOrDefault(x => x.Id == item.Id);
