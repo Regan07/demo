@@ -61,4 +61,13 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Customer_Id { get; set; }
     }
+
+    public class DTO_EquipmentSosTrackingSimplifiedModel
+    {
+        public virtual int Id { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual string TrackingDevice_Id { get; set; }
+        public virtual int? TrackingDevice_Sos { get; set; }
+        public virtual DateTime? TrackingDevice_SosDate { get; set; }
+    }
 }

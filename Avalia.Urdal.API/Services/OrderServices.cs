@@ -1373,32 +1373,32 @@ namespace Avalia.Urdal.API.Services
             var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
             if (filter.CustomerId != 0)
             {
-                orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
+                orders = orders.Where(x => x.CustomerId == filter.CustomerId);
             }
 
             if (filter.ProjectLeadId != 0)
             {
-                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId).ToList();
+                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId);
             }
 
             if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
             {
-                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0));
             }
 
             if (filter.Status != null && filter.Status.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0)).ToList();
+                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0));
             }
 
             if (filter.TypeId != null && filter.TypeId.Any())
             {
-                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0));
             }
 
             if (orderIds != null && orderIds.Any())
             {
-                orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
+                orders = orders.Where(x => orderIds.Contains(x.Id));
             }
             var _allUsers = await _contactRepository.GetAll();
 
