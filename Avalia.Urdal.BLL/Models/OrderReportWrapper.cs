@@ -33,7 +33,6 @@ namespace Avalia.Urdal.BLL.Models
     public class OrderRentalEquipmentView : OrderRentalEquipment
     {
         public string EquipmentName { get; set; }
-        public List<OrderRentalEquipmentProduct> OrderRentalEquipmentProducts { get; set; }
     }
     public class OrderWithExtraProps : Order
     {
