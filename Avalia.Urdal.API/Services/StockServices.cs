@@ -3230,24 +3230,30 @@ namespace Avalia.Urdal.API.Services
 
         private decimal calculateAvgCostPrice(OrderOverview orderOverviewObj, int orderItemId, List<WarehouseReceivedOrder> receivedOrders, DTO_ProductSimplifiedModelWithPriceAndVat productObj)
         {
-            decimal newAvgCostPrice = 0;
+            decimal newAvgCostPrice = orderOverviewObj != null ? orderOverviewObj.Net_Price ?? 0 : 0;
             var currentReceivedOrders = receivedOrders.Where(x => x.OrderItemId == orderItemId && (x.ReceivedQty + x.AdjustedQty) > 0).OrderBy(x => x.ReceivedOn);
-            decimal remainingQty = orderOverviewObj.Qty ?? 0;
-            decimal totalUnitCost = 0;
-            decimal totalQty = 0;
-            foreach (var receivedItem in currentReceivedOrders)
+            if (currentReceivedOrders != null && currentReceivedOrders.Any())
             {
-                var availableQty = receivedItem.ReceivedQty + receivedItem.AdjustedQty;
-                totalQty += availableQty ?? 0;
-                totalUnitCost += (decimal)(availableQty * receivedItem.DiscountedNOK);
-                remainingQty -= availableQty ?? 0;
-            }
-            if (remainingQty > 0)
-            {
-                totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
-            }
+                decimal remainingQty = orderOverviewObj.Qty ?? 0;
+                decimal totalUnitCost = 0;
+                decimal totalQty = 0;
+                foreach (var receivedItem in currentReceivedOrders)
+                {
+                    var availableQty = receivedItem.ReceivedQty + receivedItem.AdjustedQty;
+                    totalQty += availableQty ?? 0;
+                    totalUnitCost += (decimal)(availableQty * receivedItem.DiscountedNOK);
+                    remainingQty -= availableQty ?? 0;
+                }
+                if (remainingQty > 0)
+                {
+                    totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
+                }
 
-            newAvgCostPrice = Math.Round((totalUnitCost / totalQty), 2, MidpointRounding.AwayFromZero);
+                if (totalQty > 0)
+                {
+                    newAvgCostPrice = Math.Round((totalUnitCost / totalQty), 2, MidpointRounding.AwayFromZero);
+                }
+            }
 
             return newAvgCostPrice;
         }
