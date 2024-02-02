@@ -261,22 +261,40 @@ namespace Avalia.Urdal.API.Controllers
             if (sosEquipments != null && sosEquipments.Any())
             {
                 var equipmentIds = sosEquipments.Select(x => x.Id).ToList();
+                var customerIds = sosEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id).ToList();
+
+                var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
+
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
 
                 var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
-                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithName>(x => orderIds.Contains(x.Id));
+                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsible>(x => orderIds.Contains(x.Id));
 
                 foreach(var sosEquipment in sosEquipments)
                 {
+                    
                     var sosEquipmentViewModel = new EquipmentSosTrackingResponse()
                     {
                         Id = sosEquipment.Id,
                         Machine = sosEquipment.Machine,
+                        Customer_Id = sosEquipment.Customer_Id,
                         TrackingDevice_Id = sosEquipment.TrackingDevice_Id,
                         TrackingDevice_Sos = sosEquipment.TrackingDevice_Sos,
                         TrackingDevice_SosDate = sosEquipment.TrackingDevice_SosDate,
-                        Orders = new List<DTO_OrderSimplifiedModelWithName>()
+                        Orders = new List<DTO_OrderSimplifiedModelWithNameAndResponsible>()
                     };
+
+                    if (sosEquipmentViewModel.Customer_Id != null && sosEquipmentViewModel.Customer_Id > 0)
+                    {
+                        var customerObj = customers.FirstOrDefault(x => x.Id == sosEquipmentViewModel.Customer_Id);
+                        if (customerObj != null)
+                        {
+                            sosEquipmentViewModel.Customer_Name = customerObj.Name;
+                            sosEquipmentViewModel.Customer_Phone = customerObj.Phone;
+                            sosEquipmentViewModel.Customer_Phone_Dialcode = customerObj.Phone_Dialcode;
+                        }
+                    }
+
 
                     var equipmentOrdersRelations = orderEquipments.Where(x => x.Equipment_Id == sosEquipment.Id);
                     if (equipmentOrdersRelations != null && equipmentOrdersRelations.Any())
