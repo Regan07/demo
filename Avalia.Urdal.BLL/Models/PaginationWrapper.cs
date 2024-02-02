@@ -145,6 +145,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool AvailableForRental { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
+        public List<int> OwnStatusIds { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {

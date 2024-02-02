@@ -1452,6 +1452,14 @@ namespace Avalia.Urdal.API.Controllers
                 ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
             }
             parameters.Add("@ids", ids);
+            
+            // OwnStatusIds
+            string ownStatusIds = string.Empty;
+            if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
+            {
+                ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
+            }
+            parameters.Add("@ownStatusIds", ownStatusIds);
             return parameters;
         }
 
