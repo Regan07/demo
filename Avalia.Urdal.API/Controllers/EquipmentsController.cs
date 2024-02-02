@@ -251,6 +251,48 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_all_sos_equipments")]
+        public async Task<ActionResult<List<EquipmentSosTrackingResponse>>> GetAllSosEquipments()
+        {
+            var equipmentsResult = new List<EquipmentSosTrackingResponse>();
+
+            var sosEquipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSosTrackingSimplifiedModel>(x => x.TrackingDevice_Sos == 1);
+
+            if (sosEquipments != null && sosEquipments.Any())
+            {
+                var equipmentIds = sosEquipments.Select(x => x.Id).ToList();
+                var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
+
+                var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
+                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithName>(x => orderIds.Contains(x.Id));
+
+                foreach(var sosEquipment in sosEquipments)
+                {
+                    var sosEquipmentViewModel = new EquipmentSosTrackingResponse()
+                    {
+                        Id = sosEquipment.Id,
+                        Machine = sosEquipment.Machine,
+                        TrackingDevice_Id = sosEquipment.TrackingDevice_Id,
+                        TrackingDevice_Sos = sosEquipment.TrackingDevice_Sos,
+                        TrackingDevice_SosDate = sosEquipment.TrackingDevice_SosDate,
+                        Orders = new List<DTO_OrderSimplifiedModelWithName>()
+                    };
+
+                    var equipmentOrdersRelations = orderEquipments.Where(x => x.Equipment_Id == sosEquipment.Id);
+                    if (equipmentOrdersRelations != null && equipmentOrdersRelations.Any())
+                    {
+                        var equipmentOrderIds = equipmentOrdersRelations.Select(x => x.Order_Id);
+                        sosEquipmentViewModel.Orders = orders.Where(x => equipmentOrderIds.Contains(x.Id)).ToList();
+                    }
+
+                    equipmentsResult.Add(sosEquipmentViewModel);
+                }
+            }
+
+            return equipmentsResult;
+        }
+
+        [HttpGet]
         [Route("get_unrelated_offer_equipments/{offer_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
             int offer_id, bool show_all = false)

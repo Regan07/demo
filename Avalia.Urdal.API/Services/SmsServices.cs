@@ -131,41 +131,44 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
-                var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-                if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                if (!string.IsNullOrEmpty(response))
                 {
-                    var userId = _userId;
-                    foreach (var message in result.data.messages)
+                    var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
+                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                     {
-                        var smsView = mapSmsToView(message);
-                        //add sent track
-                        SmsSentTrack smsSentTrack = new SmsSentTrack();
-                        smsSentTrack.SentBy = userId;
-                        smsSentTrack.DateOn = DateTime.Now;
-                        smsSentTrack.To = smsView.To;
-                        if (!string.IsNullOrEmpty(message.custom_string))
+                        var userId = _userId;
+                        foreach (var message in result.data.messages)
                         {
-                            try
+                            var smsView = mapSmsToView(message);
+                            //add sent track
+                            SmsSentTrack smsSentTrack = new SmsSentTrack();
+                            smsSentTrack.SentBy = userId;
+                            smsSentTrack.DateOn = DateTime.Now;
+                            smsSentTrack.To = smsView.To;
+                            if (!string.IsNullOrEmpty(message.custom_string))
                             {
-                                var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
-
-                                if (moduleRef != null)
+                                try
                                 {
-                                    smsSentTrack.ModuleId = moduleRef.ModuleId;
-                                    smsSentTrack.RecordId = moduleRef.RecordId;
+                                    var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
+
+                                    if (moduleRef != null)
+                                    {
+                                        smsSentTrack.ModuleId = moduleRef.ModuleId;
+                                        smsSentTrack.RecordId = moduleRef.RecordId;
+                                    }
+                                } catch
+                                {
+
                                 }
-                            } catch
-                            {
 
                             }
-
+                            smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                            await _smsSentTrackRepository.Add(smsSentTrack);
                         }
-                        smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
-                        await _smsSentTrackRepository.Add(smsSentTrack);
+                    } else
+                    {
+                        return false;
                     }
-                } else
-                {
-                    return false;
                 }
             }
             return true;
