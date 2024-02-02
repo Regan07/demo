@@ -2704,6 +2704,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? GetInvoiceCopy { get; set; }
         public string Phone_Dialcode { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool? IsMain { get; set; }
     }
 
     /// <summary>
