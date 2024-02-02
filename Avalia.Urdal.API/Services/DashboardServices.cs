@@ -341,7 +341,7 @@ namespace Avalia.Urdal.API.Services
                 DTO_UserSimplifiedModel userSimplifiedModel = new DTO_UserSimplifiedModel();
                 userSimplifiedModel.Id = -1;
                 userSimplifiedModel.Name = "TILGJENGELIG";
-                usersWithUnassingedUser.Add(userSimplifiedModel);
+                usersWithUnassingedUser.Insert(0, userSimplifiedModel);
             }
             if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
             {

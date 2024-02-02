@@ -600,7 +600,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService)
+        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService) // Don't change Parameters to actual object here, we are using this to update only few props
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)

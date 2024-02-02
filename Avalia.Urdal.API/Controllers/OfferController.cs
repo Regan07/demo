@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CommonSetting> _settingsRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -88,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CommonSetting> settingsRepository,
 
 
             IMapper mapper
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _settingsRepository = settingsRepository;
 
 
             userId = _authServices.GetUserId();
@@ -1244,20 +1247,11 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, string headerString = "")//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
-
-
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OfferTemplates/OfferPdfFooterPageInfo.txt";
-            var footerHtml = string.Empty;
-            //Read License template file 
-            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
-            {
-                footerHtml = sr.ReadToEnd();
-            }
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -1487,7 +1481,35 @@ namespace Avalia.Urdal.API.Controllers
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
-            return GeneratePdfReport(htmlContent, offerNumber, headerString);
+            
+            string offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterPageInfo.txt";
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            }
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
+            var footerText = string.Empty;
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+                footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+                footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+                footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            }
+
+            return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
         }
     }
 }
