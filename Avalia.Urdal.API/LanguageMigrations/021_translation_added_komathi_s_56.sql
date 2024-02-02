@@ -497,7 +497,7 @@ END
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'receivedTotal')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'receivedTotal', N'Rec.total', N'Rec.total',  N'Rec.total', N'Rec.total')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'receivedTotal', N'Mottatt', N'Mottatt',  N'Mottatt', N'Mottatt')
 END
 
    
