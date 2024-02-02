@@ -758,9 +758,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (orderid > 0)
                 {
-                    var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository
-                        
-                        .GetMultiple(x => x.OrderId == orderid
+                    var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
                                                                                                                 && x.ModuleType == Constants.PRODUCT);
 
                     if(orderEarningAndDiscounts != null &&  orderEarningAndDiscounts.Any())
