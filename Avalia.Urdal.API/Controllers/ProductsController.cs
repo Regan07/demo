@@ -758,10 +758,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (orderid > 0)
                 {
-                    var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
+                    var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository
+                        
+                        .GetMultiple(x => x.OrderId == orderid
                                                                                                                 && x.ModuleType == Constants.PRODUCT);
 
-                    if(orderEarningAndDiscounts != null &&  orderEarningAndDiscounts.Count() > 0)
+                    if(orderEarningAndDiscounts != null &&  orderEarningAndDiscounts.Any())
                     {
                         var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -770,7 +772,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
 
-                        if (orderEarningAndDiscounts.Count() > 0 || earningWithoutGroupSelected != null || discountWithoutGroupSelected != null)
+                        if (orderEarningAndDiscounts.Any() || earningWithoutGroupSelected != null || discountWithoutGroupSelected != null)
                         {
 
 
@@ -834,7 +836,7 @@ namespace Avalia.Urdal.API.Controllers
                     var offerEarningAndDiscounts = await _offerEarningAndDiscountRepository.GetMultiple(x => x.OfferId == offerid
                                                                                                                 && x.ModuleType == Constants.PRODUCT);
 
-                    if(offerEarningAndDiscounts != null && offerEarningAndDiscounts.Count() > 0)
+                    if(offerEarningAndDiscounts != null && offerEarningAndDiscounts.Any())
                     {
                         var discountWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -844,7 +846,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         offerEarningAndDiscounts = offerEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
 
-                        if (offerEarningAndDiscounts.Count() > 0 || discountWithoutGroupSelected != null)
+                        if (offerEarningAndDiscounts.Any() || discountWithoutGroupSelected != null)
                         {
                             foreach (var product in productSearchModels)
                             {
