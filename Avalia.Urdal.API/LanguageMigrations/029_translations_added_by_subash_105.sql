@@ -1393,3 +1393,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'completeAll', N'Complete all', N'Fullfør alle', N'Complete all', N'Complete all')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'searchLocation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'searchLocation', N'Search by location', N'Search by location', N'Search by location', N'Search by location')
+END;

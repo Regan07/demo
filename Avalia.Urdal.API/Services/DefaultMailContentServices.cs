@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
-            if (moduleFields != null && moduleFields.Count > 0)
+            if (moduleFields != null && moduleFields.Any())
             {
                 /*Replace placeholders by values for modules*/
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();

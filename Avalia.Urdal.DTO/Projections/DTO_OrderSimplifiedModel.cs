@@ -43,6 +43,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string SharePoint_Id { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithNameAndResponsible : DTO_OrderSimplifiedModelWithName
+    {
+        public virtual int? Responsible_Id { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
     {
         public virtual int? Type_Id { get; set; }
@@ -124,7 +129,7 @@ namespace Avalia.Urdal.DTO.Projections
         public int Number { get; set; }
         public string Name { get; set; }
     }
-        public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
+    public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
     {
         public virtual DateTime? Start_Date { get; set; }
         public virtual int? Order_Id { get; set; }

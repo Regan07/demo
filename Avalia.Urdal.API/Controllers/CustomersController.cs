@@ -164,6 +164,26 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
+        [HttpPost]
+        [Route("search_customers")]
+        public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            CustomerSearch searchModel)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select Top(50) * from Customer
+                        Where Customer.IsActive = 1
+	                        AND 
+	                        (IsCustomer = 1 OR IsPrivateCustomer = 1)
+	                        AND
+	                        Name Like '%'+@searchTerm+'%'";
+            parameters.Add("@searchTerm", searchModel.SearchTerm ?? string.Empty);
+            if (searchModel.UserId > 0) query += $"AND (ResponsibleId = {searchModel.UserId} OR SecondaryResponsibleId = {searchModel.UserId})";
+            var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
+            return results;
+        }
+
         [HttpGet]
         [Route("bulk_insert_dummy_data/{count}")]
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
@@ -329,6 +349,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
+
+                newObj.UpdatedAt = DateTime.Now;
+                newObj.UpdatedBy = _authServices.GetUserId();
+
+                newObj = await _dBRepository.Update(newObj);
 
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
@@ -579,10 +604,13 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var model in updateableRecords)
                     {
                         var oldObj = CommonHelper.Clone(model);
-                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
-                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) oldObj.ResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) oldObj.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
 
-                        var newObj = await _dBRepository.Update(model);
+                        oldObj.UpdatedAt = DateTime.Now;
+                        oldObj.UpdatedBy = _authServices.GetUserId();
+
+                        var newObj = await _dBRepository.Update(oldObj);
                     }
                 }
                 return true;

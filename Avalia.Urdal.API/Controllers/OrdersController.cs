@@ -25,12 +25,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
-using OfficeOpenXml.FormulaParsing.Utilities;
-using AutoMapper.Execution;
-using NuGet.Packaging.Signing;
-using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
@@ -57,6 +52,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -86,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<TextTemplate> textTemplateRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -114,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoicesRepository = invoicesRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _currencyListRepository = currencyListRepository;
+            _textTemplateRepository = textTemplateRepository;
             _currencyServices = currencyServices;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
@@ -849,7 +848,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (equipmentAsMachineEnabled)
                     {
-                        obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
+                        obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
                     }
 
 
@@ -916,29 +915,83 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_description_from_order_equipment/{order_id}")]
-        public async Task<ActionResult<string>> GetDescriptionFromOrderEquipment(
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices] IDBRepository<Translation> translationRepository,
-            int order_id)
+        [Route("get_related_equipment_description/{id}")]
+        public async Task<ActionResult<string>> EquipmentDescription([FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+             [FromServices] IDBRepository<Equipment> equipmentRepository,
+            int id)
         {
+            var orderEquipmentObj = await orderEquipmentRepository.GetSingle(x => x.Order_Id == id);
             var description = string.Empty;
-            var firstOrderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order_id);
-            if (firstOrderEquipment != null)
+            if (orderEquipmentObj != null)
             {
-                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == firstOrderEquipment.Equipment_Id);
+                var equipmentObj = await equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
                 if (equipmentObj != null)
                 {
-                    var allFabricates = await equipmentFabricateRepository.GetAll();
-                    var allModels = await equipmentModelRepository.GetAll();
-                    var transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "producer")
-                                                                                                        || (x.SectionKey == "products" && x.Key == "model")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "pnr"));
-                    description = constructOrderDescriptionFromEquipment(equipmentObj, transltionObjsForDescription, allFabricates, allModels);
+                    description = equipmentObj.Description;
+                }
+            }
+            return description;
+        }
+
+        [HttpGet]
+        [Route("get_overview_products_description/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescription([FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+                                                                            [FromServices] IDBRepository<Product> productRepository,
+                                                                            int id)
+        {
+            var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+            var description = String.Empty;
+            if (offerProducts.Any())
+            {
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var product in products)
+                    {
+                        description += product.StandardOfferText;
+                    }
+                }
+            }
+            return description;
+        }
+
+
+        [HttpGet]
+        [Route("get_order_equipment_description")]
+        public async Task<string> GetOrderEquipmentDescriptionContent(int order_id, int equipmentId)
+        {
+            var description = string.Empty;
+            var templateContent = await _textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
+            if (templateContent != null)
+            {
+                description = templateContent.Content;
+            }
+
+            if (equipmentId == 0 && order_id > 0)
+            {
+                var firstOrderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == order_id);
+                if (firstOrderEquipment != null)
+                {
+                    equipmentId = firstOrderEquipment.Equipment_Id;
+                }
+            }
+
+            var moduleFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            if (moduleFields != null && moduleFields.Any())
+            {
+                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+
+                foreach (var moduleField in moduleFields)
+                {
+                    string placeholder = "{" + moduleField.Name + "}";
+                    if (description.Contains(placeholder))
+                    {
+                        var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
+                        var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                        valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                        description = description.Replace(placeholder, valueToSet);
+                    }
                 }
             }
 
@@ -1051,50 +1104,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-        private string constructOrderDescriptionFromEquipment(Equipment equipment, IEnumerable<Translation> transltionObjsForDescription, IEnumerable<EquipmentFabricate> allFabricates, IEnumerable<EquipmentModel> allModels)
-        {
-            // construct description
-            var serialNoTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "serialNumber"))?.No_Value;
-            if (string.IsNullOrEmpty(serialNoTranslation)) serialNoTranslation = "Serial Number";
-            var hourMeterTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "hourmeter"))?.No_Value;
-            if (string.IsNullOrEmpty(hourMeterTranslation)) hourMeterTranslation = "Hourmeter";
-            var fabricateTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "producer"))?.No_Value;
-            if (string.IsNullOrEmpty(fabricateTranslation)) fabricateTranslation = "Fabricate";
-            string fabricateName = string.Empty;
-            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id > 0)
-            {
-                var equipmentFabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
-                if (equipmentFabricate != null)
-                {
-                    fabricateName = equipmentFabricate.Name;
-                }
-            }
-            var modelTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "products" && x.Key == "model"))?.No_Value;
-            if (string.IsNullOrEmpty(modelTranslation)) modelTranslation = "Model";
-            string modelName = string.Empty;
-            if (equipment.Model_Id != null && equipment.Model_Id > 0)
-            {
-                var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
-                if (equipmentModel != null)
-                {
-                    modelName = equipmentModel.Name;
-                }
-            }
-            var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
-            if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
-
-            var descriptionProps = new List<string>()
-            {
-                $"{serialNoTranslation} : {equipment.Serial_Number}",
-                $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}",
-                $"{fabricateTranslation}: {fabricateName}",
-                $"{modelTranslation} : {modelName}",
-                $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}"
-            };
-
-            return String.Join("<br>", descriptionProps.ToArray());
-        }
 
         [HttpPost]
         [Route("create_orders_from_facility")]
@@ -2253,7 +2262,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var pdfName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
@@ -2261,7 +2271,8 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await _orderServices.GetReportResult(shareReportModel);
                 string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
@@ -2270,20 +2281,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;

@@ -482,7 +482,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut]
         [Route("rename")]
-        public async Task<ActionResult<bool>> Rename(SharePointFolder model)
+        public async Task<ActionResult<SharePointFolder>> Rename(SharePointFolder model)
         {
             return await _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
@@ -997,11 +997,13 @@ namespace Avalia.Urdal.API.Controllers
                         var boligmappaFileId = await boligmappaServices.UploadFile(model, orderObj.Boligmappa_Number, spFilePath);
                         if (boligmappaFileId > 0)
                         {
-                            var history = new BoligmappaFileUploadHistory();
-                            history.OrderId = orderObj.Id;
-                            history.BoligmappaNumber = orderObj.Boligmappa_Number;
-                            history.BoligmappaFileId = boligmappaFileId;
-                            history.FilePath = file_id;
+                            var history = new BoligmappaFileUploadHistory
+                            {
+                                OrderId = orderObj.Id,
+                                BoligmappaNumber = orderObj.Boligmappa_Number,
+                                BoligmappaFileId = boligmappaFileId,
+                                FilePath = file_id
+                            };
 
                             history = await boligmappaFileUploadHistoryRepository.Add(history);
                             

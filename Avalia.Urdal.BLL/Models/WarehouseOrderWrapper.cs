@@ -44,6 +44,10 @@ namespace Avalia.Urdal.BLL.Models
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
         public string ProductName { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductCostPrice { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductSupplierDiscountedPrice { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
         
@@ -164,6 +168,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderId { get; set; }
         public int? SaleOrderNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? UnitCost { get; set; }
     }
 
     public class WINWrapper

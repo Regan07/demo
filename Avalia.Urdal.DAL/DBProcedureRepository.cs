@@ -9,6 +9,7 @@ using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -1098,14 +1099,44 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 	                    ,LeadStatus.Color as Lead_Status_After_Color
                     from CustomerCallHistory 
                     Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
+                    LEFT JOIN [Lead] ON [Lead].Id = CustomerCallHistory.LeadId
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
-	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                        AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
+                    ";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@dateFrom", filter.StartDate);
                 parameters.Add("@dateTill", filter.EndDate);
+                string userIds = string.Empty;
+                if (filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    userIds = JsonConvert.SerializeObject(filter.UserIds);
+                }
+                parameters.Add("@userIds", userIds);
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
+        public async Task<IEnumerable<MailHistoryByMailTemplatesReportResult>> GetMailHistoryForChart(ViewTypeDatePeriodFilterModel filter)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    Select MailSentHistory.*
+	                    ,MailTemplate.Title as MailTemplateName
+                    from MailSentHistory 
+                    Left join MailTemplate ON MailTemplate.Id = MailSentHistory.TemplateId
+                    Where (MailSentHistory.TemplateId is not null AND MailSentHistory.TemplateId != 0)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@dateFrom", filter.StartDate);
+                parameters.Add("@dateTill", filter.EndDate);
+                return await _con.QueryAsync<MailHistoryByMailTemplatesReportResult>(query, parameters, commandType: CommandType.Text);
             }
         }
 
@@ -1338,6 +1369,26 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                             Group by City";
                 DynamicParameters parameters = new DynamicParameters();
                 var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
+        public async Task<IEnumerable<LeadIndustryCodesListModel>> ReadIndustryCodeFromAllLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                            [IndustryCode],
+	                        IndustryText,
+	                        CONCAT_WS(' - ', NULLIF([IndustryCode], ''), NULLIF(IndustryText, '')) AS IndustryCodeWithText
+		                        FROM [Lead]
+		                        Where (IndustryCode is not null and IndustryCode != '' ) OR (IndustryText is not null and IndustryText != '')
+		                        Group by IndustryCode, IndustryText";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<LeadIndustryCodesListModel>(_query, parameters, commandType: CommandType.Text);
                 return result;
             }
         }

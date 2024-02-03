@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -12,6 +13,14 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Model_Name { get; set; }
         public string Fabricate_Name { get; set; }
+    }
+
+    public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
+    {
+        public List<DTO_OrderSimplifiedModelWithNameAndResponsible> Orders { get; set; }
+        public string Customer_Name { get; set; }
+        public virtual string Customer_Phone { get; set; }
+        public virtual string Customer_Phone_Dialcode { get; set; }
     }
 
     public class EquipmentViewWithBuilding : Equipment

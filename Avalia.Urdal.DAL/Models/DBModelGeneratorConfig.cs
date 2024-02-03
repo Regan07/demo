@@ -695,10 +695,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-        
+
         public virtual DateTime? LastMailSentAt { get; set; }
         public virtual int? SecondaryResponsibleId { get; set; }
         public virtual bool? CustomerClub { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+        public virtual int? UpdatedBy { get; set; }
 
     }
 
@@ -2356,6 +2360,12 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual bool? Is_WIN { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -2390,7 +2400,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
 
-}
+    }
 
     /// <summary>
     /// A class which represents the WarehouseLocation table.
@@ -2633,6 +2643,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeliveryAddress { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
@@ -2691,6 +2703,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? GetInvoiceCopy { get; set; }
         public string Phone_Dialcode { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool? IsMain { get; set; }
     }
 
     /// <summary>
@@ -2708,6 +2721,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual DateTime? RefreshToken_ExpiresIn { get; set; }
+        public virtual string TokenRenewalHangfireJobId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TextTemplate table.
+    /// </summary>
+    [Table("TextTemplate", Schema = "dbo")]
+    public partial class TextTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
     }
 
     /// <summary>
@@ -2782,6 +2811,9 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? SaleOrderId { get; set; }
         public virtual int? SaleOrderlineId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -2889,6 +2921,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? UnitQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3119,6 +3157,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3424,6 +3465,12 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -3529,6 +3576,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? OcOrderId { get; set; }
         public virtual int? SbOrderId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discounted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
     }
 
     /// <summary>
@@ -4039,6 +4092,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the EquipmentCategory table.
+    /// </summary>
+    [Table("EquipmentOwnStatusList", Schema = "dbo")]
+    public partial class EquipmentOwnStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+
     /// <summary>
     /// A class which represents the InternalEquipmentCategory table.
     /// </summary>
@@ -4233,6 +4302,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Fabricate_Id { get; set; }
         public virtual int? Model_Id { get; set; }
         public virtual int? Type_Id { get; set; }
+        public virtual int? Status_Id { get; set; }
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
@@ -5621,6 +5691,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
         public virtual string BankGuaranteeReminderJobId { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
+        public virtual DateTime? OrderDate { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
@@ -5936,6 +6009,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsResponsibleOrParticipantRequired { get; set; }
         public virtual bool RestrictInvoiceCreation { get; set; }
         public virtual int? Position { get; set; }
+        public virtual bool? IsNotPlanned { get; set; }
+
     }
 
     /// <summary>
@@ -6693,6 +6768,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual int? CallTrackingId { get; set; }
+        public virtual int? EquipmentId { get; set; }
 
     }
 
@@ -6798,6 +6874,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Body { get; set; }
         public virtual DateTime SentOn { get; set; }
         public virtual int SentBy { get; set; }
+        public virtual int TemplateId { get; set; }
     }
 
     /// <summary>
@@ -6919,4 +6996,3 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 }
-

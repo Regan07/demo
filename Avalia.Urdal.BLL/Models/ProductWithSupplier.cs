@@ -20,6 +20,7 @@ namespace Avalia.Urdal.BLL.Models
     public class PackageProduct
     {
         public string SupplierCurrency { get; set; }
+        public int? SupplierCurrencyId { get; set; }
         public ProductWithWorkflowWIN Product { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

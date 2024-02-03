@@ -20,6 +20,13 @@ namespace Avalia.Urdal.BLL.Models
         public bool FromPwa { get; set; }
     }
 
+    public class AvailableTenantsViewModel
+    {
+        public string Name { get; set; }
+        public string CustomerDomain { get; set; }
+        public string Domain { get; set; }
+    }
+
     public class AuthUserInfoModel
     {
         public CommonSetting CommonSetting { get; set; }

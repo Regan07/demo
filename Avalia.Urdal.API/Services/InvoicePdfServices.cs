@@ -1162,7 +1162,7 @@ namespace Avalia.Urdal.API.Services
                             " + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @":
                         </div>
                         <div class='col-xs-7'>
-                            " + payload.Number + @"
+                            " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
@@ -1547,7 +1547,7 @@ namespace Avalia.Urdal.API.Services
                                 <div class='col-xs-12'>
                                   <h1 class='text-right'>
                                     <span class='fw-bold " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @"</span> 
-                                    <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") +@"'>#" + payload.Number + @"</span>
+                                    <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") +@"'>#" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</span>
                                   </h1>
                                 </div>
                               <div class='col-xs-12 pl-3'>
@@ -1568,8 +1568,8 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
+                                    <td class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
+                                    <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
@@ -1941,8 +1941,8 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
+                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
+                                    <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
@@ -2102,7 +2102,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach(var building in buildings)
                 {
-                    assignmentAddress += $"<tr><td class='fw-bold'  width='100%'>" + building.Short_Name + '-' + building.Address + ',' + building.Zip + ' ' + building.City +"</td></tr>";
+                    assignmentAddress += $"<tr><td class='fw-bold' width='100%'>" + building.Short_Name + '-' + building.Address + ',' + building.Zip + ' ' + building.City +"</td></tr>";
                 }
                 foreach (var item in invoiceItems)
                 {
@@ -2314,8 +2314,8 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
+                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
+                                    <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
@@ -2384,7 +2384,7 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm table-border'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
-                                    <th colspan='2' class='text-center'>" + translation.assignmentAddress +@"</th>
+                                    <th class='text-center'>" + translation.assignmentAddress +@"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -2681,8 +2681,8 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
+                                    <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
+                                    <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
@@ -3026,7 +3026,7 @@ namespace Avalia.Urdal.API.Services
                                 " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
                             </div>
                             <div class='col-xs-7'>
-                                " + payload.Number + @"
+                                " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
                             </div>
                             <div class='clearfix'></div>
                             <div class='col-xs-5'>
@@ -3183,8 +3183,8 @@ namespace Avalia.Urdal.API.Services
                                         <td class='text-right'>" + payload.KidNumber + @"</td>
                                         </tr>
                                         <tr class='mt-1'>
-                                        <th>"+ translation.invoice_num + @"</th>
-                                        <td class='text-right'>" + payload.Number + @"</td>
+                                        <th>"+ (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</th>
+                                        <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                         </tr>
                                         <tr class='mt-1'>
                                         <th>" + translation.bankAccount + @"</th>
@@ -3440,7 +3440,7 @@ namespace Avalia.Urdal.API.Services
                                 <div class='col-xs-12'>
                                   <h1 class='text-right'>
                                     <span class='fw-bold " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @"</span> 
-                                    <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>#" + payload.Number + @"</span>
+                                    <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>#" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</span>
                                   </h1>
                                 </div>
                               <div class='col-xs-12 pl-3'>
@@ -3461,8 +3461,8 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
+                                    <td class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
+                                    <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>

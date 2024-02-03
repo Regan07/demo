@@ -24,6 +24,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -177,6 +178,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await dBProcedureRepository.ReadCitiesFromAllLeads();
             return result.OrderBy(x => x).ToList();
+        }
+
+        [HttpPost]
+        [Route("read_industrycodes_from_all_lead")]
+        public async Task<ActionResult<List<LeadIndustryCodesListModel>>> ReadIndustryCodeFromAllLeads([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var result = await dBProcedureRepository.ReadIndustryCodeFromAllLeads();
+            return result.OrderBy(x => x.IndustryCodeWithText).ToList();
         }
 
         [HttpPost]
@@ -441,35 +450,42 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", sortOrder);
 
             var statusIds = string.Empty;
-            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
+            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Any())
             {
                 statusIds = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
             parameters.Add("@statusIds", statusIds);
 
             var secondaryStatusIds = string.Empty;
-            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Count > 0)
+            if (paginationRequest.SecondaryStatusIds != null && paginationRequest.SecondaryStatusIds.Any())
             {
                 secondaryStatusIds = JsonConvert.SerializeObject(paginationRequest.SecondaryStatusIds);
             }
             parameters.Add("@secondaryStatusIds", secondaryStatusIds);
 
             var responsibleIds = string.Empty;
-            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
             {
                 responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
             var cites = string.Empty;
-            if (paginationRequest.Cities != null && paginationRequest.Cities.Count > 0)
+            if (paginationRequest.Cities != null && paginationRequest.Cities.Any())
             {
                 cites = JsonConvert.SerializeObject(paginationRequest.Cities);
             }
             parameters.Add("@cites", cites);
 
+            var industryCodes = string.Empty;
+            if (paginationRequest.IndustryCodes != null && paginationRequest.IndustryCodes.Any())
+            {
+                industryCodes = JsonConvert.SerializeObject(paginationRequest.IndustryCodes);
+            }
+            parameters.Add("@industryCodes", industryCodes);
+
             var secondaryResponsibleIds= string.Empty;
-            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
+            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Any())
             {
                 secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
             }
@@ -507,29 +523,75 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_update")]
-        public async Task<ActionResult<bool>> BulkUpdate(LeadBulkUpdate bulkUpdate)
+        public async Task<ActionResult<bool>> BulkUpdate(BulkUpdateOnProperty bulkUpdate)
         {
-            if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0)
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0 && !string.IsNullOrEmpty(bulkUpdate.PropertyKey))
             {
-                var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                var updateableAllRecords = await _commonManipulations.GetAll();
+                var updateableRecords = updateableAllRecords.Where(x => bulkUpdate.RecordIds.Contains(x.Id));
                 if (updateableRecords != null && updateableRecords.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.SecondaryResponsibleId  != 0 || bulkUpdate.StatusId != 0 || bulkUpdate.SecondaryStatusId != 0)
+                    foreach (var model in updateableRecords)
                     {
-                        foreach (var model in updateableRecords)
-                        {
-                            var oldObj = CommonHelper.Clone(model);
-                            if (bulkUpdate.ResponsibleId != 0) model.Responsible = bulkUpdate.ResponsibleId;
-                            if (bulkUpdate.SecondaryResponsibleId != 0) model.SecondaryResponsibleId = bulkUpdate.SecondaryResponsibleId;
-                            if (bulkUpdate.StatusId != 0) model.Status = bulkUpdate.StatusId;
-                            if (bulkUpdate.SecondaryStatusId != 0) model.SecondaryStatus = bulkUpdate.SecondaryStatusId;
-                            model.UpdatedBy = userId;
-                            model.UpdatedOn = DateTime.Now;
-                            var newObj = await _commonManipulations.Update(model);
+                        var oldObj = CommonHelper.Clone(model);
 
-                            await _leadServices.AddHistoryAsync(newObj, oldObj);
-                        }
+                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) model.Responsible = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) model.Status = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) model.SecondaryStatus = bulkUpdate.PropertyIntValue;
+
+                        model.UpdatedBy = userId;
+                        model.UpdatedOn = DateTime.Now;
+                        var newObj = await _commonManipulations.Update(model);
+
+                        await _leadServices.AddHistoryAsync(newObj, oldObj);
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
+        [Route("bulk_update_on_all")]
+        public async Task<ActionResult<bool>> BulkUpdateOnAll(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            LeadBulkUpdateOnAllMatched modelObj)
+        {
+            LeadPaginationRequest paginationRequest = modelObj.PaginationRequest;
+            BulkUpdateOnProperty bulkUpdate = modelObj.LeadBulkUpdate;
+
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0)
+            {
+                paginationRequest.rowsPerPage = 0;
+                if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+
+                var parameters = constructPaginationParams(paginationRequest);
+
+                var items = await dBProcedureRepository.PaginateLeads(parameters);
+
+                var recordIds = items.Select(x => x.Id);
+
+                var updateableAllRecords = await _commonManipulations.GetAll();
+                var updateableRecords = updateableAllRecords.Where(x => recordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    foreach (var model in updateableRecords)
+                    {
+                        var oldObj = CommonHelper.Clone(model);
+
+                        if (bulkUpdate.PropertyKey == "Responsible".ToLower()) model.Responsible = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) model.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "Status".ToLower()) model.Status = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryStatus".ToLower()) model.SecondaryStatus = bulkUpdate.PropertyIntValue;
+
+                        model.UpdatedBy = userId;
+                        model.UpdatedOn = DateTime.Now;
+                        var newObj = await _commonManipulations.Update(model);
+
+                        await _leadServices.AddHistoryAsync(newObj, oldObj);
                     }
                 }
                 return true;
@@ -538,7 +600,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService)
+        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService) // Don't change Parameters to actual object here, we are using this to update only few props
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)

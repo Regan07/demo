@@ -22,13 +22,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IAuthServices _authServices;
+        private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
-            IDBRepository<SmsSentTrack> smsSentTrackRepository,
-            IAuthServices authServices)
+                            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+                            IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _authServices = authServices;
+
+            _userId = _authServices.GetUserId();
         }
 
         public SmsServices(IConfiguration configuration, string dbName)
@@ -128,41 +131,44 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
-                var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-                if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                if (!string.IsNullOrEmpty(response))
                 {
-                    var userId = _authServices.GetUserId();
-                    foreach (var message in result.data.messages)
+                    var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
+                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                     {
-                        var smsView = mapSmsToView(message);
-                        //add sent track
-                        SmsSentTrack smsSentTrack = new SmsSentTrack();
-                        smsSentTrack.SentBy = userId;
-                        smsSentTrack.DateOn = DateTime.Now;
-                        smsSentTrack.To = smsView.To;
-                        if (!string.IsNullOrEmpty(message.custom_string))
+                        var userId = _userId;
+                        foreach (var message in result.data.messages)
                         {
-                            try
+                            var smsView = mapSmsToView(message);
+                            //add sent track
+                            SmsSentTrack smsSentTrack = new SmsSentTrack();
+                            smsSentTrack.SentBy = userId;
+                            smsSentTrack.DateOn = DateTime.Now;
+                            smsSentTrack.To = smsView.To;
+                            if (!string.IsNullOrEmpty(message.custom_string))
                             {
-                                var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
-
-                                if (moduleRef != null)
+                                try
                                 {
-                                    smsSentTrack.ModuleId = moduleRef.ModuleId;
-                                    smsSentTrack.RecordId = moduleRef.RecordId;
+                                    var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
+
+                                    if (moduleRef != null)
+                                    {
+                                        smsSentTrack.ModuleId = moduleRef.ModuleId;
+                                        smsSentTrack.RecordId = moduleRef.RecordId;
+                                    }
+                                } catch
+                                {
+
                                 }
-                            } catch
-                            {
 
                             }
-
+                            smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                            await _smsSentTrackRepository.Add(smsSentTrack);
                         }
-                        smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
-                        await _smsSentTrackRepository.Add(smsSentTrack);
+                    } else
+                    {
+                        return false;
                     }
-                } else
-                {
-                    return false;
                 }
             }
             return true;

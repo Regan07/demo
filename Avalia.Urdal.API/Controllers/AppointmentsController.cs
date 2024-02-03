@@ -44,7 +44,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOutlookServices _outlookServices;
         private readonly ICalendarServices _calendarServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IBackgroundJobClient _backgroundJobClient;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IAppointmentBackgroundServices _appointmentReminderServices;
@@ -56,7 +55,6 @@ namespace Avalia.Urdal.API.Controllers
                                        IOutlookServices outlookServices,
                                        ICalendarServices calendarServices,
                                        ISmtpMailboxServices smtpMailboxServices,
-                                       IBackgroundJobClient backgroundJobClient,
                                        IConfiguration configuration,
                                        IAuthServices authServices,
                                        IAppointmentBackgroundServices appointmentReminderServices)
@@ -69,7 +67,6 @@ namespace Avalia.Urdal.API.Controllers
             _calendarServices = calendarServices;
             _smtpMailboxServices = smtpMailboxServices;
             _adminRepository = adminRepository;
-            _backgroundJobClient = backgroundJobClient;
             _configuration = configuration;
             _authServices = authServices;
             _appointmentReminderServices = appointmentReminderServices;
@@ -185,41 +182,37 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<Appointment> AddAppointmentSync(Appointment newObj, string domain)
         {
+            // bool haveOutlookEventSync = false;
+            // if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+
+            // Call Appointment created event!
+            await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
+            // Sync appointment to Outlook!
+            await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
+
             if (domain == "avalia")
             {
                 domain = "avalia_no";
             }
-            var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
-            bool haveOutlookEventSync = false;
-            if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
 
-            // Call Appointment created event!
-            await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED, haveOutlookEventSync);
-            // Sync appointment to Outlook!
-            await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
-
-            if (newObj.ReminderInMins != null && newObj.ReminderInMins > 0)
+            if (!string.IsNullOrEmpty(domain))
             {
-                if (domain != null)
+                var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
+                    
+                if (tenantObj != null)
                 {
-                    if (tenantObj != null)
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
+                    var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
+                    if (noticationView != null)
                     {
-                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_backgroundJobClient, _configuration, _smtpConfiguration);
-                        var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
-                        if (noticationView != null)
-                        {
-                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
-                            newObj.HangfireJobId = jobId;
-                            newObj = await _commonManipulations.Update(newObj);
-                        }
-                    }
-                    else
-                    {
-                        throw new Exception($"No such tenant ({domain}) found!");
+                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                        newObj.HangfireJobId = jobId;
+                        newObj = await _commonManipulations.Update(newObj);
                     }
                 }
             }
+
             // await _outlookServices.CreateOrUpdateRecurrentEvents(newObj);
             return newObj;
         }
@@ -227,70 +220,51 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<Appointment> UpdateAppointmentSync(Appointment mappedSavedModel, Appointment newObj, string domain)
         {
             HasAppointmentUpdate hasAppointmentUpdate = CheckDiscrepancy(mappedSavedModel, newObj);
-            if (domain == "avalia")
-            {
-                domain = "avalia_no";
-            }
-            var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
-            bool haveOutlookEventSync = false;
-            if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+
+            var userId = _authServices.GetUserId();
+            var dbName = _authServices.GetDbName();
+
             if (hasAppointmentUpdate.HasDiscrepancy)
             {
-                // Call Appointment updated Event!
-                await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_UPDATED, haveOutlookEventSync);
+                await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_UPDATED);
             }
 
             var updateDataModel = CommonHelper.Clone(newObj);
             updateDataModel.UpdatedOn = DateTime.Now;
-            updateDataModel.UpdatedBy = _authServices.GetUserId();
-
-            // If reminder is removed from the model then delete the job!
-            if (updateDataModel.ReminderInMins == null || updateDataModel.ReminderInMins == 0)
-            {
-                if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
-                {
-                    _appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
-                }
-            }
+            updateDataModel.UpdatedBy = userId;
 
             // If the appointment's time has been modified then remove the existing Job and create new!
-            if (hasAppointmentUpdate.IsTimeModified)
+            // if (hasAppointmentUpdate.IsTimeModified)
             {
-                updateDataModel.IsReminderSent = false;
-
-                // remove existing job and create new!
-                if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
+                if (domain == "avalia")
                 {
-                    _appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
+                    domain = "avalia_no";
                 }
 
-                if (updateDataModel.ReminderInMins != null && updateDataModel.ReminderInMins > 0)
+                if (domain != null)
                 {
-                    if (domain != null)
-                    {
-                        if (tenantObj != null)
-                        {
-                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
 
-                            IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_backgroundJobClient,
-                                _configuration, _smtpConfiguration);
-                            var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
-                            if (noticationView != null)
-                            {
-                                string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
-                                updateDataModel.HangfireJobId = jobId;
-                            }
-                        }
-                        else
+                    if (tenantObj != null)
+                    {
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
+
+                        var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
+
+                        if (noticationView != null)
                         {
-                            throw new Exception($"No such tenant ({domain}) found!");
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
+
+                            updateDataModel.HangfireJobId = jobId;
                         }
                     }
                 }
             }
-            updateDataModel = await _commonManipulations.Update(updateDataModel);
 
-            // await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
+
+            updateDataModel = await _commonManipulations.Update(updateDataModel);
 
             //Update synced appointment to Outlook!
             await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
@@ -320,42 +294,42 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             string orderIds = string.Empty;
-            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Count > 0)
+            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Any())
             {
                 orderIds = JsonConvert.SerializeObject(paginationRequest.OrderIds);
             }
             parameters.Add("@orderIds", orderIds);
 
             string appointmentForIds = string.Empty;
-            if (paginationRequest.AppointmentForIds != null && paginationRequest.AppointmentForIds.Count > 0)
+            if (paginationRequest.AppointmentForIds != null && paginationRequest.AppointmentForIds.Any())
             {
                 appointmentForIds = JsonConvert.SerializeObject(paginationRequest.AppointmentForIds);
             }
             parameters.Add("@appointmentForIds", appointmentForIds);
 
             string type = string.Empty;
-            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Count > 0)
+            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Any())
             {
                 type = JsonConvert.SerializeObject(paginationRequest.TypeIds);
             }
             parameters.Add("@typeIds", type);
 
             string status = string.Empty;
-            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
+            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Any())
             {
                 status = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
             parameters.Add("@statusIds", status);
 
             string leads = string.Empty;
-            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Any())
             {
                 leads = JsonConvert.SerializeObject(paginationRequest.LeadIds);
             }
             parameters.Add("@leadIds", leads);
 
             string customers = string.Empty;
-            if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Count > 0)
+            if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Any())
             {
                 customers = JsonConvert.SerializeObject(paginationRequest.CustomerIds);
             }
@@ -382,7 +356,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
             appointmentPaginationResult.items = await dBProcedureRepository.P_PaginateAppointments(parameters);
-            appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Count() > 0 ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
+            appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Any() ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
 
             return appointmentPaginationResult;
         }
@@ -594,10 +568,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    if (!string.IsNullOrEmpty(obj.HangfireJobId))
-                    {
-                        _appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
-                    }
+                    _appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
 
                     await _commonManipulations.Delete(obj);
 
@@ -623,11 +594,8 @@ namespace Avalia.Urdal.API.Controllers
                     var appointmentObj = await _commonManipulations.GetById(obj.AppointmentId);
                     if(appointmentObj != null)
                     {
-                        if (!string.IsNullOrEmpty(appointmentObj.HangfireJobId))
-                        {
-                            _appointmentReminderServices.DeleteHangfireJobId(appointmentObj.HangfireJobId);
-                        }
-
+                        _appointmentReminderServices.DeleteHangfireJobId(appointmentObj.HangfireJobId);
+                        
                         await _commonManipulations.Delete(appointmentObj);
 
                         // Delete appointment from outlook calendar!

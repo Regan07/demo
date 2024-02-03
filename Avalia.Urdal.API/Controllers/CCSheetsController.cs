@@ -99,6 +99,33 @@ namespace Avalia.Urdal.API.Controllers
             }
             return obj;
         }
+
+        [HttpGet]
+        [Route("get_ccsheet_view/{id}")]
+        public async Task<ActionResult<CCSheetWrapper>> GetCCSheetView(int id, bool get_for_counting = false)//sheet id
+        {
+            var obj = await _ccServices.GetSheetView(id);
+            //if already counted once and coming to count again, change the status to recount
+            if (get_for_counting && obj.EditCount == 1)
+            {
+                obj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                var sheetObj = await _commonManipulations.GetById(id);
+                if (sheetObj != null)
+                {
+                    sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                    await _commonManipulations.Update(sheetObj);
+                }
+            }
+            return obj;
+        }
+
+        [HttpPost]
+        [Route("get_sheet_items_for_product/{sheetId}")]
+        public async Task<ActionResult<CCSheetItemViewModel>> GetSheetItemsForProduct(int sheetId, CCSheetItemsFilter ccsheetItemsFilter)
+        {
+            return await _ccServices.FindCCSheetItemFromPWA(sheetId, ccsheetItemsFilter);
+        }
+
         [HttpPost]
         [Route("generate_as_xlsx/{id}")]
         public async Task<ActionResult<string>> GenerateExcel(int id, Excel_File_Options excel_File_Options)
@@ -319,6 +346,8 @@ namespace Avalia.Urdal.API.Controllers
                         orderItem.LocationId = item.LocationId;
                         orderItem.CostPrice = item.CostPrice;
                         orderItem.CostPriceNOK = item.CostPrice;
+                        orderItem.Discounted = item.CostPrice;
+                        orderItem.DiscountedNOK = item.CostPrice;
                         var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == obj.WarehouseId && x.LocationId == item.LocationId);
                         if (productObj != null)
                         {

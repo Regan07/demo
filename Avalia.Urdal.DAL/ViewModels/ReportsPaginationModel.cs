@@ -112,4 +112,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Kickback { get; set; }
 
     }
+
+    public class MailHistoryByMailTemplatesReportResult : MailSentHistory
+    {
+        public string MailTemplateName { get; set; }
+        public string TemplateColor { get; set; }
+    }
 }

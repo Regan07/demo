@@ -145,6 +145,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool AvailableForRental { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
+        public List<int> OwnStatusIds { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {
@@ -312,6 +313,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> ResponsibleIds { get; set; }
         public List<string> Cities { get; set; }
+        public List<string> IndustryCodes { get; set; }
         public List<int> StatusIds { get; set; }
         public List<int> SecondaryStatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
@@ -366,5 +368,6 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> LeadIds { get; set; }
         public List<int> EmployeeIds { get; set; }
         public List<int> AppointmentIds { get; set; }
+        public List<int> EquipmentIds { get; set; }
     }
 }

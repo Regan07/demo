@@ -90,9 +90,23 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
+            var allWarehouseLocations = new List<WarehouseLocation>();
+            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
+            {
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
+                allWarehouseLocations = locations.ToList();
+            }
+
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+
+                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                {
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    paginationRequest.LocationIds = filteredLocationIds.ToList();
+                }
+
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
                 var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksPagination.ToList();
@@ -130,8 +144,21 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
+
+            var allWarehouseLocations = new List<WarehouseLocation>();
+            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
+            {
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
+                allWarehouseLocations = locations.ToList();
+            }
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
+                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                {
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    paginationRequest.LocationIds = filteredLocationIds.ToList();
+                }
+
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
                 return await dBProcedureRepository.GetPaginateStocksCount(parameters);
             }
@@ -171,8 +198,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
             }
+            string locationIds = string.Empty;
+            if (paginationRequest.LocationIds != null && paginationRequest.LocationIds.Count > 0)
+            {
+                locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
+            }
             parameters.Add("@searchterm", searchTerm);
             parameters.Add("@warehouseIds", warehouseIds);
+            parameters.Add("@locationIds", locationIds);
             parameters.Add("@productid", paginationRequest.ProductId ?? 0);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
@@ -432,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
                     var stock = receivedQties + adjustedQties;
                     if (stock != 0)
                     {
-                        decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                         costValue = costValue + (stock * costPrice);
                         productStock = productStock + stock;
                     }
@@ -570,7 +603,7 @@ namespace Avalia.Urdal.API.Controllers
                         var stock = receivedQties + adjustedQties;
                         if (stock != 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0;
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -724,6 +757,7 @@ namespace Avalia.Urdal.API.Controllers
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@searchterm", string.Empty);
                 parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@locationIds", string.Empty);
                 parameters.Add("@offset", 0);
                 parameters.Add("@limit", Int32.MaxValue);
                 parameters.Add("@productid", filter.ProductId ?? 0);
@@ -856,12 +890,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
                     }
                     getProductWithMinStock.Add(packageProduct);
                 }
@@ -988,12 +1024,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
 
                         packageProduct.SupplierId = getSupplier.SupplierId;
                         var supplierObj = allCustomers.FirstOrDefault(x => x.Id == getSupplier.SupplierId);
