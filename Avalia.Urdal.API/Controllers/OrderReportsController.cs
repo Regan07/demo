@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_confirmation_report_info/{order_id}")]
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
             [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -294,6 +295,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         orderRental.EquipmentName = equipment.Machine;
                     }
+                    orderRental.OrderRentalEquipmentProducts = (List<OrderRentalEquipmentProduct>)await _orderRentalEquipmentProductRepo.GetMultiple(x => x.RentalId == item.Id);
                     equipmentViews.Add(orderRental);
                 }
                 reportInfo.OrderRentalEquipments = equipmentViews;
