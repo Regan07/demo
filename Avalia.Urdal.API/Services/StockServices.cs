@@ -1567,6 +1567,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
                             orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                            orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                             await _orderMaterialManipulations.Update(orderOverviewObj);
                         }
                     }
