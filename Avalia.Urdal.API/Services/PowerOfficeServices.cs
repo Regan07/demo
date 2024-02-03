@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<Currency> currencyRepository,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
             IConfiguration configuration,
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             _productTaxRepository = productTaxRepository;
             _invoicePdfServices = invoicePdfServices;
             _currencyListRepository = currencyListRepository;
+            _currencyRepository = currencyRepository;
             _logger = logger;
             _configuration = configuration;
             _authServices = authServices;
@@ -1106,16 +1109,30 @@ namespace Avalia.Urdal.API.Services
 
             string currencyCode = _powerOfficeConfiguration.CurrencyCode;
 
+            double currencyExchangeRate = 1;
+
             if(orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
             {
                 var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
                 if(currencyListObj != null)
                 {
                     currencyCode = currencyListObj.Name ?? currencyCode;
+
+                    //get currency exchange rate
+                    var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyExchangeRateObj != null)
+                    {
+                        currencyExchangeRate = (double)currencyExchangeRateObj.ExchangeRate;
+                    }
                 }
             }
 
             outgoingInvoice.CurrencyCode = currencyCode;
+
+            outgoingInvoice.CurrencyRate = currencyExchangeRate;
+
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
 
