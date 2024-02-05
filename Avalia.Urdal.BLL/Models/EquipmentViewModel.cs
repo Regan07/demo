@@ -17,7 +17,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
     {
-        public List<DTO_OrderSimplifiedModelWithNameAndResponsible> Orders { get; set; }
+        public List<DTO_OrderSimplifiedModelForSosResponse> Orders { get; set; }
         public string Customer_Name { get; set; }
         public virtual string Customer_Phone { get; set; }
         public virtual string Customer_Phone_Dialcode { get; set; }

@@ -268,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
 
                 var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
-                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsible>(x => orderIds.Contains(x.Id));
+                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForSosResponse>(x => orderIds.Contains(x.Id));
 
                 foreach(var sosEquipment in sosEquipments)
                 {
@@ -281,7 +281,8 @@ namespace Avalia.Urdal.API.Controllers
                         TrackingDevice_Id = sosEquipment.TrackingDevice_Id,
                         TrackingDevice_Sos = sosEquipment.TrackingDevice_Sos,
                         TrackingDevice_SosDate = sosEquipment.TrackingDevice_SosDate,
-                        Orders = new List<DTO_OrderSimplifiedModelWithNameAndResponsible>()
+                        TrackingDevice_Sos_Data = sosEquipment.TrackingDevice_Sos_Data,
+                        Orders = new List<DTO_OrderSimplifiedModelForSosResponse>()
                     };
 
                     if (sosEquipmentViewModel.Customer_Id != null && sosEquipmentViewModel.Customer_Id > 0)
