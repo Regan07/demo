@@ -1687,8 +1687,7 @@ namespace Avalia.Urdal.API.Controllers
                     var orderNumber = CommonHelper.ParseStringToInt(parameters[nameof(Order.Number).ToLower()].ToString());
                     if (orderNumber != 0)
                     {
-                        // don't change this message, web has conditions with message content
-                        throw new Exception("Number Exists with another order...");
+                        throw new Exception("Number can't be changed...");
                     }
                 }
 
