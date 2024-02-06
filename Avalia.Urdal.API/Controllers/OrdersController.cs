@@ -1682,7 +1682,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                if (parameters.ContainsKey(nameof(Order.Number).ToLower()))
                 {
                     var orderNumber = CommonHelper.ParseStringToInt(parameters[nameof(Order.Number).ToLower()].ToString());
                     if (orderNumber != 0)
