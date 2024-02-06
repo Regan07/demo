@@ -2579,6 +2579,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateNumber { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string Admin_Message_For_Deviation { get; set; }
+        public virtual string Standard_Invoice_Text_English { get; set; }
 
     }
 
