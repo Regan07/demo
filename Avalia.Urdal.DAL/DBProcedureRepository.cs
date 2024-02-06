@@ -1131,11 +1131,18 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                     Left join MailTemplate ON MailTemplate.Id = MailSentHistory.TemplateId
                     Where (MailSentHistory.TemplateId is not null AND MailSentHistory.TemplateId != 0)
 	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
-	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                        AND (@userIds = '' OR (MailSentHistory.SentBy IN (SELECT value FROM OPENJSON(@userIds))))";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@dateFrom", filter.StartDate);
                 parameters.Add("@dateTill", filter.EndDate);
+                string userIds = string.Empty;
+                if (filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    userIds = JsonConvert.SerializeObject(filter.UserIds);
+                }
+                parameters.Add("@userIds", userIds);
                 return await _con.QueryAsync<MailHistoryByMailTemplatesReportResult>(query, parameters, commandType: CommandType.Text);
             }
         }
