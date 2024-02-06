@@ -722,7 +722,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
-            ShareAttachment share, int invoice_id, bool is_reminder = false)
+            ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
             try
@@ -783,14 +783,25 @@ namespace Avalia.Urdal.API.Controllers
                     if (share.Cc == null) share.Cc = new List<string>();
                     share.Cc.AddRange(ccContactEmails);
                 }
-
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                 if (is_reminder)
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
+
+                if (is_avalia_print)
+                {
+                    actionType = Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE;
+
+                    //if avalia print service, set to from appsettings, then make cc and bcc empty
+                    share.To = new List<string> { _configuration["AvaliaPrintServiceEmailAddress"] };
+                    share.Cc = null;
+                    share.Bcc = null;
+                }
+
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                 //schedule the job to poll the mail status
