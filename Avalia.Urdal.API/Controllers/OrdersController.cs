@@ -1671,6 +1671,47 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Order>> UpdateSpecific(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                {
+                    var orderNumber = CommonHelper.ParseStringToInt(parameters[nameof(Order.Number).ToLower()].ToString());
+                    if (orderNumber != 0)
+                    {
+                        // don't change this message, web has conditions with message content
+                        throw new Exception("Number Exists with another order...");
+                    }
+                }
+
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+
+                newObj.Updated_By = _authServices.GetUserId();
+                //sync to sharepoint
+                newObj = await sharePointFolderServices.SyncOrderFolder(newObj);
+                newObj = await _dBRepository.Update(newObj);
+
+
+                //add history
+                await _orderServices.AddHistory(newObj);
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpPost]
         [Route("set_as_main_order/{project_id}/{order_id}")]
