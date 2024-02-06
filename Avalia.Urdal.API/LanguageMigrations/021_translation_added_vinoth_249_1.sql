@@ -2701,3 +2701,34 @@ BEGIN
     N'Equipment status'
 )
 END;
+
+/* Invoice translations */
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'standardEnglishInvoiceText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'standardEnglishInvoiceText',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminder',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminderMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminderMessage',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.'
+)
+END;

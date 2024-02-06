@@ -668,7 +668,12 @@ namespace Avalia.Urdal.API.Services
             }
             // Get invoice total
             footerText = footerText.Replace("{{comments}}", comments);
-            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
+            var standardInvoiceText = generalSetting.Standard_Invoice_Text;
+            if (locale.ToString().ToLower() == "en" && !string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text_English))
+            {
+                standardInvoiceText = generalSetting.Standard_Invoice_Text_English;
+            }
+            footerText = footerText.Replace("{{standard_invoice_text}}", standardInvoiceText);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", postAddress);
@@ -948,6 +953,8 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "assignment", SectionKey = "order", Key = "assignment" });
             translations.Add(new InvoiceReportTranslatons() { Property = "address", SectionKey = "boligmappa", Key = "address" });
             translations.Add(new InvoiceReportTranslatons() { Property = "assignmentAddress", SectionKey = "order", Key = "assignmentAddress" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminder", SectionKey = "invoicePdf", Key = "paymentReminder" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminderMessage", SectionKey = "invoicePdf", Key = "paymentReminderMessage" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -1064,6 +1071,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
@@ -1151,7 +1159,7 @@ namespace Avalia.Urdal.API.Services
                             " + payload.CustomerAddressObjData.Address2 + @"
                           </div>
                           <div class='col-xs-12'>
-                            " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                            " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                           </div>
                           <div class='clearfix'></div>
                         </div>
@@ -1254,10 +1262,8 @@ namespace Avalia.Urdal.API.Services
                     </div>
                     <div class='row'>
                       <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
-                        <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
-                        <p>
-                          Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.
-                        </p>
+                        <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
+                        <p>" + translation.paymentReminderMessage + @"</p>
                       </div>
                       <div class='col-xs-12 padding-top'>
                         <strong>" + translation.description + @": </strong>" + payload.Comments + @"
@@ -1450,6 +1456,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -1539,7 +1546,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -1826,6 +1833,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -1924,7 +1932,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2208,6 +2216,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -2297,7 +2306,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2575,6 +2584,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -2664,7 +2674,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2896,6 +2906,7 @@ namespace Avalia.Urdal.API.Services
             {
                 reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
+            var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -3015,7 +3026,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12 pl-3'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                 <div class='clearfix'></div>
                             </div>
@@ -3116,10 +3127,8 @@ namespace Avalia.Urdal.API.Services
                             <div class='clearfix'></div>
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
-                            <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
-                            <p>
-                                Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.
-                            </p>
+                                <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
+                                <p>" + translation.paymentReminderMessage + @"</p>
                             </div>
                             <div class='col-xs-12 padding-top project-title-space'>
                             <strong>" + translation.projectTitle + @": </strong>" + payload.ProjectNameNumber + @"
@@ -3343,6 +3352,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -3432,7 +3442,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
