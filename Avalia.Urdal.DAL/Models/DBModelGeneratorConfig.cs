@@ -703,6 +703,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual string Ordrestyring_Id { get; set; }
 
     }
 
@@ -860,6 +861,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DepartmentId { get; set; }
         public virtual string DepartmentIds { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
+        public virtual string Ordrestyring_Id { get; set; }
     }
 
     /// <summary>
@@ -5698,6 +5700,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? OrderDate { get; set; }
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
+        public virtual string Ordrestyring_Id { get; set; }
     }
 
     /// <summary>
