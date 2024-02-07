@@ -1195,17 +1195,21 @@ namespace Avalia.Urdal.API.Controllers
                 var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
 
                 var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
+                
+                var allProductionProducts = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productIds.Contains(x.Product_Id));
                 var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
-
                 var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
+
 
                 var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
                 var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
                 var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
 
-                if (productionOrderItems != null && productionOrderItems.Any())
+                if (allProductionProducts != null && allProductionProducts.Any())
                 {
-                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).Distinct().ToList();
+                    productionProducts = allProductionProducts.ToList();
+
+                    var productionOrderIds = allProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
                     var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
 
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
@@ -1222,11 +1226,6 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Order_Id));
-                        if (productionProductsEnum != null && productionProductsEnum.Any())
-                        {
-                            productionProducts = productionProductsEnum.ToList();
-                        }
                     }
 
                 }
@@ -1245,19 +1244,19 @@ namespace Avalia.Urdal.API.Controllers
 
                     productViewModel.ProductionOrders = new List<ProductionOrderWithSaleOrder>();
 
-                    var currentProductOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id);
+                    var sameProductProductionProducts = productionProducts.Where(x => x.Product_Id == product.Id);
 
-                    if (currentProductOrderItems != null && currentProductOrderItems.Any())
+                    if (sameProductProductionProducts != null && sameProductProductionProducts.Any())
                     {
-                        var currentProductionOrderIds = currentProductOrderItems.Select(x => x.Order_Id).ToList();
+                        var sameProductionOrderIds = sameProductProductionProducts.Select(x => x.Order_Id).ToList();
 
-                        if (currentProductionOrderIds != null && currentProductionOrderIds.Any())
+                        if (sameProductionOrderIds != null && sameProductionOrderIds.Any())
                         {
-                            var currentProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+                            var sameProductionOrders = productionOrders.Where(x => sameProductionOrderIds.Contains(x.Id)).ToList();
 
-                            if (currentProductionOrders != null && currentProductionOrders.Any())
+                            if (sameProductionOrders != null && sameProductionOrders.Any())
                             {
-                                foreach (var productionOrder in currentProductionOrders)
+                                foreach (var productionOrder in sameProductionOrders)
                                 {
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
                                     
