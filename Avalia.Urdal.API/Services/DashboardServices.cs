@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
         private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         public DashboardServices(
             IAuthServices authServices,
             IDBRepository<Customer> customersRepository,
@@ -44,7 +46,9 @@ namespace Avalia.Urdal.API.Services
             IAllChartsProcedureRepository dBChartsProcedureRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
             IDBRepository<User> usersRepository,
-            IDBRepository<MailTemplate> mailTemplateRepository)
+            IDBRepository<MailTemplate> mailTemplateRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -58,6 +62,8 @@ namespace Avalia.Urdal.API.Services
             _leadStatusRepository = leadStatusRepository;
             _usersRepository = usersRepository;
             _mailTemplateRepository = mailTemplateRepository;
+            _equipmentRepository = equipmentRepository;
+            _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -154,6 +160,12 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             break;
+                        case "rentalPercentageForEquipment":
+                            dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
+                            break;
+                        case "rentedOutPercentageForEquipment":
+                            dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
+                            break;
                     }
                 }
 
@@ -161,6 +173,40 @@ namespace Avalia.Urdal.API.Services
             }
 
             return dashboardWidgets;
+        }
+
+        public async Task<int> CalculateRentalPercentageForActiveEquipment()
+        {
+            var allEquipments = await _equipmentRepository.GetMultiple(x => x.AvailableForRental && x.IsActive == true);
+            var availableForRental = allEquipments.Count();
+            var allRentalPercentage = allEquipments.Sum(x => x.RentalPercentage);
+            double overallRentalAvg = (double)(allRentalPercentage / availableForRental);
+            return (int)Math.Round(overallRentalAvg);
+        }
+
+        public async Task<int> CalculateRentaledOutPercentageForEquipment()
+        {
+            var query = @"SELECT
+                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS AvailableForRentCount,
+                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOutCount
+                FROM Equipment
+                LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.EquipmentId = Equipment.Id
+                    AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE));";
+
+            DynamicParameters dynamicParameters = new DynamicParameters();
+
+            var recordObj = await _dBProcedureRepository.ExecuteCustomScript<RentalPercentage>(query, dynamicParameters);
+
+            if (recordObj != null && recordObj.Any())
+            {
+                var resultset = recordObj.FirstOrDefault();
+                if (resultset != null)
+                {
+                    double rentedOutPercentage = (double)resultset.RentedOut / resultset.Available * 100;
+                    return (int)Math.Round(rentedOutPercentage);
+                }
+            }
+            return 0;
         }
 
         public async Task<DashboardWidetResult> GetDashboardData(bool fromPwa)
