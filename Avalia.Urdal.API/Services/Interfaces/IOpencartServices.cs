@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OpencartCustomer>> GetCustomers();
         Task<List<OpencartProduct>> GetProducts();
-        Task<List<OpencartCategory>> GetCategories();
+        Task<Dictionary<string, List<OpencartCategory>>> GetCategories();
 
         Task<int> CreateOrUpdateCustomer(Customer customer);
         Task<OpencartProduct> CreateOrUpdateProduct(Product product);
