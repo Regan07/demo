@@ -880,6 +880,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();
 
+            services.AddScoped<IDBRepository<EquipmentRefrigerantDetail>, DBRepository<EquipmentRefrigerantDetail>>();
+            services.AddScoped<IPDOData<EquipmentRefrigerantDetail>, PDOData<EquipmentRefrigerantDetail>>();
+
         }
     }
 }
