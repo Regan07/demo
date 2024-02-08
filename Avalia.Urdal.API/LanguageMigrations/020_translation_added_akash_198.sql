@@ -2245,3 +2245,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'assign', N'Assign', N'Assign', N'Assign', N'Assign')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'productCost')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'productCost', N'Product cost', N'Product cost', N'Product cost', N'Product cost')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'hourCost')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'hourCost', N'Hour cost', N'Hour cost', N'Hour cost', N'Hour cost')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'whenInvoicingSetOrderStatusAsInvoiced')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'whenInvoicingSetOrderStatusAsInvoiced', N'Can set order to Invoiced', N'Can set order to Invoiced', N'Can set order to Invoiced', N'Can set order to Invoiced')
+END;

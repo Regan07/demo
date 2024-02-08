@@ -6019,6 +6019,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool RestrictInvoiceCreation { get; set; }
         public virtual int? Position { get; set; }
         public virtual bool? IsNotPlanned { get; set; }
+        public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
 
     }
 
