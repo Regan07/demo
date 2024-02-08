@@ -1125,6 +1125,19 @@ namespace Avalia.Urdal.API.Services
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    
+                    if (!shouldSetOrderToInvoiced)
+                    {
+                        if (orderObj.Status != null && orderObj.Status  > 0)
+                        {
+                            var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
+                            if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
+                            {
+                                shouldSetOrderToInvoiced = true;
+                            }
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
