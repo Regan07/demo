@@ -51,6 +51,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Responsible_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual int? Status { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
