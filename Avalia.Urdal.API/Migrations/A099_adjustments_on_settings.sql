@@ -19,7 +19,7 @@ UPDATE [WebPage] set Parent_Id = (SELECT TOP(1) Parent_Id FROM WebPage where Pat
 
 GO
 
-DECLARE @InsertedID INT;
+DECLARE @InsertedIDs TABLE (ID INT);
 
 INSERT INTO [dbo].[WebPage]
            ([Name_EN]
@@ -32,7 +32,7 @@ INSERT INTO [dbo].[WebPage]
            ,[Is_Setting_Page]
            ,[Name_PO]
            ,[Name_SW])
-    OUTPUT INSERTED.ID INTO @InsertedID
+    OUTPUT INSERTED.ID INTO @InsertedIDs
     VALUES
         ('Finance'
         ,'Økonomi'
@@ -45,10 +45,11 @@ INSERT INTO [dbo].[WebPage]
         ,'Finance'
         ,'Finance')
 
-UPDATE [WebPage] set Parent_Id = @InsertedID where Path = '/salesaccounts'
-UPDATE [WebPage] set Parent_Id = @InsertedID where Path = '/currencies'
-UPDATE [WebPage] set Parent_Id = @InsertedID where Path = '/expense_payment_type'
-UPDATE [WebPage] set Parent_Id = @InsertedID where Path = '/product_tax'
+
+UPDATE [WebPage] set Parent_Id = (SELECT ID FROM @InsertedIDs) where Path = '/salesaccounts'
+UPDATE [WebPage] set Parent_Id = (SELECT ID FROM @InsertedIDs) where Path = '/currencies'
+UPDATE [WebPage] set Parent_Id = (SELECT ID FROM @InsertedIDs) where Path = '/expense_payment_type'
+UPDATE [WebPage] set Parent_Id = (SELECT ID FROM @InsertedIDs) where Path = '/product_tax'
 
 GO
 
