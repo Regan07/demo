@@ -465,20 +465,13 @@ namespace Avalia.Urdal.API.Services
 
                 var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
                 allUsers = allUsers.OrderBy(x => x.Name).ToList();
-                var usersWithUnassingedUser = allUsers.ToList();
-                if (_authServices.IsAdmin())
-                {
-                    DTO_UserSimplifiedModel userSimplifiedModel = new DTO_UserSimplifiedModel();
-                    userSimplifiedModel.Id = -1;
-                    userSimplifiedModel.Name = "TILGJENGELIG";
-                    usersWithUnassingedUser.Insert(0, userSimplifiedModel);
-                }
+                
                 if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
                 {
-                    usersWithUnassingedUser = usersWithUnassingedUser.Where(x => filter.UserIds.Contains(x.Id)).ToList();
+                    allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
                 }
 
-                var listOfUsers = usersWithUnassingedUser.ToList();
+                var listOfUsers = allUsers.ToList();
                 if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
                 {
                     return await Task.Run(() => getLeadsCallHistoryByUserByWeek(callHistories, start, end, listOfUsers));
