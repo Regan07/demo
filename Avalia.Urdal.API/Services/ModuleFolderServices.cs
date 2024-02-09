@@ -17,7 +17,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using static OfficeOpenXml.ExcelErrorValue;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -609,8 +608,12 @@ namespace Avalia.Urdal.API.Services
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
-                                        [Customer].*
+                                            [Customer].*,
+                                            PrimaryResponsible.Name as Responsible_Name,
+                                            secondaryResponsible.Name as SecondaryResponsible_Name
                                         from [Customer]
+                                            LEFT JOIN [User] AS PrimaryResponsible ON Customer.ResponsibleId = U.Id
+		                                    LEFT JOIN [User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
                                         where [Customer].Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
@@ -1837,6 +1840,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.EXPENSE:
                     moduleName = nameof(Expense);
+                    break;
+                case (int)ModuleIdConstants.LEAD:
+                    moduleName = nameof(Lead);
                     break;
             }
 
