@@ -1574,6 +1574,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
+
+        public virtual bool? DontDoRoundingInInvoice { get; set; }
     }
 
     /// <summary>
