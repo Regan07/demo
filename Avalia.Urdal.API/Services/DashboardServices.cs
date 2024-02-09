@@ -160,10 +160,10 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             break;
-                        case "rentalPercentageForEquipment":
+                        case "rentalAverage":
                             dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
                             break;
-                        case "rentedOutPercentageForEquipment":
+                        case "rentedOutAverage":
                             dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
                             break;
                     }
@@ -200,9 +200,9 @@ namespace Avalia.Urdal.API.Services
             if (recordObj != null && recordObj.Any())
             {
                 var resultset = recordObj.FirstOrDefault();
-                if (resultset != null)
+                if (resultset != null && resultset.Available > 0)
                 {
-                    double rentedOutPercentage = (double)resultset.RentedOut / resultset.Available * 100;
+                    double rentedOutPercentage = resultset.RentedOut / resultset.Available * 100;
                     return (int)Math.Round(rentedOutPercentage);
                 }
             }
