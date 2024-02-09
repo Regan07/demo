@@ -16,23 +16,23 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class CostMatrixController : ControllerBase
+    public class HourCostMatrixController : ControllerBase
     {
 
-        private readonly IDBRepository<CostMatrix> _commonManipulations;
-        public CostMatrixController(IDBRepository<CostMatrix> commonManipulations)
+        private readonly IDBRepository<HourCostMatrix> _commonManipulations;
+        public HourCostMatrixController(IDBRepository<HourCostMatrix> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<CostMatrix>> Get()
+        public async Task<IEnumerable<HourCostMatrix>> Get()
         {
             return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<CostMatrix>> Get(int id)
+        public async Task<ActionResult<HourCostMatrix>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -49,21 +49,21 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<CostMatrix> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<HourCostMatrix> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<CostMatrix>> Post(CostMatrix obj)
+        public async Task<ActionResult<HourCostMatrix>> Post(HourCostMatrix obj)
         {
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<CostMatrix>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<HourCostMatrix>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -107,9 +107,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<List<CostMatrix>>> BulkUpdate([FromBody] List<CostMatrix> list)
+        public async Task<ActionResult<List<HourCostMatrix>>> BulkUpdate([FromBody] List<HourCostMatrix> list)
         {
-            var result = new List<CostMatrix>();
+            var result = new List<HourCostMatrix>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)

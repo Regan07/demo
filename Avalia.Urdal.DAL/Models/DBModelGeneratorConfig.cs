@@ -7009,8 +7009,8 @@ namespace Avalia.Urdal.DAL.Models
     /// <summary>
     /// A class which represents the CostMatrix table.
     /// </summary>
-    [Table("CostMatrix", Schema = "dbo")]
-    public class CostMatrix
+    [Table("HourCostMatrix", Schema = "dbo")]
+    public class HourCostMatrix
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
