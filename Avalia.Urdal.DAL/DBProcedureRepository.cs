@@ -1094,11 +1094,18 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 _con.Open();
                 string query = @"
-                    Select CustomerCallHistory.*
+                    Select CustomerCallHistory.Id
+	                    ,CustomerCallHistory.UserId
+                        ,CustomerCallHistory.[Date]
+	                    ,CustomerCallHistory.StatusBefore
+	                    ,CustomerCallHistory.StatusAfter As StatusAfterOriginal
+	                    ,IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0, CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore) as StatusAfter
+	                    ,CustomerCallHistory.LeadId
+	                    ,CustomerCallHistory.NoteId
 	                    ,LeadStatus.Name as Lead_Status_After_Name
 	                    ,LeadStatus.Color as Lead_Status_After_Color
                     from CustomerCallHistory 
-                    Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
+                    Left join LeadStatus ON LeadStatus.Id = IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0 , CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore)
                     LEFT JOIN [Lead] ON [Lead].Id = CustomerCallHistory.LeadId
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
@@ -1109,7 +1116,10 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                     query += "AND (@userIds = '' OR (CustomerCallHistory.UserId IN (SELECT value FROM OPENJSON(@userIds))))";
                 } else
                 {
-                    query += "AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))";
+                    query += @"
+                            AND ((CustomerCallHistory.StatusBefore is not null AND CustomerCallHistory.StatusBefore != 0) OR (CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0))
+                            AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
+                            ";
                 }
                 DynamicParameters parameters = new DynamicParameters();
 
