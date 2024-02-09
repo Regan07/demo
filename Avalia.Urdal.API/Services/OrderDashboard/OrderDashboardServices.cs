@@ -280,15 +280,15 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (order.IsHourlyBased == true)
-                    {
-                        // THe order has multiple hour cost price entries now, so we need to change the logic
+                    //if (order.IsHourlyBased == true)
+                    //{
+                    //    // THe order has multiple hour cost price entries now, so we need to change the logic
                     //    orderHourCostPrice = order.HourCostPrice ?? 0;
                     //    hoursCost = hours.Where(x => !overviewHoursIds.Contains(x.Id) 
                     //                                    && x.Order_Id != null && x.Order_Id == order.Id 
                     //                                    && x.To_Invoice != null && x.To_Invoice != 0).Sum(x => (x.To_Invoice ?? 0) * orderHourCostPrice);
-                    }
-                    else
+                    //}
+                    //else
                     {
                         var currentOrderHours = hours.Where(x => !overviewHoursIds.Contains(x.Id) && x.Order_Id != null && x.Order_Id == order.Id && x.To_Invoice != null && x.To_Invoice != 0);
                         foreach (var hour in currentOrderHours)
