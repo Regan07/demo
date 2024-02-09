@@ -498,7 +498,7 @@ namespace Avalia.Urdal.API.Services
                 /* Group result by status */
                 var allLeadStatuses = await _leadStatusRepository.GetAll();
                 var listOfStatuses = allLeadStatuses.ToList();
-                listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
+                // listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
                 if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
                 {
                     return await Task.Run(() => getLeadsCallHistoryByWeek(callHistories, start, end, listOfStatuses));
