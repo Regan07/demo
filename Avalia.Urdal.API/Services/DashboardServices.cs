@@ -187,8 +187,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> CalculateRentaledOutPercentageForEquipment()
         {
             var query = @"SELECT
-                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS AvailableForRentCount,
-                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOutCount
+                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS Available,
+                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOut
                 FROM Equipment
                 LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.EquipmentId = Equipment.Id
                     AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE));";
