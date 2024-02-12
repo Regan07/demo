@@ -77,6 +77,10 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(code))
             {
                 existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
+
+                existingObj.LastLoggedInAt = DateTime.Now;
+
+                existingObj = await _commonManipulations.Update(existingObj);
             }
             
             return existingObj;
