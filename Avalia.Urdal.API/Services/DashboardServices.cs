@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Services
                 var resultset = recordObj.FirstOrDefault();
                 if (resultset != null && resultset.Available > 0)
                 {
-                    double rentedOutPercentage = resultset.RentedOut / resultset.Available * 100;
+                    decimal rentedOutPercentage = (resultset.RentedOut / resultset.Available) * 100;
                     return (int)Math.Round(rentedOutPercentage);
                 }
             }

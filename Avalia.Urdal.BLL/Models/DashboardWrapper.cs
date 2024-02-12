@@ -28,8 +28,10 @@ namespace Avalia.Urdal.BLL.Models
 
     public class RentalPercentage
     {
-        public int Available { get; set; }
-        public int RentedOut { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Available { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal RentedOut { get; set; }
     }
 
     public class DashboardWidetResult
