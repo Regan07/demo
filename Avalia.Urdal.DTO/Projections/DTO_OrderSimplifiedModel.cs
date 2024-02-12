@@ -45,7 +45,13 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_OrderSimplifiedModelWithNameAndResponsible : DTO_OrderSimplifiedModelWithName
     {
+    }
+
+    public class DTO_OrderSimplifiedModelForSosResponse : DTO_OrderSimplifiedModelWithName
+    {
         public virtual int? Responsible_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Status { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId

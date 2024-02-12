@@ -26,6 +26,12 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? EndDate { get; set; }
     }
 
+    public class RentalPercentage
+    {
+        public int Available { get; set; }
+        public int RentedOut { get; set; }
+    }
+
     public class DashboardWidetResult
     {
         public int TotalCustomers { get; set; }

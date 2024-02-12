@@ -1,0 +1,9 @@
+﻿[
+{"title":"Navn","name":"Name"},
+{"title":"E-post","name":"Email"},
+{"title":"Telefonnummer","name":"Phone"},
+{"title":"Organisasjonsnummer","name":"OrganizationNumber"},
+{"title":"Bransjekode","name":"IndustryCode"},
+{"title":"Bransjetekst","name":"IndustryText"},
+{"title":"Beskrivelse","name":"Description"}
+]

@@ -513,10 +513,13 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"D{row}"].Text;
-                            var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value);
-                            if (locationGroup != null)
+                            if (model.WarehouseId != 0)
                             {
-                                model.GroupId = locationGroup.Id;
+                                var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value && x.WarehouseId == model.WarehouseId);
+                                if (locationGroup != null)
+                                {
+                                    model.GroupId = locationGroup.Id;
+                                }
                             }
                         }
                         {

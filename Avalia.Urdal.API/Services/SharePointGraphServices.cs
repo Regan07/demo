@@ -478,7 +478,6 @@ namespace Avalia.Urdal.API.Services
             {
                 return new SharePointMultiFolderItems();
             }
-
             SharePointMultiFolderItems result = new SharePointMultiFolderItems();
 
             List<string> properties = new List<string>();
@@ -570,6 +569,15 @@ namespace Avalia.Urdal.API.Services
             {
                 return sharePointItems;
             }
+
+            var folderObj = await GetFolder(id);
+
+            if (folderObj == null)
+            {
+                // folder may get deleted
+                return sharePointItems;
+            }
+
             List<string> properties = new List<string>();
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))

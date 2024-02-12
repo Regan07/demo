@@ -263,12 +263,14 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentIds = sosEquipments.Select(x => x.Id).ToList();
                 var customerIds = sosEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id).ToList();
 
+                var allOrderStatus = await _orderStatusListRepository.GetAll();
+                
                 var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
 
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
 
                 var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
-                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithNameAndResponsible>(x => orderIds.Contains(x.Id));
+                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForSosResponse>(x => orderIds.Contains(x.Id) && x.Status != 3);
 
                 foreach(var sosEquipment in sosEquipments)
                 {
@@ -281,7 +283,8 @@ namespace Avalia.Urdal.API.Controllers
                         TrackingDevice_Id = sosEquipment.TrackingDevice_Id,
                         TrackingDevice_Sos = sosEquipment.TrackingDevice_Sos,
                         TrackingDevice_SosDate = sosEquipment.TrackingDevice_SosDate,
-                        Orders = new List<DTO_OrderSimplifiedModelWithNameAndResponsible>()
+                        TrackingDevice_Sos_Data = sosEquipment.TrackingDevice_Sos_Data,
+                        Orders = new List<EquipmentSosTrackingOrderViewModel>()
                     };
 
                     if (sosEquipmentViewModel.Customer_Id != null && sosEquipmentViewModel.Customer_Id > 0)
@@ -300,7 +303,27 @@ namespace Avalia.Urdal.API.Controllers
                     if (equipmentOrdersRelations != null && equipmentOrdersRelations.Any())
                     {
                         var equipmentOrderIds = equipmentOrdersRelations.Select(x => x.Order_Id);
-                        sosEquipmentViewModel.Orders = orders.Where(x => equipmentOrderIds.Contains(x.Id)).ToList();
+                        var equipmentOrders = orders.Where(x => equipmentOrderIds.Contains(x.Id)).ToList();
+
+                        if (equipmentOrders != null && equipmentOrders.Any())
+                        {
+                            foreach(var equipmentOrder in equipmentOrders)
+                            {
+                                EquipmentSosTrackingOrderViewModel equipmentOrderViewModel = JsonConvert.DeserializeObject<EquipmentSosTrackingOrderViewModel>(JsonConvert.SerializeObject(equipmentOrder));
+
+                                if (equipmentOrderViewModel.Status != null && equipmentOrderViewModel.Status > 0)
+                                {
+                                    var statusObj = allOrderStatus.FirstOrDefault(x => x.Status == equipmentOrderViewModel.Status);
+                                    if (statusObj != null)
+                                    {
+                                        equipmentOrderViewModel.Status_Color = statusObj.Color;
+                                        equipmentOrderViewModel.Status_Name = statusObj.Name;
+                                    }
+                                }
+
+                                sosEquipmentViewModel.Orders.Add(equipmentOrderViewModel);
+                            }
+                        }
                     }
 
                     equipmentsResult.Add(sosEquipmentViewModel);

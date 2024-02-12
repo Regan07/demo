@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public string Name { get; set; }
         public string Initial { get; set; }
+        public string Color { get; set; }
     }
 
     public class DTO_UserSimplifiedModelWithOnlyHrResponsible : DTO_IdEntity
