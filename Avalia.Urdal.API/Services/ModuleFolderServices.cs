@@ -615,7 +615,7 @@ namespace Avalia.Urdal.API.Services
                                 orderItemHtml = @"<table style='border: 1px solid #bfbfbf; border-collapse: collapse; border-spacing: 0; width: 100%'>
                                                         <tr>
                                                             <th style='border: 1px solid #bfbfbf;'> Product </th>
-                                                            <th style='border: 1px solid #bfbfbf;'> Total Incl. vat </th>
+                                                            <th style='border: 1px solid #bfbfbf;'> Incl. vat </th>
                                                         </tr>";
 
                                 foreach (var orderItem in orderOverviews)
@@ -881,7 +881,7 @@ namespace Avalia.Urdal.API.Services
                                     orderItemHtml = @"<table style='border: 1px solid #bfbfbf; border-collapse: collapse; border-spacing: 0; width: 100%'>
                                                         <tr>
                                                             <th style='border: 1px solid #bfbfbf;'> Product </th>
-                                                            <th style='border: 1px solid #bfbfbf;'> Total Incl. vat </th>
+                                                            <th style='border: 1px solid #bfbfbf;'> Incl. vat </th>
                                                         </tr>";
 
                                     foreach (var orderItem in offerOrderOverviews)
