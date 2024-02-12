@@ -525,3 +525,13 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'mailsChart', N'Mails chart', N'Mails chart',  N'Mails chart', N'Mails chart')
 END 
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'updatePriceInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'updatePriceInfo', N'Update price for all employees', N'Update price for all employees',  N'Update price for all employees', N'Update price for all employees')
+END 
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'pricingWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'pricingWarning', N'This will override existing cost price of employees', N'This will override existing cost price of employees',  N'This will override existing cost price of employees', N'This will override existing cost price of employees')
+END 

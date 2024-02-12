@@ -371,7 +371,6 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderParticipants = orderObj.Participant;
                                     equipment.OrderProjectLeadId = orderObj.ProjectLead_Id;
                                     equipment.OrderStatus = orderObj.Status;
-                                    equipment.OrderCustomerEmail = orderObj.CustomerEmail;
                                     equipment.OrderPaymentMethod = orderObj.PaymentMethod;
                                     equipment.OrderPaymentTerm = orderObj.Payment_Term;
                                     equipment.InvoiceReference = orderObj.InvoiceReference;
@@ -381,6 +380,7 @@ namespace Avalia.Urdal.API.Services
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {
+                                        equipment.OrderCustomerEmail = customerObj.Invoice_Email ?? customerObj.Email;
                                         equipment.CustomerId = customerObj.Id;
                                         equipment.CustomerName = customerObj.Name;
 

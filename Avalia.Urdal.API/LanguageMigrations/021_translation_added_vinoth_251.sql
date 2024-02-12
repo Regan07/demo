@@ -2701,3 +2701,23 @@ BEGIN
     N'Equipment status'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUser')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUser',
+    N'Leads call chart per user',
+    N'Leads call chart per user',
+    N'Leads call chart per user',
+    N'Leads call chart per user'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserTitle',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period'
+)
+END;
