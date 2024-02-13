@@ -622,13 +622,13 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     orderItemHtml += "<tr>";
                                     orderItemHtml += $"<td style='border: 1px solid #bfbfbf;'> {orderItem.Description} </td>";
-                                    orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {orderItem.Price} </td>";
+                                    orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderItem.Price ?? 0, 2, MidpointRounding.AwayFromZero))} </td>";
                                     orderItemHtml += "</tr>";
                                 }
 
                                 orderItemHtml += @"<tr>
                                                         <th style='border: 1px solid #bfbfbf;'> Total </th>"
-                                                  + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {Math.Round(orderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero)} </th> " +
+                                                  + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero))} </th> " +
                                                   "</tr>";
 
                                 orderItemHtml += "</table>";
@@ -888,13 +888,13 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         orderItemHtml += "<tr>";
                                         orderItemHtml += $"<td style='border: 1px solid #bfbfbf;'> {orderItem.Description} </td>";
-                                        orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {orderItem.Price} </td>";
+                                        orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderItem.Price ?? 0, 2, MidpointRounding.AwayFromZero))} </td>";
                                         orderItemHtml += "</tr>";
                                     }
 
                                     orderItemHtml += @"<tr>
                                                         <th style='border: 1px solid #bfbfbf;'> Total </th>"
-                                                      + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {Math.Round(offerOrderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero)} </th> " +
+                                                      + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(offerOrderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero))} </th> " +
                                                       "</tr>";
 
                                     orderItemHtml += "</table>";
