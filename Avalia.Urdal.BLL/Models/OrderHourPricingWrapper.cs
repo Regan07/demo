@@ -15,4 +15,9 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string ProductName { get; set; }
     }
+
+    public class CustomerFixedPricingWrapper : CustomerFixedPricing
+    {
+        public string ProductName { get; set;}
+    }
 }
