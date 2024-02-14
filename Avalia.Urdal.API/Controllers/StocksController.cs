@@ -795,14 +795,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_available_products_by_supplier/{supplierId}/{isMainSupplier}")]
-        public async Task<ActionResult<List<PackageProduct>>> GetAvailableProducts(int supplierId, int isMainSupplier,
+        public async Task<ActionResult<List<PackageProduct>>> GetAvailableProducts(int supplierId, int isMainSupplier, int warehouseId,
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Warehouse> warehouseRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
             [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository)
         {
+
+            var warehouseObj = await warehouseRepository.GetSingle(x => x.Id == warehouseId);
+
+            if (warehouseObj == null)
+            {
+                throw new Exception("Warehouse not found...");
+            }
+
+            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseObj.Id);
+
             var currencyListObj = await currencyListRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.SupplierId == supplierId);
             if (isMainSupplier == 1)
@@ -862,9 +874,23 @@ namespace Avalia.Urdal.API.Controllers
                 var unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.IsSupplier == true);
                 if (unitObj != null)
                 {
+
                     decimal qty = unitObj.Qty ?? 0;
-                    decimal minqty = unitObj.MinQty ?? 0;
-                    minStock = (qty * minqty);
+                    //decimal minqty = unitObj.MinQty ?? 0;
+                    //minStock = (qty * minqty);
+                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    if (defaultWarehouseLocation != null)
+                    {
+                        productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                        productObj.MinQty = defaultWarehouseLocation.MinQty;
+
+                        decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
+                        minStock = qty * minqty;
+                    }
+
+                    productObj.UnitId = unitObj.UnitId;
+                    productObj.UnitQty = unitObj.Qty;
+                    productObj.UnitMatrixId = unitObj.Id;
                 }
                 var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials);
                 decimal finalStockValue = availableStockCount;
@@ -910,6 +936,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_available_products_for_low_stock_proposal/")]
         public async Task<ActionResult<List<PackageProductWithSupplierName>>> GetAvailableProducts(
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Warehouse> warehouseRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
@@ -918,49 +946,63 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromBody] List<int> supplierIds)
         {
+            var defaultWarehouse = await warehouseRepository.GetSingle(x => x.IsDefault == true);
+
+            if (defaultWarehouse == null)
+            {
+                defaultWarehouse = await warehouseRepository.GetSingle(x => x.Id != 0);
+            }
+
+            if (defaultWarehouse == null)
+            {
+                throw new Exception("Default warehouse not found...");
+            }
+
+            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
+
             var currencyListObj = await currencyListRepository.GetAll();
             // var allCustomerOrders = await _ordersRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.IsMain);
             var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
             var allCustomers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            if (supplierIds != null && supplierIds.Count > 0)
+            if (supplierIds != null && supplierIds.Any())
             {
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
-            var allProducts = await productsRepository.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
+            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true);
             var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             List<int> totalProductIds = new List<int>();
 
             totalProductIds = allProducts.Select(x => x.Id).ToList(); // getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
 
-            if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
+            if (getProductSuppliers != null && getProductSuppliers.Any())
             {
                 allProductIds = getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
             }
 
             List<int> productsWithNoSupplier = new List<int>();
-            if (((supplierIds != null && supplierIds.Count > 0 && supplierIds.Contains(-100)) || (supplierIds == null || supplierIds != null && supplierIds.Count == 0)))
+            if (((supplierIds != null && supplierIds.Any() && supplierIds.Contains(-100)) || (supplierIds == null || supplierIds != null && supplierIds.Count == 0)))
             {
                 var suppliersIds = getAllProductSuppliers.Select(x => (int)x.ProductId).ToList();
                 productsWithNoSupplier = totalProductIds.Where(x => !suppliersIds.Contains(x)).ToList();
             }
             IEnumerable<OrderOverview> orderMaterials = new List<OrderOverview>();
-            if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
+            if (allProductIds.Any() || productsWithNoSupplier.Any())
             {
                 var orderMaterialsList = await orderMaterialsRepository.GetAll();
                 orderMaterials = orderMaterialsList.Where(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
             }
             IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
-            if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
+            if (allProductIds.Any() || productsWithNoSupplier.Any())
             {
                 var productUnitMaticesList = await unitmatricesRepository.GetAll();
                 productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
             }
 
             var getAllSupplierProducts = new List<Product>();
-            if ((allProductIds != null && allProductIds.Count > 0) || (productsWithNoSupplier != null && productsWithNoSupplier.Count > 0))
+            if ((allProductIds != null && allProductIds.Any()) || (productsWithNoSupplier != null && productsWithNoSupplier.Any()))
             {
                 getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem)
                     && (allProductIds.Contains(x.Id) || productsWithNoSupplier.Contains(x.Id)) && ((x.IsPackage) || !x.IsPackage)).ToList();
@@ -994,8 +1036,22 @@ namespace Avalia.Urdal.API.Controllers
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    decimal minqty = unitObj.MinQty ?? 0;
-                    minStock = qty * minqty;
+                    //decimal minqty = unitObj.MinQty ?? 0;
+                    //minStock = qty * minqty;
+                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    if (defaultWarehouseLocation != null)
+                    {
+                        productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                        productObj.MinQty = defaultWarehouseLocation.MinQty;
+
+                        decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
+                        minStock = qty * minqty;
+                    }
+
+                    productObj.UnitId = unitObj.UnitId;
+                    productObj.UnitQty = unitObj.Qty;
+                    productObj.UnitMatrixId = unitObj.Id;
+
                 }
                 var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials);
                 decimal finalStockValue = availableStockCount;

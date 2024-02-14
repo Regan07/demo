@@ -1069,8 +1069,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     unitObj = new UnitMatrix();
                     unitObj.ProductId = product.Id;
                     unitObj.UnitId = product.UnitId;
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     unitObj.Qty = 1; // set by default
                     unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
@@ -1078,8 +1078,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 else
                 {
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     if (unitObj.UnitId != product.UnitId)
                     {
                         unitObj.UnitId = product.UnitId;

@@ -15,6 +15,9 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithWorkflowWIN : Product
     {
         public bool ProductWorkflow_Is_Generate_Win { get; set; }
+        public decimal? UnitQty { get; set; }
+        public int? UnitMatrixId { get; set; }
+        public decimal? MinQty { get; set; }
     }
 
     public class PackageProduct
@@ -34,6 +37,12 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnCustomerOrder { get; set; }
         public string SupplierArticleNumber { get; set; }
+
+        //
+        public int? UnitId { get; set; }
+        public int? UnitMatrixId { get; set; }
+        public decimal? UnitQty { get; set; }
+        public decimal? OrderQty { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct

@@ -142,9 +142,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_package_products/{id}/{supplierId}")]
-        public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId,
+        public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId, int warehouseId,
             [FromServices] IDBRepository<ProductSupplier> productSuppliers,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
             [FromServices] IDBRepository<CurrencyList> currencyList)
         {
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
@@ -158,6 +160,9 @@ namespace Avalia.Urdal.API.Controllers
             var productSuppliersObj = await productSuppliers.GetAll();
             var currencyListsObj = await currencyList.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
+
+            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId && productIds.Contains(x.ProductId));
+            var productUnitMatrices = await unitMatrixRepository.GetMultiple(x => productIds.Contains(x.ProductId ?? 0));
 
             for (int i = 0; i < objs.Count; i++)
             {
@@ -178,6 +183,25 @@ namespace Avalia.Urdal.API.Controllers
                         productObj.ProductWorkflow_Is_Generate_Win = false;
                     }
                     product.Product = productObj;
+
+                    var unitObj = productUnitMatrices.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsSupplier == true);
+                    if (unitObj != null)
+                    {
+                        decimal qty = unitObj.Qty ?? 0;
+                        var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getProduct.Id && unitObj.UnitId == x.UnitId);
+                        if (defaultWarehouseLocation != null)
+                        {
+                            productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                            productObj.MinQty = defaultWarehouseLocation.MinQty;
+                        }
+
+                        productObj.UnitId = unitObj.UnitId;
+                        productObj.UnitQty = unitObj.Qty;
+                        productObj.UnitMatrixId = unitObj.Id;
+
+                    }
+
+
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {
@@ -194,6 +218,8 @@ namespace Avalia.Urdal.API.Controllers
 
                         listOfProducts.Add(product);
                     }
+
+                    
                 }
             }
 
@@ -307,55 +333,46 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_supplierproducts_packages")]
         public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
-            string search_term,
-            [FromServices] IDBProcedureRepository dBProcedureRepository
-            //[FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
-            //[FromServices] IDBRepository<CurrencyList> currencyListRepository
+            string search_term, int warehouseId,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository
             )
         {
-            //List<SupplierProductPackage> supplierProductPackages = new List<SupplierProductPackage>();
-            //var getProducts = _productsManipulation.GetAll();
-            //var getSuppliers = productSuppliersRepository.GetAll();
-            //var getAllCurrencyList = currencyListRepository.GetAll();
-            //var getProductSuppliers = getSuppliers.Where(x => x.SupplierId == supplierid).Select(x => x.ProductId).ToList();
-            //search_term = search_term.ToLower();
-            //var getSupplierProducts = getProducts.Where(x => (getProductSuppliers.Contains(x.Id) &&
-            //    (x.Name != null && x.Name.ToLower().Contains(search_term) ||
-            //    (x.Number != null && x.Number.ToLower().Contains(search_term))
-            //    ) || (x.IsPackage && (x.Name != null && x.Name.ToLower().Contains(search_term)) ||
-            //    (x.Number != null && x.Number.ToLower().Contains(search_term)))))
-            //    .ToList();
-
-            //foreach (var item in getSupplierProducts)
-            //{
-            //    var getSupplierProductObj = getSuppliers.Find(x => x.ProductId == item.Id && x.SupplierId == supplierid);
-            //    var getCurrency = string.Empty;
-            //    if (getSupplierProductObj != null)
-            //    {
-            //        var getCurrencyObj = getAllCurrencyList.Find(x => x.Id == getSupplierProductObj.CurrencyId);
-            //        if (getCurrencyObj != null)
-            //        {
-            //            getCurrency = getCurrencyObj.Name;
-            //        }
-            //    }
-
-            //    SupplierProductPackage supplierProduct = new SupplierProductPackage();
-            //    supplierProduct.ProductId = item.Id;
-            //    supplierProduct.ProductNumber = item.Number;
-            //    supplierProduct.ProductName = item.Name;
-            //    supplierProduct.SupplierId = supplierid;
-            //    supplierProduct.IsPackage = item.IsPackage;
-            //    supplierProduct.MinStock = item.MinStock ?? 0;
-            //    supplierProduct.Available = item.Available ?? 0;
-            //    supplierProduct.BatchRequired = item.BatchRequired;
-            //    supplierProduct.Discounted = getSupplierProductObj != null ? getSupplierProductObj.Discounted ?? 0 : 0;
-            //    supplierProduct.CurrencyName = getCurrency;
-            //    supplierProductPackages.Add(supplierProduct);
-            //}
+            
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierid", supplierid);
             parameters.Add("@search_term", search_term);
             var supplierProductPackages = await dBProcedureRepository.GetSupplierProductpakage(parameters);
+
+            if (supplierProductPackages != null && supplierProductPackages.Any())
+            {
+                var productIds = supplierProductPackages.Select(p => p.ProductId).ToList();
+                var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId && productIds.Contains(x.ProductId));
+                var productUnitMatrices = await unitMatrixRepository.GetMultiple(x => productIds.Contains(x.ProductId ?? 0));
+
+                foreach(var supplierProductPackage in supplierProductPackages) 
+                {
+                    var unitObj = productUnitMatrices.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId && x.IsSupplier == true);
+                    if (unitObj != null)
+                    {
+                        decimal qty = unitObj.Qty ?? 0;
+                        var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId && unitObj.UnitId == x.UnitId);
+                        if (defaultWarehouseLocation != null)
+                        {
+                            supplierProductPackage.OrderQty = defaultWarehouseLocation.OrderQty;
+                            supplierProductPackage.MinQty = defaultWarehouseLocation.MinQty;
+                        }
+
+                        supplierProductPackage.UnitId = unitObj.UnitId;
+                        supplierProductPackage.UnitQty = unitObj.Qty;
+                        supplierProductPackage.UnitMatrixId = unitObj.Id;
+
+                    }
+                }
+            }
+
+
             return supplierProductPackages;
         }
 
