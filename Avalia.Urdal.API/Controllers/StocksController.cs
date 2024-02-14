@@ -970,21 +970,20 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
             [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
-            [FromBody] List<int> supplierIds)
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
+            [FromServices] IMapper mapper,
+            [FromBody] List<int> supplierIds, int warehouseId)
         {
-            var defaultWarehouse = await warehouseRepository.GetSingle(x => x.IsDefault == true);
+            var warehouseObj = await warehouseRepository.GetSingle(x => x.Id == warehouseId);
 
-            if (defaultWarehouse == null)
+            if (warehouseObj == null)
             {
-                defaultWarehouse = await warehouseRepository.GetSingle(x => x.Id != 0);
+                throw new Exception("Warehouse not found...");
             }
 
-            if (defaultWarehouse == null)
-            {
-                throw new Exception("Default warehouse not found...");
-            }
+            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseObj.Id);
 
-            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
+            var productIdsFromDefaultWarehoseLocations = productDefaultWarehouses.Select(x => x.ProductId).ToList();
 
             var currencyListObj = await currencyListRepository.GetAll();
             // var allCustomerOrders = await _ordersRepository.GetAll();
@@ -996,7 +995,7 @@ namespace Avalia.Urdal.API.Controllers
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
-            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true);
+            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
             var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             List<int> totalProductIds = new List<int>();
@@ -1046,6 +1045,8 @@ namespace Avalia.Urdal.API.Controllers
             var allOrderItemsList = await _warehouseOrderItemsRepository.GetAll();
             var allOrderItems = allOrderItemsList.Where(x => allOrderIds.Contains(x.OrderId));
 
+            var productUnits = await productUnitsRepository.GetAll();
+
             var getStockData = await _commonManipulations.GetAll();
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
 
@@ -1058,7 +1059,25 @@ namespace Avalia.Urdal.API.Controllers
                 decimal availableStockCount = stockObjs.Sum(x => x.OnStock);
                 decimal onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
                 decimal minStock = 0;
-                var unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.IsSupplier == true);
+
+                packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
+
+                var productUnitMatrixes = productUnitMatices.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
+                if (productUnitMatrixes != null && productUnitMatrixes.Any())
+                {
+                    foreach (var item in productUnitMatrixes)
+                    {
+                        var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
+                        var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                        if (productUnitObj != null)
+                        {
+                            matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                        }
+                        packageProduct.UnitMatrices.Add(matrixViewModel);
+                    }
+                }
+
+                var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
