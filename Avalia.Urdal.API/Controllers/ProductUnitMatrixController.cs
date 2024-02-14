@@ -3,12 +3,14 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -62,6 +64,21 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_unitmatrixes_for_supplier_order/{supplier_order_id}")]
+        public async Task<IEnumerable<UnitMatrix>> GetUnitMatrixForSupplierOrder(
+            [FromServices] IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
+            int supplier_order_id)
+        {
+            var warehouseOrderItems = await warehouseOrderItemsRepository.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelOnlyWithProductId>(x =>x.OrderId == supplier_order_id);
+            if(warehouseOrderItems != null && warehouseOrderItems.Any())
+            {
+                var productIds = warehouseOrderItems.Select(x => x.ProductId);
+                return await _commonManipulations.GetMultiple(x => x.ProductId != null && productIds.Contains((int)x.ProductId));
+            }
+            return new List<UnitMatrix>();
         }
 
         [HttpPost]
