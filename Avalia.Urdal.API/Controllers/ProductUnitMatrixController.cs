@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -68,17 +70,34 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_unitmatrixes_for_supplier_order/{supplier_order_id}")]
-        public async Task<IEnumerable<UnitMatrix>> GetUnitMatrixForSupplierOrder(
+        public async Task<List<UnitMatrixViewModel>> GetUnitMatrixForSupplierOrder(
             [FromServices] IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
+            [FromServices] IMapper mapper,
             int supplier_order_id)
         {
+            List<UnitMatrixViewModel> result = new List<UnitMatrixViewModel>();
+            var productUnits = await productUnitsRepository.GetAll();
             var warehouseOrderItems = await warehouseOrderItemsRepository.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelOnlyWithProductId>(x =>x.OrderId == supplier_order_id);
             if(warehouseOrderItems != null && warehouseOrderItems.Any())
             {
                 var productIds = warehouseOrderItems.Select(x => x.ProductId);
-                return await _commonManipulations.GetMultiple(x => x.ProductId != null && productIds.Contains((int)x.ProductId));
+                var unitMatrixes = await _commonManipulations.GetMultiple(x => x.ProductId != null && productIds.Contains((int)x.ProductId));
+                if(unitMatrixes != null && unitMatrixes.Any())
+                {
+                    foreach (var item in unitMatrixes)
+                    {
+                        var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item); var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                        if (productUnitObj != null)
+                        {
+                            matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                        }
+                        result.Add(matrixViewModel);
+                    }
+                }
+                
             }
-            return new List<UnitMatrix>();
+            return result;
         }
 
         [HttpPost]
