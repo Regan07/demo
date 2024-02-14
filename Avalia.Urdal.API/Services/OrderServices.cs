@@ -695,6 +695,8 @@ namespace Avalia.Urdal.API.Services
             FileInfo file = new FileInfo(filePath);
             var translations = await _translationRepo.GetAll();
 
+            var orderStatusList = await GetOrderStatusWithTranslationText();
+
             var lang = _authServices.GetSystemLang();
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -789,7 +791,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0, orderStatusList);
                                     break;
                                 case "totalhours":
                                     {
@@ -2485,6 +2487,80 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<List<OrderStatusWithTranslationText>> GetOrderStatusWithTranslationText()
+        {
+
+            var orderStatusList = await _orderStatusRepo.GetAll();
+            var results = new List<OrderStatusWithTranslationText>();
+            if (orderStatusList != null && orderStatusList.Any())
+            {
+                var conditionQueries = new List<string>();
+                foreach (var offerStatus in orderStatusList)
+                {
+                    if (offerStatus.IsInternal == true)
+                    {
+                        var translationProps = offerStatus.Name.Split(".");
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+                            var key = translationProps[2];
+
+                            var condionQuery = $"(SectionKey = '{sectionKey}' AND [Key] = '{key}')";
+
+                            conditionQueries.Add(condionQuery);
+                        }
+                    }
+                }
+
+                var translationGetQuery = @"SELECT [Id]
+                                                  ,[SectionKey]
+                                                  ,[Key]
+                                                  ,[En_Value]
+                                                  ,[No_Value]
+                                                  ,[Po_Value]
+                                                  ,[Sw_Value]
+                                              FROM [Translation]";
+
+                if (conditionQueries.Any())
+                {
+                    translationGetQuery += $" Where {string.Join(" OR ", conditionQueries)}";
+                }
+
+                var parameters = new DynamicParameters();
+
+                var translations = await _dBProcedureRepository.ExecuteCustomScript<Translation>(translationGetQuery, parameters);
+
+
+                foreach (var offerStatus in orderStatusList)
+                {
+                    var record = JsonConvert.DeserializeObject<OrderStatusWithTranslationText>(JsonConvert.SerializeObject(offerStatus));
+
+                    if (record.IsInternal == true)
+                    {
+                        if (translations != null && translations.Any())
+                        {
+                            var translationProps = record.Name.Split(".");
+                            if (translationProps != null && translationProps.Any() && translationProps.Length == 3)
+                            {
+                                var sectionKey = translationProps[1];
+                                var key = translationProps[2];
+
+                                var translationObj = translations.FirstOrDefault(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                                if (translationObj != null)
+                                {
+                                    record.TranslationObj = CommonHelper.ToDictionary<object>(translationObj);
+                                }
+                            }
+                        }
+                    }
+
+                    results.Add(record);
+                }
+            }
+
+            return results;
         }
 
         private async Task copyNestedItemFromOrderToOrder(Order order, IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)

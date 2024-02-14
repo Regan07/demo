@@ -63,15 +63,11 @@ namespace Avalia.Urdal.API.Services
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
-<<<<<<< HEAD
                                         IConfiguration configuration,
-                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository)
-=======
+                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository,
                                         IDBRepository<ListConfiguration> listConfigurationRepository,
-                                        IConfiguration configuration,
                                         IDBRepository<Translation> translationRepository,
                                         IDBRepository<SystemConfiguration> systemConfigRepository)
->>>>>>> digitool_staging
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -86,12 +82,9 @@ namespace Avalia.Urdal.API.Services
             _checklistFormsRepository = checklistFormsRepository;
             _listConfigurationRepository = listConfigurationRepository;
             _configuration = configuration;
-<<<<<<< HEAD
             _inspectionChecklistRepository = inspectionChecklistRepository;
-=======
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
->>>>>>> digitool_staging
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,

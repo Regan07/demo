@@ -265,322 +265,318 @@ namespace Avalia.Urdal.API.Services
             return folderId;
         }
 
-<<<<<<< HEAD
-        public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
-        {
-            var moduleFieldValues = new Dictionary<string, object>();
-            switch (module)
-            {
-                case (int)ModuleIdConstants.ORDER: //Order
-                    {
-                        var obj = await _ordersRepository.GetById(recordId);
+        //public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
+        //{
+        //    var moduleFieldValues = new Dictionary<string, object>();
+        //    switch (module)
+        //    {
+        //        case (int)ModuleIdConstants.ORDER: //Order
+        //            {
+        //                var obj = await _ordersRepository.GetById(recordId);
 
-                        if (obj != null)
-                        {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //                if (obj != null)
+        //                {
+        //                    moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
 
-                            // status
-                            moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
-                            var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
+        //                    // status
+        //                    moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
+        //                    var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
-                            // cusotmer
-                            string customerName = string.Empty;
-                            if (obj.CustomerId > 0)
-                            {
-                                var customerObj = await _customerRepository.GetById(obj.CustomerId);
-                                if (customerObj != null)
-                                {
-                                    customerName = customerObj.Name;
-                                    if (string.IsNullOrEmpty(customerObj.City))
-                                    {
-                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                        if (customerAddresses != null && customerAddresses.Count() > 0)
-                                        {
-                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                            if (defaultAddress == null)
-                                            {
-                                                defaultAddress = customerAddresses.FirstOrDefault();
-                                            }
-                                            if (defaultAddress != null)
-                                            {
-                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
-                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
-                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
-                                            }
-                                        }
-                                    }
-                                    else
-                                    {
-                                        moduleFieldValues["customerzipcode"] = customerObj.PostCode;
-                                        moduleFieldValues["customerpostalplace"] = customerObj.City;
-                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
-                                    }
-                                }
-                            }
-                            moduleFieldValues["customer"] = customerName;
+        //                    // cusotmer
+        //                    string customerName = string.Empty;
+        //                    if (obj.CustomerId > 0)
+        //                    {
+        //                        var customerObj = await _customerRepository.GetById(obj.CustomerId);
+        //                        if (customerObj != null)
+        //                        {
+        //                            customerName = customerObj.Name;
+        //                            if (string.IsNullOrEmpty(customerObj.City))
+        //                            {
+        //                                var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+        //                                if (customerAddresses != null && customerAddresses.Count() > 0)
+        //                                {
+        //                                    var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+        //                                    if (defaultAddress == null)
+        //                                    {
+        //                                        defaultAddress = customerAddresses.FirstOrDefault();
+        //                                    }
+        //                                    if (defaultAddress != null)
+        //                                    {
+        //                                        moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
+        //                                        moduleFieldValues["customerpostalplace"] = defaultAddress.City;
+        //                                        moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
+        //                                    }
+        //                                }
+        //                            }
+        //                            else
+        //                            {
+        //                                moduleFieldValues["customerzipcode"] = customerObj.PostCode;
+        //                                moduleFieldValues["customerpostalplace"] = customerObj.City;
+        //                                moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
+        //                            }
+        //                        }
+        //                    }
+        //                    moduleFieldValues["customer"] = customerName;
 
-                            // contact
-                            string contactName = string.Empty;
-                            if (obj.Contact_Id != null && obj.Contact_Id > 0)
-                            {
-                                var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
-                                if (contactObj != null)
-                                {
-                                    contactName = $"{contactObj.FirstName} {contactObj.LastName}";
-                                }
-                            }
-                            moduleFieldValues["contact"] = contactName;
+        //                    // contact
+        //                    string contactName = string.Empty;
+        //                    if (obj.Contact_Id != null && obj.Contact_Id > 0)
+        //                    {
+        //                        var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
+        //                        if (contactObj != null)
+        //                        {
+        //                            contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+        //                        }
+        //                    }
+        //                    moduleFieldValues["contact"] = contactName;
 
-                            // responsible
-                            string responsibleName = string.Empty;
-                            if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
-                            {
-                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
-                                if (responsibleObj != null)
-                                {
-                                    responsibleName = responsibleObj.Name;
-                                }
-                            }
-                            moduleFieldValues["responsible"] = responsibleName;
+        //                    // responsible
+        //                    string responsibleName = string.Empty;
+        //                    if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
+        //                    {
+        //                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
+        //                        if (responsibleObj != null)
+        //                        {
+        //                            responsibleName = responsibleObj.Name;
+        //                        }
+        //                    }
+        //                    moduleFieldValues["responsible"] = responsibleName;
 
-                            // participants
-                            var orderParticipants = new List<int>();
-                            string participantNamesString = string.Empty;
-                            if (!string.IsNullOrEmpty(obj.Participant))
-                            {
-                                try
-                                {
-                                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
-                                }
-                                catch
-                                {
-                                    orderParticipants = new List<int>();
-                                }
-                                if (orderParticipants != null && orderParticipants.Count > 0)
-                                {
-                                    var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
-                                    if (participantList.Count() > 0)
-                                    {
-                                        var participantNamesList = new List<string>();
-                                        foreach (var participant in participantList)
-                                        {
-                                            participantNamesList.Add(participant.Name);
-                                        }
-                                        participantNamesString = String.Join(", ", participantNamesList.ToArray());
-                                    }
-                                }
-                            }
-                            moduleFieldValues["participants"] = participantNamesString;
+        //                    // participants
+        //                    var orderParticipants = new List<int>();
+        //                    string participantNamesString = string.Empty;
+        //                    if (!string.IsNullOrEmpty(obj.Participant))
+        //                    {
+        //                        try
+        //                        {
+        //                            orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
+        //                        }
+        //                        catch
+        //                        {
+        //                            orderParticipants = new List<int>();
+        //                        }
+        //                        if (orderParticipants != null && orderParticipants.Count > 0)
+        //                        {
+        //                            var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
+        //                            if (participantList.Count() > 0)
+        //                            {
+        //                                var participantNamesList = new List<string>();
+        //                                foreach (var participant in participantList)
+        //                                {
+        //                                    participantNamesList.Add(participant.Name);
+        //                                }
+        //                                participantNamesString = String.Join(", ", participantNamesList.ToArray());
+        //                            }
+        //                        }
+        //                    }
+        //                    moduleFieldValues["participants"] = participantNamesString;
 
-                            if (obj.Project_Id != null && obj.Project_Id > 0)
-                            {
-                                var projectObj = await _projectsRepo.GetById(obj.Project_Id ?? 0);
-                                if (projectObj != null)
-                                {
-                                    // Project Number 
-                                    moduleFieldValues["projectnumber"] = projectObj.Number;
+        //                    if (obj.Project_Id != null && obj.Project_Id > 0)
+        //                    {
+        //                        var projectObj = await _projectsRepo.GetById(obj.Project_Id ?? 0);
+        //                        if (projectObj != null)
+        //                        {
+        //                            // Project Number 
+        //                            moduleFieldValues["projectnumber"] = projectObj.Number;
 
-                                    // Project Responsible
-                                    string projectResponsibleName = string.Empty;
-                                    if (projectObj.Responsible_Id != null && projectObj.Responsible_Id > 0)
-                                    {
-                                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == projectObj.Responsible_Id);
-                                        if (responsibleObj != null)
-                                        {
-                                            projectResponsibleName = responsibleObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["projectresponsible"] = projectResponsibleName;
+        //                            // Project Responsible
+        //                            string projectResponsibleName = string.Empty;
+        //                            if (projectObj.Responsible_Id != null && projectObj.Responsible_Id > 0)
+        //                            {
+        //                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == projectObj.Responsible_Id);
+        //                                if (responsibleObj != null)
+        //                                {
+        //                                    projectResponsibleName = responsibleObj.Name;
+        //                                }
+        //                            }
+        //                            moduleFieldValues["projectresponsible"] = projectResponsibleName;
 
-                                    // Project Leader
-                                    string projectLeaderName = string.Empty;
-                                    if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    {
-                                        var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                        if (leadObj != null)
-                                        {
-                                            projectLeaderName = leadObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["projectleader"] = projectLeaderName;
-                                }
-                            }
+        //                            // Project Leader
+        //                            string projectLeaderName = string.Empty;
+        //                            if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
+        //                            {
+        //                                var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
+        //                                if (leadObj != null)
+        //                                {
+        //                                    projectLeaderName = leadObj.Name;
+        //                                }
+        //                            }
+        //                            moduleFieldValues["projectleader"] = projectLeaderName;
+        //                        }
+        //                    }
 
-                            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
-                            if (orderEquipmentObj != null)
-                            {
-                                var equipmentObj = await _equipmentRepo.GetById(orderEquipmentObj.Equipment_Id);
-                                if (equipmentObj != null)
-                                {
-                                    // Equipment Number 
-                                    moduleFieldValues["equipmentnumber"] = equipmentObj.Number;
+        //                    var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
+        //                    if (orderEquipmentObj != null)
+        //                    {
+        //                        var equipmentObj = await _equipmentRepo.GetById(orderEquipmentObj.Equipment_Id);
+        //                        if (equipmentObj != null)
+        //                        {
+        //                            // Equipment Number 
+        //                            moduleFieldValues["equipmentnumber"] = equipmentObj.Number;
 
-                                    // Equipment Name 
-                                    moduleFieldValues["equipmentname"] = equipmentObj.Machine;
+        //                            // Equipment Name 
+        //                            moduleFieldValues["equipmentname"] = equipmentObj.Machine;
 
-                                    // Equipment Model
-                                    string fabricateName = string.Empty;
-                                    if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
-                                    {
-                                        var fabriicateObj = await _equipmentFabricateRepository.GetById(equipmentObj.Fabricate_Id ?? 0);
-                                        if (fabriicateObj != null)
-                                        {
-                                            fabricateName = fabriicateObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["equipmentfabricate"] = fabricateName;
+        //                            // Equipment Model
+        //                            string fabricateName = string.Empty;
+        //                            if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
+        //                            {
+        //                                var fabriicateObj = await _equipmentFabricateRepository.GetById(equipmentObj.Fabricate_Id ?? 0);
+        //                                if (fabriicateObj != null)
+        //                                {
+        //                                    fabricateName = fabriicateObj.Name;
+        //                                }
+        //                            }
+        //                            moduleFieldValues["equipmentfabricate"] = fabricateName;
 
-                                    // Equipment Model
-                                    string modelName = string.Empty;
-                                    if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
-                                    {
-                                        var modelObj = await _equipmentModelRepository.GetById(equipmentObj.Model_Id ?? 0);
-                                        if (modelObj != null)
-                                        {
-                                            modelName = modelObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["equipmentmodel"] = modelName;
+        //                            // Equipment Model
+        //                            string modelName = string.Empty;
+        //                            if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
+        //                            {
+        //                                var modelObj = await _equipmentModelRepository.GetById(equipmentObj.Model_Id ?? 0);
+        //                                if (modelObj != null)
+        //                                {
+        //                                    modelName = modelObj.Name;
+        //                                }
+        //                            }
+        //                            moduleFieldValues["equipmentmodel"] = modelName;
 
-                                    // Equipment Serial Number 
-                                    moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
+        //                            // Equipment Serial Number 
+        //                            moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
 
-                                    // Equipment Year 
-                                    moduleFieldValues["equipmentyear"] = equipmentObj.Year;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case (int)ModuleIdConstants.CUSTOMER: //Customer
-                    {
-                        var obj = await _customerRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
-                    {
-                        var obj = await _equipmentRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.OFFER://Offer
-                    {
-                        var obj = await _offersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.PROJECT://Project
-                    {
-                        var obj = await _projectsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EMPLOYEE: //Employee
-                    {
-                        var obj = await _usersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.BUILDING: //Building
-                    {
-                        var obj = await _buildingsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EVENT: //Event
-                    {
-                        var obj = await _eventsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
-                    {
-                        var obj = await _chemicalListRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.EXPERTISE: //Expertise
-                    {
-                        var obj = await _expertiseRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.HSE: // HSE
-                    {
-                    }
-                    break;
-                case (int)ModuleIdConstants.TASK: //Task
-                    {
-                        var obj = await _todoRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.PRODUCT: //Product
-                    {
-                        var obj = await _productsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
-                    {
-                        var obj = await _warehouseOrderRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case 15: //Internal Equipment
-                    {
-                        var obj = await _internalEquipmentRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-                case (int)ModuleIdConstants.INSPECTION: // Inspection
-                    {
-                        var obj = await _inspectionRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
-                    }
-                    break;
-            }
+        //                            // Equipment Year 
+        //                            moduleFieldValues["equipmentyear"] = equipmentObj.Year;
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.CUSTOMER: //Customer
+        //            {
+        //                var obj = await _customerRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.EQUIPMENT: //Equipment
+        //            {
+        //                var obj = await _equipmentRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.OFFER://Offer
+        //            {
+        //                var obj = await _offersRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.PROJECT://Project
+        //            {
+        //                var obj = await _projectsRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.EMPLOYEE: //Employee
+        //            {
+        //                var obj = await _usersRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.BUILDING: //Building
+        //            {
+        //                var obj = await _buildingsRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.EVENT: //Event
+        //            {
+        //                var obj = await _eventsRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
+        //            {
+        //                var obj = await _chemicalListRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.EXPERTISE: //Expertise
+        //            {
+        //                var obj = await _expertiseRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.HSE: // HSE
+        //            {
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.TASK: //Task
+        //            {
+        //                var obj = await _todoRepo.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.PRODUCT: //Product
+        //            {
+        //                var obj = await _productsRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
+        //            {
+        //                var obj = await _warehouseOrderRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case 15: //Internal Equipment
+        //            {
+        //                var obj = await _internalEquipmentRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //        case (int)ModuleIdConstants.INSPECTION: // Inspection
+        //            {
+        //                var obj = await _inspectionRepository.GetById(recordId);
+        //                if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+        //            }
+        //            break;
+        //    }
 
-            // do the template filling action here
-            foreach (var item in properties)
-            {
-                if (!moduleFieldValues.ContainsKey(item.Key))
-                {
-                    moduleFieldValues[item.Key] = item.Value;
-                }
-            }
-            return moduleFieldValues;
-        }
+        //    // do the template filling action here
+        //    foreach (var item in properties)
+        //    {
+        //        if (!moduleFieldValues.ContainsKey(item.Key))
+        //        {
+        //            moduleFieldValues[item.Key] = item.Value;
+        //        }
+        //    }
+        //    return moduleFieldValues;
+        //}
 
-        private string getOrderStatusTextById(int status)
-        {
-            switch (status)
-            {
-                case 1:
-                    return "Venter på tildeling"; // toBeAssigned
-                case 2:
-                    return "I gang"; // onGoing
-                case 3:
-                    return "Ferdig"; // completed
-                case 4:
-                    return "Kontrollert"; // controlled
-                case 5:
-                    return "Fakturert"; // invoiced
-                case 6:
-                    return "Maskinen er på service"; // onService
-                case 7:
-                    return "Pause"; // paused
-                default:
-                    return "";
+        //private string getOrderStatusTextById(int status)
+        //{
+        //    switch (status)
+        //    {
+        //        case 1:
+        //            return "Venter på tildeling"; // toBeAssigned
+        //        case 2:
+        //            return "I gang"; // onGoing
+        //        case 3:
+        //            return "Ferdig"; // completed
+        //        case 4:
+        //            return "Kontrollert"; // controlled
+        //        case 5:
+        //            return "Fakturert"; // invoiced
+        //        case 6:
+        //            return "Maskinen er på service"; // onService
+        //        case 7:
+        //            return "Pause"; // paused
+        //        default:
+        //            return "";
 
-            }
-        }
+        //    }
+        //}
 
-        public async Task<Order> SyncOrderFolder(Order obj)
-=======
         public async Task MoveFolderToCustomerBaseFolder(string folderId)
->>>>>>> digitool_staging
         {
             // move the lead's folder content into customer's base folder
             if (!string.IsNullOrEmpty(folderId))
@@ -593,14 +589,14 @@ namespace Avalia.Urdal.API.Services
         public async Task MoveFolderToCustomerFolder(int newCustomerId, string orderFolderId, int moduleId)
         {
             SharePointFolder modulesBaseFolderCustomer = null;
-            switch(moduleId) 
+            switch (moduleId)
             {
                 case (int)ModuleIdConstants.ORDER:
                 case (int)ModuleIdConstants.OFFER:
                     modulesBaseFolderCustomer = await GetModuleRootFolderForCustomer(newCustomerId, moduleId);
                     break;
             }
-               
+
             if (modulesBaseFolderCustomer != null)
             {
                 await _sharePointGraphServices.MoveFolder(orderFolderId, modulesBaseFolderCustomer.Id);
@@ -756,41 +752,6 @@ namespace Avalia.Urdal.API.Services
                                 obj.SharePoint_Id = sPFolder.Id;
                             }
                         }
-                    }
-                }
-
-            }
-
-            return obj;
-        }
-        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
-        {
-            // Following logic added, to prevent issues while folder is deleted form sharepoint
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                var inspectionFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (inspectionFolderObj == null)
-                {
-                    obj.SharePoint_Id = null;
-                }
-            }
-
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-
-                var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
-                if (equipmentObj != null)
-                {
-                    equipmentObj = await SyncEquipmentFolder(equipmentObj);
-
-                    var inspectionFolder = await _sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create inspection folder inside of equipment folder and create current inspection folder
-                    var moduleFolderId = inspectionFolder.Id;
-                    string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
-                    {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
                     }
                 }
 

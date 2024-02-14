@@ -113,16 +113,14 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
             newObj = await _dBRepository.Update(newObj);
-<<<<<<< HEAD
+
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
             {
                 await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
             }
-=======
 
             await UpdateDefaultListItem(newObj);
 
->>>>>>> digitool_staging
             return newObj;
         }
 

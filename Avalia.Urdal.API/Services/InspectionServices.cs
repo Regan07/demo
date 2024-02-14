@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -15,14 +16,11 @@ namespace Avalia.Urdal.API.Services
     public class InspectionServices : IInspectionServices
     {
         private readonly IDocumentManagementServices _documentManagementServices;
-        private readonly ISharePointFolderNames _sharePointFolderNames;
         public InspectionServices(
-            IDocumentManagementServices documentManagementServices,
-            ISharePointFolderNames sharePointFolderNames
+            IDocumentManagementServices documentManagementServices
             )
         {
             _documentManagementServices = documentManagementServices;
-            _sharePointFolderNames = sharePointFolderNames;
         }
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {

@@ -61,15 +61,12 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
-<<<<<<< HEAD
             _systemConfigurationRepository = systemConfigurationRepository;
-=======
             _leadStatusRepository = leadStatusRepository;
             _usersRepository = usersRepository;
             _mailTemplateRepository = mailTemplateRepository;
             _equipmentRepository = equipmentRepository;
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
->>>>>>> digitool_staging
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -165,25 +162,20 @@ namespace Avalia.Urdal.API.Services
                                         if (widgetResult != null)
                                         {
                                             dashboardWidgetObj.Value = widgetResult.TotalValue;
-                                        }   
+                                        }
                                     }
                                 }
-<<<<<<< HEAD
+                                break;
+                            case "rentalAverage":
+                                dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
+                                break;
+                            case "rentedOutAverage":
+                                dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
                                 break;
                         }
-=======
-                            }
-                            break;
-                        case "rentalAverage":
-                            dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
-                            break;
-                        case "rentedOutAverage":
-                            dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
-                            break;
->>>>>>> digitool_staging
-                    }
-                    dashboardWidgets.Add(dashboardWidgetObj);
+                        dashboardWidgets.Add(dashboardWidgetObj);
 
+                    }
                 }
             }
 
@@ -202,8 +194,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> CalculateRentaledOutPercentageForEquipment()
         {
             var query = @"SELECT
-                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS AvailableForRentCount,
-                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOutCount
+                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS Available,
+                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOut
                 FROM Equipment
                 LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.EquipmentId = Equipment.Id
                     AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE));";
@@ -217,7 +209,7 @@ namespace Avalia.Urdal.API.Services
                 var resultset = recordObj.FirstOrDefault();
                 if (resultset != null && resultset.Available > 0)
                 {
-                    double rentedOutPercentage = resultset.RentedOut / resultset.Available * 100;
+                    decimal rentedOutPercentage = (resultset.RentedOut / resultset.Available) * 100;
                     return (int)Math.Round(rentedOutPercentage);
                 }
             }
@@ -343,7 +335,8 @@ namespace Avalia.Urdal.API.Services
             var allLeadStatuses = await _leadStatusRepository.GetAll();
             var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
 
-            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0) {
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+            {
                 allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
             }
             var listOfStatuses = allLeadStatuses.ToList();
@@ -480,7 +473,7 @@ namespace Avalia.Urdal.API.Services
 
                 var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
                 allUsers = allUsers.OrderBy(x => x.Name).ToList();
-                
+
                 if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
                 {
                     allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
@@ -508,7 +501,8 @@ namespace Avalia.Urdal.API.Services
                     return await Task.Run(() => getLeadsCallHistoryByUserByDay(callHistories, start, end, listOfUsers));
                 }
 
-            } else
+            }
+            else
             {
                 /* Group result by status */
                 var allLeadStatuses = await _leadStatusRepository.GetAll();

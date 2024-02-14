@@ -277,7 +277,6 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-<<<<<<< HEAD
                 case (int)ModuleIdConstants.INSPECTION: // Inspection
                     {
                         var obj = await _inspectionRepository.GetById(recordId);
@@ -285,7 +284,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncInspectionFolder(obj);
                             await _inspectionRepository.Update(obj);
-=======
+                        }
+                    }
+                    break;
                 case (int)ModuleIdConstants.LEAD:
                     {
                         var obj = await _leadRepository.GetById(recordId);
@@ -293,7 +294,6 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
->>>>>>> digitool_staging
                             folderId = obj.AzureSharePath;
                         }
                     }

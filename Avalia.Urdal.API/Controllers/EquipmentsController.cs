@@ -1656,7 +1656,6 @@ namespace Avalia.Urdal.API.Controllers
                 ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
             }
             parameters.Add("@ids", ids);
-<<<<<<< HEAD
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
@@ -1665,7 +1664,6 @@ namespace Avalia.Urdal.API.Controllers
                 InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
             }
             parameters.Add("@inspectionStatuses", InspectionStatuses);
-=======
             
             // OwnStatusIds
             string ownStatusIds = string.Empty;
@@ -1674,7 +1672,6 @@ namespace Avalia.Urdal.API.Controllers
                 ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
             }
             parameters.Add("@ownStatusIds", ownStatusIds);
->>>>>>> digitool_staging
             return parameters;
         }
 

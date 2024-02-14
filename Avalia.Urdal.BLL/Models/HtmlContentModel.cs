@@ -1,10 +1,5 @@
-<<<<<<< HEAD:Avalia.Urdal.API/Models/HtmlContentModel.cs
-﻿using System.Collections.Generic;
 
-namespace Avalia.Urdal.API.Models
-=======
 ﻿namespace Avalia.Urdal.BLL.Models
->>>>>>> digitool_staging:Avalia.Urdal.BLL/Models/HtmlContentModel.cs
 {
     public class HtmlContentModel : PDFHeaderFooter
     {

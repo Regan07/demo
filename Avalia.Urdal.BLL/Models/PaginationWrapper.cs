@@ -145,11 +145,8 @@ namespace Avalia.Urdal.BLL.Models
         public bool AvailableForRental { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
-<<<<<<< HEAD:Avalia.Urdal.API/Models/PaginationWrapper.cs
         public List<string> InspectionStatuses { get; set; }
-=======
         public List<int> OwnStatusIds { get; set; }
->>>>>>> digitool_staging:Avalia.Urdal.BLL/Models/PaginationWrapper.cs
     }
     public class ToDoPaginationRequest : PaginationRequest
     {
