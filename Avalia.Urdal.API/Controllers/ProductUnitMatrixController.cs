@@ -87,7 +87,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in unitMatrixes)
                     {
-                        var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item); var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                        var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item); 
+                        var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
                         if (productUnitObj != null)
                         {
                             matrixViewModel.ProductUnit_Name = productUnitObj.Name;
