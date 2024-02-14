@@ -2735,6 +2735,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual DateTime? RefreshToken_ExpiresIn { get; set; }
         public virtual string TokenRenewalHangfireJobId { get; set; }
+        public virtual DateTime? LastLoggedInAt { get; set; }
     }
 
     /// <summary>

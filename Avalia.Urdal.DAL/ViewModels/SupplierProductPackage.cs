@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System.Collections.Generic;
+using Avalia.Urdal.DAL.Models;
 
-namespace Avalia.Urdal.DTO
+namespace Avalia.Urdal.DAL.ViewModels
 {
     public class SupplierProductPackage
     {
@@ -38,5 +40,7 @@ namespace Avalia.Urdal.DTO
         public decimal? UnitQty { get; set; }
         public decimal? OrderQty { get; set; }
         public decimal? MinQty { get; set; }
+
+       // public List<UnitMatrix> UnitMatrixes { get; set; }
     }
 }

@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Projections;
@@ -147,7 +149,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
-            [FromServices] IDBRepository<CurrencyList> currencyList)
+            [FromServices] IDBRepository<CurrencyList> currencyList,
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
+            [FromServices] IMapper mapper)
         {
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
             var objsEnum = await _dBRepository.GetMultiple(x => x.PackageId == id);
@@ -157,6 +161,11 @@ namespace Avalia.Urdal.API.Controllers
             if (productIds == null) productIds = new List<int>();
 
             var products = await _productsManipulation.GetMultiple(x => productIds.Contains(x.Id));
+
+            var unitMatrixes = await unitMatrixRepository.GetMultiple(x => x.ProductId != null && x.ProductId != 0 && productIds.Contains((int)x.ProductId));
+
+            var productUnits = await productUnitsRepository.GetAll();
+
             var productSuppliersObj = await productSuppliers.GetAll();
             var currencyListsObj = await currencyList.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
@@ -184,7 +193,24 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     product.Product = productObj;
 
-                    var unitObj = productUnitMatrices.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsSupplier == true);
+                    product.UnitMatrices = new List<UnitMatrixViewModel>();
+
+                    var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == getProduct.Id);
+                    if(productUnitMatrixes != null && productUnitMatrixes.Any())
+                    {
+                        foreach (var item in productUnitMatrixes)
+                        {
+                            var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
+                            var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                            if(productUnitObj != null)
+                            {
+                                matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                            }
+                            product.UnitMatrices.Add(matrixViewModel);
+                        }
+                    }
+
+                    var unitObj = product.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
                     if (unitObj != null)
                     {
                         decimal qty = unitObj.Qty ?? 0;
@@ -200,7 +226,6 @@ namespace Avalia.Urdal.API.Controllers
                         productObj.UnitMatrixId = unitObj.Id;
 
                     }
-
 
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)

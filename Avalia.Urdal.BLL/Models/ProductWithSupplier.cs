@@ -3,6 +3,7 @@ using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -39,10 +40,7 @@ namespace Avalia.Urdal.BLL.Models
         public string SupplierArticleNumber { get; set; }
 
         //
-        public int? UnitId { get; set; }
-        public int? UnitMatrixId { get; set; }
-        public decimal? UnitQty { get; set; }
-        public decimal? OrderQty { get; set; }
+        public List<UnitMatrixViewModel> UnitMatrices { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct
