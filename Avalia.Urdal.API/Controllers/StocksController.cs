@@ -22,6 +22,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -801,7 +802,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
-            [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository)
+            [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
+            [FromServices] IMapper mapper)
         {
             var currencyListObj = await currencyListRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.SupplierId == supplierId);
@@ -849,6 +853,10 @@ namespace Avalia.Urdal.API.Controllers
             var allOrderItems = allOrderItemsEnumList.ToList();
 
             var getStockData = await _commonManipulations.GetAll();
+
+            var productUnits = await productUnitsRepository.GetAll();
+            var unitMatrixes = await unitMatrixRepository.GetMultiple(x => x.ProductId != null && x.ProductId != 0 && allProductIds.Contains((int)x.ProductId));
+
             List<PackageProduct> getProductWithMinStock = new List<PackageProduct>();
             for (int i = 0; i < getAllSupplierProducts.Count; i++)
             {
@@ -884,6 +892,24 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         productObj.ProductWorkflow_Is_Generate_Win = false;
                     }
+
+                    packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
+
+                    var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == productObj.Id);
+                    if (productUnitMatrixes != null && productUnitMatrixes.Any())
+                    {
+                        foreach (var item in productUnitMatrixes)
+                        {
+                            var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
+                            var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                            if (productUnitObj != null)
+                            {
+                                matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                            }
+                            packageProduct.UnitMatrices.Add(matrixViewModel);
+                        }
+                    }
+
                     packageProduct.Product = productObj;
                     packageProduct.Product.Available = availableStockCount;
                     var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.SupplierId == supplierId);
