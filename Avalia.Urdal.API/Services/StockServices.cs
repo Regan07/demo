@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -9,6 +9,7 @@ using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,6 +45,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+
+        private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
+
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly ISmtpMailboxServices _smtpMailboxServices;
@@ -78,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
             IDBRepository<SystemConfiguration> systemConfigSettings,
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -114,6 +121,8 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
             _syncForIntegrations = syncForIntegrations;
             _warehouseServices = warehouseServices;
+            _invoicesRepository = invoicesRepository;
+            _productWarehouseLocationsManipulations = productWarehouseLocationsManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -125,21 +134,28 @@ namespace Avalia.Urdal.API.Services
             List<StockWrapper> stocks = new List<StockWrapper>();
             IEnumerable<Stock> allStocks = new List<Stock>();
             //filter stocks
-
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
             }
-            else
+            else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                allStocks = await _stockManipulations.GetMultiple(x => filter.WarehouseIds.Contains(x.WarehouseId));
+            }
+            else 
             {
                 allStocks = await _stockManipulations.GetAll();
             }
 
-            var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
+            if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
+            {
+                allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
+            }
 
+            var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
             var allReceivedOrders = await _receivedOrdersManipulations.GetAllWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>();
 
-            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0);
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
             var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelWithWarehouseId>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -150,6 +166,9 @@ namespace Avalia.Urdal.API.Services
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allOrders = allOrders.Where(x => x.WarehouseId == filter.Warehouse).ToList();
+            } else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                allWarehouse = allWarehouse.Where(x => filter.WarehouseIds.Contains(x.Id));
             }
 
             List<int> allOrderIds = new List<int>();
@@ -158,6 +177,19 @@ namespace Avalia.Urdal.API.Services
                 allOrderIds = allOrders.Select(x => x.Id).ToList();
             }
             var allOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => allOrderIds.Contains(x.OrderId));
+
+            IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehouseOrderItems = null;
+            if (filter.ProductId != null && filter.ProductId != 0)
+            {
+                //it is enough to take this only when filter is applied for a particular product
+                reservedWarehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == filter.ProductId && x.SaleOrderId != null && x.SaleOrderId != 0 && x.SaleOrderlineId != null && x.SaleOrderlineId != 0);
+                if(reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0 && getAllOrderMaterials != null && getAllOrderMaterials.Count() > 0)
+                {
+                    //apply this logic to omit the invoiced orderlines from showing on stock
+                    var orderOverviewIds = getAllOrderMaterials.Select(x => x.Id);
+                    reservedWarehouseOrderItems = reservedWarehouseOrderItems.Where(x => orderOverviewIds.Contains((int)x.SaleOrderlineId));
+                }
+            }
 
             var availableStocks = procedureStocks;
             if (availableStocks != null && availableStocks.Count > 0)
@@ -222,16 +254,88 @@ namespace Avalia.Urdal.API.Services
                                             // }
                                         }
                                     }
+
+                                    List<int> saleOrderIdsToReadNumbers = new List<int>();
+                                    //do this logic only when filter is applied for a single product
+                                    if (filter.ProductId != null && filter.ProductId != 0 && reservedWarehouseOrderItems != null && reservedWarehouseOrderItems.Count() > 0)
+                                    {
+                                        foreach (var reservedWarehouseOrderItem in reservedWarehouseOrderItems)
+                                        {
+                                            var receivedOrderItems = listOfBatches.Where(x => x.OrderItemId == reservedWarehouseOrderItem.Id);
+                                            if (receivedOrderItems != null && receivedOrderItems.Count() > 0)
+                                            {
+                                                var sumOfStock = receivedOrderItems.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                                if (sumOfStock != null && sumOfStock != 0)
+                                                {
+                                                    var itemsWithoutBatch = receivedOrderItems.Where(x => string.IsNullOrEmpty(x.BatchNumber));
+                                                    if (itemsWithoutBatch != null && itemsWithoutBatch.Count() > 0)
+                                                    {
+                                                        var sumOfStockForItemsWithoutBatch = itemsWithoutBatch.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                                        if (sumOfStockForItemsWithoutBatch != null && sumOfStockForItemsWithoutBatch != 0)
+                                                        {
+                                                            var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Order_Id == reservedWarehouseOrderItem.SaleOrderId && x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
+                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
+
+                                                            var receivedOrderPerSaleOrder = new ReceivedOrderWrapper { SaleOrderId = reservedWarehouseOrderItem.SaleOrderId, OnStock = sumOfStockForItemsWithoutBatch, OnCustomerOrder = onCustomerQtyPerBatch };
+                                                            if (stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
+                                                            {
+                                                                stockPerLocation.ReceivedOrderWithSaleOrderReferences = new List<ReceivedOrderWrapper>();
+                                                            }
+                                                            stockPerLocation.ReceivedOrderWithSaleOrderReferences.Add(receivedOrderPerSaleOrder);
+                                                            saleOrderIdsToReadNumbers.Add((int)reservedWarehouseOrderItem.SaleOrderId);
+                                                        }
+                                                    }
+                                                    var itemsWithBatchNumber = receivedOrderItems.Where(x => !string.IsNullOrEmpty(x.BatchNumber));
+                                                    if (itemsWithBatchNumber != null && itemsWithBatchNumber.Count() > 0 && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
+                                                    {
+                                                        var groupedByBatchNumberList = itemsWithBatchNumber.GroupBy(x => x.BatchNumber);
+                                                        foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                                        {
+                                                            var stockPerPerlocationObj = stockPerLocation.ReceivedOrderWithBatches.FirstOrDefault(x => x.BatchNumber == groupedByBatchNumber.Key);
+                                                            if (stockPerPerlocationObj != null)
+                                                            {
+                                                                stockPerPerlocationObj.SaleOrderId = reservedWarehouseOrderItem.SaleOrderId;
+                                                                saleOrderIdsToReadNumbers.Add((int)reservedWarehouseOrderItem.SaleOrderId);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    //set sale order number for reserved stock items
+                                    if (saleOrderIdsToReadNumbers != null && saleOrderIdsToReadNumbers.Count > 0)
+                                    {
+                                        var saleOrderObjs = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => saleOrderIdsToReadNumbers.Contains(x.Id));
+                                        foreach (var saleOrderObj in saleOrderObjs)
+                                        {
+                                            if (stockPerLocation.ReceivedOrderWithSaleOrderReferences != null && stockPerLocation.ReceivedOrderWithSaleOrderReferences.Count > 0)
+                                            {
+                                                var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithSaleOrderReferences.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
+                                                foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
+                                                {
+                                                    saleOrderReferenceStock.SaleOrderNumber = saleOrderObj.Number;
+                                                }
+                                            }
+                                            if (stockPerLocation.ReceivedOrderWithBatches != null && stockPerLocation.ReceivedOrderWithBatches.Count > 0)
+                                            {
+                                                var saleOrderReferenceStocks = stockPerLocation.ReceivedOrderWithBatches.Where(x => x.SaleOrderId != null && x.SaleOrderId == saleOrderObj.Id);
+                                                foreach (var saleOrderReferenceStock in saleOrderReferenceStocks)
+                                                {
+                                                    saleOrderReferenceStock.SaleOrderNumber = saleOrderObj.Number;
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     var getOnStockOnLocation = itemByWarehouse.Sum(x => x.OnStock);
-                                    // if (getOnStockOnLocation > 0)
-                                    //  {
                                     stockPerLocation.OnStock = getOnStockOnLocation;
                                     var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                     var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                                     stockPerLocation.OnCustomerOrder = onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
-                                    //  }
                                 }
                             }
                         }
@@ -416,16 +520,16 @@ namespace Avalia.Urdal.API.Services
 
             // _logger.LogInfo("After calculating on_order" + DateTime.Now.ToString());
 
-            //apply search term filter
-            // if (!string.IsNullOrEmpty(filter.SearchTerm))
-            // {
-            //    var term = filter.SearchTerm.ToLower();
-            //    stocks = stocks.Where(x => (x.ProductNumber != null && x.ProductNumber.ToLower().Contains(term)) || x.Description.ToLower().Contains(term)).ToList();
-            // }
-
             foreach (var item in stocks)
             {
-                item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                if (filter.LocationIds != null && filter.LocationIds.Any())
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.Where(x => x.LocationId > 0 && filter.LocationIds.Contains(x.LocationId)).OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
+                else
+                {
+                    item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
+                }
             }
 
             return stocks;
@@ -510,7 +614,7 @@ namespace Avalia.Urdal.API.Services
                         var stock = receivedQties + adjustedQties;
                         if (stock > 0)
                         {
-                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -1005,9 +1109,16 @@ namespace Avalia.Urdal.API.Services
             order.WarehouseId = initialStock.WarehouseId;
             order = await _orderManipulations.Add(order);
 
+            var productObj = await _productManipulations.GetSingle(x => x.Id == initialStock.ProductId);
+
             List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
             WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
             itemSaveModel.ProductId = initialStock.ProductId;
+            if (productObj != null)
+            {
+                itemSaveModel.ProductNumber = productObj.Number;
+                itemSaveModel.ProductText = productObj.Name;
+            }
             itemSaveModel.Qty = initialStock.Qty;
             itemSaveModel.OrderId = order.Id;
             itemSaveModel.ReceivedQty = initialStock.Qty;
@@ -1023,7 +1134,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId,
             List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA,
-            bool isNewProduct)
+            bool isNewProduct, bool orderItemCostUpdated = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
 
@@ -1043,7 +1154,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (order.Type.Equals(Constants.ORDER_TYPE_SUPPLIER))
                 {
-                    result = await ManageSupplierOrder(order, orderItems, isFromPWA);
+                    result = await ManageSupplierOrder(order, orderItems, isFromPWA, orderItemCostUpdated);
                     await updateProductsIntoSaleOrder(order, result);
                 }
                 else if (order.Type.Equals(Constants.ORDER_TYPE_RETURN))
@@ -1073,6 +1184,11 @@ namespace Avalia.Urdal.API.Services
                 var saleOrderLineIds = orderItems.Where(x => x.SaleOrderId != null && x.SaleOrderId != 0).Select(x => x.SaleOrderId ?? 0).ToList();
                 var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Id));
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                var allOrderItemIdsOnCurrentOrder = orderItems.Select(x => x.Id);
+                if (allOrderItemIdsOnCurrentOrder == null) allOrderItemIdsOnCurrentOrder = new List<int>();
+                var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => allOrderItemIdsOnCurrentOrder.Contains(x.OrderItemId));
+
                 foreach (var item in orderItems)
                 {
                     if (item.SaleOrderId != null && item.SaleOrderId != 0)
@@ -1086,9 +1202,14 @@ namespace Avalia.Urdal.API.Services
                                 if (orderOverviewObj.Order_Id == item.SaleOrderId)
                                 {
                                     orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0));
-                                    if (item.CostPriceNOK != null)
+                                    if (item.DiscountedNOK != null)
                                     {
-                                        orderOverviewObj.Net_Price = (decimal)item.CostPriceNOK;
+                                        var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
+                                        if (productObj != null)
+                                        {
+                                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
+                                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                                        }
                                     }
                                     orderOverviewObj.Discount = item.Discount;
                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
@@ -1117,7 +1238,7 @@ namespace Avalia.Urdal.API.Services
                             orderProduct.OrderId = (int)item.SaleOrderId;
                             orderProduct.Supplier_Id = order.SupplierId;
                             orderProduct.Qty = (item.Qty * (item.UnitQty ?? 0));
-                            orderProduct.Cost = item.CostPriceNOK;
+                            orderProduct.Cost = item.DiscountedNOK; // item.CostPriceNOK;
                             orderProduct.Discount = item.Discount;
 
                             var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
@@ -1167,10 +1288,12 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<List<WarehouseOrderItem>> ManageSupplierOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA)
+        private async Task<List<WarehouseOrderItem>> ManageSupplierOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool orderItemCostUpdated = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             if (isFromPWA) order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+
+            var supplierOrderItemIds = orderItems.Select(x => x.Id);
 
             if (order.Status.Equals(Constants.ORDER_STATE_DRAFT) || order.Status.Equals(Constants.ORDER_STATE_READY) || order.Status.Equals(Constants.ORDER_STATE_ORDERED))
             {
@@ -1186,7 +1309,7 @@ namespace Avalia.Urdal.API.Services
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
                 var allCurrencies = await _currenciesRepository.GetAll();
                 var allProductSuppliers = await _productSupplierManipulations.GetAll();
-                var allOrderOverviews = await _orderMaterialManipulations.GetAll();
+                var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.SupplierOrderItemIdRef ?? 0)); // await _orderMaterialManipulations.GetAll();
 
                 foreach (var item in orderItems)
                 {
@@ -1245,17 +1368,20 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
                                 receivedOrder.ReceivedOn = DateTime.Now;
+                                receivedOrder.Discount = recOrder.Discount;
+                                receivedOrder.Discounted = recOrder.Discounted;
+                                receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
+                                receivedOrder.CostPrice = recOrder.CostPrice;
+                                receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
 
                                 if (recOrder.Id == 0)
                                 {
+                                    receivedOrder.SupplierId = order.SupplierId;
                                     await updateSupplierOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), allProductSuppliers.ToList());
                                     // FIFO LOGIC
 
                                     receivedOrder.ExpiryDate = recOrder.ExpiryDate;
-                                    receivedOrder.SupplierId = order.SupplierId;
                                     receivedOrder.UsedQty = 0;
-                                    receivedOrder.CostPrice = item.CostPrice;
-                                    receivedOrder.CostPriceNOK = item.CostPriceNOK;
                                     await _receivedOrdersManipulations.Add(receivedOrder);
 
                                     //update respective sale order line for location
@@ -1264,13 +1390,34 @@ namespace Avalia.Urdal.API.Services
                                         var orderOverViewWithLocation = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId == receivedOrder.LocationId);
                                         if (orderOverViewWithLocation != null)
                                         {
-                                            orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
-                                            orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
+                                            // orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
+                                            // orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
+                                            if (!string.IsNullOrEmpty(receivedOrder.BatchNumber))
+                                            {
+                                                var batchNumbers = new List<string>();
+                                                try
+                                                {
+                                                    batchNumbers = JsonConvert.DeserializeObject<List<string>>(orderOverViewWithLocation.BatchNumber);
+                                                } catch
+                                                {
+                                                }
+
+                                                if (batchNumbers == null)
+                                                {
+                                                    batchNumbers = new List<string>();
+                                                }
+
+                                                if (!batchNumbers.Contains(receivedOrder.BatchNumber)) batchNumbers.Add(receivedOrder.BatchNumber);
+
+                                                orderOverViewWithLocation.BatchNumber = JsonConvert.SerializeObject(batchNumbers);
+                                            }
+
+
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
                                             //check for any extra row if all qties are received
-                                            var totalQties = (decimal)(item.Qty * (item.UnitQty ?? 0));
+                                            var totalQties = item.Qty * (item.UnitQty ?? 0);
                                             var allOrderLinesWithLocation = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId != 0);
                                             var sumOfQtiesFromAllOrderLinesWithLocation = allOrderLinesWithLocation.Where(x => x.Qty != null).Sum(x => x.Qty);
                                             if (totalQties == sumOfQtiesFromAllOrderLinesWithLocation)
@@ -1287,8 +1434,8 @@ namespace Avalia.Urdal.API.Services
                                                 var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                                 if (orderOverviewObj != null)
                                                 {
-                                                    orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
-                                                    orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
+                                                    // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
+                                                    //orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
@@ -1299,7 +1446,28 @@ namespace Avalia.Urdal.API.Services
                                             var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
                                             if (orderOverviewObj != null)
                                             {
-                                                if (orderOverviewObj.Qty == (decimal)receivedOrder.ReceivedQty)
+                                                if (!string.IsNullOrEmpty(receivedOrder.BatchNumber))
+                                                {
+                                                    var batchNumbers = new List<string>();
+                                                    try
+                                                    {
+                                                        batchNumbers = JsonConvert.DeserializeObject<List<string>>(orderOverViewWithLocation.BatchNumber);
+                                                    }
+                                                    catch
+                                                    {
+                                                    }
+
+                                                    if (batchNumbers == null)
+                                                    {
+                                                        batchNumbers = new List<string>();
+                                                    }
+
+                                                    if (!batchNumbers.Contains(receivedOrder.BatchNumber)) batchNumbers.Add(receivedOrder.BatchNumber);
+
+                                                    orderOverViewWithLocation.BatchNumber = JsonConvert.SerializeObject(batchNumbers);
+                                                }
+
+                                                if (orderOverviewObj.Qty == receivedOrder.ReceivedQty)
                                                 {
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
@@ -1319,14 +1487,14 @@ namespace Avalia.Urdal.API.Services
                                                         }
                                                     }
 
-                                                    var originalQty = orderOverviewObj.Qty;
-                                                    orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
+                                                    var originalQty = orderOverviewObj.Qty ?? 0;
+                                                    orderOverviewObj.Qty = receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
-                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, (decimal)exchangeRate);
+                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, exchangeRate);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
-                                                    var remainingQty = (decimal)originalQty - (decimal)receivedOrder.ReceivedQty;
+                                                    var remainingQty = originalQty - receivedOrder.ReceivedQty;
                                                     if (remainingQty > 0)
                                                     {
                                                         //make new orderline
@@ -1335,13 +1503,25 @@ namespace Avalia.Urdal.API.Services
                                                         newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
-                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, (decimal)exchangeRate);
+                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, exchangeRate);
                                                         newOrderlineObj = await _orderMaterialManipulations.Add(newOrderlineObj);
                                                         await _orderOverviewServices.SetOrderIndexForNewRows(newOrderlineObj);
                                                     }
                                                 }
                                             }
                                         }
+                                    }
+                                } else
+                                {
+                                    var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                                    if (obj != null)
+                                    {
+                                        obj.Discount = recOrder.Discount;
+                                        obj.Discounted = recOrder.Discounted;
+                                        obj.DiscountedNOK = recOrder.DiscountedNOK;
+                                        obj.CostPrice = recOrder.CostPrice;
+                                        obj.CostPriceNOK = recOrder.CostPriceNOK;
+                                        await _receivedOrdersManipulations.Update(obj);
                                     }
                                 }
                             }
@@ -1368,6 +1548,42 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // #20586 - update the orderitems cost price to overview
+            if (orderItemCostUpdated)
+            {
+                var supplierOrderItemsList = await _orderItemsManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
+                var allOrderOverviewsFromSupplierOrder = await _orderMaterialManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.SupplierOrderItemIdRef ?? 0));
+                var allOrderItemIdsOnCurrentOrder = orderItems.Select(x => x.Id);
+                if (allOrderItemIdsOnCurrentOrder == null) allOrderItemIdsOnCurrentOrder = new List<int>();
+                var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => allOrderItemIdsOnCurrentOrder.Contains(x.OrderItemId));
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                foreach (var item in orderItems)
+                {
+                    var orderOverviewObj = allOrderOverviewsFromSupplierOrder.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id);
+                    if (orderOverviewObj != null)
+                    {
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
+                        if (productObj != null)
+                        {
+                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
+                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                            orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                            await _orderMaterialManipulations.Update(orderOverviewObj);
+                        }
+                    }
+
+                    var supplierOrderItem = supplierOrderItemsList.FirstOrDefault(x => x.Id == item.Id);
+                    if (supplierOrderItem != null)
+                    {
+                        supplierOrderItem.CostPrice = item.CostPrice;
+                        supplierOrderItem.CostPriceNOK = item.CostPriceNOK;
+                        supplierOrderItem.Discounted = item.Discounted;
+                        supplierOrderItem.DiscountedNOK = item.DiscountedNOK;
+                        await _orderItemsManipulations.Update(supplierOrderItem);
+                    }
+                }
+            }
+
             return result;
         }
 
@@ -1389,6 +1605,8 @@ namespace Avalia.Urdal.API.Services
             receivedOrder.ExpiryDate = recOrder.ExpiryDate;
             receivedOrder.CostPrice = item.CostPrice;
             receivedOrder.CostPriceNOK = item.CostPriceNOK;
+            receivedOrder.Discounted = item.Discounted;
+            receivedOrder.DiscountedNOK = item.DiscountedNOK;
 
             await _purchaseOrdersManipulations.Add(receivedOrder);
             return receivedOrder;
@@ -1616,10 +1834,19 @@ namespace Avalia.Urdal.API.Services
                         // FIFO LOGIC
                         receivedOrder.SupplierId = 0;
                         receivedOrder.UsedQty = 0;
-                        if (productObj != null)
+                        if (item.CostPrice != null)
+                        {
+                            receivedOrder.CostPrice = item.CostPrice;
+                            receivedOrder.CostPriceNOK = item.CostPriceNOK;
+                            receivedOrder.Discounted = item.Discounted;
+                            receivedOrder.DiscountedNOK = item.DiscountedNOK;
+                        }
+                        else if (productObj != null)
                         {
                             receivedOrder.CostPrice = productObj.CostPrice;
                             receivedOrder.CostPriceNOK = productObj.CostPrice;
+                            receivedOrder.Discounted = productObj.CostPrice;
+                            receivedOrder.DiscountedNOK = productObj.CostPrice;
                         }
 
                         if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
@@ -1718,6 +1945,8 @@ namespace Avalia.Urdal.API.Services
                     //set the cost price from the warehouse rec.order to picked order, so that we can use it when receiving for to location
                     pickOrder.CostPrice = getExistingItem.CostPrice;
                     pickOrder.CostPriceNOK = getExistingItem.CostPriceNOK;
+                    pickOrder.Discounted = getExistingItem.Discounted;
+                    pickOrder.DiscountedNOK = getExistingItem.DiscountedNOK;
                     await _adjustOrdersManipulations.Update(pickOrder);
                 }
             }
@@ -1975,6 +2204,8 @@ namespace Avalia.Urdal.API.Services
                                     receivedOrder.ReceivedOn = DateTime.Now;
                                     receivedOrder.CostPrice = recOrder.CostPrice;
                                     receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
+                                    receivedOrder.Discounted = recOrder.Discounted;
+                                    receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
 
                                     if ((systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule) && getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
                                     {
@@ -2136,6 +2367,8 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.ReceivedOn = DateTime.Now;
                                 receivedOrder.CostPrice = recOrder.CostPrice;
                                 receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
+                                receivedOrder.Discounted = recOrder.Discounted;
+                                receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
                                 await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
                                 await _receivedOrdersManipulations.Add(receivedOrder);
                             }
@@ -2144,6 +2377,358 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return true;
+        }
+
+        public async Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
+        {
+            List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
+            var warehouses = await _warehouseServices.GetMyWarehouses();
+
+            if (warehouses == null || warehouses.Count == 0)
+            {
+                return productInStockModels;
+            }
+
+            //check if any reserved is available
+            if (order_id != 0 && orderoverview_id != 0)
+            {
+                var reservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(order_id, orderoverview_id);
+                if(reservedStockForSaleOrders != null && reservedStockForSaleOrders.Count > 0)
+                {
+                    foreach (var item in reservedStockForSaleOrders)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Warehouse_Id = item.WarehouseId;
+                        productInStock.LocationId = item.LocationId;
+                        productInStock.Id = product_id;
+                        productInStock.IsDefault = true;
+
+                        var warehouseObj = warehouses.FirstOrDefault(x => x.Id == item.WarehouseId);
+                        if (warehouseObj != null)
+                        {
+                            productInStock.Warehouse_Name = warehouseObj.Name;
+                        }
+                        productInStock.On_Stock = item.OnStock;
+                        productInStockModels.Add(productInStock);
+                    }
+                    return productInStockModels;
+                }
+            }
+
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = null;
+            if (order_id != 0)
+            {
+                //if order_id is not 0 , it means the request has come from orderoverview, so take the reserved 
+                warehouseReservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+            }
+
+            var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product_id);
+            var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            List<int> draftInvoices = new List<int>();
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            {
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+            }
+            var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+
+            var defaultWarehouse = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
+
+            if (warehouse_id != null && warehouse_id != 0)
+            {
+                stocks = stocks.Where(x => x.WarehouseId == warehouse_id).ToList();
+                orderMaterials = orderMaterials.Where(x => x.WarehouseId == warehouse_id).ToList();
+            }
+
+            if (location_id != null && location_id != 0)
+            {
+                stocks = stocks.Where(x => x.LocationId == location_id).ToList();
+                orderMaterials = orderMaterials.Where(x => x.LocationId == location_id).ToList();
+            }
+
+            if (warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+            {
+                //exclude the orderlines that are already in warehouseReservedStockForSaleOrders, otherwise two times stock will be reduced
+                var orderOverviewIds = warehouseReservedStockForSaleOrders.Where(x => x.OrderOverviewId != 0).Select(x => x.OrderOverviewId);
+                if (orderOverviewIds.Count() > 0)
+                {
+                    orderMaterials = orderMaterials.Where(x => !orderOverviewIds.Contains(x.Id));
+                }
+            }
+
+            var groupedByWarehouse = stocks.GroupBy(x => x.WarehouseId);
+            foreach (var warehouse in warehouses)
+            {
+                ProductInStockModel stockModel = new ProductInStockModel();
+
+                stockModel.Warehouse_Name = warehouse.Name;
+                stockModel.Warehouse_Id = warehouse.Id;
+                stockModel.IsDefault = warehouse.IsDefault;
+                stockModel.Id = product_id;
+                var warehouseStocks = stocks.Where(x => x.WarehouseId == warehouse.Id).ToList();
+                if (warehouseStocks == null)
+                {
+                    warehouseStocks = new List<Stock>();
+                }
+                decimal On_Stock = warehouseStocks.Sum(x => x.OnStock);
+
+                if (defaultWarehouse != null && defaultWarehouse.WarehouseId > 0)
+                {
+                    stockModel.IsDefault = false;
+                    if (stockModel.Warehouse_Id == defaultWarehouse.WarehouseId)
+                    {
+                        stockModel.IsDefault = true;
+                    }
+                }
+                var getCustomerOrderInStock = orderMaterials.Where(x => x.Id != orderoverview_id && x.WarehouseId == warehouse.Id).ToList();
+                if (getCustomerOrderInStock != null && getCustomerOrderInStock.Count() > 0)
+                {
+                    var onCustomerOrderQty = getCustomerOrderInStock.Sum(x => x.Qty ?? 0);
+                    On_Stock = On_Stock - onCustomerOrderQty;
+                }
+                stockModel.On_Stock = On_Stock;
+
+                if(warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+                {
+                    var reservedStockObjs = warehouseReservedStockForSaleOrders.Where(x => x.WarehouseId == stockModel.Warehouse_Id);
+                    if(reservedStockObjs != null && reservedStockObjs.Count() > 0)
+                    {
+                        var onStockReserved = reservedStockObjs.Sum(x => x.OnStock);
+                        if(onStockReserved != 0)
+                        {
+                            stockModel.On_Stock = stockModel.On_Stock - onStockReserved;
+                        }
+                    }
+                }
+
+                productInStockModels.Add(stockModel);
+            }
+            return productInStockModels;
+        }
+
+        private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int order_id, int orderoverview_id)
+        {
+            IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+
+            if (reservedWarehoueOrderItems != null && reservedWarehoueOrderItems.Count() > 0)
+            {
+                return await constructWarehouseReservedStockForSaleOrders(reservedWarehoueOrderItems);
+            }
+            return null;
+        }
+
+        private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int productId)
+        {
+            var reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.ProductId == productId && x.SaleOrderlineId != null && x.SaleOrderlineId != 0);
+            
+            if (reservedWarehoueOrderItems != null && reservedWarehoueOrderItems.Count() > 0)
+            {
+                return await constructWarehouseReservedStockForSaleOrders(reservedWarehoueOrderItems);
+            }
+            return null;
+        }
+
+        private async Task<List<WarehouseReservedStockForSaleOrder>> constructWarehouseReservedStockForSaleOrders(IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems)
+        {
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = new List<WarehouseReservedStockForSaleOrder>();
+            var orderItemsIds = reservedWarehoueOrderItems.Select(x => x.Id).ToList();
+            //this orderline has stock reserved, so we need to handle it
+            var receivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => orderItemsIds.Contains(x.OrderItemId));
+            foreach (var item in reservedWarehoueOrderItems)
+            {
+                var currentReceivedItems = receivedOrderItems.Where(x => x.OrderItemId == item.Id);
+                var receivedOrderItemsGroupedByWarehouseAndLocation = currentReceivedItems.GroupBy(x => new { x.WarehouseId, x.LocationId});
+                foreach (var grouped in receivedOrderItemsGroupedByWarehouseAndLocation)
+                {
+                    var onStock = grouped.Sum(x => x.ReceivedQty + (x.AdjustedQty ?? 0));
+                    if (onStock != 0)
+                    {
+                        var firstRecord = grouped.FirstOrDefault();
+                        WarehouseReservedStockForSaleOrder warehouseReservedStockForSaleOrder = new WarehouseReservedStockForSaleOrder();
+                        warehouseReservedStockForSaleOrder.OrderId = item.SaleOrderId ?? 0;
+                        warehouseReservedStockForSaleOrder.OrderOverviewId = item.SaleOrderlineId ?? 0;
+                        warehouseReservedStockForSaleOrder.ProductId = firstRecord.ProductId;
+                        warehouseReservedStockForSaleOrder.WarehouseId = firstRecord.WarehouseId;
+                        warehouseReservedStockForSaleOrder.LocationId = firstRecord.LocationId;
+                        warehouseReservedStockForSaleOrder.OnStock = grouped.Sum(x => x.ReceivedQty + (x.AdjustedQty ?? 0));
+
+                        warehouseReservedStockForSaleOrders.Add(warehouseReservedStockForSaleOrder);
+                    }
+                }
+            }
+
+            return warehouseReservedStockForSaleOrders;
+        }
+
+        public async Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
+        {
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+
+            var myWarehouseIds = new List<int>();
+            var myWarehouses = await _warehouseServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                myWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+            }
+
+            var warehouseLocations = await _warehouseLocationsManipulations.GetMultiple(x => myWarehouseIds.Contains(x.WarehouseId) && x.WarehouseId == warehouse_id);
+
+            var reservedStocksForSaleOrderForCurrentOrderLine = await GetWarehouseReservedStocksForSaleOrder(order_id, orderoverview_id);
+            if (reservedStocksForSaleOrderForCurrentOrderLine != null && reservedStocksForSaleOrderForCurrentOrderLine.Count > 0)
+            {
+                //if the stock reserved is found the take it and return only that
+                foreach (var item in reservedStocksForSaleOrderForCurrentOrderLine)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Warehouse_Id = item.WarehouseId;
+                    productInStock.LocationId = item.LocationId;
+                    productInStock.Id = product_id;
+                    var locationObj = warehouseLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                    if(locationObj != null)
+                    {
+                        productInStock.Location_Name = locationObj.Name;
+                    }
+                    productInStock.IsDefault = true;
+                    productInStock.On_Stock = item.OnStock;
+                    productInStockModel.Add(productInStock);
+                }
+                return productInStockModel;
+            }
+
+            List<WarehouseReservedStockForSaleOrder> warehouseReservedStockForSaleOrders = null;
+            if (order_id != 0)
+            {
+                //if order_id is not 0 , it means the request has come from orderoverview, so take the reserved 
+                warehouseReservedStockForSaleOrders = await GetWarehouseReservedStocksForSaleOrder(product_id);
+            }
+
+            var stocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var productDefaultWarehouseLocation = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
+
+            if (forpwa)
+            {
+                var existingLocation = warehouseLocations.FirstOrDefault(x => x.Id == existing_location_id);
+
+                search_term = search_term ?? "";
+                warehouseLocations = warehouseLocations.OrderBy(x => x.IsDefault);
+
+                WarehouseLocation existingLocationObj = null;
+                WarehouseLocation defaultLocationObj = null;
+
+                if (existingLocation != null)
+                {
+                    existingLocationObj = warehouseLocations.FirstOrDefault(x => existingLocation.Id == x.Id);
+                }
+
+                if (productDefaultWarehouseLocation != null)
+                {
+                    defaultLocationObj = warehouseLocations.FirstOrDefault(x => productDefaultWarehouseLocation.LocationId == x.Id);
+                }
+
+                warehouseLocations = warehouseLocations.Where(x => x.Name.Contains(search_term)).Take(50);
+                if (defaultLocationObj != null || existingLocationObj != null)
+                {
+                    var listOflocations = warehouseLocations.ToList();
+                    if (defaultLocationObj != null) listOflocations.Add(defaultLocationObj);
+                    if (existingLocationObj != null) listOflocations.Add(existingLocationObj);
+                    warehouseLocations = listOflocations;
+                }
+            }
+
+            if (stocks != null && stocks.Count() > 0)
+            {
+                if (warehouseLocations.Count() > 0)
+                {
+                    var invoicesInDraft = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModel>(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+                    List<int> draftInvoices = new List<int>();
+                    if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+                    {
+                        draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+                    }
+                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Id != orderoverview_id && x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                                                                                && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+
+                    if(warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+                    {
+                        //exclude the orderlines that are already in warehouseReservedStockForSaleOrders, otherwise two times stock will be reduced
+                        var orderOverviewIds = warehouseReservedStockForSaleOrders.Where(x =>x.OrderOverviewId != 0).Select(x => x.OrderOverviewId);
+                        if(orderOverviewIds.Count() > 0)
+                        {
+                            getAllOrderMaterials = getAllOrderMaterials.Where(x => !orderOverviewIds.Contains(x.Id));
+                        }
+                    }
+
+                    foreach (var location in warehouseLocations)
+                    {
+                        ProductInStockModel productInStock = new ProductInStockModel();
+                        productInStock.Warehouse_Id = warehouse_id;
+                        productInStock.LocationId = location.Id;
+                        productInStock.Id = product_id;
+                        productInStock.Location_Name = location.Name;
+                        productInStock.IsDefault = location.IsDefault;
+
+                        var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
+                        productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
+
+                        if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
+                        {
+                            productInStock.IsDefault = false;
+                            if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
+                            {
+                                productInStock.IsDefault = true;
+                            }
+                        }
+
+                        var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == product_id && x.WarehouseId == warehouse_id && x.LocationId == productInStock.LocationId);
+                        if (getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
+                        {
+                            var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                            productInStock.On_Stock = productInStock.On_Stock - onCustomerQty;
+                        }
+
+                        if (warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
+                        {
+                            var reservedStockObjs = warehouseReservedStockForSaleOrders.Where(x => x.WarehouseId == productInStock.Warehouse_Id && x.LocationId == productInStock.LocationId);
+                            if (reservedStockObjs != null && reservedStockObjs.Count() > 0)
+                            {
+                                var onStockReserved = reservedStockObjs.Sum(x => x.OnStock);
+                                if (onStockReserved != 0)
+                                {
+                                    productInStock.On_Stock = productInStock.On_Stock - onStockReserved;
+                                }
+                            }
+                        }
+
+                        productInStockModel.Add(productInStock);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var location in warehouseLocations)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = location.Id;
+                    productInStock.IsDefault = location.IsDefault;
+                    productInStock.Location_Name = location.Name;
+                    productInStock.On_Stock = 0;
+                    if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
+                    {
+                        productInStock.IsDefault = false;
+                        if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
+                        {
+                            productInStock.IsDefault = true;
+                        }
+                    }
+                    productInStockModel.Add(productInStock);
+                }
+            }
+
+
+            return productInStockModel;
         }
 
         private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem,
@@ -2232,6 +2817,8 @@ namespace Avalia.Urdal.API.Services
                                 warehouseAdjustOrder.AdjustedOn = DateTime.Now;
                                 warehouseAdjustOrder.CostPrice = item.AdjustOrder.CostPrice;
                                 warehouseAdjustOrder.CostPriceNOK = item.AdjustOrder.CostPriceNOK;
+                                warehouseAdjustOrder.Discounted = item.AdjustOrder.Discounted;
+                                warehouseAdjustOrder.DiscountedNOK = item.AdjustOrder.DiscountedNOK;
                                 warehouseAdjustOrder.Is_WIN = isWINOrBatch;
                                 await _adjustOrdersManipulations.Add(warehouseAdjustOrder);
                             }
@@ -2254,11 +2841,12 @@ namespace Avalia.Urdal.API.Services
                         oldItem.MinQty = item.MinQty;
                         oldItem.UnitQty = item.UnitQty;
                         oldItem.CostPrice = item.CostPrice;
-                        oldItem.CostPriceNOK = item.CostPriceNOK;
+                        oldItem.CostPriceNOK = item.CostPriceNOK; 
                         oldItem.ProductNumber = item.ProductNumber;
                         oldItem.ProductText = item.ProductText;
                         oldItem.Discount = item.Discount;
                         oldItem.Discounted = item.Discounted;
+                        oldItem.DiscountedNOK = item.DiscountedNOK;
                         oldItem.SaleOrderId = item.SaleOrderId;
 
                         var updatedObj = await _orderItemsManipulations.Update(oldItem, new Dictionary<string, object>());
@@ -2283,6 +2871,8 @@ namespace Avalia.Urdal.API.Services
                                     warehouseAdjustOrder.PickedQty = item.AdjustOrder.PickedQty;
                                     warehouseAdjustOrder.CostPrice = item.AdjustOrder.CostPrice;
                                     warehouseAdjustOrder.CostPriceNOK = item.AdjustOrder.CostPriceNOK;
+                                    warehouseAdjustOrder.Discounted = item.AdjustOrder.Discounted;
+                                    warehouseAdjustOrder.DiscountedNOK = item.AdjustOrder.DiscountedNOK;
                                     await _adjustOrdersManipulations.Update(warehouseAdjustOrder, new Dictionary<string, object>());
                                 }
                             }
@@ -2494,11 +3084,16 @@ namespace Avalia.Urdal.API.Services
                 {
                     stock.CostPrice = warehouseReceivedOrder.CostPrice;
                     stock.CostPriceNOK = warehouseReceivedOrder.CostPriceNOK;
+
+                    stock.Discounted = warehouseReceivedOrder.Discounted;
+                    stock.DiscountedNOK = warehouseReceivedOrder.DiscountedNOK;
                 }
                 else if (productSupplier != null)
                 {
                     stock.CostPrice = productSupplier.Discounted;
                     stock.CostPriceNOK = productSupplier.RealCostNOK;
+                    stock.Discounted = productSupplier.Discounted;
+                    stock.DiscountedNOK = productSupplier.RealCostNOK;
                 }
                 else
                 {
@@ -2507,6 +3102,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         stock.CostPrice = productObj.CostPrice;
                         stock.CostPriceNOK = productObj.CostPrice;
+                        stock.Discounted = productObj.CostPrice;
+                        stock.DiscountedNOK = productObj.CostPrice;
                     }
                 }
 
@@ -2567,6 +3164,8 @@ namespace Avalia.Urdal.API.Services
                     stock.CostPrice = warehouseReceivedOrder.CostPrice;// productObj.CostPrice;
                     //var costPriceNOK = warehouseReceivedOrder. GetPriceInNOK(stock.CurrencyId, stock.CostPrice ?? 0, currencies);
                     stock.CostPriceNOK = warehouseReceivedOrder.CostPriceNOK;
+                    stock.Discounted = warehouseReceivedOrder.Discounted;
+                    stock.DiscountedNOK = warehouseReceivedOrder.DiscountedNOK;
                 }
                 await _productStocksTrackingRepository.Add(stock);
             }
@@ -2608,10 +3207,20 @@ namespace Avalia.Urdal.API.Services
                     stock.LocationName = locationObj.Name;
                 }
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (productObj != null)
+
+                if (item.CostPrice != null && item.CostPrice != 0)
+                {
+                    stock.CostPrice = item.CostPrice;
+                    stock.CostPriceNOK = item.CostPriceNOK;
+                    stock.Discounted = item.Discounted;
+                    stock.DiscountedNOK = item.DiscountedNOK;
+                }
+                else if (productObj != null)
                 {
                     stock.CostPrice = productObj.CostPrice;
                     stock.CostPriceNOK = productObj.CostPrice;
+                    stock.Discounted = productObj.CostPrice;
+                    stock.DiscountedNOK = productObj.CostPrice;
                 }
                 await _stockHistoryManipulations.Add(stock);
             }
@@ -2621,6 +3230,145 @@ namespace Avalia.Urdal.API.Services
         {
             WarehouseReceivedOrder warehouseReceivedOrder = CommonHelper.Clone<WarehouseReceivedOrder>(sourceObj);
             return warehouseReceivedOrder;
+        }
+
+        private decimal calculateAvgCostPrice(OrderOverview orderOverviewObj, int orderItemId, List<WarehouseReceivedOrder> receivedOrders, DTO_ProductSimplifiedModelWithPriceAndVat productObj)
+        {
+            decimal newAvgCostPrice = orderOverviewObj != null ? orderOverviewObj.Net_Price ?? 0 : 0;
+            var currentReceivedOrders = receivedOrders.Where(x => x.OrderItemId == orderItemId && (x.ReceivedQty + x.AdjustedQty) > 0).OrderBy(x => x.ReceivedOn);
+            if (currentReceivedOrders != null && currentReceivedOrders.Any())
+            {
+                decimal remainingQty = orderOverviewObj.Qty ?? 0;
+                decimal totalUnitCost = 0;
+                decimal totalQty = 0;
+                foreach (var receivedItem in currentReceivedOrders)
+                {
+                    var availableQty = receivedItem.ReceivedQty + receivedItem.AdjustedQty;
+                    totalQty += availableQty ?? 0;
+                    totalUnitCost += (decimal)(availableQty * receivedItem.DiscountedNOK);
+                    remainingQty -= availableQty ?? 0;
+                }
+                if (remainingQty > 0)
+                {
+                    totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
+                }
+
+                if (totalQty > 0)
+                {
+                    newAvgCostPrice = Math.Round((totalUnitCost / totalQty), 2, MidpointRounding.AwayFromZero);
+                }
+            }
+
+            return newAvgCostPrice;
+        }
+
+        private async Task<decimal> GetCostPrice(OrderOverview orderOverviewObj, DTO_ProductSimplifiedModelWithPriceAndVat productObj)
+        {
+            var batchNumbers = await GetBatchnumbersByLocation((int)orderOverviewObj.Product_Id, (int)orderOverviewObj.LocationId, orderOverviewObj.Order_Id, orderOverviewObj.Id);
+            /* Logic to construct costprice */
+            List<string> selectedBatchNumbers = new List<string>();
+            if (!string.IsNullOrEmpty(orderOverviewObj.BatchNumber))
+            {
+                selectedBatchNumbers = JsonConvert.DeserializeObject<List<string>>(orderOverviewObj.BatchNumber);
+            }
+            var selectedBatchObjs = batchNumbers.Where(x => selectedBatchNumbers.Contains(x.BatchNumber)).ToList();
+            decimal orderLineCostPrice = orderOverviewObj.Net_Price ?? 0;
+            if (selectedBatchNumbers != null && selectedBatchNumbers.Count > 0)
+            {
+                decimal totalCost = 0;
+                decimal remainingQty = orderOverviewObj.Qty ?? 0;
+
+                foreach (var batch in batchNumbers)
+                {
+                    if (selectedBatchNumbers.Contains(batch.BatchNumber))
+                    {
+                        decimal batchOnStock = Math.Min(batch.OnStock ?? 0, remainingQty);
+                        decimal batchCostPrice = batch.UnitCost ?? 0;
+                        totalCost += batchOnStock * batchCostPrice;
+                        remainingQty -= batchOnStock;
+                    }
+                }
+                if (remainingQty > 0)
+                {
+                    totalCost += remainingQty * productObj.CostPrice ?? 0;
+                }
+                orderLineCostPrice = totalCost / orderOverviewObj.Qty ?? 0;
+            }
+            else
+            {
+                orderLineCostPrice = productObj.CostPrice ?? 0;
+            }
+            /**/
+            return orderLineCostPrice;
+        }
+
+        private async Task<decimal> GetCurrencyConvertedCostPrice(int saleOrderId, decimal costPrice)
+        {
+            var orderObj = await _customerOrderManipulations.GetSingle(x => x.Id == saleOrderId);
+            if (orderObj != null && orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+            {
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    costPrice = Math.Round((costPrice / currencyExchangeRate.ExchangeRate), 2, MidpointRounding.AwayFromZero);
+                }
+            }
+            return costPrice;
+        }
+        private async Task<List<ReceivedOrderWrapper>> GetBatchnumbersByLocation(int product_id, int location_id, int order_id, int orderoverview_id)
+        {
+            List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
+            // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+            // Get only available batches
+            var getBatchNumbers = await _receivedOrdersManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && ((x.ReceivedQty + x.AdjustedQty) > 0) && x.ProductId == product_id && x.LocationId == location_id);
+            getBatchNumbers = getBatchNumbers.OrderBy(x => x.ReceivedOn);
+
+            if (order_id != 0 && orderoverview_id != 0)
+            {
+                var warehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
+                if (warehouseOrderItems != null && warehouseOrderItems.Count() > 0)
+                {
+                    var orderItemIds = warehouseOrderItems.Select(x => x.Id);
+                    getBatchNumbers = getBatchNumbers.Where(x => orderItemIds.Contains(x.OrderItemId));
+                }
+                else
+                {
+                    //return only those items which are not reserved
+                    var reservedwarehouseOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.ProductId == product_id && x.SaleOrderId != null && x.SaleOrderlineId != null);
+                    if (reservedwarehouseOrderItems != null && reservedwarehouseOrderItems.Count() > 0)
+                    {
+                        var orderItemIds = reservedwarehouseOrderItems.Select(x => x.Id);
+                        getBatchNumbers = getBatchNumbers.Where(x => !orderItemIds.Contains(x.OrderItemId));//return only those items which are not reserved
+                    }
+                }
+            }
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                model.BatchNumber = groupedByBatchNumber.Key;
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
+                decimal totalUnitCost = 0;
+                decimal totalQty = 0;
+                foreach (var batchObj in groupedByBatchNumber)
+                {
+                    var availableQty = batchObj.ReceivedQty + batchObj.AdjustedQty;
+                    totalQty += availableQty ?? 0;
+                    totalUnitCost += (decimal)(availableQty * batchObj.DiscountedNOK);
+                }
+                model.UnitCost = totalUnitCost != 0 ? Math.Round(totalUnitCost / totalQty, 2, MidpointRounding.AwayFromZero) : 0;
+
+                if (model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
         }
 
         #endregion Private_Methods

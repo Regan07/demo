@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -25,6 +25,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CheckList> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
@@ -84,6 +86,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.Created_By = _authServices.GetUserId();
             obj.Created_On = DateTime.Now;
+            obj.Updated_By = obj.Created_By;
+            obj.Updated_On = DateTime.Now;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -156,13 +160,13 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
-         [HttpPost]
+        [HttpPost]
         [Route("module_checklists_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<AllModuleChecklistPagiantionModel>>> ModuleChecklistsPaginateAndFilter(
-            [FromServices] IAuthServices authServices,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
+<<<<<<< HEAD
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
@@ -266,6 +270,9 @@ namespace Avalia.Urdal.API.Controllers
                 checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
             }
             parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+=======
+            var parameters = ConstructPaginateParameters(paginationRequest);
+>>>>>>> digitool_staging
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
@@ -299,6 +306,7 @@ namespace Avalia.Urdal.API.Controllers
                 string pdfTemplatePath = checklistObj.PdfTemplatePath;
 
                 checklistObj.PdfTemplatePath = null;
+                checklistObj.TemplateOriginalName = string.Empty;
                 await _dBRepository.Update(checklistObj);
 
                 if (!string.IsNullOrEmpty(pdfTemplatePath))
@@ -388,7 +396,7 @@ namespace Avalia.Urdal.API.Controllers
                 var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
                 if (!System.IO.File.Exists(filePath))
                 {
-                    return Content("File not exists!");
+                    throw new Exception("File not exists!");
                 }
                 else
                 {
@@ -441,6 +449,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
+            [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -469,6 +479,27 @@ namespace Avalia.Urdal.API.Controllers
                     checklistTemplateId = obj.Checklist_Template_Id ?? 0;
                     moduleId = 3;
                     recordId = obj.Equipment_Id;
+                }
+            }
+            else if (module == "offer")
+            {
+                var obj = await offerChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 4;
+                    recordId = obj.Offer_Id;
+                }
+            }
+            else if (module == "hse")
+            {
+                var obj = await hseChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = (int)ModuleIdConstants.HSE;
                 }
             }
             checklistName = CommonHelper.getSafeName(checklistName);
@@ -533,10 +564,32 @@ namespace Avalia.Urdal.API.Controllers
                         // merge two pdfs
                         string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
                         pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-
                         if (System.IO.File.Exists(pdfPath))
                         {
-                            return Path.GetFileName(pdfPath);
+                            var fileName = Path.GetFileName(pdfPath);
+                            if (model.IsPdfForPrint)
+                            {
+                                var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                                // Delete 2 days before created files
+                                CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                                if (!Directory.Exists(cheklistPdfpreviewFilePath))
+                                {
+                                    Directory.CreateDirectory(cheklistPdfpreviewFilePath);
+                                }
+                                cheklistPdfpreviewFilePath = cheklistPdfpreviewFilePath + fileName;
+
+                                if (System.IO.File.Exists(cheklistPdfpreviewFilePath))
+                                {
+                                    System.IO.File.Delete(cheklistPdfpreviewFilePath);
+                                }
+
+                                System.IO.File.Copy(pdfPath, cheklistPdfpreviewFilePath, true);
+                                var pdfFileName =  Path.GetFileName(cheklistPdfpreviewFilePath);
+                                fileName = "ChecklistPreview/" + domain + "/" + pdfFileName;
+                            }
+                            return fileName;
                         }
                         else
                         {
@@ -549,7 +602,19 @@ namespace Avalia.Urdal.API.Controllers
 
             return NotFound();
         }
-
+        [HttpDelete]
+        [Route("delete_checklist_preview")]
+        public ActionResult<bool> DeleteChecklistPreview(string filename,
+           [FromServices] IAuthServices authServices)
+        {
+            if (!string.IsNullOrEmpty(filename)) filename = HttpUtility.UrlDecode(filename);
+            var checklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}{filename}";
+            if (System.IO.File.Exists(checklistPdfpreviewFilePath))
+            {
+                System.IO.File.Delete(checklistPdfpreviewFilePath);
+            }
+            return true;
+        }
         private async Task getChecklistDocumentsPdf(string checklistId, string filesLocation)
         {
             string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
@@ -589,9 +654,42 @@ namespace Avalia.Urdal.API.Controllers
         // Machine service checklist pdf report
         [HttpPost]
         [Route("generate_pdf_for_machine_service_checklist")]
-        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent, [FromServices] IAuthServices authServices)
         {
-            return Path.GetFileName(GeneratePdfReport(htmlContent));
+            var domain = authServices.GetDomain();
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(GeneratePdfReport(htmlContent)));
+            if (System.IO.File.Exists(pdfPath))
+            {
+                var fileName = Path.GetFileName(pdfPath);
+                if (htmlContent.IsPdfForPrint)
+                {
+                    var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                    // Delete 2 days before created files
+                    CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                    if (!Directory.Exists(cheklistPdfpreviewFilePath))
+                    {
+                        Directory.CreateDirectory(cheklistPdfpreviewFilePath);
+                    }
+                    cheklistPdfpreviewFilePath = cheklistPdfpreviewFilePath + fileName;
+
+                    if (System.IO.File.Exists(cheklistPdfpreviewFilePath))
+                    {
+                        System.IO.File.Delete(cheklistPdfpreviewFilePath);
+                    }
+
+                    System.IO.File.Copy(pdfPath, cheklistPdfpreviewFilePath, true);
+                    var pdfFileName = Path.GetFileName(cheklistPdfpreviewFilePath);
+                    fileName = "ChecklistPreview/" + domain + "/" + pdfFileName;
+                }
+                return fileName;
+            }
+            else
+            {
+                throw new Exception("No Pdf File found, something went wrong!");
+            }
+            
         }
 
         // Machine service checklist pdf report
@@ -687,7 +785,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (string.IsNullOrEmpty(fileName))
             {
-                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             }
             string filePath = Path.Combine(filesLocation, fileName);
             string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
@@ -726,17 +824,137 @@ namespace Avalia.Urdal.API.Controllers
             }
             return copied;
         }
+
         [HttpPost]
         [Route("copy_checklist_forms")]
-        public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
+        public async Task<List<CheckList>> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
             MultipleIntIds ids)
         {
-            bool copied = false;
+            //bool copied = false;
+            List <CheckList> listOFChecklist = new List<CheckList>();
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                copied = await checklistServices.CopyChecklistsForms(ids.ids);
+                listOFChecklist = await checklistServices.CopyChecklistsForms(ids.ids);
             }
-            return copied;
+            return listOFChecklist;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> Export([FromServices] IChecklistServices checklistServices,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ChecklistPaginationRequest paginationRequest)
+        {
+            var parameters = ConstructPaginateParameters(paginationRequest);
+            var filePath = await checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, await dBProcedureRepository.PaginateModuleChecklists(parameters), paginationRequest.Locale);
+            return Path.GetFileName(filePath);
+        }
+
+        private DynamicParameters ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = "DESC";
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+            DynamicParameters parameters = new DynamicParameters();
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            parameters.Add("@search", searchTerm);
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@user_id", _authServices.GetUserId());
+
+            // Category filter
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            // Period filter
+            var periodIds = string.Empty;
+            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
+            {
+                periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
+            }
+            parameters.Add("@periodIds", periodIds);
+
+            // Created by filter
+            var createdByIds = string.Empty;
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            // Updated by filter
+            var updatedByIds = string.Empty;
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
+            {
+                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
+            }
+            parameters.Add("@updatedByIds", updatedByIds);
+
+            // Asigned tofilter
+            var assignedToIds = string.Empty;
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
+            {
+                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
+            }
+            parameters.Add("@assignedToIds", assignedToIds);
+
+            // Date filter: Created on
+            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            var checklistStatus = -1;
+            if (paginationRequest.Status > 0)
+            {
+                checklistStatus = paginationRequest.Status;
+            }
+            parameters.Add("@status", checklistStatus);
+            parameters.Add("@module", paginationRequest.Module);
+
+            // Module Record Id 
+            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
+
+            // Checklist template based checklist filter
+            var checklistTemplateIds = string.Empty;
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            {
+                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
+            }
+            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+            return parameters;
         }
     }
 }

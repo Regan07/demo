@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -19,11 +21,15 @@ namespace Avalia.Urdal.DAL.ViewModels
         
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TypeDefaultHours { get; set; }
         public string TypeAvailableOrderTabs { get; set; }
         public string TypeAvailableOrderPanels { get; set; }
         
         public string StatusName { get; set; }
+        public bool? Status_RestrictInvoiceCreation { get; set; }
+
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
 

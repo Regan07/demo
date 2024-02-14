@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,6 +27,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IAuthServices _authServices;
+
+
         public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Building> buildingsRepository,
@@ -36,7 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactRepository,
             IDBRepository<DiscountGroup> productDiscountEarningRepository,
             IDBRepository<HourWorktypeDiscountEarning> hourDiscountEarningRepository,
-            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository)
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IAuthServices authServices)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -48,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _sharePointFolderServices = sharePointFolderServices;
+            _authServices = authServices;
         }
 
         public async Task<Customer> CreateAsync(Customer obj)
@@ -57,6 +62,13 @@ namespace Avalia.Urdal.API.Services
             {
                 obj.Custom_Number = await GetNextCustomerNumber();
             }
+
+            var userId = _authServices.GetUserId();
+
+            obj.CreatedAt = DateTime.Now;
+            obj.CreatedBy = userId;
+            obj.UpdatedAt = DateTime.Now;
+            obj.UpdatedBy = userId;
 
             var newObj = await _customerRepository.Add(obj);
 
@@ -199,6 +211,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"V{row}"].Value = "Poststed";
                 worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"W{row}"].Value = "Land";
+                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"X{row}"].Value = "Kundeklubb";
+                worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
 
                 foreach (var item in customers)
                 {
@@ -229,6 +245,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"T{row}"].Value = item.Address ?? String.Empty;
                     worksheet.Cells[$"U{row}"].Value = item.PostCode ?? String.Empty;
                     worksheet.Cells[$"V{row}"].Value = item.City ?? String.Empty;
+                    worksheet.Cells[$"W{row}"].Value = item.Country ?? string.Empty;
+                    worksheet.Cells[$"X{row}"].Value = item.CustomerClub;
                 }
 
                 for (int i = 1; i <= 9; i++)
@@ -319,6 +337,10 @@ namespace Avalia.Urdal.API.Services
                         
                         model.City = cells[$"V{row}"].Text;
 
+                        model.Country = cells[$"W{row}"].Text;
+
+                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"X{row}"].Text);
+
                         models.Add(model);
                     }
                     else
@@ -378,16 +400,19 @@ namespace Avalia.Urdal.API.Services
                     existingObj.PostCode = item.PostCode;
                     existingObj.City = item.City;
 
+                    existingObj.Country = item.Country;
+                    existingObj.CustomerClub = item.CustomerClub;
+
                     if (existingObj.Id == 0)
                     {
                         existingObj = await CreateAsync(existingObj);
 
-                        // existingObj = await _customerRepository.Add(existingObj);
-                        
-                        // await CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {
+                        existingObj.UpdatedAt = DateTime.Now;
+                        existingObj.UpdatedBy = _authServices.GetUserId();
+
                         existingObj = await _customerRepository.Update(existingObj);
                     }
                     //sync to integrations
@@ -406,7 +431,7 @@ namespace Avalia.Urdal.API.Services
                     _address.Address2 = string.Empty;
                     _address.PostCode = item.PostCode;
                     _address.City = item.City;
-                    _address.Country = string.Empty;
+                    _address.Country = item.Country;
                     _address.Customer_Id = existingObj.Id;
                     if (_address.Id == 0)
                     {
@@ -465,7 +490,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            return CustomerHelper.GetNextCustomerNumber(enabledIntegrations, allRecords);
+            return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords);
         }
 
         public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)
@@ -505,9 +530,7 @@ namespace Avalia.Urdal.API.Services
                                     listToUpdate.Add(discountItem);
                                 }
                             }
-                            
                         }
-
 
                         var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.EARNING);
                         foreach (var earningItem in earningsList)
@@ -535,6 +558,12 @@ namespace Avalia.Urdal.API.Services
                             }
                             
                         }
+                    }
+                    else
+                    {
+                        //if nothing is found then add the new records
+
+
                     }
                 }
             }

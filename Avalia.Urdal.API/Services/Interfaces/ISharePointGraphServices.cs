@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -14,14 +14,15 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointFolder>> GetRootFolders();
         Task<List<SharePointFolder>> GetChildrenFolders(string id);
         Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId, List<SharePointDocument> sharePointDocuments);
-        Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds);
+        Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn = "Name", string sortOrder = "ASC");
         Task<SharePointFolder> CreateFolder(string parent_id, string name);
         Task CopyFile(string sourceFileId, string destFolderId, bool isReplace = false);
+        Task MoveFolder(string sourceFileId, string destFolderId);
         Task CopyFolder(string sourceFolderId, string destFolderId);
         Task CopyFolderAndDocuments(string destFolderId, List<SharePointCopyFolderAndDocModel> models);
         Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name);
-        Task<bool> RenameFolder(string id, string name);
-        Task<List<SharePointItem>> GetFolderItems(string id);
+        Task<SharePointFolder> RenameFolder(string id, string name);
+        Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC");
         Task<List<SharePointDocument>> UploadFile(string parent_id, List<string> filePaths,
             Dictionary<string, object> properties);
         Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName);

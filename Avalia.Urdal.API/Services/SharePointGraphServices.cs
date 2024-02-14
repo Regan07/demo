@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -471,14 +471,13 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
-        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
+        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder)
         {
             var init = await initialize();
             if (string.IsNullOrEmpty(id) || id == "null")
             {
                 return new SharePointMultiFolderItems();
             }
-
             SharePointMultiFolderItems result = new SharePointMultiFolderItems();
 
             List<string> properties = new List<string>();
@@ -487,7 +486,7 @@ namespace Avalia.Urdal.API.Services
             {
                 properties = JsonConvert.DeserializeObject<List<string>>(settings.Properties);
             }
-            result.ParentFolderItems = await GetFolderItems(id);
+            result.ParentFolderItems = await GetFolderItems(id, sortColumn, sortOrder);
             result.ChildrenFolderItems = new List<SharePointFolderItems>();
             foreach (var childrenId in childrenIds)
             {
@@ -541,7 +540,7 @@ namespace Avalia.Urdal.API.Services
             var items = result.Where(x => x.Folder != null);
             if (items != null)
             {
-                if (items.Count() > 0)
+                if (items.Any())
                 {
                     var folder = items.FirstOrDefault(x => x.Name == name);
                     return mapFolderToModel(folder);
@@ -562,7 +561,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<List<SharePointItem>> GetFolderItems(string id)
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC")
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
@@ -570,6 +569,15 @@ namespace Avalia.Urdal.API.Services
             {
                 return sharePointItems;
             }
+
+            var folderObj = await GetFolder(id);
+
+            if (folderObj == null)
+            {
+                // folder may get deleted
+                return sharePointItems;
+            }
+
             List<string> properties = new List<string>();
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
@@ -582,7 +590,16 @@ namespace Avalia.Urdal.API.Services
                 new QueryOption("expand", "listItem")
             };
 
-            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+
+
+            IDriveItemChildrenCollectionPage items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+
+            // sharepoint didn't allow sort othar than nam
+            // items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).OrderBy($"Name desc").GetAsync();
+            // Reference
+            // https://stackoverflow.com/questions/71395284/ordering-the-driveitems-from-the-graph-api-only-possible-on-name-property
+            // https://techcommunity.microsoft.com/t5/microsoft-365-developer-platform/orderby-for-sharepoint-driveitems/idi-p/3684144#M1485
+
             if (items != null)
             {
                 sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, items, properties));
@@ -963,6 +980,33 @@ namespace Avalia.Urdal.API.Services
 
             var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Copy(null, parentReference).Request(options).PostAsync();
         }
+
+        public async Task MoveFolder(string sourceFileId, string destFolderId)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+
+            var parentReference = new DriveItem
+            {
+                ParentReference = new ItemReference
+                {
+                    Id = destFolderId
+                }
+            };
+            try
+            {
+
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Request().UpdateAsync(parentReference);
+            }
+            catch
+            {
+                // Error occured while moving the folder
+            }
+        }
+
         public async Task CopyFolder(string sourceFolderId, string destFolderId)
         {
             if (!string.IsNullOrEmpty(sourceFolderId) && !string.IsNullOrEmpty(destFolderId))
@@ -985,7 +1029,6 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in items)
                     {
                         var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-
                     }
 
                 }
@@ -1123,15 +1166,21 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public async Task<bool> RenameFolder(string id, string name)
+        public async Task<SharePointFolder> RenameFolder(string id, string name)
         {
             var init = await initialize();
             var driveItem = new DriveItem
             {
-                Name = name
+                Name = name,
+                AdditionalData = new Dictionary<string, object>()
+                {
+                    {"@microsoft.graph.conflictBehavior", "rename"}
+                }
             };
+            
             var updatedFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().UpdateAsync(driveItem);
-            return true;
+
+            return mapFolderToModel(updatedFolder);
         }
 
         public async Task<SharePointDocument> UpdateDocumentMetaData(string id, Dictionary<string, object> properties)
@@ -1519,6 +1568,7 @@ namespace Avalia.Urdal.API.Services
             var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
             if (columns != null)
             {
+                var test = JsonConvert.SerializeObject(columns);
                 foreach (var item in columns)
                 {
                     if ((item.Hidden == null || !(bool)item.Hidden))//(item.ReadOnly == null || !(bool)item.ReadOnly) && 
@@ -1526,6 +1576,7 @@ namespace Avalia.Urdal.API.Services
                         SharePointField field = new SharePointField();
                         field.Name = item.Name;
                         field.Title = item.DisplayName;
+                        field.IsReorderable = item.IsReorderable;
                         field.Required = item.Required ?? false;
                         field.ReadOnly = item.ReadOnly ?? false;
                         if (field.Name == _field_Name)
@@ -1594,7 +1645,14 @@ namespace Avalia.Urdal.API.Services
             {
                 List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
                 if (!properties.Contains("CheckoutUserLookupId")) properties.Add("CheckoutUserLookupId"); // checkout info will be shown by default
-                fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
+                foreach (var property in properties)
+                {
+                    var field = allFields.FirstOrDefault(x => x.Name == property);
+                    if (field != null)
+                    {
+                        fields.Add(field);
+                    }
+                }
             }
             return fields;
         }

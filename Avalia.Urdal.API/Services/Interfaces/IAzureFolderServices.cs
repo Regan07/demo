@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Order SyncOrderImagesFolder(Order obj);
         Task<string> SyncOrderCoBuilderFolder(string orderPath);
         Task<Customer> SyncCustomerFolder(Customer obj);
+        Task<Lead> SyncLeadFolder(Lead obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);
         Task<Building> SyncBuildingFolder(Building obj);

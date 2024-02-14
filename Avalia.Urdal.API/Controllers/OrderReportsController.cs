@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -97,6 +97,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_confirmation_report_info/{order_id}")]
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -239,23 +241,44 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Equipments = equipments.ToList();
                 }
 
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@order_id", orderObj.Id);
-                parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
-                parameters.Add("@invoicedstatus", 0);
-                parameters.Add("@entry_type", 0);
-                parameters.Add("@exceludedfrominvoice", 0);
-                parameters.Add("@productgroup_ids", string.Empty);
-                parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-                parameters.Add("@hourfilleddate_applied", 0);
-                parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-                parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-                parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                var orderOverviewGetViewFilter = new OrderOverviewGetViewFilter()
+                {
+                    ProductHourFilter = 0,
+                    InvoicedFilter = 0,
+                    ExcludedFromInvoiceFilter = 0,
+                    EnabledColumns = new List<string>(),
+                    InvoiceDate_From = null,
+                    InvoiceDate_Till= null,
+                    HourFilledDate_From = null,
+                    HourFilledDate_Till = null,
+                    CreatedDate_From = null,
+                    CreatedDate_Till = null,
+                    ProductGroups = null
+                };
 
+                var parameters = orderOverviewServices.GetOrderOverviewProcedureParams(orderObj.Id, orderOverviewGetViewFilter);
+
+                //DynamicParameters parameters = new DynamicParameters();
+                //parameters.Add("@order_id", orderObj.Id);
+                //parameters.Add("@entry_type", 0);
+                //parameters.Add("@invoicedstatus", 0);
+                //parameters.Add("@exceludedfrominvoice", 0);
+                //parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
+                //parameters.Add("@productgroup_ids", string.Empty);
+                //parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                //parameters.Add("@hourfilleddate_applied", 0);
+                //parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                //parameters.Add("@createddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                //parameters.Add("@createddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
+
+                //DOnt allow the child content/package in reports
+                overviews = overviews.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+
                 reportInfo.OrderOverviews = overviews.ToList();
 
                 // Get order equipment rental list!
@@ -272,6 +295,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         orderRental.EquipmentName = equipment.Machine;
                     }
+                    orderRental.OrderRentalEquipmentProducts = (List<OrderRentalEquipmentProduct>)await _orderRentalEquipmentProductRepo.GetMultiple(x => x.RentalId == item.Id);
                     equipmentViews.Add(orderRental);
                 }
                 reportInfo.OrderRentalEquipments = equipmentViews;
@@ -287,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
                 reportFileName = model.FileName;
@@ -373,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     (equipmentChecklists != null && equipmentChecklists.Count() > 0))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
-                    string filesLocation = tempPath + $"order_{id}/";
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
                         Directory.CreateDirectory(filesLocation);
@@ -451,7 +475,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
             {
                 string tempDir = CommonHelper.GetTempFolderPath();
-                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
                 string pdfPath = tempDir + reportFileName;
 
                 if (System.IO.File.Exists(pdfPath))
@@ -499,7 +523,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
                 reportFileName = model.FileName;
@@ -626,7 +650,7 @@ namespace Avalia.Urdal.API.Controllers
                     (equipmentChecklists != null && equipmentChecklists.Count() > 0))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
-                    string filesLocation = tempPath + $"order_{id}/";
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
                         Directory.CreateDirectory(filesLocation);

@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -99,6 +99,33 @@ namespace Avalia.Urdal.API.Controllers
             }
             return obj;
         }
+
+        [HttpGet]
+        [Route("get_ccsheet_view/{id}")]
+        public async Task<ActionResult<CCSheetWrapper>> GetCCSheetView(int id, bool get_for_counting = false)//sheet id
+        {
+            var obj = await _ccServices.GetSheetView(id);
+            //if already counted once and coming to count again, change the status to recount
+            if (get_for_counting && obj.EditCount == 1)
+            {
+                obj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                var sheetObj = await _commonManipulations.GetById(id);
+                if (sheetObj != null)
+                {
+                    sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                    await _commonManipulations.Update(sheetObj);
+                }
+            }
+            return obj;
+        }
+
+        [HttpPost]
+        [Route("get_sheet_items_for_product/{sheetId}")]
+        public async Task<ActionResult<CCSheetItemViewModel>> GetSheetItemsForProduct(int sheetId, CCSheetItemsFilter ccsheetItemsFilter)
+        {
+            return await _ccServices.FindCCSheetItemFromPWA(sheetId, ccsheetItemsFilter);
+        }
+
         [HttpPost]
         [Route("generate_as_xlsx/{id}")]
         public async Task<ActionResult<string>> GenerateExcel(int id, Excel_File_Options excel_File_Options)
@@ -317,6 +344,10 @@ namespace Avalia.Urdal.API.Controllers
                         orderItem.Qty = counted - item.OnStock;
                         orderItem.ReceivedQty = item.Counted - item.OnStock;
                         orderItem.LocationId = item.LocationId;
+                        orderItem.CostPrice = item.CostPrice;
+                        orderItem.CostPriceNOK = item.CostPrice;
+                        orderItem.Discounted = item.CostPrice;
+                        orderItem.DiscountedNOK = item.CostPrice;
                         var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == obj.WarehouseId && x.LocationId == item.LocationId);
                         if (productObj != null)
                         {
@@ -444,69 +475,82 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<CCSheetPaginationModel>>> PaginateAndFilter(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
+           [FromServices] IWarehouseServices warehousServices,
            CCSheetListPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
             {
-                sortOrder = 1;
+                int start = 0;
+                int length = 10;
+                string searchTerm = string.Empty;
+
+                int sortOrder = 0;//0 - ASC , 1 - DESC
+                if (paginationRequest.descending)
+                {
+                    sortOrder = 1;
+                }
+
+                start = paginationRequest.page;
+                length = paginationRequest.rowsPerPage;
+
+                if (!string.IsNullOrEmpty(paginationRequest.search))
+                {
+                    searchTerm = paginationRequest.search;
+                }
+
+                DynamicParameters parameters = new DynamicParameters();
+
+                // Warehouse filter
+                var Warehouses = string.Empty;
+                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
+                {
+                    Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
+                } else
+                {
+                    var myWarehousesIds = myWarehouses.Select(x => x.Id).ToList();
+                    Warehouses = JsonConvert.SerializeObject(myWarehousesIds);
+                }
+                parameters.Add("@warehouses", Warehouses);
+
+                // Status filter
+                var Statuses = string.Empty;
+                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
+                {
+                    Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
+                }
+                parameters.Add("@statuses", Statuses);
+
+                parameters.Add("@search", searchTerm);
+                PaginationResponse<CCSheetPaginationModel> paginationResult = new PaginationResponse<CCSheetPaginationModel>();
+
+                if (length < 0) length = Int32.MaxValue;
+
+                if (length == 0)
+                {
+                    length = 1;//for safety
+                }
+
+                int offset = (start * length) - length;
+                if (offset < 0)
+                {
+                    offset = 0;
+                }
+
+                parameters.Add("@offset", offset);
+                parameters.Add("@limit", length);
+
+                parameters.Add("@sortcolumn", paginationRequest.sortBy);
+                parameters.Add("@order", sortOrder);
+
+                paginationResult.items = await dBProcedureRepository.PaginateCCSheetList(parameters);
+                paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+                return paginationResult;
             }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
+            else
             {
-                searchTerm = paginationRequest.search;
+                return new PaginationResponse<CCSheetPaginationModel>();
             }
-
-            DynamicParameters parameters = new DynamicParameters();
-
-            // Warehouse filter
-            var Warehouses = string.Empty;
-            if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
-            {
-                Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
-            }
-            parameters.Add("@warehouses", Warehouses);
-
-            // Status filter
-            var Statuses = string.Empty;
-            if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
-            {
-                Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
-            }
-            parameters.Add("@statuses", Statuses);
-
-            parameters.Add("@search", searchTerm);
-            PaginationResponse<CCSheetPaginationModel> paginationResult = new PaginationResponse<CCSheetPaginationModel>();
-
-            if (length < 0) length = Int32.MaxValue;
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            paginationResult.items = await dBProcedureRepository.PaginateCCSheetList(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
-            return paginationResult;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)
@@ -516,7 +560,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 contentModel.VisibleFileName = contentModel.FileName;
             }
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") : contentModel.VisibleFileName;
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/PdfTemplates/CCSheetPageCountFooter.txt";

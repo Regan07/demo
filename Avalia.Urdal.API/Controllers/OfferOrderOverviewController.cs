@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,18 +43,19 @@ namespace Avalia.Urdal.API.Controllers
             _currencyRepository = currencyRepository;
         }
 
-        [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
-        public async Task<IEnumerable<OfferOrderOverview>> GetView(
+        [HttpPost]
+        [Route("get_view/{offer_id}")]
+        public async Task<IEnumerable<OfferOverviewModel>> GetView(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
-            int order_id, int invoicedFilter)
+            int offer_id,
+            [FromBody] List<string> zones)
         {
             //DynamicParameters parameters = new DynamicParameters();
-            //parameters.Add("@order_id", order_id);
-            var _list = await dBProcedureRepository.GetOverView(order_id);
+            //parameters.Add("@offer_id", offer_id);
+            var _list = await dBProcedureRepository.GetOverView(offer_id, zones);
 
             return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
+            //return _orderOverviewServices.GetOverView(offer_id);
         }
 
         [HttpPost]
@@ -181,6 +184,261 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("copy_overviews")]
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _offerOrderRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                var offerId = orderOverViews.FirstOrDefault().Offer_Id;
+
+                var orderOverviewList = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
+                var overviewPackageContents = orderOverviewList.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                var orderIndexObj = getLastOrderIndexOnThisOffer(orderOverviewList.ToList());
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    var newOrderOverViews = new List<OfferOrderOverview>();
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        var orderOverViewClone = CommonHelper.Clone(orderOverview);
+                        orderOverViewClone = clearReferences(orderOverViewClone, userId);
+
+                        // newOrderOverViews.Add(orderOverViewClone);
+                        orderIndexObj.order_index++;
+                        if (orderOverview.IsPackage)
+                        {
+                            await copyNestedContentToOffer(overviewPackageContents, orderOverViewClone, orderOverview.Id, userId, orderIndexObj);
+                        }
+                        else
+                        {
+                            orderOverViewClone.Order_Index = orderIndexObj.order_index;
+                            await _offerOrderRepository.Add(orderOverViewClone);
+                        }
+                    }
+
+                    //await _offerOrderRepository.AddMultiple(newOrderOverViews);
+                }
+            }
+            return true;
+        }
+
+        private OrderIndexReference getLastOrderIndexOnThisOffer(List<OfferOrderOverview> orderOverviews)
+        {
+            OrderIndexReference orderIndexObj = new OrderIndexReference();
+            var lastOrderRow = orderOverviews.OrderByDescending(x => x.Order_Index).FirstOrDefault();
+            int orderIndex = 0;
+            if (lastOrderRow != null)
+            {
+                orderIndex = (lastOrderRow.Order_Index ?? 0);
+            }
+            orderIndexObj.order_index = orderIndex;
+            return orderIndexObj;
+        }
+
+        private async Task copyNestedContentToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverViewClone, int actualId, int userId, OrderIndexReference orderIndexObj)
+        {
+            orderOverViewClone.Order_Index = orderIndexObj.order_index;
+            var addedRow = await _offerOrderRepository.Add(orderOverViewClone);
+            // copy it's content as well!
+            var children = overviewPackageContents.Where(x => x.PackageId == actualId || x.MainPackageId == actualId);
+            if (children != null)
+            {
+                foreach (var item in children)
+                {
+                    var childrenClone = CommonHelper.Clone(item);
+                    childrenClone = clearReferences(childrenClone, userId);
+                    orderIndexObj.order_index++;
+                    if (item.IsPackage)
+                    {
+                        childrenClone.MainPackageId = addedRow.Id;
+                        // nested!
+                        await copyNestedContentToOffer(overviewPackageContents, childrenClone, item.Id, userId, orderIndexObj);
+                    } 
+                    else
+                    {
+                        childrenClone.PackageId = addedRow.Id;
+                        childrenClone.Order_Index = orderIndexObj.order_index;
+                        await _offerOrderRepository.Add(childrenClone);
+                    }
+                }
+            }
+        }
+
+        private OfferOrderOverview clearReferences(OfferOrderOverview orderOverViewClone, int userId)
+        {
+            orderOverViewClone.Id = 0;
+            orderOverViewClone.Entry_Id = 0;
+            orderOverViewClone.Invoice_Id = 0;
+            orderOverViewClone.Invoice_Item_Id = 0;
+            orderOverViewClone.Created_By = userId;
+            orderOverViewClone.Created_On = DateTime.Now;
+            orderOverViewClone.Modified_By = userId;
+            orderOverViewClone.Modified_On = DateTime.Now;
+            orderOverViewClone.Tripletex_Id = null;
+            orderOverViewClone.Tripletex_Url = null;
+            orderOverViewClone.VismaBusiness_Id = null;
+            orderOverViewClone.Order_Index = null;
+            return orderOverViewClone;
+        }
+
+        [HttpPost]
+        [Route("copy_overviews_to_another_offer/{offer_id}")]
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int offer_id, [FromBody] List<int> orderOverViewIds, bool isMove)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _offersRepository.GetById(offer_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Offer not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _offerOrderRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                var ownOfferId = orderOverViews.FirstOrDefault().Offer_Id;
+
+                var orderOverviewList = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == ownOfferId);
+                var overviewPackageContents = orderOverviewList.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                // get target offer order index!
+                var targetOrderOverviewList = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offer_id);
+                var orderIndexObj = getLastOrderIndexOnThisOffer(targetOrderOverviewList.ToList());
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        orderIndexObj.order_index++;
+                        if (isMove)
+                        {
+                            orderOverview.Offer_Id = targetOrderObj.Id;
+                            orderOverview.Modified_By = userId;
+                            orderOverview.Modified_On = DateTime.Now;
+                            orderOverview.Order_Index = orderIndexObj.order_index;
+                            await _offerOrderRepository.Update(orderOverview);
+
+                            if (orderOverview.IsPackage)
+                            {
+                                await moveNestedItemToo(overviewPackageContents, orderOverview, targetOrderObj.Id, userId, orderIndexObj);
+                            }
+                        }
+                        else
+                        {
+                            if (orderOverview.IsPackage)
+                            {
+                                await copyNestedItemToo(overviewPackageContents, orderOverview, 0, targetOrderObj.Id, userId, orderIndexObj);
+                            }
+                            else
+                            {
+                                var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                                newOrderlineObj.Offer_Id = targetOrderObj.Id;
+                                newOrderlineObj.Modified_By = userId;
+                                newOrderlineObj.Modified_On = DateTime.Now;
+                                newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+                                newOrderlineObj.Order_Index = orderIndexObj.order_index;
+
+                                newOrderlineObj = clearOfferRowData(newOrderlineObj);
+
+                                await _offerOrderRepository.Add(newOrderlineObj);
+
+                                orderOverview.CopiedToOfferId = targetOrderObj.Id;
+                                await _offerOrderRepository.Update(orderOverview);
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private async Task moveNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview orderOverview, int offerId, int userId, OrderIndexReference orderIndexObj)
+        {
+            var children = overviewPackageContents.Where(x => x.PackageId == orderOverview.Id || x.MainPackageId == orderOverview.Id);
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                orderIndexObj.order_index++;
+                childItem.Offer_Id = offerId;
+                childItem.Modified_By = userId;
+                childItem.Modified_On = DateTime.Now;
+                childItem.Order_Index = orderIndexObj.order_index;
+                await _offerOrderRepository.Update(childItem);
+
+                if (childItem.IsPackage)
+                {
+                    await moveNestedItemToo(overviewPackageContents, childItem, offerId, userId, orderIndexObj);
+                }
+            }
+        }
+
+        private async Task copyNestedItemToo(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId, OrderIndexReference orderIndexObj)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOfferOverview);
+            newOrderlineObj.Offer_Id = targetOfferId;
+            newOrderlineObj.Modified_By = userId;
+            newOrderlineObj.Modified_On = DateTime.Now;
+            newOrderlineObj.CopiedFromOrderOverviewId = ownOfferOverview.Id;
+            newOrderlineObj.Order_Index = orderIndexObj.order_index;
+
+            newOrderlineObj = clearOfferRowData(newOrderlineObj);
+
+            var addedRow = await _offerOrderRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _offerOrderRepository.Update(addedRow);
+            }
+
+            ownOfferOverview.CopiedToOfferId = targetOfferId;
+            await _offerOrderRepository.Update(ownOfferOverview);
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOfferOverview.Id || x.MainPackageId == ownOfferOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                orderIndexObj.order_index++;
+                var childItemObj = CommonHelper.Clone(childItem);
+                if (childItemObj.IsPackage)
+                {
+                    await copyNestedItemToo(overviewPackageContents, childItemObj, addedRow.Id, targetOfferId, userId, orderIndexObj);
+                }
+                else
+                {
+                    childItemObj.Offer_Id = targetOfferId;
+                    childItemObj.Modified_By = userId;
+                    childItemObj.Modified_On = DateTime.Now;
+                    childItemObj.CopiedFromOrderOverviewId = childItem.Id;
+                    childItemObj.Order_Index = orderIndexObj.order_index;
+                    childItemObj.PackageId = addedRow.Id;
+                    childItemObj = clearOfferRowData(childItemObj);
+                    await _offerOrderRepository.Add(childItemObj);
+
+                    childItem.CopiedToOfferId = targetOfferId;
+                    await _offerOrderRepository.Update(childItem);
+                }
+            }
+        }
+
+        private OfferOrderOverview clearOfferRowData(OfferOrderOverview newOrderlineObj)
+        {
+            newOrderlineObj.Invoice_Id = null;
+            newOrderlineObj.Invoice_Item_Id = null;
+            newOrderlineObj.Tripletex_Id = null;
+            newOrderlineObj.Tripletex_Url = null;
+            newOrderlineObj.VismaBusiness_Id = null;
+            newOrderlineObj.Entry_Id = 0;
+            newOrderlineObj.CopiedToOfferId = 0;
+            return newOrderlineObj;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -189,6 +447,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _offerOrderRepository.Delete(obj);
                 await deleteRelatedTaxRow(obj);
+                if (obj.IsPackage)
+                {
+                    await deleteRelatedPackageItems(obj);
+                    var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var item in packageItems)
+                        {
+                            await _offerOrderRepository.Delete(item);
+                        }
+                    }
+                }
                 return true;
             }
             else
@@ -208,6 +478,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _offerOrderRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
+                    if (obj.IsPackage)
+                    {
+                        await deleteRelatedPackageItems(obj);
+                        var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
+                        if (packageItems != null && packageItems.Count() > 0)
+                        {
+                            foreach (var item in packageItems)
+                            {
+                                await _offerOrderRepository.Delete(item);
+                            }
+                        }
+                    }
                 }
                 return true;
             }
@@ -278,6 +560,29 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _offerOrderRepository.Delete(taxObj);
             }
+        }
+
+        private async Task<bool> deleteRelatedPackageItems(OfferOrderOverview obj)
+        {
+            var getNestedPackage = await _offerOrderRepository.GetMultiple(x => x.IsPackage && x.MainPackageId == obj.Id);
+            if (getNestedPackage != null)
+            {
+                foreach (var item in getNestedPackage)
+                {
+                    var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == item.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var packageItem in packageItems)
+                        {
+                            await _offerOrderRepository.Delete(packageItem);
+                        }
+                    }
+
+                    await _offerOrderRepository.Delete(item);
+                    await deleteRelatedPackageItems(item);
+                }
+            }
+            return true;
         }
     }
 }

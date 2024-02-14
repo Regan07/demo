@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -35,9 +35,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
 
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
@@ -54,9 +58,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<Currency> currencyRepository,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices,
+            IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository)
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
@@ -71,8 +79,12 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _productTaxRepository = productTaxRepository;
             _invoicePdfServices = invoicePdfServices;
+            _currencyListRepository = currencyListRepository;
+            _currencyRepository = currencyRepository;
             _logger = logger;
             _configuration = configuration;
+            _authServices = authServices;
+            _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
 
 
             //TestPO();
@@ -100,27 +112,50 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return null;
+            }
             return await createOrUpdateCustomerOnPo(customer);
         }
 
         public async Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return null;
+            }
             return await createOrUpdateCustomerOnPo(customer);
         }
 
         public async Task<bool> DeleteCustomer(DAL.Models.Customer customer)
         {
+            var tenantDomain = _authServices.GetDomain();
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            {
+                return true;
+            }
             return await deleteCustomerOnPo(customer);
-        }
-
-        public async Task<string> CreateOrUpdateProject(Order order)
-        {
-            return await createOrUpdateProject(order);
         }
 
         public async Task<bool> DeleteCustomers(List<DAL.Models.Customer> customers)
         {
-            return await DeleteCustomersOnPo(customers);
+            var tenantDomain = _authServices.GetDomain();
+
+            List<DAL.Models.Customer> recordsTobeDeleted = customers;
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            {
+                recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
+            }
+            return await DeleteCustomersOnPo(recordsTobeDeleted);
+        }
+
+
+        public async Task<string> CreateOrUpdateProject(Order order)
+        {
+            return await createOrUpdateProject(order);
         }
 
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
@@ -305,9 +340,9 @@ namespace Avalia.Urdal.API.Services
                             response.Code = newObj.Code;
                         }
                     }
-                    catch(Exception ex)
+                    catch (Exception ex)
                     {
-                        if(isCustomer)
+                        if (isCustomer)
                         {//if isCustomer == true, it means the error is coming from Save method and did not occur in Get method, so we need to throw it
                             throw ex;
                         }
@@ -395,6 +430,13 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = (customerFromDb.Name ?? "");
+
+            var tenantDomain = _authServices.GetDomain();
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            {
+                _customer.Code = customerFromDb.Custom_Number ?? 0;
+            }
+
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == customerFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
@@ -448,7 +490,7 @@ namespace Avalia.Urdal.API.Services
             //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
             //    }
             //}
-            
+
             _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
             {
@@ -604,6 +646,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            //newProject.DepartmentCode = 
             return api.Project.Save(newProject).Id.ToString();
         }
 
@@ -979,6 +1022,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+
+            var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
+
             //Get the rounding value
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(dynamicParameters);
 
@@ -1060,10 +1106,47 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No Customer found!");
             }
             outgoingInvoice.CurrencyRate = 0;
-            outgoingInvoice.CurrencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            string currencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+            double currencyExchangeRate = 1;
+
+            if(orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+            {
+                var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
+                if(currencyListObj != null)
+                {
+                    currencyCode = currencyListObj.Name ?? currencyCode;
+
+                    //get currency exchange rate
+                    var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyExchangeRateObj != null)
+                    {
+                        currencyExchangeRate = (double)currencyExchangeRateObj.ExchangeRate;
+                    }
+                }
+            }
+
+            outgoingInvoice.CurrencyCode = currencyCode;
+
+            outgoingInvoice.CurrencyRate = currencyExchangeRate;
+
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
-            outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
+
+            string departmentCode = _powerOfficeConfiguration.DepartmentCode;
+            if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
+            {
+                var powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)orderObj.PowerOfficeDepartmentCodeId);
+                if(powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                {
+                    departmentCode = powerOfficeDepartmentCodeObj.Code;
+                }
+            }
+            outgoingInvoice.DepartmentCode = departmentCode;
+
             outgoingInvoice.VoucherDate = invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value.Date : DateTime.Today;
 
             outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
@@ -1101,7 +1184,6 @@ namespace Avalia.Urdal.API.Services
 
             if (invoiceObj.Order_Id != 0)
             {
-                var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
                 if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
                 {
                     var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
@@ -1147,7 +1229,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             try
                             {
-                                var poProductId = CommonHelper.ParseStringToLong(External_Id); 
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
                                 if (poProductId != 0)
                                 {
                                     var poProduct = api.Product.Get(poProductId);
@@ -1169,10 +1251,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         invoiceItem.Description = item.Description;
                     }
-                    invoiceItem.UnitCostPrice = item.Base_Price != null ? (decimal)item.Base_Price : 0;
+
+                    invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
                     invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                    invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                    if (item.Discount == 100)
+                    {
+                        //if only the discount is = 100 % then do this, since it creates issue while syncing
+                        invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                    }
+                    else
+                    {
+                        invoiceItem.DiscountPercent = item.Discount ?? 0;
+                    }
                     long accountCode = item.SaleAccountNumber ?? 0;
                     //string vatCode = _powerOfficeConfiguration.VatCode;
 
@@ -1183,32 +1274,32 @@ namespace Avalia.Urdal.API.Services
                     //}
 
                     invoiceItem.AccountCode = accountCode;//
-                    if(item.VatCode != null)
+                    if (item.VatCode != null)
                     {
                         invoiceItem.VatCode = item.VatCode.ToString();
                     }
-                    else if(item.Vat != null)
+                    else if (item.Vat != null)
                     {
                         var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
-                        if(saleAccountObj != null)
+                        if (saleAccountObj != null)
                         {
                             List<int> vatIds = new List<int>();
-                            if(saleAccountObj.VatId != null)
+                            if (saleAccountObj.VatId != null)
                             {
                                 vatIds.Add((int)saleAccountObj.VatId);
                             }
                             if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
                             {
                                 var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
-                                if(relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                if (relatedVatCodes != null && relatedVatCodes.Count > 0)
                                 {
                                     vatIds.AddRange(relatedVatCodes);
                                 }
                             }
-                            if(vatIds.Count > 0)
+                            if (vatIds.Count > 0)
                             {
                                 var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
-                                if(taxObj != null && taxObj.VatCode != null)
+                                if (taxObj != null && taxObj.VatCode != null)
                                 {
                                     invoiceItem.VatCode = taxObj.VatCode.ToString();
                                 }
@@ -1221,7 +1312,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //Need to add the rounding line as well
-            if(roundValue != 0)
+            if (roundValue != 0)
             {
                 OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
                 invoiceItem.UnitCostPrice = roundValue;
@@ -1264,7 +1355,7 @@ namespace Avalia.Urdal.API.Services
 
             string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
-            
+
             api.VoucherDocumentation.Save(voucherDoc);
             return true;
         }

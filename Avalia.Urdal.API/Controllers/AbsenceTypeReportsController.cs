@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -77,7 +77,8 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
 
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
@@ -86,7 +87,8 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
@@ -94,19 +96,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;

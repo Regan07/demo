@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -128,6 +128,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employeeIds", employeeIds);
 
             parameters.Add("@search", searchTerm);
+
+            var equipmentIds = string.Empty;
+            if (paginationRequest.EquipmentIds != null && paginationRequest.EquipmentIds.Count > 0)
+            {
+                equipmentIds = JsonConvert.SerializeObject(paginationRequest.EquipmentIds);
+            }
+            parameters.Add("@equipmentIds", equipmentIds);
 
             // Created by filter
             var createdByIds = string.Empty;

@@ -1,7 +1,8 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -9,6 +10,8 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -37,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepo;
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -67,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepo,
             IDBRepository<ToDo> todoRepo,
             IDBRepository<Event> eventsRepo,
+            IDBRepository<Lead> leadRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
@@ -97,6 +102,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
+            _leadRepository = leadRepository;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
@@ -112,7 +118,7 @@ namespace Avalia.Urdal.API.Services
             string folderId = null;
             switch (module)
             {
-                case (int)ModuleIdConstants.ORDER: //Order
+                case (int)ModuleIdConstants.ORDER:
                     {
                         var obj = await _ordersRepository.GetById(recordId);
                         if (obj != null)
@@ -123,7 +129,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                case (int)ModuleIdConstants.CUSTOMER:
                     {
                         var obj = await _customerRepository.GetById(recordId);
                         if (obj != null)
@@ -134,7 +140,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
+                case (int)ModuleIdConstants.EQUIPMENT:
                     {
                         var obj = await _equipmentRepo.GetById(recordId);
                         if (obj != null)
@@ -145,7 +151,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.OFFER://Offer
+                case (int)ModuleIdConstants.OFFER:
                     {
                         var obj = await _offersRepo.GetById(recordId);
                         if (obj != null)
@@ -156,7 +162,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.PROJECT://Project
+                case (int)ModuleIdConstants.PROJECT:
                     {
                         var obj = await _projectsRepo.GetById(recordId);
                         if (obj != null)
@@ -167,7 +173,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EMPLOYEE: //Employee
+                case (int)ModuleIdConstants.EMPLOYEE:
                     {
                         var obj = await _usersRepo.GetById(recordId);
                         if (obj != null)
@@ -178,7 +184,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.BUILDING: //Building
+                case (int)ModuleIdConstants.BUILDING:
                     {
                         var obj = await _buildingsRepository.GetById(recordId);
                         if (obj != null)
@@ -189,7 +195,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EVENT: //Event
+                case (int)ModuleIdConstants.EVENT:
                     {
                         var obj = await _eventsRepo.GetById(recordId);
                         if (obj != null)
@@ -200,7 +206,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
+                case (int)ModuleIdConstants.CHEMICALLIST:
                     {
                         var obj = await _chemicalListRepo.GetById(recordId);
                         if (obj != null)
@@ -211,7 +217,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EXPERTISE: //Expertise
+                case (int)ModuleIdConstants.EXPERTISE:
                     {
                         var obj = await _expertiseRepo.GetById(recordId);
                         if (obj != null)
@@ -222,12 +228,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.HSE: // HSE
+                case (int)ModuleIdConstants.HSE:
                     {
                         folderId = await FindHseBaseFolderId();
                     }
                     break;
-                case (int)ModuleIdConstants.TASK: //Task
+                case (int)ModuleIdConstants.TASK:
                     {
                         var obj = await _todoRepo.GetById(recordId);
                         if (obj != null)
@@ -238,7 +244,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.PRODUCT: //Product
+                case (int)ModuleIdConstants.PRODUCT:
                     {
                         var obj = await _productsRepository.GetById(recordId);
                         if (obj != null)
@@ -249,7 +255,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //Warehouse
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER:
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
                         if (obj != null)
@@ -271,6 +277,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+<<<<<<< HEAD
                 case (int)ModuleIdConstants.INSPECTION: // Inspection
                     {
                         var obj = await _inspectionRepository.GetById(recordId);
@@ -278,6 +285,15 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncInspectionFolder(obj);
                             await _inspectionRepository.Update(obj);
+=======
+                case (int)ModuleIdConstants.LEAD:
+                    {
+                        var obj = await _leadRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncLeadFolder(obj);
+                            await _leadRepository.Update(obj);
+>>>>>>> digitool_staging
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -409,6 +425,26 @@ namespace Avalia.Urdal.API.Services
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
+        public async Task<Lead> SyncLeadFolder(Lead obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+            var setting = await getSetting();
+            string name = ModuleFolderNamingHelper.GetLeadFolderName(obj, setting.CustomerFolderProperty);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+
+            if (string.IsNullOrEmpty(setting.SharePointFolderNames.LeadFolder))
+            {
+                setting.SharePointFolderNames.LeadFolder = _sharePointFolderNames.LeadFolder;
+            }
+
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.LeadFolder, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
@@ -694,8 +730,6 @@ namespace Avalia.Urdal.API.Services
             //}
         }
 
-
-
         public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
         {
             if (obj == null)
@@ -732,6 +766,31 @@ namespace Avalia.Urdal.API.Services
                 {
                     result.SharePointFolderNames = JsonConvert.DeserializeObject<SharePointFolderNames>(result.RootFolderNames);
                 }
+
+                if (result.SharePointFolderNames != null)
+                {
+                    var baseFolderNames = JsonConvert.DeserializeObject<Dictionary<string, string>>(JsonConvert.SerializeObject(result.SharePointFolderNames));
+                    if (baseFolderNames.Values.Any(folderName => string.IsNullOrEmpty(folderName)))
+                    {
+                        var baseFolderNamesFromAppSettings = JsonConvert.DeserializeObject<Dictionary<string, string>>(JsonConvert.SerializeObject(_sharePointFolderNames));
+
+                        foreach (var folderName in baseFolderNames)
+                        {
+                            if (string.IsNullOrEmpty(folderName.Value) && baseFolderNamesFromAppSettings.ContainsKey(folderName.Key))
+                            {
+                                baseFolderNames[folderName.Key] = baseFolderNamesFromAppSettings[folderName.Key];
+                            }
+                        }
+
+                        setting.RootFolderNames = JsonConvert.SerializeObject(baseFolderNames);
+
+                        result.SharePointFolderNames = JsonConvert.DeserializeObject<SharePointFolderNames>(setting.RootFolderNames);
+                        
+                        await _azureSettingRepository.Update(setting);
+
+                    }
+                }
+
                 return result;
             }
         }

@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models.NotificationTemplate;
+﻿using Avalia.Urdal.BLL.Models.NotificationTemplate;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO.Enum;

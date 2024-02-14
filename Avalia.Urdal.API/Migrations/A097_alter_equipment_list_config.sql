@@ -1,0 +1,2 @@
+﻿ Insert into ListConfiguration (VisibleColumns, Module) values ((SELECT [VisibleColumns] FROM [ListConfiguration] where Module = 'equipments_list'), 'offer_equipments_list')
+ Insert into ListConfiguration (VisibleColumns, Module) values ((SELECT [VisibleColumns] FROM [ListConfiguration] where Module = 'equipments_list'), 'order_equipments_list')

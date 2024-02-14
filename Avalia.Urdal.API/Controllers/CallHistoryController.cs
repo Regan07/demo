@@ -1,10 +1,11 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -119,8 +120,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            var fileName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            var fileName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
@@ -128,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await FilterCallHistoryReport(shareReportModel);
                 string xlsxFile = await GenerateReportExcel(results);
@@ -137,20 +138,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await FilterCallHistoryReport(shareReportModel);
-                string xlsxFile = await GenerateReportExcel(results);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+           
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
@@ -234,6 +222,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@leadIds", leadIds);
 
+            // Set normaluserid if not admin, and return only those customers/leads assigned to that userid call histories
+            int normalUserId = 0;
+            if (!_authServices.IsAdmin())
+            {
+                normalUserId = _authServices.GetUserId();
+            }
+            parameters.Add("@normalUserId", normalUserId);
             var results = await _dBProcedureRepository.GetCallHistoryReport(parameters);
 
             return results;

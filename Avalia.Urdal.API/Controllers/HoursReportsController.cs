@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.TimeSheetReportServices;
 using Avalia.Urdal.DAL.Interfaces;
@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             string fileName = "Rapport_Timeføring_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
-            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm");
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss");
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);

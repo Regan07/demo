@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
@@ -8,13 +8,18 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class CustomerHelper
     {
-        public static int GetNextCustomerNumber(List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords)
+        public static int GetNextCustomerNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords)
         {
             int numStarts = 200000;
 
             if (enabledIntegrations.Contains(Integrations.SHOPBOX) || enabledIntegrations.Contains(Integrations.OPENCART))
             {
                 numStarts = 12000;
+            }
+
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            {
+                numStarts = 16000;
             }
 
             int maxNumber = 0;

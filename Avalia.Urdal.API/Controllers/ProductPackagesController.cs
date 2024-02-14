@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -190,6 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             product.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        product.SupplierCurrencyId = getSupplier.CurrencyId;
 
                         listOfProducts.Add(product);
                     }

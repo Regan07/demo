@@ -37,8 +37,8 @@ namespace Avalia.Urdal.API.Extensions
                 string username = string.Empty;
                 try
                 {
-                    domain = context.User.FindFirst(Models.Constants.DOMAIN)?.Value;
-                    username = context.User.FindFirst(Models.Constants.USERNAME)?.Value;
+                    domain = context.User.FindFirst(BLL.Models.Constants.DOMAIN)?.Value;
+                    username = context.User.FindFirst(BLL.Models.Constants.USERNAME)?.Value;
                 }
                 catch(Exception)
                 {

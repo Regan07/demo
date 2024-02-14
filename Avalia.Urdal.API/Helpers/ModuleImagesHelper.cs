@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Graph.ExternalConnectors;
 using Microsoft.SharePoint.Client;

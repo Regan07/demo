@@ -1,4 +1,7 @@
-﻿namespace Avalia.Urdal.DTO
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+
+namespace Avalia.Urdal.DTO
 {
     public class SupplierProductPackage
     {
@@ -7,11 +10,24 @@
         public string ProductName { get; set; }
         public string ProductNumber { get; set; }
         public bool IsPackage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MinStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPriceNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DiscountedNOK { get; set; }
+
         public bool BatchRequired { get; set; }
         public string CurrencyName { get; set; }
+        public int? SupplierCurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Discounted { get; set; }
         public string SupplierArticleNumber { get; set; }
         public bool ProductWorkflow_Is_Generate_Win { get; set; }

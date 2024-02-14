@@ -1,6 +1,6 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = (int)item.Position
+                    Position = item.Position ?? 0
                 });
             }
             return invoiceAttachments;
@@ -286,7 +286,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
 
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -357,6 +357,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+            parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
 
             var orderCustomerIds = string.Empty;
             if (paginationRequest.OrderCustomerIds != null && paginationRequest.OrderCustomerIds.Count > 0)
@@ -407,10 +408,9 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                obj.Invoice_Date = invoice.Invoice_Date;
-                obj.Due_Date = invoice.Due_Date;
-                obj.Completed_Date = invoice.Completed_Date;
-                obj.Payment_Term = invoice.Payment_Term;
+                obj.Reminder_Invoice_Date = invoice.Reminder_Invoice_Date;
+                obj.Reminder_Due_Date= invoice.Reminder_Due_Date;
+                obj.Reminder_Payment_Term = invoice.Reminder_Payment_Term;
                 await _dBRepository.Update(obj);
             }
             else
@@ -530,26 +530,26 @@ namespace Avalia.Urdal.API.Controllers
             throw new Exception("Something went wrong!");
         }
 
-        [HttpGet]
-        [Route("can_create_akonto_invoice/{order_id}")]
-        public async Task<ActionResult<bool>> CanCreateAkontoInvoice(int order_id)
-        {
-            var invoices = await _invoiceServices.GetExistingStandardInvoices(order_id);
-            if (invoices != null && invoices.Count() > 0)
-            {
-                return false;
-            }
-            else
-            {
-                return true;
-            }
-        }
+        //[HttpGet]
+        //[Route("can_create_akonto_invoice/{order_id}")]
+        //public async Task<ActionResult<bool>> CanCreateAkontoInvoice(int order_id)
+        //{
+        //    var invoices = await _invoiceServices.GetExistingStandardInvoices(order_id);
+        //    if (invoices != null && invoices.Count() > 0)
+        //    {
+        //        return false;
+        //    }
+        //    else
+        //    {
+        //        return true;
+        //    }
+        //}
 
         [HttpGet]
         [Route("can_create_invoice/{order_id}")]
         public async Task<ActionResult<bool>> CanCreateInvoice(int order_id)
         {
-            return await _invoiceServices.CanCreateInvoice(order_id);
+            return await _invoiceServices.CanCreateInvoice(order_id, null);
         }
 
 
@@ -562,21 +562,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("register_payments")]
-        public async Task<ActionResult<bool>> RegisterPayments(List<int> ids, DateTime? paidOn)
+        public async Task<ActionResult<bool>> RegisterPayments(InvoiceRegisterPaymentModel paymentmodel)
         {
-            for (int i = 0; i < ids.Count; i++)
+            for (int i = 0; i < paymentmodel.Ids.Count; i++)
             {
-                var invoiceObj = await _dBRepository.GetById(ids[i]);
+                var invoiceObj = await _dBRepository.GetById(paymentmodel.Ids[i]);
                 if (invoiceObj != null)
                 {
-                    invoiceObj.PaidOn = paidOn;
-                    if (paidOn != null)
+                    invoiceObj.PaidOn = paymentmodel.PaidOn;
+                    if (paymentmodel.PaidOn != null)
                     {
                         invoiceObj.IsPaid = true;
                     } else
                     {
                         invoiceObj.IsPaid = false;
                     }
+                    invoiceObj.PaymentType = paymentmodel.Type;
                     invoiceObj.PaidBy = _authServices.GetUserId();
                     await _dBRepository.Update(invoiceObj);
                 }
@@ -589,7 +590,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {
+            {                     
                 return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
             }
             return NotFound();
@@ -721,7 +722,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
-            ShareAttachment share, int invoice_id, bool is_reminder = false)
+            ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
             try
@@ -764,7 +765,14 @@ namespace Avalia.Urdal.API.Controllers
                 var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
                 if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
                 {
-                    fromAddress = settingObj.From_Email;
+                    if (!string.IsNullOrEmpty(settingObj.Sender_Name))
+                    {
+                        fromAddress = $"{settingObj.Sender_Name} <{settingObj.From_Email}>";
+                    }
+                    else
+                    {
+                        fromAddress = settingObj.From_Email;
+                    }
                 }
                 // var invoiceObj = await _dBRepository.GetById(invoice_id);
                 // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
@@ -775,14 +783,25 @@ namespace Avalia.Urdal.API.Controllers
                     if (share.Cc == null) share.Cc = new List<string>();
                     share.Cc.AddRange(ccContactEmails);
                 }
-
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                 if (is_reminder)
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
+
+                if (is_avalia_print)
+                {
+                    actionType = Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE;
+
+                    //if avalia print service, set to from appsettings, then make cc and bcc empty
+                    share.To = new List<string> { _configuration["AvaliaPrintServiceEmailAddress"] };
+                    share.Cc = null;
+                    share.Bcc = null;
+                }
+
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                 //schedule the job to poll the mail status

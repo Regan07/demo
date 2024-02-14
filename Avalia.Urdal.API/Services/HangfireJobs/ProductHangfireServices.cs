@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using System.Threading.Tasks;
@@ -18,6 +18,7 @@ using System.Globalization;
 using Newtonsoft.Json;
 using System.Xml.Linq;
 using Hangfire;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -26,13 +27,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         public ProductHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMapper mapper)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
+            _mapper = mapper;
         }
 
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(string dbName, int userId, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)

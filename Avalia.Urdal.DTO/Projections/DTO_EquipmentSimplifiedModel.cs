@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,6 +43,7 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_EquipmentSimplifiedModelWithMachineAndHourMeter : DTO_EquipmentSimplifiedModelWithMachineAndSharePointId
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourMeter { get; set; }
     }
 
@@ -57,5 +60,16 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
     {
         public virtual int? Customer_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSosTrackingSimplifiedModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual string TrackingDevice_Id { get; set; }
+        public virtual int? TrackingDevice_Sos { get; set; }
+        public virtual DateTime? TrackingDevice_SosDate { get; set; }
+        public virtual string TrackingDevice_Sos_Data { get; set; }
     }
 }

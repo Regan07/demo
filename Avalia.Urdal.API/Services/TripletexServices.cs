@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
         }
 
-        private async Task<TripletexSetting> getTripletexConfiguration()
+        public async Task<TripletexSetting> getTripletexConfiguration()
         {
             var tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
             return tripletexConfiguration;
@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Services
 
             tripletexCustomer.phoneNumber = customer.Phone;
             var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (contactAddresses != null && contactAddresses.Count() > 0)
+            if (contactAddresses != null && contactAddresses.Any())
             {
                 {
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
@@ -703,9 +703,12 @@ namespace Avalia.Urdal.API.Services
                 if (address != null && address.value != null)
                 {
                     postalAddress = address.value;
-                    customerObj.Address = postalAddress.addressLine1;
-                    customerObj.City = postalAddress.city;
-                    customerObj.PostCode = postalAddress.postalCode;
+                    if(postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
+                    {
+                        customerObj.Address = postalAddress.addressLine1;
+                        customerObj.City = postalAddress.city;
+                        customerObj.PostCode = postalAddress.postalCode;
+                    }
                 }
             }
 
@@ -1307,9 +1310,22 @@ namespace Avalia.Urdal.API.Services
                 var worktypeObj = await _worktypeRepository.GetById(hour.Work_Id ?? 0);
                 if (worktypeObj != null)
                 {
+                    // if the worktype not synced, then sync it to tripletex
+                    if (string.IsNullOrEmpty(worktypeObj.Tripletex_Id))
+                    {
+                        var workType = await SyncWorktypeToTripletexActivity(worktypeObj);
+                        if (workType != null)
+                        {
+                            worktypeObj.Tripletex_Id = workType.id.ToString();
+                            worktypeObj.Tripletex_Url = workType.url;
+                            worktypeObj = await _worktypeRepository.Update(worktypeObj);
+                        }
+                    }
+
                     int activityTripletexId = CommonHelper.ParseStringToInt(worktypeObj.Tripletex_Id);
                     tripletexTimeEntry.activity = new TripletexEntity() { id = activityTripletexId, url = worktypeObj.Tripletex_Url };
                 }
+
                 // setting up employee!
                 var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
                 if (userObj != null)
@@ -1372,7 +1388,11 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string _sessionToken = await returnSessionToken();
-            var tripletexProduct = await mapProductToTripletexProduct(product);
+
+            var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
+            var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
+
+            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/product";
 
@@ -1555,7 +1575,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product)
+        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
             tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
@@ -1587,6 +1607,15 @@ namespace Avalia.Urdal.API.Services
                             tripletexProduct.productUnit = units[0];
                         }
                     }
+                }
+            }
+
+            if(product.VATId != null)
+            {
+                var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)product.VATId);
+                if (vatType != null)
+                {
+                    tripletexProduct.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
                 }
             }
 
@@ -1693,7 +1722,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/account";
-            var values = await GetTripletexEntities<Models.TripletexLedgerAccount>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexLedgerAccount>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)
@@ -1712,7 +1741,7 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/vatType"; // /ledger/vattype
-            var values = await GetTripletexEntities<Models.TripletexVatType>(url);
+            var values = await GetTripletexEntities<BLL.Models.TripletexVatType>(url);
             if (values != null && values.Count > 0)
             {
                 foreach (var item in values)
@@ -1999,6 +2028,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<TripletexOrder> mapOrderToTripletexOrder(Order order, Invoice invoice, string authToken, TripletexSetting tripletexSetting)
         {
             TripletexOrder tripletexOrder = new TripletexOrder();
+            tripletexOrder.isPrioritizeAmountsIncludingVat = false;
+
             if (!string.IsNullOrEmpty(order.Tripletex_Id))
             {
                 int id = 0;
@@ -2348,7 +2379,7 @@ namespace Avalia.Urdal.API.Services
             {
                 orderObj.EndDate = deliveryDate;
             }
-            orderObj.Description = tripletexOrder.invoiceComment;
+            //orderObj.Description = tripletexOrder.invoiceComment;
             //tripletexOrder.invoicesDueIn = 14;
             //tripletexOrder.invoicesDueInType = "DAYS";
             if (tripletexOrder.isClosed)
@@ -2615,6 +2646,7 @@ namespace Avalia.Urdal.API.Services
             TripletexInvoice tripletexInvoice = new TripletexInvoice();
             tripletexInvoice.invoiceNumber = 0;// invoice.Number ?? 0;//   //12.5.2022 commenting this out since Kent wanted to set 0 so that the number will be generated by Tripletex itself
             tripletexInvoice.comment = CommonHelper.StripHTML(invoice.Comments);
+           // tripletexInvoice.invoiceComment = string.Empty;
 
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
             int customerTripletexId = 0;

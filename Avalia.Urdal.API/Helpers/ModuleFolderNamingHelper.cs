@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Helpers
@@ -61,7 +61,30 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     name = $"{name}-{obj.Name}";
                 }
-            } else if (!string.IsNullOrEmpty(obj.Name))
+            } 
+            else if (!string.IsNullOrEmpty(obj.Name))
+            {
+                name = obj.Name;
+            }
+            return name;
+        }
+
+        public static string GetLeadFolderName(Lead obj, string type)
+        {
+            string name = string.Empty;
+            //if (type == Constants.CUSTOMER_CREATION_BY_NUMBER_NAME)
+            //{
+            //    if (obj.Custom_Number != null)
+            //    {
+            //        name = obj.Custom_Number.ToString();
+            //    }
+            //    if (!string.IsNullOrEmpty(obj.Name))
+            //    {
+            //        name = $"{name}-{obj.Name}";
+            //    }
+            //}
+            //else 
+            if (!string.IsNullOrEmpty(obj.Name))
             {
                 name = obj.Name;
             }
@@ -179,12 +202,9 @@ namespace Avalia.Urdal.API.Helpers
             {
                 name = name + "-" + obj.Serial_Number;
             }
-            if (obj.Model_Id != null)
+            if (obj.Model_Id != null && modelObj != null)
             {
-                if (modelObj != null)
-                {
-                    name = name + "-" + modelObj.Name;
-                }
+                name = name + "-" + modelObj.Name;
             }
             return name;
         }

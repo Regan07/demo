@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -367,18 +367,13 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(
-            [FromServices] IBinServices binServices,
-            int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _syncForIntegrations.On_ProjectDelete(obj);
                 var result = await _dBRepository.Delete(obj);
-
-                //add to bin
-                await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
 
                 return result;
             }
@@ -390,9 +385,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(
-            [FromServices] IBinServices binServices,
-            MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -401,9 +394,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _syncForIntegrations.On_ProjectDelete(obj);
                     await _dBRepository.Delete(obj);
-
-                    //add to bin
-                    await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
                 }
                 return true;
             }
@@ -487,7 +477,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
 

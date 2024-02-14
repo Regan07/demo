@@ -2,10 +2,9 @@
 using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Extensions;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ServiceRegistrations;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
@@ -30,6 +29,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API
 {
@@ -152,7 +153,7 @@ namespace Avalia.Urdal.API
             services.AddSignalR();
 
             //auto mapper
-            services.AddAutoMapper(typeof(Startup));
+            services.AddAutoMapper(typeof(AutoMapping));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
             services.AddSingleton<IAuthServices, AuthServices>();
@@ -174,13 +175,16 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IVismaEAccountingAPIConfiguration>(Configuration.GetSection("VismaEAccountingAPIConfiguration").Get<VismaEAccountingAPIConfiguration>());
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
+            services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
 
             services.AddScoped<WebVersionCheckingFilter>();
 
-            //scoped services
-            services.RegisterAppServices();
             //db entities
             services.dbEntitiesServicesRegistration_AppServices();
+            //bll services
+            services.RegisterBLLServices();
+            //scoped services
+            services.RegisterAppServices();
 
             services.AddHealthChecks();
 
@@ -248,9 +252,8 @@ namespace Avalia.Urdal.API
                 Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
-            // var graphSUbscriptionService = new GraphSubscriptionServices();
-
-            // RecurringJob.AddOrUpdate("RenewOutlookWebhook_Subscription", () => graphSUbscriptionService.CreateOrRenewEventSubscriptions(), Cron.Daily());
+            // Register the recurring job
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
 
             app.UseEndpoints(endpoints =>
             {

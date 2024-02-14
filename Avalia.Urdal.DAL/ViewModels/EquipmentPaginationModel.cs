@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Building_Zip { get; set; }
         public string Building_City { get; set; }
         public string Customer_Name { get; set; }
+        public int? Customer_Custom_Number { get; set; }
         public string Customer_Phone { get; set; }
         public string Customer_Email { get; set; }
         public string Fabricate_Name { get; set; }
@@ -18,7 +19,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? Next_Visit { get; set; }
         public string Refrigerant_Name { get; set; }
         public bool IsChecklistCreated { get; set; }
-        public int Total { get; set; }
         public string Order_Project_Lead_Name { get; set; }
         public string Type_Name { get; set; }
         public string Customer_District_Address { get; set; }
@@ -38,5 +38,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int RentedOrderStatus { get; set; }
         public string RentedOrderCustomerName { get; set; }
         public int RentedOrderCustomerId { get; set; }
+        public int? OffersCount { get; set; }
+        public DateTime? LastNoteAddedAt { get; set; }
+        public string Status_Name { get; set; } // EquipmentOwnStatus
+        //
+        // public int Total { get; set; }
     }
 }

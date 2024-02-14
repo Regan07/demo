@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
@@ -251,6 +251,7 @@ namespace Avalia.Urdal.API.Controllers
             ProductionOrder obj)
         {
             obj.Number = await productionOrderServices.GetOrderNumber();
+            obj.IsCreatedFromSaleOrder = false;
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncProductionOrder(obj);
             var newObj = await _commonManipulations.Add(obj);
@@ -430,7 +431,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
                 reportFileName = fileName;
@@ -548,7 +549,7 @@ namespace Avalia.Urdal.API.Controllers
                 //delete the older files
                 CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
 
-                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
 
                 byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
 

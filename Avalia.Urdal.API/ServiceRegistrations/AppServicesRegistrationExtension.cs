@@ -13,6 +13,8 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -25,8 +27,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterAppServices(this IServiceCollection services)
         {
+            services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
+
+            //cache service
+            services.AddSingleton<IRedisConnectionManager, RedisConnectionManager>();
 
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
@@ -49,6 +56,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IDigicareServices, DigicareServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
@@ -77,6 +85,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
+            services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
@@ -111,7 +120,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
 
-            services.AddScoped<IBinServices, BinServices>();
+            // services.AddScoped<IBinServices, BinServices>();
 
             services.AddScoped<ISensorDashboardServices, SensorDashboardServices>();
             services.AddScoped<IOpenCallbackServices, OpenCallbackServices>();
@@ -157,6 +166,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
             services.AddScoped<IInvoiceHangfireServices, InvoiceHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
+            services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
         }
     }
 }

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.OpencartWrapper;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.OpencartWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<OpencartConfiguration> _opencartConfigManipulations;
         private readonly IDBRepository<ProductCategory> _productCategoriesManipulations;
+        private readonly IDBRepository<ProductGroup> _productGroupManipulations;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         public OpencartServices(IDBRepository<ProductCategory> productCategoriesManipulations,
             IDBRepository<OpencartConfiguration> opencartConfigManipulations,
             IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<ProductGroup> productGroupManipulations,
             IConfiguration configuration,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
             _stockRepository = stockRepository;
+            _productGroupManipulations = productGroupManipulations;
         }
 
         public OpencartServices(IConfiguration configuration,
@@ -55,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
             _stockRepository = new DBRepository<Stock>(_configuration, dbName);
+            _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, dbName);
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()
@@ -270,10 +274,36 @@ namespace Avalia.Urdal.API.Services
             if (productCategoryId != 0)
             {
                 var categoryobj = await _productCategoriesManipulations.GetSingle(x => x.Id == productCategoryId);
-
+                
                 if (categoryobj != null && categoryobj.Opencart_Id != null)
                 {
                     model.product_category.Add(categoryobj.Opencart_Id ?? 0);
+                }
+            }
+
+            // Adding group as new category!
+            int productGroupId = product.Group_Id ?? 0;
+            if (productGroupId != 0)
+            {
+                var groupObj = await _productGroupManipulations.GetSingle(x => x.Id == productGroupId);
+                if (groupObj != null)
+                {
+                    if (groupObj.OpencartId != null)
+                    {
+                        model.product_category.Add(groupObj.OpencartId ?? 0);
+                    }
+                    else
+                    {
+                        // not exists, add it as new!
+                        var newGroupId = await CreateOrUpdateGroupAsCategory(groupObj);
+                        if (newGroupId != 0)
+                        {
+                            model.product_category.Add(newGroupId);
+                            // update in ProductGroup table!
+                            groupObj.OpencartId = newGroupId;
+                            await _productGroupManipulations.Update(groupObj);
+                        }
+                    }
                 }
             }
 
@@ -377,6 +407,32 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    // Adding group as new category!
+                    int productGroupId = product.Group_Id ?? 0;
+                    if (productGroupId != 0)
+                    {
+                        var groupObj = await _productGroupManipulations.GetSingle(x => x.Id == productGroupId);
+                        if (groupObj != null)
+                        {
+                            if (groupObj.OpencartId != null)
+                            {
+                                model.product_category.Add(groupObj.OpencartId ?? 0);
+                            }
+                            else
+                            {
+                                // not exists, add it as new!
+                                var newGroupId = await CreateOrUpdateGroupAsCategory(groupObj);
+                                if (newGroupId != 0)
+                                {
+                                    model.product_category.Add(newGroupId);
+                                    // update in ProductGroup table!
+                                    groupObj.OpencartId = newGroupId;
+                                    await _productGroupManipulations.Update(groupObj);
+                                }
+                            }
+                        }
+                    }
+
                     model.product_description = new List<OpencartProductDescription>();
 
                     for (int i = 0; i < numberOfLanguages.Count; i++)
@@ -468,14 +524,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<OpencartCategory>> GetCategories()
+        public async Task<Dictionary<string, List<OpencartCategory>>> GetCategories()
         {
             var opencartConfig = await getOpencartConfiguration();
 
             var url = $"{restUrl}category_admin/category";
 
-            ServiceCallHelper<OpencartApiResult<List<OpencartCategory>>> serviceCall =
-                new ServiceCallHelper<OpencartApiResult<List<OpencartCategory>>>(opencartConfig.BaseUrl, url, opencartConfig.ApiToken, false);
+            ServiceCallHelper<OpencartRootObject> serviceCall =
+                new ServiceCallHelper<OpencartRootObject>(opencartConfig.BaseUrl, url, opencartConfig.ApiToken, false);
             if (serviceCall.Response != null)
             {
                 var response = serviceCall.Response;
@@ -485,8 +541,104 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        public async Task<int> CreateOrUpdateGroupAsCategory(ProductGroup categoryGroup)
+        {
+            if (categoryGroup != null && (categoryGroup.OpencartId == null || categoryGroup.OpencartId == 0))
+            {
+                var allCategories = await GetCategories();
+                if (allCategories != null && allCategories.Any())
+                {
+                    foreach (var kvp in allCategories)
+                    {
+                        if (kvp.Value != null)
+                        {
+                            var categories = kvp.Value.ToList();
+                            if (categories.Any())
+                            {
+                                var opencartCategory = categories.Find(x => x.name == categoryGroup.Name);
+                                if (opencartCategory != null)
+                                {
+                                    return opencartCategory.category_id;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            var opencartConfig = await getOpencartConfiguration();
+
+            OpencartCreateCategory model = new OpencartCreateCategory();
+            model.status = 1;
+            model.sort_order = categoryGroup.Position ?? 0;
+            model.column = 1;
+            /*Set category layout*/
+            model.category_layout = new List<int>();
+            model.category_layout.Add(0);
+            model.category_description = new List<OpencartCategory>();
+
+            var numberOfLanguages = await GetNumberOfLanguages();
+            for (int i = 0; i < numberOfLanguages.Count; i++)
+            {
+                var categoryObj = new OpencartCategory();
+                categoryObj.meta_title = categoryGroup.Name;
+                categoryObj.name = categoryGroup.Name;
+                categoryObj.sort_order = categoryGroup.Position ?? 0;
+                categoryObj.language_id = numberOfLanguages[i].language_id;
+                model.category_description.Add(categoryObj);
+            }
+            /*done*/
+
+            var url = $"{restUrl}category_admin/category";
+            bool isPut = false;
+            if (categoryGroup.OpencartId != null && categoryGroup.OpencartId != 0)
+            {
+                isPut = true;
+                url = url + $"&id={categoryGroup.OpencartId}";
+            }
+
+            if (isPut)
+            {
+                ServiceCallHelper<Object> serviceCallOfPut =
+               new ServiceCallHelper<Object>(opencartConfig.BaseUrl, url, opencartConfig.ApiToken, model, isPut);
+                return (int)categoryGroup.OpencartId;
+            }
+
+            ServiceCallHelper<OpencartApiResult<OpencartCreateObjectResponse>> serviceCall =
+               new ServiceCallHelper<OpencartApiResult<OpencartCreateObjectResponse>>(opencartConfig.BaseUrl, url, opencartConfig.ApiToken, model);
+            if (serviceCall.Response != null)
+            {
+                var response = serviceCall.Response;
+                return response.data.id;
+            }
+            return 0;
+        }
+
         public async Task<int> CreateOrUpdateCategory(ProductCategory category)
         {
+            if (category != null && (category.Opencart_Id == null || category.Opencart_Id == 0))
+            {
+                var allCategories = await GetCategories();
+                if (allCategories != null && allCategories.Any())
+                {
+                    foreach (var kvp in allCategories)
+                    {
+                        if (kvp.Value != null)
+                        {
+                            var categories = kvp.Value.ToList();
+                            if (categories.Any())
+                            {
+                                var opencartCategory = categories.Find(x => x.name == category.Name);
+                                if (opencartCategory != null)
+                                {
+                                    return opencartCategory.category_id;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             var opencartConfig = await getOpencartConfiguration();
 
             OpencartCreateCategory model = new OpencartCreateCategory();

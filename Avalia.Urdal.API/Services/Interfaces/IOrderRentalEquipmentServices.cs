@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using System.Collections.Generic;
@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOrderRentalEquipmentServices
     {
         Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj);
+        Task ReCalculateOrderRentalEquipmentPrice(int rentalId);
         Task<bool> DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(OrderRentalEquipmentProduct orderRentalEquipmentProduct);
         Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval);
         Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync();

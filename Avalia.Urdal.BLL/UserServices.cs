@@ -1,0 +1,195 @@
+﻿using AutoMapper;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.BLL
+{
+    public class UserServices : IUserServices
+    {
+
+        private readonly IDBRepository<User> _dBRepository;
+        private readonly ICacheServices<User> _cacheServices;
+        private readonly ICacheServices<ActiveUserModel> _cacheServicesForActiveUserModel;
+        private readonly IMapper _mapper;
+
+        public UserServices(IDBRepository<User> dBRepository,
+            ICacheServices<User> cacheServices,
+            ICacheServices<ActiveUserModel> cacheServicesForActiveUserModel,
+            IMapper mapper)
+        {
+            _dBRepository = dBRepository;
+            _cacheServices = cacheServices;
+            _cacheServicesForActiveUserModel = cacheServicesForActiveUserModel;
+            _mapper = mapper;
+        }
+
+        public UserServices(IConfiguration configuration, IMapper mapper, IRedisConnectionManager redisConnectionManager, string dbName, string domain)
+        {
+            _mapper = mapper;
+            _dBRepository = new DBRepository<User>(configuration, dbName);
+            _cacheServices = new CacheServices<User>(domain, configuration, redisConnectionManager);
+            _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(domain, configuration, redisConnectionManager);
+        }
+
+        public async Task<IEnumerable<User>> GetAll()
+        {
+            //read from cache
+            var cacheResult = await _cacheServices.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
+            {
+                return cacheResult;
+            }
+            //if nothing from found from cache, then read from DB
+            var dbResults = await _dBRepository.GetAll();
+            //store on cache before return to client
+            await _cacheServices.SetListAsync(dbResults);
+            return dbResults;
+        }
+
+        public async Task<IEnumerable<ActiveUserModel>> GetAllActiveUsers()
+        {
+            //read from cache
+            var cacheResult = await _cacheServicesForActiveUserModel.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
+            {
+                return cacheResult;
+            }
+            //if nothing from found from cache, then read from DB
+            var activeUsers = await _dBRepository.GetMultiple(x => x.Is_Active != null && (bool)x.Is_Active);
+            activeUsers = activeUsers.OrderBy(x => x.Name).ToList();
+
+            List<ActiveUserModel> activeUserModels = new List<ActiveUserModel>();
+            foreach (var item in activeUsers)
+            {
+                activeUserModels.Add(_mapper.Map<ActiveUserModel>(item));
+            }
+            //store on cache before return to client
+            await _cacheServicesForActiveUserModel.SetListAsync(activeUserModels);
+            return activeUserModels;
+        }
+
+        public async Task<User> GetById(int id)
+        {
+            return await _dBRepository.GetById(id);
+        }
+
+        [HttpPost]
+        public async Task<User> Add(User obj)
+        {
+            var newObj = await _dBRepository.Add(obj);
+
+            //delete cache
+            await ClearCache();
+
+            return newObj;
+        }
+
+        public async Task<User> Update(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+
+                //delete cache
+                await ClearCache();
+
+                return newObj;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<User> Update(User obj)
+        {
+            var newObj = await _dBRepository.Update(obj);
+
+            //delete cache
+            await ClearCache();
+
+            return newObj;
+        }
+
+        public async Task<User> Update(User obj, [FromBody] Dictionary<string, object> parameters)
+        {
+            var newObj = await _dBRepository.Update(obj, parameters);
+
+            //delete cache
+            await ClearCache();
+            return newObj;
+        }
+
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var response = await _dBRepository.Delete(obj);
+
+                //delete cache
+                await ClearCache();
+
+                return response;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        public async Task<ActionResult<bool>> Delete(User obj)
+        {
+            if (obj != null)
+            {
+                var response = await _dBRepository.Delete(obj);
+                //delete cache
+                await ClearCache();
+
+                return response;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var response = await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                //delete cache
+                await ClearCache();
+
+                return response;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task ClearCache()
+        {
+            await _cacheServices.DeleteKey();
+            await _cacheServicesForActiveUserModel.DeleteKey();
+        }
+    }
+}

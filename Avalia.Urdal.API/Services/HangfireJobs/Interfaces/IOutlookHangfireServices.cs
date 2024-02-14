@@ -1,9 +1,10 @@
-﻿using System.Threading.Tasks;
+﻿using Avalia.Urdal.BLL.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
     public interface IOutlookHangfireServices
     {
-        Task HandleGraphOutlookWebhookCall(string body, string webhookId);
+        Task HandleGraphOutlookWebhookCall(MSGraphWebhookNotification notification);
     }
 }

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models.NotificationTemplate;
+using Avalia.Urdal.BLL.Models.NotificationTemplate;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;

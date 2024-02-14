@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -17,7 +17,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using static OfficeOpenXml.ExcelErrorValue;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IAzureFolderServices azureFolderServices,
             IAuthServices authServices,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Lead> leadRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
@@ -118,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _internalEquipmentRepository = internalEquipmentRepository;
             _contactRepository = contactRepository;
+            _leadRepository = leadRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
@@ -162,7 +164,7 @@ namespace Avalia.Urdal.API.Services
             string folderId = null;
             switch (module)
             {
-                case (int)ModuleIdConstants.ORDER: //Order
+                case (int)ModuleIdConstants.ORDER:
                     {
                         var obj = await _ordersRepository.GetById(recordId);
                         if (obj != null)
@@ -173,7 +175,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                case (int)ModuleIdConstants.CUSTOMER:
                     {
                         var obj = await _customerRepository.GetById(recordId);
                         if (obj != null)
@@ -184,7 +186,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
+                case (int)ModuleIdConstants.EQUIPMENT:
                     {
                         var obj = await _equipmentRepo.GetById(recordId);
                         if (obj != null)
@@ -195,7 +197,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.OFFER://Offer
+                case (int)ModuleIdConstants.OFFER:
                     {
                         var obj = await _offersRepo.GetById(recordId);
                         if (obj != null)
@@ -206,7 +208,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.PROJECT://Project
+                case (int)ModuleIdConstants.PROJECT:
                     {
                         var obj = await _projectsRepo.GetById(recordId);
                         if (obj != null)
@@ -217,7 +219,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EMPLOYEE: //Employee
+                case (int)ModuleIdConstants.EMPLOYEE:
                     {
                         var obj = await _usersRepo.GetById(recordId);
                         if (obj != null)
@@ -228,7 +230,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.BUILDING: //Building
+                case (int)ModuleIdConstants.BUILDING:
                     {
                         var obj = await _buildingsRepository.GetById(recordId);
                         if (obj != null)
@@ -239,7 +241,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EVENT: //Event
+                case (int)ModuleIdConstants.EVENT:
                     {
                         var obj = await _eventsRepo.GetById(recordId);
                         if (obj != null)
@@ -250,7 +252,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
+                case (int)ModuleIdConstants.CHEMICALLIST:
                     {
                         var obj = await _chemicalListRepo.GetById(recordId);
                         if (obj != null)
@@ -261,7 +263,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.EXPERTISE: //Expertise
+                case (int)ModuleIdConstants.EXPERTISE:
                     {
                         var obj = await _expertiseRepo.GetById(recordId);
                         if (obj != null)
@@ -272,12 +274,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.HSE: // HSE
+                case (int)ModuleIdConstants.HSE:
                     {
                         folderId = await FindHseBaseFolderId();
                     }
                     break;
-                case (int)ModuleIdConstants.TASK: //Task
+                case (int)ModuleIdConstants.TASK:
                     {
                         var obj = await _todoRepo.GetById(recordId);
                         if (obj != null)
@@ -288,7 +290,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.PRODUCT: //Product
+                case (int)ModuleIdConstants.PRODUCT:
                     {
                         var obj = await _productsRepository.GetById(recordId);
                         if (obj != null)
@@ -299,7 +301,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //Warehouse
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER:
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
                         if (obj != null)
@@ -310,7 +312,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 15: //Internal Equipment
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
                     {
                         var obj = await _internalEquipmentRepository.GetById(recordId);
                         if (obj != null)
@@ -332,13 +334,24 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.PRODUCTION_ORDER: //ProductionOrder
+                case (int)ModuleIdConstants.PRODUCTION_ORDER:
                     {
                         var obj = await _productionOrderRepository.GetById(recordId);
                         if (obj != null)
                         {
                             obj = await SyncProductionOrder(obj);
                             await _productionOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.LEAD:
+                    {
+                        var obj = await _leadRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncLeadFolder(obj);
+                            await _leadRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -598,8 +611,12 @@ namespace Avalia.Urdal.API.Services
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
-                                        [Customer].*
+                                            [Customer].*,
+                                            PrimaryResponsible.Name as Responsible_Name,
+                                            secondaryResponsible.Name as SecondaryResponsible_Name
                                         from [Customer]
+                                            LEFT JOIN [User] AS PrimaryResponsible ON Customer.ResponsibleId = U.Id
+		                                    LEFT JOIN [User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
                                         where [Customer].Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
@@ -634,13 +651,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
-                                        [Equipment].*
+                                        [Equipment].*,
+	                                    EquipmentModel.Name As ModelName,
+	                                    EquipmentFabricate.Name As FabricateName
                                         from [Equipment]
+	                                    LEFT JOIN EquipmentModel ON EquipmentModel.Id = [Equipment].Model_Id
+	                                    LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = [Equipment].Fabricate_Id
                                         where [Equipment].Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Equipment>(query, parameters);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                            
@@ -1521,6 +1542,27 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<Lead> SyncLeadFolder(Lead obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncLeadFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncLeadFolder(obj);
+            }
+
+            return obj;
+        }
+
         public async Task<Expense> SyncExpenseFolder(Expense obj)
         {
             if (obj == null)
@@ -1821,6 +1863,37 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task MoveLeadToCustomerBaseFolder(Lead lead, Customer customer)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                await _sharePointFolderServices.MoveFolderToCustomerBaseFolder(lead.SharePoint_Id);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                //
+            }
+        }
+
+        public async Task MoveFolderToCustomerFolder(int newCustomerId, string folderId, int moduleId)
+        {
+            if (!string.IsNullOrEmpty(folderId))
+            {
+                int dmsType = await getDMSType();
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                {
+                    await _sharePointFolderServices.MoveFolderToCustomerFolder(newCustomerId, folderId, moduleId);
+                }
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    //
+                }
+            }
+        }
+
         public List<SharePointField> GetModuleFieldsByModule(int module)
         {
             var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
@@ -1876,8 +1949,13 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.EXPENSE:
                     moduleName = nameof(Expense);
                     break;
+<<<<<<< HEAD
                 case (int)ModuleIdConstants.INSPECTION:
                     moduleName = nameof(Inspection);
+=======
+                case (int)ModuleIdConstants.LEAD:
+                    moduleName = nameof(Lead);
+>>>>>>> digitool_staging
                     break;
             }
 

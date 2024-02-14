@@ -1,15 +1,17 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -27,28 +29,34 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OrderRentalEquipmentProduct> _commonManipulations;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalRepository;
 
+        private readonly IOrderRentalEquipmentServices _orderRentalEquipmentServices;
         private readonly IAuthServices _authServices;
         public OrderRentalEquipmentProductController(IDBRepository<OrderRentalEquipmentProduct> commonManipulations,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            IOrderRentalEquipmentServices orderRentalEquipmentServices,
             IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
 
             _equipmentsRepository = equipmentsRepository;
+            _productRepository = productRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
 
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalApprovalRepository = orderRentalApprovalRepository;
+            _orderRentalEquipmentServices = orderRentalEquipmentServices;
             _authServices = authServices;
         }
 
@@ -59,12 +67,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<OrderRentalEquipmentProduct>> Get(int id)
+        public async Task<ActionResult<OrderRentalEquipmentProductWithInsurance>> Get(int id)
         {
+
+            OrderRentalEquipmentProductWithInsurance result = null;
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return obj;
+                result = JsonConvert.DeserializeObject<OrderRentalEquipmentProductWithInsurance>(JsonConvert.SerializeObject(obj));
+                var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == obj.Id);
+                if (insuranceRow != null)
+                {
+                    result.InsuranceProduct_Id = insuranceRow.ProductId;
+                    result.InsuranceProduct_Value = insuranceRow.InsuranceValue;
+                    result.InsuranceProduct_CostType = insuranceRow.InsuranceCostType;
+                }
+
+                return result;
             }
             else
             {
@@ -82,6 +101,108 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        private async Task<OrderRentalEquipmentProduct> createOrderRentalEquipmentProduct(OrderRentalEquipmentProductWithInsurance obj)
+        {
+            var newObj = await _commonManipulations.Add(obj);
+
+            if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
+            {
+                var insuranceRow = CommonHelper.Clone<OrderRentalEquipmentProduct>(obj);
+                insuranceRow.Id = 0;
+                insuranceRow.IsInsurance = true;
+                insuranceRow.Qty = 1;
+                insuranceRow.ParentId = newObj.Id;
+                insuranceRow.Comments = string.Empty;
+                insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
+                insuranceRow.InsuranceValue = obj.InsuranceProduct_Value; // need to confirm
+                insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                
+                insuranceRow.ProductName = string.Empty;
+                insuranceRow.ProductNumber = string.Empty;
+
+                var insuranceProductObj = await _productRepository.GetById(obj.InsuranceProduct_Id ?? 0);
+                if (insuranceProductObj != null)
+                {
+                    insuranceRow.ProductName = insuranceProductObj.Name;
+                    insuranceRow.ProductNumber = insuranceProductObj.Number;
+                }
+
+                if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
+                {
+                    insuranceRow.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+                }
+
+                if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
+                {
+                    insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
+                } 
+                else
+                {
+                    insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
+                }
+
+                insuranceRow = await _commonManipulations.Add(insuranceRow);
+            }
+
+            return newObj;
+        }
+
+
+        private async Task<OrderRentalEquipmentProduct> updateOrderRentalEquipmentProduct(OrderRentalEquipmentProduct obj)
+        {
+            var equipmentProduct = await _commonManipulations.GetById(obj.Id);
+
+            if (equipmentProduct != null)
+            {
+                if (obj.IsInsurance == true)
+                {
+                    var parentRow = await _commonManipulations.GetSingle(x => x.Id == (obj.ParentId ?? 0));
+
+                    obj = updatePriceFromParentRow(obj, parentRow);
+                }
+                else
+                {
+                    var insuranceRow = await _commonManipulations.GetSingle(x => x.ParentId == equipmentProduct.Id);
+                    if (insuranceRow != null)
+                    {
+                        insuranceRow = updatePriceFromParentRow(insuranceRow, obj);
+
+                        insuranceRow = await _commonManipulations.Update(insuranceRow);
+                    }
+                }
+
+                equipmentProduct = await _commonManipulations.Update(obj);
+            }
+
+            return equipmentProduct;
+        }
+
+        private OrderRentalEquipmentProduct updatePriceFromParentRow(OrderRentalEquipmentProduct obj, OrderRentalEquipmentProduct parentRow)
+        {
+            if (string.IsNullOrEmpty(obj.InsuranceCostType))
+            {
+                obj.InsuranceCostType = Constants.INSURANCE_COST_TYPE_PRICE;
+            }
+
+            if (obj.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PERCENTAGE)
+            {
+                if (parentRow != null)
+                {
+                    obj.PriceExVat = ((parentRow.PriceExVat ?? 0) * (obj.InsuranceValue ?? 0)) / 100;
+                }
+                else
+                {
+                    obj.PriceExVat = 0;
+                }
+            }
+            else
+            {
+                obj.PriceExVat = obj.InsuranceValue;
+            }
+
+            return obj;
+        }
+
         [HttpPost]
         public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(
              [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
@@ -91,9 +212,11 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
              [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
              [FromServices] IDBRepository<Holiday> holidaysRepository,
-             OrderRentalEquipmentProduct obj)
+             OrderRentalEquipmentProductWithInsurance obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await createOrderRentalEquipmentProduct(obj);
+
+            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
             OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
@@ -109,8 +232,8 @@ namespace Avalia.Urdal.API.Controllers
                     var allWarehouses = await warehouseRepository.GetAll();
                     var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
-                    var skipHolidays = rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays;
-                    var skipWeekends = rentalEquipment.SkipWeekends != null && (bool)rentalEquipment.SkipWeekends;
+                    var skipHolidays = rentalEquipment.SkipHolidays == true;
+                    var skipWeekends = rentalEquipment.SkipWeekends == true;
 
                     var allHolidays = await holidaysRepository.GetAll();
 
@@ -125,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.EquipmentRentalProductId = newObj.Id;
                     orderProduct.Comments = newObj.Comments;
 
-                    if (newObj.IsRecurring != null && (bool)newObj.IsRecurring)
+                    if (newObj.IsRecurring == true)
                     {
                        
                         string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
@@ -142,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                             var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
                             if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
                             {
-                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
+                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
 
                                 foreach (var pauseData in pauseForRental)
                                 {
@@ -153,21 +276,7 @@ namespace Avalia.Urdal.API.Controllers
                                 totalDays = (totalDays - pausedDays);
                             }
 
-                            var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
-                            //skip holidays in the rental period
-                            if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
-                            {
-                                var holidaysCount = filterHolidayDates(allDatesBetweenStartAndEnd, allHolidays).Count();
-
-                                totalDays = totalDays - holidaysCount;
-                            }
-
-                            //skip weekends in the rental period
-                            if (rentalEquipment.SkipWeekends != null && (bool)rentalEquipment.SkipWeekends)
-                            {
-                                var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
-                                totalDays = totalDays - weekendsCount;
-                            }
+                            totalDays = removeHolidaysAndWeekendDaysCount(totalDays, rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, allHolidays, skipHolidays, skipWeekends);
 
                             int currentProductTotalDays = totalDays;
                             if (newObj.FromDate != null || newObj.UntilDate != null)
@@ -203,6 +312,27 @@ namespace Avalia.Urdal.API.Controllers
                             //then set values from days qty
                             orderProduct.Qty = currentProductTotalDays;
                         }
+                        else if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
+                        {
+                            decimal actualQty = newObj.Qty ?? 0;
+                            decimal price = newObj.PriceExVat ?? 0;
+                            price = price * actualQty;
+
+                            orderProduct.Cost = price;
+                            orderProduct.Price = price;
+
+                            decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                            if (totalWeeks == 0)
+                            {
+                                totalWeeks = 1;
+                            }
+
+                            //then set values from days qty
+                            orderProduct.Qty = totalWeeks;
+
+                            actualStartDate = rentalApproval.StartDate.Value.Date;
+                            actualEndDate = rentalApproval.EndDate.Value.Date;
+                        }
                         else if(newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                         {
                             decimal actualQty = newObj.Qty ?? 0;
@@ -212,7 +342,7 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct.Cost = price;
                             orderProduct.Price = price;
 
-                            int totalMonths = CommonHelper.GetNumberOfMonths(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            decimal totalMonths = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
                             if (totalMonths == 0)
                             {
                                 totalMonths = 1;
@@ -290,13 +420,19 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
 
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
-            {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+            var newObj = await updateOrderRentalEquipmentProduct(obj);
 
+            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+
+            if (newObj == null)
+            {
+                return NotFound();
+            }
+
+            if (newObj != null)
+            {
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
@@ -382,7 +518,8 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentInfos = new List<string>() { rentalEquipment.Number };
 
                 var tenantDomain = _authServices.GetDomain();
-                if (tenantDomain != "dfbergen_no")//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760
+                List<string> tenantsDontWantAllEquipmentData = new List<string>() { "dfbergen_no", "scanlift", "scanliftmaskin_no" };
+                if (!tenantsDontWantAllEquipmentData.Contains(tenantDomain))//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760, on 4.1.2024 Kent also wants the same for scanlift tenant
                 {
                     equipmentInfos.Add(rentalEquipment.SerialNumber);
 
@@ -422,7 +559,7 @@ namespace Avalia.Urdal.API.Controllers
                 equipmentInfos = equipmentInfos.Where(x => !string.IsNullOrEmpty(x)).ToList();
                 if (equipmentInfos.Count > 0)
                 {
-                    if (tenantDomain == "dfbergen_no")//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically
+                    if (tenantsDontWantAllEquipmentData.Contains(tenantDomain))//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically, on 4.1.2024 Kent also wants the same for scanlift tenant
                     {
                         equipmentInfo = $"ID: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
@@ -446,6 +583,10 @@ namespace Avalia.Urdal.API.Controllers
                 var rentalId = obj.RentalId;
                 await _commonManipulations.Delete(obj);
                 await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
+
+                // delete its child rows as well
+                await _commonManipulations.DeleteMultiple(x => x.ParentId == obj.Id);
+
                 return true;
             }
             else
@@ -466,6 +607,10 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var obj in objs)
                 {
                     await _commonManipulations.Delete(obj);
+
+                    // delete its child rows as well
+                    await _commonManipulations.DeleteMultiple(x => x.ParentId == obj.Id);
+
                     await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
                 }
                 return true;

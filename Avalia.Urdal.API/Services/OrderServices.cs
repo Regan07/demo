@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -20,6 +20,8 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -67,6 +69,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        
+        private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICurrencyServices _currencyServices;
@@ -77,6 +82,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOutlookServices _outlookServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IMapper _mapper;
         private int userId = 0;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
@@ -123,6 +129,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -132,6 +140,7 @@ namespace Avalia.Urdal.API.Services
             IChecklistServices checklistServices,
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
+            INotificationHangfireServices notificationHangfireServices,
 
             IMapper mapper)
         {
@@ -175,7 +184,9 @@ namespace Avalia.Urdal.API.Services
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
-            
+            _buildingHourPricingRepository = buildingHourPricingRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
             _documentManagementServices = documentManagementServices;
@@ -185,6 +196,7 @@ namespace Avalia.Urdal.API.Services
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
+            _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -672,15 +684,18 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
-            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x=> (x.KickBack ?? 0));
+            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x => (x.KickBack ?? 0));
             return reportItem;
         }
 
-        public string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        public async Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
+            var translations = await _translationRepo.GetAll();
+
+            var lang = _authServices.GetSystemLang();
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -695,52 +710,55 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                                title = "Nummer";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
                                 break;
                             case "customer_name":
-                                title = "Kunde";
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                                 break;
                             case "startdate":
-                                title = "Startdato";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
                                 break;
                             case "status":
-                                title = "Status";
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                                 break;
                             case "totalhours":
-                                title = "Timer logget";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursLogged", lang, translations);
                                 break;
                             case "hourscost":
-                                title = "Timekostnad";
-                                break;
-                            case "materialcost":
-                                title = "Materialkostnad";
-                                break;
-                            case "invoiced_excl_vat":
-                                title = "Faktura eks. MVA";
-                                break;
-                            case "invoiced_incl_vat":
-                                title = "Faktura ink. MVA";
-                                break;
-                            case "total_uninvoiced_cost":
-                                title = "Total ufakturert kostnad";
-                                break;
-                            case "uninvoiced_excl_vat":
-                                title = "Total ufakturert pris";
-                                break;
-                            case "total_cost":
-                                title = "Total kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursCost", lang, translations);
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
-                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.actualCostOnlySupplierInvAndHours", lang, translations);
+                                break;
+                            case "materialcost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
+                                break;
+                            case "total_cost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
+                                break;
+                            case "total_uninvoiced_cost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUnInv", lang, translations);
+                                break;
+                            case "invoiced_excl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations);
+                                break;
+                            case "earning":
+                                title = TranslationHelper.GetTextByTranslationKey("message.invoice.earning", lang, translations);
+                                break;
+                            case "invoiced_incl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations);
+                                break;
+                            case "uninvoiced_excl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations);
                                 break;
                             case "kickback":
-                                title = "Total kickback";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.kickback", lang, translations);
                                 break;
                             case "total_db":
-                                title = "Total DB";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
                             case "createdbyinitial":
-                                title = "Laget av";
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
                         }
 
@@ -847,6 +865,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "earning":
+                                    {
+                                        var earning = Math.Round((item.Invoiced_Excl_Vat - item.Total_Cost), 2, MidpointRounding.AwayFromZero);
+                                        if (earning != 0)
+                                        {
+                                            value = earning;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "totalcostonlysupplierinvoiceandhours":
                                     {
                                         var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
@@ -942,6 +971,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
                                 break;
+                            case "earning":
+                                value = recordsList.Sum(x => Math.Round((x.Invoiced_Excl_Vat - x.Total_Cost), 2, MidpointRounding.AwayFromZero));
+                                break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
                                 break;
@@ -986,6 +1018,10 @@ namespace Avalia.Urdal.API.Services
             var projectStatus = await _projectStatusRepo.GetAllWithProjection<DTO_ProjectStatusListSimplifiedModel>();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
+
+            var translations = await _translationRepo.GetAll();
+            var lang = _authServices.GetSystemLang();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -1002,49 +1038,52 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                                title = "Projectnr";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
                                 break;
                             case "customer_name":
-                                title = "Kunde";
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                                 break;
                             case "startdate":
-                                title = "Startdato";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
                                 break;
                             case "status":
-                                title = "Status";
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                                 break;
                             case "totalhours":
-                                title = "Timer logget";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursLogged", lang, translations);
                                 break;
                             case "hourscost":
-                                title = "Timekostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursCost", lang, translations);
                                 break;
                             case "materialcost":
-                                title = "Materialkostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
                                 break;
                             case "invoiced_excl_vat":
-                                title = "Faktura eks. MVA";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations);
+                                break;
+                            case "earning":
+                                title = TranslationHelper.GetTextByTranslationKey("message.invoice.earning", lang, translations);
                                 break;
                             case "invoiced_incl_vat":
-                                title = "Faktura ink. MVA";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations);
                                 break;
                             case "total_uninvoiced_cost":
-                                title = "Total ufakturert kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUnInv", lang, translations);
                                 break;
                             case "total_cost":
-                                title = "Total kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
-                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.actualCostOnlySupplierInvAndHours", lang, translations);
                                 break;
                             case "uninvoiced_excl_vat":
-                                title = "Total ufakturert pris";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations);
                                 break;
                             case "total_db":
-                                title = "Total DB";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
                             case "createdbyinitial":
-                                title = "Laget av";
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
                         }
 
@@ -1153,6 +1192,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "earning":
+                                    {
+                                        var earning = Math.Round((item.Invoiced_Excl_Vat - item.Total_Cost), 2, MidpointRounding.AwayFromZero);
+                                        if (earning != 0)
+                                        {
+                                            value = earning;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "totalcostonlysupplierinvoiceandhours":
                                     {
                                         var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
@@ -1237,6 +1287,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
                                 break;
+                            case "earning":
+                                value = recordsList.Sum(x => Math.Round((x.Invoiced_Excl_Vat - x.Total_Cost), 2, MidpointRounding.AwayFromZero));
+                                break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
                                 break;
@@ -1300,7 +1353,8 @@ namespace Avalia.Urdal.API.Services
             else if (state == 5)
             {
                 stateText = "Fakturert";
-            } else
+            }
+            else
             {
                 var statusObj = status.FirstOrDefault(x => x.Status == state);
                 if (statusObj != null)
@@ -1319,32 +1373,32 @@ namespace Avalia.Urdal.API.Services
             var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
             if (filter.CustomerId != 0)
             {
-                orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
+                orders = orders.Where(x => x.CustomerId == filter.CustomerId);
             }
 
             if (filter.ProjectLeadId != 0)
             {
-                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId).ToList();
+                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId);
             }
 
-            if (filter.ResponsibleId != null && filter.ResponsibleId.Count > 0)
+            if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
             {
-                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0));
             }
 
-            if (filter.Status != null && filter.Status.Count > 0)
+            if (filter.Status != null && filter.Status.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0)).ToList();
+                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0));
             }
 
-            if (filter.TypeId != null && filter.TypeId.Count > 0)
+            if (filter.TypeId != null && filter.TypeId.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Type_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0));
             }
 
-            if (orderIds != null && orderIds.Count > 0)
+            if (orderIds != null && orderIds.Any())
             {
-                orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
+                orders = orders.Where(x => orderIds.Contains(x.Id));
             }
             var _allUsers = await _contactRepository.GetAll();
 
@@ -1644,26 +1698,26 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
-                    
+
                     if (number > 0)
                     {
                         Order order = new Order();
-                        
+
                         order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
                         order.Number = number;
-                        
+
                         order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
-                        
+
                         order.Name = cells[$"D{row}"].Text;
-                        
+
                         order.Description = cells[$"E{row}"].Text;
-                        
+
                         order.Tasks_Performed = cells[$"F{row}"].Text;
-                        
+
                         order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
 
                         order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
-                        
+
                         //Status
                         {
 
@@ -1713,17 +1767,17 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
-                        
+
                         order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
 
                         order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
-                        
+
                         order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
 
                         order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
                         order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
-                        
+
                         orders.Add(order);
                     }
                     else
@@ -1943,6 +1997,7 @@ namespace Avalia.Urdal.API.Services
                     obj.ExpectedSale = projectObj.ExpectedSale;
                 }
             }
+            bool wasAddedFromBuilding = false;
             Building buildingObj = null;
             if (from_module == "buildings" && building_id > 0)
             {
@@ -1963,13 +2018,56 @@ namespace Avalia.Urdal.API.Services
                     obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
 
                     obj.IsHourlyBased = building.IsHourlyBased;
+                    obj.HasFixedPrice = building.HasFixedPrice;
+
                     obj.HourCostPrice = building.HourCostPrice;
                     obj.HourSalePrice = building.HourSalePrice;
+
                     obj.RoundTrip_Km = building.RoundTrip_Km;
+
+                    wasAddedFromBuilding = true;
                 }
             }
 
             var newObj = await _ordersRepository.Add(obj);
+
+            if(wasAddedFromBuilding)
+            {
+                // clone pricing options
+                var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == building_id);
+                if (buildingHourPricings != null && buildingHourPricings.Any())
+                {
+                    var orderHourPricings = new List<OrderHourPricing>();
+                    foreach (var buildingHourPricing in buildingHourPricings)
+                    {
+                        var offerHourPricing = new OrderHourPricing()
+                        {
+                            OrderId = newObj.Id,
+                            Type = buildingHourPricing.Type,
+                            ProductId = buildingHourPricing.ProductId,
+                            WorkTypeId = buildingHourPricing.WorkTypeId,
+                            SalePrice = buildingHourPricing.SalePrice
+                        };
+                        orderHourPricings.Add(offerHourPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+                }
+
+                //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
+                //{//add sale price for all worktypes
+                //    var allWorkTypes = await _workTypesRepository.GetAll();
+                //    foreach (var worktype in allWorkTypes)
+                //    {
+                //        OrderHourPricing orderHourPricing = new OrderHourPricing();
+                //        orderHourPricing.Type = "worktype";
+                //        orderHourPricing.OrderId = newObj.Id;
+                //        orderHourPricing.WorkTypeId = worktype.Id;
+                //        orderHourPricing.SalePrice = newObj.HourSalePrice;
+                //        await _orderHourPricingRepository.Add(orderHourPricing);
+                //    }
+                //}
+            }
 
             if (newObj.Project_Id > 0)
             {
@@ -2111,6 +2209,9 @@ namespace Avalia.Urdal.API.Services
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
 
+            var dbName = _authServices.GetDbName();
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
+
             return newObj;
         }
 
@@ -2163,6 +2264,8 @@ namespace Avalia.Urdal.API.Services
             var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
             var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
             var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
+            var allOrderHourPricings = await _orderHourPricingRepository.GetMultiple(x => model.order_ids.Contains(x.OrderId));
+
             foreach (var currentOrder in allOrders)
             {
                 var item = CommonHelper.Clone(currentOrder);
@@ -2214,7 +2317,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         await CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                     }
-                   
+
                     if (model.copy_equipments)
                     {
                         var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
@@ -2265,7 +2368,8 @@ namespace Avalia.Urdal.API.Services
                             if (orderImage.File_Path.StartsWith("https://"))
                             {
                                 filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
-                            } else
+                            }
+                            else
                             {
                                 string webRootPath = _configuration["FilesStorageLocation"];
                                 filePath = webRootPath + orderImage.File_Path;
@@ -2296,6 +2400,30 @@ namespace Avalia.Urdal.API.Services
 
                         }
                     }
+
+                    // clone the pricing options
+                    var orderPricings = allOrderHourPricings.Where(x => x.OrderId == currentOrder.Id);
+                    if (orderPricings != null && orderPricings.Any())
+                    {
+                        var newOrderHourPricings = new List<OrderHourPricing>();
+                        foreach (var orderHourPricing in orderPricings)
+                        {
+                            var newOrderHourPricing = new OrderHourPricing()
+                            {
+                                OrderId = newOrder.Id,
+                                Type = orderHourPricing.Type,
+                                ProductId = orderHourPricing.ProductId,
+                                WorkTypeId = orderHourPricing.WorkTypeId,
+                                SalePrice = orderHourPricing.SalePrice
+                            };
+                            newOrderHourPricings.Add(newOrderHourPricing);
+                        }
+
+                        await _orderHourPricingRepository.AddMultiple(newOrderHourPricings);
+                    }
+
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
                 }
             }
         }
@@ -2304,6 +2432,12 @@ namespace Avalia.Urdal.API.Services
         {
             var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
+
+            var overviewPackageContents = orderOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+            overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+            orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
             foreach (var offerOverviewObj in orderOverviews)
             {
                 //add overview
@@ -2316,6 +2450,8 @@ namespace Avalia.Urdal.API.Services
                     neworderOverview.Entry_Id = 0;
                     neworderOverview.Product_Id = 0;
                 }
+
+                neworderOverview = clearOrderRowDataForOrder(neworderOverview, newOrder.Id);
 
                 if (offerOverviewObj.Entry_Id != 0)
                 {
@@ -2337,40 +2473,84 @@ namespace Avalia.Urdal.API.Services
                         neworderOverview.Entry_Id = newOrderProduct.Id;
                     }
                 }
-
-                neworderOverview.Order_Id = newOrder.Id;
-                neworderOverview.Created_By = userId;
-                neworderOverview.Created_On = DateTime.Now;
-                neworderOverview.Modified_By = userId;
-                neworderOverview.Modified_On = DateTime.Now;
-                neworderOverview.Invoice_Id = null;
-                neworderOverview.Invoice_Item_Id = null;
-                neworderOverview.IsPacked = null;
-                neworderOverview.SupplierOrderId = null;
-                neworderOverview.SupplierOrderItemId = null;
-                neworderOverview.Supplier_InvoiceId = null;
-                neworderOverview.Supplier_InvoiceNumber = null;
-                neworderOverview.Tripletex_Id = null;
-                neworderOverview.Tripletex_Url = null;
-                neworderOverview.VismaBusiness_Id = null;
-                neworderOverview.PcKasse_Id = null;
-                neworderOverview.Is_Locked = null;
-                neworderOverview.RelatedInvoice_OrderOverviewId = null;
-                neworderOverview.ProductionOrderId = null;
-                neworderOverview.ProductionProductId = null;
-                neworderOverview.ExpenseItemId = null;
-                neworderOverview.EquipmentRentalProductId = null;
-                neworderOverview.EquipmentRentalId = null;
-                neworderOverview.Cordel_Id = null;
-                neworderOverview.ExpenseId = null;
-                neworderOverview.CopiedFromOrderOverviewId = null;
-                neworderOverview.CopiedToOrderId = null;
-                neworderOverview.SupplierOrderItemIdRef = null;
-
-                await _orderOverviewRepository.Add(neworderOverview);
+                if (neworderOverview.IsPackage == true)
+                {
+                    // copy it's nested as well!
+                    await copyNestedItemFromOrderToOrder(parentOrder, overviewPackageContents, offerOverviewObj, 0, newOrder.Id, userId);
+                }
+                else
+                {
+                    neworderOverview = await _orderOverviewRepository.Add(neworderOverview);
+                }
             }
 
             return true;
+        }
+
+        private async Task copyNestedItemFromOrderToOrder(Order order, IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowDataForOrder(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _orderOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOrderToOrder(order, overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowDataForOrder(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _orderOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OrderOverview clearOrderRowDataForOrder(OrderOverview neworderOverview, int orderId)
+        {
+            neworderOverview.Order_Id = orderId;
+            neworderOverview.Created_By = userId;
+            neworderOverview.Created_On = DateTime.Now;
+            neworderOverview.Modified_By = userId;
+            neworderOverview.Modified_On = DateTime.Now;
+            neworderOverview.Invoice_Id = null;
+            neworderOverview.Invoice_Item_Id = null;
+            neworderOverview.IsPacked = null;
+            neworderOverview.SupplierOrderId = null;
+            neworderOverview.SupplierOrderItemId = null;
+            neworderOverview.Supplier_InvoiceId = null;
+            neworderOverview.Supplier_InvoiceNumber = null;
+            neworderOverview.Tripletex_Id = null;
+            neworderOverview.Tripletex_Url = null;
+            neworderOverview.VismaBusiness_Id = null;
+            neworderOverview.PcKasse_Id = null;
+            neworderOverview.Is_Locked = null;
+            neworderOverview.RelatedInvoice_OrderOverviewId = null;
+            neworderOverview.ProductionOrderId = null;
+            neworderOverview.ProductionProductId = null;
+            neworderOverview.ExpenseItemId = null;
+            neworderOverview.EquipmentRentalProductId = null;
+            neworderOverview.EquipmentRentalId = null;
+            neworderOverview.Cordel_Id = null;
+            neworderOverview.ExpenseId = null;
+            neworderOverview.CopiedFromOrderOverviewId = null;
+            neworderOverview.CopiedToOrderId = null;
+            neworderOverview.SupplierOrderItemIdRef = null;
+            return neworderOverview;
         }
 
         private Order validateResponsibleStatus(Order obj)
@@ -2386,11 +2566,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.Responsible_Status = null;
                 }
-            } else
+            }
+            else
             {
                 if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
                 {
-                    var orderState = new OrderStateModel() { state =  2, userid = obj.Responsible_Id ?? 0 };
+                    var orderState = new OrderStateModel() { state = 2, userid = obj.Responsible_Id ?? 0 };
                     obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
             }
@@ -2594,10 +2775,10 @@ namespace Avalia.Urdal.API.Services
 
                     return JsonConvert.DeserializeObject<T>(resposnseText);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     _logger.LogError($"makePostRequest() : response: {resposnseText}");
-                    throw ex; 
+                    throw ex;
                 }
             }
         }

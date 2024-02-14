@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,6 +27,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -150,6 +151,64 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("upload_to_dms/{expense_id}")]
+        public async Task<ActionResult<bool>> UploadRepotToDMS(
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int expense_id)
+        {
+            var expenseObj = await _commonManipulations.GetById(expense_id);
+            if (expenseObj == null)
+            {
+                return null;
+            }
+
+            var files = Request.Form.Files;
+            string filePath = string.Empty;
+
+            if (files != null && files.Any())
+            {
+                var file = files[0];
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (file.Length > 0)
+                {
+                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                    filePath = Path.Combine(storagePath, fileName);
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+                }
+            }
+            if (System.IO.File.Exists(filePath))
+            {
+                var pathOrSharePointId = expenseObj.Sharepoint_Id;
+                if (string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    pathOrSharePointId = expenseObj.AzureSharePath;
+                }
+                if (!string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    var doc = await documentManagementServices.UploadFile(pathOrSharePointId, filePath, new Dictionary<string, object>());
+
+                    if (doc != null)
+                    {
+                        expenseObj.Sharepoint_Id = doc.SharePointId;
+                        expenseObj.Sharepoint_Link = doc.SharepointWebUrl;
+                        expenseObj.AzureSharePath = doc.AzurePath;
+                        expenseObj.Sharepoint_ReceiptName = Path.GetFileName(filePath);
+                        await _commonManipulations.Update(expenseObj);
+                    }
+                }
+            }
+
+            return true;
         }
 
         [HttpPost]

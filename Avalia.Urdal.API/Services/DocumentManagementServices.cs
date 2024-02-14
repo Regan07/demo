@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -49,7 +49,11 @@ namespace Avalia.Urdal.API.Services
             int dmsType = await getDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
-                return await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                var folderObj = await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                if (folderObj != null)
+                {
+                    return true;
+                }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
@@ -191,7 +195,7 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 // have to implement
-                // await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
+                await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
             }
         }
     }

@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -23,7 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentsRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
+            IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
             IAuthServices authServices)
         {
@@ -64,12 +66,12 @@ namespace Avalia.Urdal.API.Controllers
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
             _customerHistoryRepository = customerHistoryRepository;
+            _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<Customer>> Get(
-            )
+        public async Task<IEnumerable<Customer>> Get()
         {
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.Name).ToList();
@@ -77,9 +79,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Customer>> Get(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            int id)
+        public async Task<ActionResult<Customer>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     // sync to sharepoint
-                    obj = await sharePointFolderServices.SyncCustomerFolder(obj);
+                    obj = await _moduleFolderServices.SyncCustomerFolder(obj);
                 }
                 return obj;
             }
@@ -161,6 +161,26 @@ namespace Avalia.Urdal.API.Controllers
 
             var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
 
+            return results;
+        }
+
+        [HttpPost]
+        [Route("search_customers")]
+        public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            CustomerSearch searchModel)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select Top(50) * from Customer
+                        Where Customer.IsActive = 1
+	                        AND 
+	                        (IsCustomer = 1 OR IsPrivateCustomer = 1)
+	                        AND
+	                        Name Like '%'+@searchTerm+'%'";
+            parameters.Add("@searchTerm", searchModel.SearchTerm ?? string.Empty);
+            if (searchModel.UserId > 0) query += $"AND (ResponsibleId = {searchModel.UserId} OR SecondaryResponsibleId = {searchModel.UserId})";
+            var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
             return results;
         }
 
@@ -319,8 +339,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            int id, [FromBody] Dictionary<string, object> parameters)
+            [FromServices] ICustomerService customerServices,
+            [FromBody] Dictionary<string, object> parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -332,11 +352,24 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
 
+                newObj.UpdatedAt = DateTime.Now;
+                newObj.UpdatedBy = _authServices.GetUserId();
+
+                newObj = await _dBRepository.Update(newObj);
+
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 //sync to sharepoint
-                newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
+                newObj = await _moduleFolderServices.SyncCustomerFolder(newObj);
+
+                var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == newObj.Id);
+
+                if (customerAddresses == null || !customerAddresses.Any())
+                {
+                    await customerServices.CreateMainAddressAndFacilityAddress(newObj);
+                }
+
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
@@ -429,14 +462,27 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
+            var secondaryResponsibleIds = string.Empty;
+            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
+            {
+                secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
+            }
+            parameters.Add("@secondaryResponsibleIds", secondaryResponsibleIds);
+
+            parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
+            parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
+            parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+
+            parameters.Add("@userId", _authServices.GetUserId());
             return parameters;
         }
 
         [HttpPost]
         [Route("sync_to_po")]
-        public ActionResult<bool> SyncToPowerOffice()
+        public async Task<ActionResult<bool>> SyncToPowerOffice()
         {
-            Task.Run(() => syncAllUnSyncedToPO());
+            await syncAllUnSyncedToPO();
             return true;
         }
 
@@ -452,7 +498,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.Name ?? "" } : " + ex.ToString());
+                    _loggerManager.LogError($"syncAllUnSyncedToPO() - {obj.Name ?? ""} : " + ex.ToString());
                 }
             }
         }
@@ -568,9 +614,13 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var model in updateableRecords)
                     {
                         var oldObj = CommonHelper.Clone(model);
-                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
+                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) oldObj.ResponsibleId = bulkUpdate.PropertyIntValue;
+                        else if (bulkUpdate.PropertyKey == "SecondaryResponsibleId".ToLower()) oldObj.SecondaryResponsibleId = bulkUpdate.PropertyIntValue;
 
-                        var newObj = await _dBRepository.Update(model);
+                        oldObj.UpdatedAt = DateTime.Now;
+                        oldObj.UpdatedBy = _authServices.GetUserId();
+
+                        var newObj = await _dBRepository.Update(oldObj);
                     }
                 }
                 return true;
@@ -585,10 +635,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.ids != null && model.ids.Any())
             {
                 var objs = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
-                if (objs != null && objs.Count() > 0)
+                if (objs != null && objs.Any())
                 {
                     var smsList = new List<SmsSendModel>();
                     foreach (var obj in objs)
@@ -599,11 +649,13 @@ namespace Avalia.Urdal.API.Controllers
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
                             smsModel.SmsContent = model.Body;
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = obj.Id;
                             smsList.Add(smsModel);
                         }
                     }
 
-                    if (smsList.Count > 0)
+                    if (smsList.Any())
                     {
                         await smsServices.SendMessage(smsList);
                     }

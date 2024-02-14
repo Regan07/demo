@@ -6,12 +6,21 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
+using Azure.Core;
+using Avalia.Urdal.API.Services.Interfaces;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class DigicareServices
+    public class DigicareServices : IDigicareServices
     {
+        public DigicareServices()
+        {
+            //
+        }
+
+
         public async Task<DigicareAuthResponse> GetAccessToken(DigiCareApiConfiguration digiCareApiConfiguration)
         {
             var httpClient = new HttpClient();
@@ -32,7 +41,7 @@ namespace Avalia.Urdal.API.Services
             return authResponse;
         }
 
-        public async Task<List<DigicareReceiptWithTenantInfo>> ReadAllReceipts(string token, DigiCareApiConfiguration digiCareApiConfiguration)
+        public async Task<List<DigicareReceiptWithTenantInfo>> ReadAllReceipts(DigiCareApiConfiguration digiCareApiConfiguration, string accessToken)
         {
             var receipts = new List<DigicareReceiptWithTenantInfo>();
 
@@ -40,34 +49,34 @@ namespace Avalia.Urdal.API.Services
             var recordsPerPage = 1000;
             var hasNaxtPage = true;
 
+
             while (hasNaxtPage)
             {
+                hasNaxtPage = false;
+                
                 var httpClient = new HttpClient();
                 var requestUri = new Uri(digiCareApiConfiguration.BaseUrl + $"receipts?page={page}&per_page={recordsPerPage}");
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{token}");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
 
                 var response = await httpClient.GetAsync(requestUri);
                 var result = await response.Content.ReadAsStringAsync();
 
-                var listItems = JsonConvert.DeserializeObject<List<DigicareReceiptWithTenantInfo>>(result);
+                var listItems = new List<DigicareReceiptWithTenantInfo>();
 
-                page += 1;
-
-                if (listItems != null && listItems.Count > 0)
+                if (!string.IsNullOrEmpty(result))
                 {
+                    listItems = JsonConvert.DeserializeObject<List<DigicareReceiptWithTenantInfo>>(result);
+                }
+
+                if (listItems != null && listItems.Any())
+                {
+                    page += 1;
+                    hasNaxtPage = true;
                     receipts.AddRange(listItems);
                 }
-                else
-                {
-                    hasNaxtPage = false;
-                }
-
-                Thread.Sleep(2000);
             }
 
             return receipts;
         }
-
-        //public async Task<bool> 
     }
 }

@@ -2466,11 +2466,27 @@
       "Avalia.Urdal.DTO/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v6.0",
+        "dependencies": {
+          "Avalia.Urdal.Extensions": "1.0.0"
+        },
         "compile": {
           "bin/placeholder/Avalia.Urdal.DTO.dll": {}
         },
         "runtime": {
           "bin/placeholder/Avalia.Urdal.DTO.dll": {}
+        }
+      },
+      "Avalia.Urdal.Extensions/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v6.0",
+        "dependencies": {
+          "Newtonsoft.Json": "13.0.3"
+        },
+        "compile": {
+          "bin/placeholder/Avalia.Urdal.Extensions.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Avalia.Urdal.Extensions.dll": {}
         }
       }
     }
@@ -7892,6 +7908,11 @@
       "type": "project",
       "path": "../Avalia.Urdal.DTO/Avalia.Urdal.DTO.csproj",
       "msbuildProject": "../Avalia.Urdal.DTO/Avalia.Urdal.DTO.csproj"
+    },
+    "Avalia.Urdal.Extensions/1.0.0": {
+      "type": "project",
+      "path": "../Avalia.Urdal.Extensions/Avalia.Urdal.Extensions.csproj",
+      "msbuildProject": "../Avalia.Urdal.Extensions/Avalia.Urdal.Extensions.csproj"
     }
   },
   "projectFileDependencyGroups": {

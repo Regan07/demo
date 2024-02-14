@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -148,11 +148,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", paginationRequest.descending);
             parameters.Add("@orderid", paginationRequest.OrderId);
 
-            parameters.Add("@rentstart_from", paginationRequest.RentStart_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStart_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@rentstart_till", paginationRequest.RentStart_Till != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStart_Till) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@rentstart_from", paginationRequest.RentStart_From);
+            parameters.Add("@rentstart_till", paginationRequest.RentStart_Till);
 
-            parameters.Add("@rentend_from", paginationRequest.RentEnd_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEnd_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@rentend_till", paginationRequest.RentEnd_Till != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEnd_Till) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@rentend_from", paginationRequest.RentEnd_From);
+            parameters.Add("@rentend_till", paginationRequest.RentEnd_Till);
 
             PaginationResponse<OrderEquipmentRental> todoPaginationResult = new PaginationResponse<OrderEquipmentRental>();
             todoPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipmentRental(parameters);
@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
-            string pdfFileName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string pdfFileName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             string pdfTitle = $"{_configuration["SystemName"]} Utleierapport";
 
             if (shareReportModel.FileSendType == 1)//pdf only

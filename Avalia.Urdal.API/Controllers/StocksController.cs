@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceiveRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Product> _productsRepository;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _logger;
 
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceiveRepository,
+            IDBRepository<Product> productsRepository,
             IStockServices stockServices,
             ILoggerManager logger)
         {
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
             _ordersRepository = ordersRepository;
             _warehouseReceiveRepository = warehouseReceiveRepository;
+            _productsRepository = productsRepository;
             _stockServices = stockServices;
             _logger = logger;
         }
@@ -82,49 +85,87 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<ActionResult<PaginationResponse<StockWrapper>>> Filter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IWarehouseServices warehousServices,
             StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-
-            var parameters = constructPaginationParams(paginationRequest);
-
-            var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksPagination.ToList();
-            var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            
-            var finalResult = new PaginationResponse<StockWrapper>()
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            var allWarehouseLocations = new List<WarehouseLocation>();
+            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
             {
-                total = 0,
-                items = results
-            };
-
-            var paginateItemsCount = finalResult.items != null && finalResult.items.Any() ? finalResult.items.Count() : 0;
-            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
-            {
-                finalResult.HasNextPage = true;
-
-                // to remove the last item from list
-                var list = finalResult.items.ToList();
-                list.RemoveAt(list.Count - 1);
-                finalResult.items = list.AsEnumerable();
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
+                allWarehouseLocations = locations.ToList();
             }
 
-            return finalResult;
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+
+                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                {
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    paginationRequest.LocationIds = filteredLocationIds.ToList();
+                }
+
+                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
+                var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksPagination.ToList();
+                var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+                var finalResult = new PaginationResponse<StockWrapper>()
+                {
+                    total = 0,
+                    items = results
+                };
+
+                var paginateItemsCount = finalResult.items != null && finalResult.items.Any() ? finalResult.items.Count() : 0;
+                if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+                {
+                    finalResult.HasNextPage = true;
+
+                    // to remove the last item from list
+                    var list = finalResult.items.ToList();
+                    list.RemoveAt(list.Count - 1);
+                    finalResult.items = list.AsEnumerable();
+                }
+
+                return finalResult;
+            } else
+            {
+                return new PaginationResponse<StockWrapper>();
+            }
         }
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IWarehouseServices warehousServices,
             StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+            var myWarehouses = await warehousServices.GetMyWarehouses();
 
-            var parameters = constructPaginationParams(paginationRequest);
-            return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+            var allWarehouseLocations = new List<WarehouseLocation>();
+            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
+            {
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
+                allWarehouseLocations = locations.ToList();
+            }
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                {
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    paginationRequest.LocationIds = filteredLocationIds.ToList();
+                }
+
+                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
+                return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+            }
+            else return 0;
         }
 
-        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest)
+        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest, List<Warehouse> myWarehouses)
         {
             string searchTerm = string.Empty;
 
@@ -143,9 +184,28 @@ namespace Avalia.Urdal.API.Controllers
 
             int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
-            
+
+            List<int> listOfWarehouseIds = new List<int>();
+            if (paginationRequest.Warehouse > 0)
+            {
+                listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
+            } else
+            {
+                listOfWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+            }
+            string warehouseIds = string.Empty;
+            if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
+            {
+                warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
+            }
+            string locationIds = string.Empty;
+            if (paginationRequest.LocationIds != null && paginationRequest.LocationIds.Count > 0)
+            {
+                locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
+            }
             parameters.Add("@searchterm", searchTerm);
-            parameters.Add("@warehouse", paginationRequest.Warehouse ?? 0);
+            parameters.Add("@warehouseIds", warehouseIds);
+            parameters.Add("@locationIds", locationIds);
             parameters.Add("@productid", paginationRequest.ProductId ?? 0);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
@@ -237,8 +297,7 @@ namespace Avalia.Urdal.API.Controllers
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
-            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
-            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+            var getAllLocations = await _warehouseLocationManipulations.GetAll();
             if (stockObj != null)
             {
                 foreach (var stock in stockObj)
@@ -247,7 +306,7 @@ namespace Avalia.Urdal.API.Controllers
                     productInStock.Id = product_id;
                     productInStock.Warehouse_Id = warehouse_id;
                     productInStock.LocationId = stock.LocationId;
-                    var getLocation = getAllLocations.Find(x => x.Id == stock.LocationId);
+                    var getLocation = getAllLocations.FirstOrDefault(x => x.Id == stock.LocationId);
                     if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                     else productInStock.Location_Name = "";
                     // Reduce picked qty from Customer Order
@@ -276,115 +335,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_product_by_warehouse_for_orderoverview")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(
-            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            int product_id, int warehouse_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
+            int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0)
         {
-            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
-            var stocks = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
-            var warehouseLocations = await _warehouseLocationManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
-            var productDefaultWarehouseLocation = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
-
-            if (forpwa)
-            {
-                var existingLocation = warehouseLocations.FirstOrDefault(x => x.Id == existing_location_id);
-
-                search_term = search_term ?? "";
-                warehouseLocations = warehouseLocations.OrderBy(x => x.IsDefault);
-
-                WarehouseLocation existingLocationObj = null;
-                WarehouseLocation defaultLocationObj = null;
-
-                if (existingLocation != null)
-                {
-                    existingLocationObj = warehouseLocations.FirstOrDefault(x => existingLocation.Id == x.Id);
-                }
-
-                if (productDefaultWarehouseLocation != null)
-                {
-                    defaultLocationObj = warehouseLocations.FirstOrDefault(x => productDefaultWarehouseLocation.LocationId == x.Id);
-                }
-
-                warehouseLocations = warehouseLocations.Where(x => x.Name.Contains(search_term)).Take(50);
-                if (defaultLocationObj != null || existingLocationObj != null)
-                {
-                    var listOflocations = warehouseLocations.ToList();
-                    if (defaultLocationObj != null) listOflocations.Add(defaultLocationObj);
-                    if (existingLocationObj != null) listOflocations.Add(existingLocationObj);
-                    warehouseLocations = listOflocations;
-                }
-            }
-
-            if (stocks != null && stocks.Count() > 0)
-            {
-                if (warehouseLocations.Count() > 0)
-                {
-                    var invoicesInDraft = await invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
-                    List<int> draftInvoices = new List<int>();
-                    if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
-                    {
-                        draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
-                    }
-                    var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
-                                                                                && ((x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
-
-                    foreach (var location in warehouseLocations)
-                    {
-                        ProductInStockModel productInStock = new ProductInStockModel();
-                        productInStock.Warehouse_Id = warehouse_id;
-                        productInStock.LocationId = location.Id;
-                        productInStock.Id = product_id;
-                        productInStock.Location_Name = location.Name;
-                        productInStock.IsDefault = location.IsDefault;
-                        var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
-                        productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
-
-                        if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
-                        {
-                            productInStock.IsDefault = false;
-                            if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
-                            {
-                                productInStock.IsDefault = true;
-                            }
-                        }
-
-                        var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == product_id && x.WarehouseId == warehouse_id && x.LocationId == productInStock.LocationId);
-                        if (getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
-                        {
-                            var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
-                            productInStock.On_Stock = productInStock.On_Stock - onCustomerQty;
-                        }
-
-                        productInStockModel.Add(productInStock);
-                    }
-                }
-            }
-            else
-            {
-                foreach (var location in warehouseLocations)
-                {
-                    ProductInStockModel productInStock = new ProductInStockModel();
-                    productInStock.Id = product_id;
-                    productInStock.Warehouse_Id = warehouse_id;
-                    productInStock.LocationId = location.Id;
-                    productInStock.IsDefault = location.IsDefault;
-                    productInStock.Location_Name = location.Name;
-                    productInStock.On_Stock = 0;
-                    if (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId > 0)
-                    {
-                        productInStock.IsDefault = false;
-                        if (productInStock.LocationId == productDefaultWarehouseLocation.LocationId)
-                        {
-                            productInStock.IsDefault = true;
-                        }
-                    }
-                    productInStockModel.Add(productInStock);
-                }
-            }
-
-
-            return productInStockModel;
+            return await _stockServices.GetLocationByOverview(product_id, warehouse_id, order_id, orderoverview_id, search_term, forpwa, existing_location_id);
         }
 
         [HttpGet]
@@ -475,6 +428,80 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_product_by_warehouse_for_ccsheet_with_stock")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheetWithStock(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CCSheet> ccSheetRepository,
+            int product_id, int warehouse_id, int ccsheet_id)
+        {
+            var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
+            if (ccSheetObj == null)
+            {
+                throw new Exception("Respective CCSheet is not found!");
+            }
+
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id).Result.OrderBy(x => x.ReceivedOn);
+            if (allStocks != null)
+            {
+                foreach (var item in allStocks)
+                {
+                    item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
+                }
+            }
+            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
+            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+
+            var groupedList = allStocks.GroupBy(x => new { x.LocationId, x.BatchNumber });
+            foreach (var item in groupedList)
+            {
+                decimal costValue = 0;
+                decimal productStock = 0;
+                foreach (var currentReceivedItem in item)
+                {
+                    decimal receivedQties = currentReceivedItem.ReceivedQty;
+                    decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
+                    var stock = receivedQties + adjustedQties;
+                    if (stock != 0)
+                    {
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                        costValue = costValue + (stock * costPrice);
+                        productStock = productStock + stock;
+                    }
+
+                }
+                ProductInStockModel productInStock = new ProductInStockModel();
+                productInStock.Id = product_id;
+                productInStock.Warehouse_Id = warehouse_id;
+                productInStock.LocationId = item.Key.LocationId;
+                var getLocation = getAllLocations.Find(x => x.Id == item.Key.LocationId);
+                if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                else productInStock.Location_Name = "";
+                productInStock.On_Stock = productStock;
+
+                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
+                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                //calculate the available always before the below code
+                productInStock.Available = productStock - reservedQty;
+
+                if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                {
+                    productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                }
+
+                decimal onStockVal = productInStock.On_Stock ?? 0;
+
+                productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                productInStockModel.Add(productInStock);
+
+            }
+
+            return productInStockModel;
+        }
+
+        [HttpGet]
         [Route("get_product_by_warehouse_and_location_ccsheet")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheet(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -535,73 +562,106 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_product_stock_count")]
-        public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(
-            [FromServices] IDBRepository<Warehouse> warehouseRepository,
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
-            int product_id, int? warehouse_id, int? location_id)
+        [Route("get_product_by_warehouse_and_location_ccsheet_with_stock")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheetWithStock(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CCSheet> ccSheetRepository,
+            int product_id, int warehouse_id, int locationid, int ccsheet_id)
         {
-            List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
-            var stocks = await _commonManipulations.GetMultiple(x => x.ProductId == product_id);
-            var invoicesInDraft = await invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
-            List<int> draftInvoices = new List<int>();
-            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
-            {
-                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
-            }
-            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
-            var warehouses = await warehouseRepository.GetMultiple(x => x.IsActive);
-            var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
 
-            if (warehouse_id != null && warehouse_id != 0)
+            var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
+            if (ccSheetObj == null)
             {
-                stocks = stocks.Where(x => x.WarehouseId == warehouse_id).ToList();
-                orderMaterials = orderMaterials.Where(x => x.WarehouseId == warehouse_id).ToList();
+                throw new Exception("Respective CCSheet is not found!");
             }
 
-            if (location_id != null && location_id != 0)
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var allStocks = await _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id && x.LocationId == locationid);
+            if (allStocks != null)
             {
-                stocks = stocks.Where(x => x.LocationId == location_id).ToList();
-                orderMaterials = orderMaterials.Where(x => x.LocationId == location_id).ToList();
-            }
-
-            var groupedByWarehouse = stocks.GroupBy(x => x.WarehouseId);
-            foreach (var warehouse in warehouses)
-            {
-                ProductInStockModel stockModel = new ProductInStockModel();
-
-                stockModel.Warehouse_Name = warehouse.Name;
-                stockModel.Warehouse_Id = warehouse.Id;
-                stockModel.IsDefault = warehouse.IsDefault;
-                stockModel.Id = product_id;
-                var warehouseStocks = stocks.Where(x => x.WarehouseId == warehouse.Id).ToList();
-                if (warehouseStocks == null)
+                foreach (var item in allStocks)
                 {
-                    warehouseStocks = new List<Stock>();
+                    item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
                 }
-                decimal On_Stock = warehouseStocks.Sum(x => x.OnStock);
+            }
+            var getAllLocations = _warehouseLocationManipulations.GetAll().Result.OrderBy(x => x.Name).ToList();
+            var groupedList = allStocks.GroupBy(x => new { x.LocationId, x.BatchNumber });
+            var productObj = await _productsRepository.GetSingle(x => x.Id == product_id);
 
-                if (defaultWarehouse != null && defaultWarehouse.WarehouseId > 0)
+            if (groupedList.Any())
+            {
+                foreach (var item in groupedList)
                 {
-                    stockModel.IsDefault = false;
-                    if (stockModel.Warehouse_Id == defaultWarehouse.WarehouseId)
+                    decimal costValue = 0;
+                    decimal productStock = 0;
+                    foreach (var currentReceivedItem in item)
                     {
-                        stockModel.IsDefault = true;
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
+                        var stock = receivedQties + adjustedQties;
+                        if (stock != 0)
+                        {
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
+                            costValue = costValue + (stock * costPrice);
+                            productStock = productStock + stock;
+                        }
                     }
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = item.Key.LocationId;
+                    var getLocation = getAllLocations.Find(x => x.Id == item.Key.LocationId);
+                    if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                    else productInStock.Location_Name = "";
+                    productInStock.BatchNumber = item.Key.BatchNumber;
+                    if (productStock != 0)
+                    {
+                        productInStock.On_Stock = productStock;
+
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
+                        var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                        //calculate the available always before the below code
+                        productInStock.Available = productStock - reservedQty;
+
+                        if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                        {
+                            productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                        }
+
+                        productInStock.BatchNumber = item.Key.BatchNumber;
+                        decimal onStockVal = productInStock.On_Stock ?? 0;
+                        productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                    }
+
+                    productInStockModel.Add(productInStock);
                 }
-                var getCustomerOrderInStock = orderMaterials.Where(x => x.WarehouseId == warehouse.Id).ToList();
-                if (getCustomerOrderInStock != null && getCustomerOrderInStock.Count() > 0)
-                {
-                    var onCustomerOrderQty = getCustomerOrderInStock.Sum(x => x.Qty ?? 0);
-                    On_Stock = On_Stock - onCustomerOrderQty;
-                }
-                stockModel.On_Stock = On_Stock;
-                productInStockModels.Add(stockModel);
             }
-            return productInStockModels;
+            else
+            {
+                ProductInStockModel productInStock = new ProductInStockModel();
+                productInStock.Id = product_id;
+                productInStock.Warehouse_Id = warehouse_id;
+                productInStock.LocationId = locationid;
+                var getLocation = getAllLocations.Find(x => x.Id == locationid);
+                if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                else productInStock.Location_Name = "";
+                productInStock.BatchNumber = "";
+                productInStock.On_Stock = 0;
+                productInStock.CostPrice = productObj.CostPrice ?? 0;
+
+                productInStockModel.Add(productInStock);
+            }
+            return productInStockModel;
+        }
+
+        [HttpGet]
+        [Route("get_product_stock_count")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
+        {
+            return await _stockServices.GetProductStock(product_id, warehouse_id, location_id, order_id, orderoverview_id);
         }
 
         [HttpGet]
@@ -670,21 +730,45 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_xlsx_report")]
-        public async Task<ActionResult<string>> GenerateXslxReport([FromServices] IDBProcedureRepository dBProcedureRepository, StockListFilter filter)
+        public async Task<ActionResult<string>> GenerateXslxReport([FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IWarehouseServices warehousServices,
+            StockListFilter filter)
         {
             GenerateStockReport generateStockReport = new GenerateStockReport();
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@searchterm", string.Empty);
-            parameters.Add("@warehouse", 0);
-            parameters.Add("@offset", 0);
-            parameters.Add("@limit", Int32.MaxValue);
-            parameters.Add("@productid", filter.ProductId ?? 0);
-            parameters.Add("@sortcolumn", "productnumber");
-            parameters.Add("@sortOrder", "ASC");
+            var stockRecords = new List<StockWrapper>();
+            var myWarehouses = await warehousServices.GetMyWarehouses();
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                List<int> listOfWarehouseIds = new List<int>();
+                if (filter.Warehouse > 0)
+                {
+                    listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
+                }
+                else
+                {
+                    listOfWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+                }
+                filter.WarehouseIds = listOfWarehouseIds;
+                string warehouseIds = string.Empty;
+                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
+                {
+                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
+                }
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@searchterm", string.Empty);
+                parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@locationIds", string.Empty);
+                parameters.Add("@offset", 0);
+                parameters.Add("@limit", Int32.MaxValue);
+                parameters.Add("@productid", filter.ProductId ?? 0);
+                parameters.Add("@sortcolumn", "productnumber");
+                parameters.Add("@sortOrder", "ASC");
 
-            var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksResponse.ToList();
-            var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
+                var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksResponse.ToList();
+                stockRecords = await _stockServices.GetStockIndex(filter, stocks);
+            }
+            
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);
         }
@@ -806,12 +890,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
                     }
                     getProductWithMinStock.Add(packageProduct);
                 }
@@ -863,12 +949,14 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<OrderOverview> orderMaterials = new List<OrderOverview>();
             if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
             {
-                orderMaterials = await orderMaterialsRepository.GetMultiple(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
+                var orderMaterialsList = await orderMaterialsRepository.GetAll();
+                orderMaterials = orderMaterialsList.Where(x => x.Product_Id != null && (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
             }
             IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
             if (allProductIds.Count > 0 || productsWithNoSupplier.Count > 0)
             {
-                productUnitMatices = await unitmatricesRepository.GetMultiple(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
+                var productUnitMaticesList = await unitmatricesRepository.GetAll();
+                productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
             }
 
             var getAllSupplierProducts = new List<Product>();
@@ -887,7 +975,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 allOrderIds = allWarehouseOrders.Select(x => x.Id).ToList();
             }
-            var allOrderItems = await _warehouseOrderItemsRepository.GetMultiple(x => allOrderIds.Contains(x.OrderId));
+            var allOrderItemsList = await _warehouseOrderItemsRepository.GetAll();
+            var allOrderItems = allOrderItemsList.Where(x => allOrderIds.Contains(x.OrderId));
 
             var getStockData = await _commonManipulations.GetAll();
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
@@ -935,12 +1024,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
                         packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
                             packageProduct.SupplierCurrency = getSupplierCurrency.Name;
                         }
+                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
 
                         packageProduct.SupplierId = getSupplier.SupplierId;
                         var supplierObj = allCustomers.FirstOrDefault(x => x.Id == getSupplier.SupplierId);

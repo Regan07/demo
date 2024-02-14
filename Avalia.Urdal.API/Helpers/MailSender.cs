@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DTO;
@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Helpers
             if(string.IsNullOrEmpty(body))
             {
                 body = "<p></p>";
+                body = CommonHelper.CreateValidHtmlStructure(body);
             }
 
             newMail.html_body = body;

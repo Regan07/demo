@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -21,70 +21,49 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
-        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<Currency> _currencyManipulations;
         private readonly IDBRepository<CurrencyList> _currencyNamesRepository;
-        private readonly IDBRepository<GrossMargin> _grossMarginRepository;
-        private readonly IDBRepository<SalesAccount> _saleAccountRepository;
-        private readonly ILoggerManager _logger;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<DiscountGroup> _discountGroupsRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
-        private readonly IDBRepository<WorkflowState> _workflowStatesRepository;
-        private readonly IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository;
-        private readonly IDBRepository<WorkOrderColumn> _workOrderColumnsRepository;
+
+        private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
-        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IProductHangfireServices _productHangfireServices;
 
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductUnit> productUnitRepository,
-            IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<Currency> currencyManipulations,
             IDBRepository<CurrencyList> currencyNamesRepository,
-            IDBRepository<GrossMargin> grossMarginRepository,
-            IDBRepository<SalesAccount> saleAccountRepository,
-            IDBRepository<WorkflowState> workflowStatesRepository,
-            IDBRepository<ProductWorkFlow> productWorkflowStatesRepository,
-            IDBRepository<WorkOrderColumn> workOrderColumnsRepository,
-            ILoggerManager logger,
-            IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<DiscountGroup> discountGroupsRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             IDBRepository<CustomerNetPrice> customerNetPricesRepository,
+
+            ILoggerManager logger,
             IAuthServices authServices,
             IProductPriceHistoryServices productPriceServices,
-            ISyncForIntegrations syncForIntegrations,
             IProductHangfireServices productHangfireServices)
         {
             _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
             _productUnitRepository = productUnitRepository;
-            _unitMatrixRepository = unitMatrixRepository;
             _currencyManipulations = currencyManipulations;
             _currencyNamesRepository = currencyNamesRepository;
-            _grossMarginRepository = grossMarginRepository;
-            _saleAccountRepository = saleAccountRepository;
-            _workflowStatesRepository = workflowStatesRepository;
-            _productWorkflowStatesRepository = productWorkflowStatesRepository;
-            _workOrderColumnsRepository = workOrderColumnsRepository;
-            _logger = logger;
-            _usersRepository = usersRepository;
             _customersRepository = customersRepository;
             _discountGroupsRepository = discountGroupsRepository;
             _productGroupsRepository = productGroupsRepository;
             _productPriceHistoryRepository = productPriceHistoryRepository;
             _customerNetPricesRepository = customerNetPricesRepository;
+
+            _logger = logger;
             _authServices = authServices;
             _productPriceServices = productPriceServices;
-            _syncForIntegrations = syncForIntegrations;
             _productHangfireServices = productHangfireServices;
         }
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
@@ -407,47 +386,81 @@ namespace Avalia.Urdal.API.Services
         {
             if (currency.ExchangeRate != 0)
             {
+                var userId = _authServices.GetUserId();
+
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
 
-                IEnumerable<int?> productSuppliersId = allProductSuppliers.Select(x => x.ProductId);
-                if (productSuppliersId == null) productSuppliersId = new List<int?>();
+                var productIds = allProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+                if (productIds == null) productIds = new List<int>();
 
-                var allProducts = await _productRepository.GetMultiple(x => productSuppliersId.Contains(x.Id));
+                var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                var todaysDate = DateTime.Now.Date;
+                var allProductHistories = await _productPriceHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId) 
+                                                                                                && x.PriceValidFrom <= todaysDate); // can add isUpdated check to improve performance
 
                 foreach (var item in allProductSuppliers)
                 {
                     if (item.RealCost != null)
                     {
-                        item.RealCostNOK = item.RealCost * currency.ExchangeRate;
-                        await _productSupplierRepository.Update(item);
+                        bool canDoThePricesUpdateNow = currency.ValidFrom.Date <= todaysDate;
+
+                        bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
+
+
+                        if (canDoThePricesUpdateNow)
+                        {
+                            // have to make sure this was the recent date
+                            var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
+                            if (productHistories.Any())
+                            {
+                                var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
+                                if (currency.ValidFrom.Date < recentPriceValidFromDate)
+                                {
+                                    canDoThePricesUpdateNow = false;
+                                }
+                            }
+
+                        }
+
+                        if (canDoThePricesUpdateNow)
+                        {
+                            // update supplier cost
+                            item.RealCostNOK = item.RealCost * currency.ExchangeRate;
+                            await _productSupplierRepository.Update(item);
+                        }
 
                         if (item.IsMain)
                         {
                             var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                             if (product != null)
                             {
-                                product.CostPrice = item.RealCostNOK;
-                                decimal salesPrice;
-                                // calculate the sales_price based on updated gross margin
-                                if (product.GrosMargin > 0)
+                                if (canDoThePricesUpdateNow)
                                 {
-                                    salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                    product.CostPrice = item.RealCostNOK;
+                                    decimal salesPrice = product.CostPrice ?? 0;
+                                    
+                                    // calculate the sales_price based on updated gross margin
+                                    if (product.GrosMargin > 0)
+                                    {
+                                        salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                    }
+
+                                    product.SalesPrice = salesPrice;
+                                    // calculate the sales_price_including_vat based on updated gross margin
+                                    var vatValue = product.VATId;
+                                    decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                    product.SalesPriceIncVat = salesPriceIncVat;
+                                    var newObj = await _productRepository.Update(product);
+
+                                    // add the logics to update package as well
+                                    await _productPriceServices.UpdatePackagePrices(newObj);
                                 }
-                                else
-                                {
-                                    salesPrice = product.CostPrice ?? 0;
-                                }
-                                product.SalesPrice = salesPrice;
-                                // calculate the sales_price_including_vat based on updated gross margin
-                                var vatValue = product.VATId;
-                                decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
-                                product.SalesPriceIncVat = salesPriceIncVat;
-                                await _productRepository.Update(product);
 
                                 //add the price history
                                 ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                                 productPriceHistory.ProductId = product.Id;
-                                productPriceHistory.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom.Value.Date : DateTime.Now.Date;
+                                productPriceHistory.PriceValidFrom = currency.ValidFrom;
                                 productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
                                 productPriceHistory.CostPrice = product.CostPrice;
                                 productPriceHistory.GrosMargin = product.GrosMargin;
@@ -461,8 +474,8 @@ namespace Avalia.Urdal.API.Services
                                 productPriceHistory.RealCostNOK = item.RealCostNOK;
 
                                 //add product price history
-                                productPriceHistory.IsUpdated = true;
-                                productPriceHistory.UpdatedBy = _authServices.GetUserId();
+                                productPriceHistory.IsUpdated = currencyDateInPastOrTodaysDate;
+                                productPriceHistory.UpdatedBy = userId;
                                 productPriceHistory.CreatedAt = DateTime.Now;
                                 await _productPriceHistoryRepository.Add(productPriceHistory);
                             }

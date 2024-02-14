@@ -3,13 +3,13 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
-using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -60,6 +60,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OfferPerProduct>> GetOfferReportPerProduct(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
+                return result;
+            }
+        }
+
         public async Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -100,6 +110,18 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<int> GetPaginateOffersCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string procedure = "P_GetOfferPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
 
         public async Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters)
         {
@@ -174,6 +196,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ProductUsageLocationWithNoStockResult>> GetLocationsWithNoStockForReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductUsageLocationWithNoStockResult>("P_GetLocationsWithNoStockForReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -223,6 +254,19 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEventPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
+            }
+        }
+        public async Task<int> GetMaximumCustomerNumber()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT ISNULL(MAX(Custom_Number), 0) FROM Customer";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
             }
         }
 
@@ -365,6 +409,15 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentKickbackResult>("P_GetEquipmentKickbackReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetOrderOverviewSaleReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -504,22 +557,35 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters)
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                return records;
             }
         }
 
 
-        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters)
+        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                var records = await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                return records;
             }
         }
 
@@ -549,7 +615,7 @@ namespace Avalia.Urdal.DAL
                 try
                 {
                     var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
-                    if (result != null && result.Count() > 0)
+                    if (result != null && result.Any())
                     {
                         return result.FirstOrDefault();
                     }
@@ -806,19 +872,36 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId)
+        public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId,
+                                                            string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime)
         {
+            if(!string.IsNullOrEmpty(subject))
+            {
+                subject = subject.Trim();
+            }
+            if(!string.IsNullOrEmpty(organizerEmailAddress)) 
+            {
+                organizerEmailAddress = organizerEmailAddress.Trim();
+            }
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
                 string _query = string.Empty;
-                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE ICalUId = @iCalUid) 
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference 
+                                                            WHERE (ICalUId = @iCalUid) 
+                                                                    OR (OutlookEventReference.ModuleId = 19 AND OutlookEventReference.Organizer = @organizerEmailAddress
+AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointment WHERE LTRIM(RTRIM(Appointment.Name)) = @subject AND FORMAT(Appointment.StartDate, 'yyyy-MM-dd') = @startDate AND Appointment.StartAt = @startAt AND Appointment.EndAt = @endAt )
+                                                                    )
+                                                ) 
                                 BEGIN 
                                     INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId, ICalUId) 
                                     OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId, @iCalUid) 
                                 END ELSE 
-                                    SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE ICalUId = @iCalUid
+                                    SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE (ICalUId = @iCalUid) 
+                                                                    OR (OutlookEventReference.ModuleId = 19 AND OutlookEventReference.Organizer = @organizerEmailAddress
+AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointment WHERE LTRIM(RTRIM(Appointment.Name)) = @subject AND FORMAT(Appointment.StartDate, 'yyyy-MM-dd') = @startDate AND Appointment.StartAt = @startAt AND Appointment.EndAt = @endAt )
+                                                                    )
                                 END";
 
                 DynamicParameters parameters = new DynamicParameters();
@@ -827,6 +910,13 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@recordId", recordId);
                 parameters.Add("@outlookEventId", outlookEventId);
                 parameters.Add("@iCalUid", iCalUid);
+
+                parameters.Add("@organizerEmailAddress", organizerEmailAddress);
+                parameters.Add("@subject", subject);
+                parameters.Add("@startDate", startDate.ToString("yyyy-MM-dd"));
+                parameters.Add("@startAt", startTime);
+                parameters.Add("@endAt", endTime);
+
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
@@ -954,11 +1044,11 @@ namespace Avalia.Urdal.DAL
 			    and  ord.StartDate is not null  {startDateQuery}";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear  ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {
@@ -994,11 +1084,11 @@ namespace Avalia.Urdal.DAL
 			                    and  ord.StartDate is not null and ordParticipant.UserId=@UserId {startDateQuery} ";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
-                    string _filter = " and  year(ord.StartDate) >= @MinYear    ";
+                    string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
                     query = query.Replace("{startDateQuery}", _filter);
 
                     parameters.Add("@startDate", startDate);
-                    // parameters.Add("@endDate", endDate);
+                    parameters.Add("@endDate", endDate);
                 }
                 else
                 {
@@ -1051,6 +1141,82 @@ namespace Avalia.Urdal.DAL
                 return projectsBudgetDashboardOverviewModel;
             }
         }
+
+        public async Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    Select CustomerCallHistory.Id
+	                    ,CustomerCallHistory.UserId
+                        ,CustomerCallHistory.[Date]
+	                    ,CustomerCallHistory.StatusBefore
+	                    ,CustomerCallHistory.StatusAfter As StatusAfterOriginal
+	                    ,IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0, CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore) as StatusAfter
+	                    ,CustomerCallHistory.LeadId
+	                    ,CustomerCallHistory.NoteId
+	                    ,LeadStatus.Name as Lead_Status_After_Name
+	                    ,LeadStatus.Color as Lead_Status_After_Color
+                    from CustomerCallHistory 
+                    Left join LeadStatus ON LeadStatus.Id = IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0 , CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore)
+                    LEFT JOIN [Lead] ON [Lead].Id = CustomerCallHistory.LeadId
+                    Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                    ";
+                if (filter.ResultGroupType == "calls_by_user")
+                {
+                    query += "AND (@userIds = '' OR (CustomerCallHistory.UserId IN (SELECT value FROM OPENJSON(@userIds))))";
+                } else
+                {
+                    query += @"
+                            AND ((CustomerCallHistory.StatusBefore is not null AND CustomerCallHistory.StatusBefore != 0) OR (CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0))
+                            AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
+                            ";
+                }
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@dateFrom", filter.StartDate);
+                parameters.Add("@dateTill", filter.EndDate);
+                string userIds = string.Empty;
+                if (filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    userIds = JsonConvert.SerializeObject(filter.UserIds);
+                }
+                parameters.Add("@userIds", userIds);
+                return await _con.QueryAsync<CustomerCallHistoryReportResult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
+        public async Task<IEnumerable<MailHistoryByMailTemplatesReportResult>> GetMailHistoryForChart(ViewTypeDatePeriodFilterModel filter)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                string query = @"
+                    Select MailSentHistory.*
+	                    ,MailTemplate.Title as MailTemplateName
+                    from MailSentHistory 
+                    Left join MailTemplate ON MailTemplate.Id = MailSentHistory.TemplateId
+                    Where (MailSentHistory.TemplateId is not null AND MailSentHistory.TemplateId != 0)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                        AND (@userIds = '' OR (MailSentHistory.SentBy IN (SELECT value FROM OPENJSON(@userIds))))";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@dateFrom", filter.StartDate);
+                parameters.Add("@dateTill", filter.EndDate);
+                string userIds = string.Empty;
+                if (filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    userIds = JsonConvert.SerializeObject(filter.UserIds);
+                }
+                parameters.Add("@userIds", userIds);
+                return await _con.QueryAsync<MailHistoryByMailTemplatesReportResult>(query, parameters, commandType: CommandType.Text);
+            }
+        }
+
         #endregion
 
 
@@ -1065,6 +1231,18 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<int> GetWarehouseOrdersPaginationCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetWarehouseOrdersPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
 
         public async Task<IEnumerable<SupplierOrderModel>> GetSupplierOrderWithQty(DynamicParameters parameters)//added
         {
@@ -1252,6 +1430,46 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        
+
+        public async Task<IEnumerable<string>> ReadCitiesFromAllLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                              [City]
+	                        FROM [Lead]
+	                        Where City is not null and City != '' 
+                            Group by City";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<string>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
+        public async Task<IEnumerable<LeadIndustryCodesListModel>> ReadIndustryCodeFromAllLeads()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"SELECT 
+                            [IndustryCode],
+	                        IndustryText,
+	                        CONCAT_WS(' - ', NULLIF([IndustryCode], ''), NULLIF(IndustryText, '')) AS IndustryCodeWithText
+		                        FROM [Lead]
+		                        Where (IndustryCode is not null and IndustryCode != '' ) OR (IndustryText is not null and IndustryText != '')
+		                        Group by IndustryCode, IndustryText";
+                DynamicParameters parameters = new DynamicParameters();
+                var result = await _con.QueryAsync<LeadIndustryCodesListModel>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
         public async Task<int> GetPaginateLeadsCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1363,6 +1581,5 @@ namespace Avalia.Urdal.DAL
                 return result;
             }
         }
-
     }
 }

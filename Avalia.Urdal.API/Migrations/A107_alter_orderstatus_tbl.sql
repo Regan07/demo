@@ -1,0 +1,3 @@
+﻿Alter table OrderStatusList
+Add
+	WhenInvoicing_SetOrderStatus_As_Invoiced  bit;

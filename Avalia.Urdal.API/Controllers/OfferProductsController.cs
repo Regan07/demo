@@ -1,11 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Offers;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Offers;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -175,9 +176,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferOrderOverviewService offerOverviewServices,
             int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
         {
-            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Offer_Product_Attachments");
-            string tempStoragePath = CommonHelper.GetTempFolderPath();
-            string shareCoBuilderIdPointId = string.Empty;
             List<string> productIds = new List<string>();
             if (list != null)
             {
@@ -207,10 +205,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 await offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
-
-                //Sync Documents from Co Builder 
-
-
             }
             return true;
         }
@@ -861,7 +855,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings

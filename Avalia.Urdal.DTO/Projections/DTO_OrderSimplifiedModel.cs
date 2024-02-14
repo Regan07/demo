@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,12 +29,29 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Status { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState : DTO_OrderSimplifiedModelWithName
+    {
+        public virtual string Responsible_Status { get; set; }
+        public virtual string Participant_Status { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointId : DTO_OrderSimplifiedModelWithProjectIdAndStatus
     {
         public virtual int? ProjectLead_Id { get; set; }
         public virtual int? Responsible_Id { get; set; }
         public virtual string Participant { get; set; }
         public virtual string SharePoint_Id { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithNameAndResponsible : DTO_OrderSimplifiedModelWithName
+    {
+    }
+
+    public class DTO_OrderSimplifiedModelForSosResponse : DTO_OrderSimplifiedModelWithName
+    {
+        public virtual int? Responsible_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Status { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
@@ -67,6 +86,8 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderSimplifiedModelForOrderReport : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate
     {
         public virtual bool? IsHourlyBased { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
@@ -83,13 +104,19 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderPropertiesForBudgetModel : DTO_IdEntity
     {
         public virtual int? Project_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
     }
     public class DTO_InvoicePropertiesForBudgetModel : DTO_IdEntity
     {
         public virtual DateTime? Invoice_Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_Sum { get; set; }
     }
 
@@ -98,6 +125,8 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Entry_Type { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int Entry_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
     }
     public class DTO_ProjectPropertiesForBudgetModel : DTO_IdEntity
@@ -106,12 +135,14 @@ namespace Avalia.Urdal.DTO.Projections
         public int Number { get; set; }
         public string Name { get; set; }
     }
-        public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
+    public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
     {
         public virtual DateTime? Start_Date { get; set; }
         public virtual int? Order_Id { get; set; }
         public virtual int? Work_Id { get; set; }
         public virtual int? User_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
     }
 }

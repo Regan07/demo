@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITripletexServices
     {
+        Task<TripletexSetting> getTripletexConfiguration();
         Task<List<TripletexEmployee>> GetTripletexEmployees();
         Task<TripletexProductSyncResult> SyncProduct(Product product);
         Task DeleteProduct(Product product);

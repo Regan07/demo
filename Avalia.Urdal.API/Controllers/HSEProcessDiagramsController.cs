@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,9 +46,15 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var diagramObj = await _processDiagramApiServices.GetDiagram(obj.DrawIO_Ref);
-                HSEProcessDiagramView diagram = JsonConvert.DeserializeObject<HSEProcessDiagramView>(JsonConvert.SerializeObject(obj));
-                diagram.xmlData = diagramObj.XmlData;
-                return diagram;
+                if (diagramObj != null)
+                {
+                    HSEProcessDiagramView diagram = JsonConvert.DeserializeObject<HSEProcessDiagramView>(JsonConvert.SerializeObject(obj));
+                    diagram.xmlData = diagramObj.XmlData;
+                    return diagram;
+                } else
+                {
+                    return NotFound();
+                }
             }
             else
             {

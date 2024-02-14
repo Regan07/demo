@@ -1,12 +1,16 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,9 +24,15 @@ namespace Avalia.Urdal.API.Controllers
     public class WarehousesController : ControllerBase
     {
         private readonly IDBRepository<Warehouse> _commonManipulations;
-        public WarehousesController(IDBRepository<Warehouse> commonManipulations)
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<User> _userManipulations;
+        public WarehousesController(IDBRepository<Warehouse> commonManipulations,
+            IAuthServices authServices,
+            IDBRepository<User> userManipulations)
         {
             _commonManipulations = commonManipulations;
+            _userManipulations = userManipulations;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -54,6 +64,15 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("get_my_warehouses")]
+        public async Task<ActionResult<List<Warehouse>>> GetWarehouses(
+            [FromServices] IWarehouseServices warehousServices
+            )
+        {
+            return await warehousServices.GetMyWarehouses();
+        }
+
         [HttpPost]
         public async Task<ActionResult<Warehouse>> Post(Warehouse obj)
         {
@@ -79,11 +98,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<Stock> stockRepository,
+            int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                var stockExistsOnWarehouse = await stockRepository.GetSingle(x => x.WarehouseId == obj.Id && x.OnStock != 0);
+                if (stockExistsOnWarehouse != null)
+                {
+                    throw new Exception("Cannot delete warehouse as it still contains stock.");
+                }
+
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -94,10 +121,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBRepository<Stock> stockRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
+                var warehouseIDs = ids.ids;
+
+                var stockExistsOnWarehouse = await stockRepository.GetSingle(x => warehouseIDs.Contains(x.WarehouseId) && x.OnStock != 0);
+                if (stockExistsOnWarehouse != null)
+                {
+                    throw new Exception("Cannot delete warehouse as it still contains stock.");
+                }
+
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -109,7 +146,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_warehouse_for_ccsheet_creation")]
         public async Task<IEnumerable<Warehouse>> GetWarehouseForCCSheetCreation(
-            [FromServices] IDBRepository<CCSheet> ccSheetRepo
+            [FromServices] IDBRepository<CCSheet> ccSheetRepo,
+            [FromServices] IWarehouseServices warehousServices
             )
         {
             var ongoingSheets = await ccSheetRepo.GetMultiple(x => (x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING)
@@ -121,8 +159,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ongoingWarehouseIds = ongoingSheets.Select(x => x.WarehouseId).ToList();
             }
-            var warehouses = await _commonManipulations.GetMultiple(x => !ongoingWarehouseIds.Contains(x.Id));
+            var warehouses = await warehousServices.GetMyWarehouses();
+            warehouses = warehouses.Where(x => !ongoingWarehouseIds.Contains(x.Id)).ToList();
             return warehouses;
+        }
+
+        [HttpGet]
+        [Route("get_my_warehouse_with_locations")]
+        public async Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations([FromServices] IWarehouseServices warehousServices)
+        {
+            return await warehousServices.GetMyWarehousesWithLocations();
         }
 
         private async Task UpdateDefaultListItem(Warehouse obj)
@@ -141,5 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
+
+        
     }
 }
