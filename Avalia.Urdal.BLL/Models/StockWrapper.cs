@@ -155,6 +155,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+        public string WarehouseName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }

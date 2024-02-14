@@ -34,6 +34,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string SupplierArticleNumber { get; set; }
         public bool ProductWorkflow_Is_Generate_Win { get; set; }
 
+        //
+        public int? UnitId { get; set; }
+        public int? UnitMatrixId { get; set; }
+        public decimal? UnitQty { get; set; }
+        public decimal? OrderQty { get; set; }
+        public decimal? MinQty { get; set; }
 
        // public List<UnitMatrix> UnitMatrixes { get; set; }
     }

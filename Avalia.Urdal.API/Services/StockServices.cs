@@ -672,8 +672,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<ProductUsageResponse>> GetProductUsageData(List<int> groupIds)
         {
+            var allProductWareHouseLocations = await _productWarehouseLocationsManipulations.GetAll();
+            var allWarehouses = await _warehouseManipulations.GetAll();
+
             var unitMatrices = await _unitMatrixManipulations.GetAll();
-            var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem != null && (bool)x.StockItem);
+            var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
             var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
@@ -715,9 +718,10 @@ namespace Avalia.Urdal.API.Services
                 var productId = item.Key;
                 ProductUsageResponse usage = new ProductUsageResponse();
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
-                var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit != null && (bool)x.IsSaleUnit);
-                var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier != null && (bool)x.IsSupplier).ToList();
-                if (getUnits != null && getUnits.Count > 0)
+                var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
+                var productWarehouses = allProductWareHouseLocations.Where(x => x.ProductId == productId);
+                var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+                if (getUnits != null && getUnits.Any())
                 {
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
                     if (currentReceivedItems == null)
@@ -772,12 +776,26 @@ namespace Avalia.Urdal.API.Services
                             {
                                 usage.OrderUnit = orderUnitObj.Name;
                                 usage.PackageQty = orderUnit.Qty ?? 0;
-                                usage.MinimumQty = orderUnit.MinQty ?? 0;
-                                usage.OrderQty = orderUnit.OrderQty ?? 0;
+                                //usage.MinimumQty = orderUnit.MinQty ?? 0;
+                                //usage.OrderQty = orderUnit.OrderQty ?? 0;
                             }
-                            var usageQty = item.Sum(x => x.Qty);
-                            usage.MonthsUsage = usageQty;
-                            usageList.Add(usage);
+                            
+                            
+                            foreach(var productWarehouse in productWarehouses)
+                            {
+                                var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productWarehouse.WarehouseId);
+                                if (warehouseObj != null)
+                                {
+                                    usage.WarehouseName = warehouseObj.Name;
+                                }
+                                usage.MinimumQty = productWarehouse.MinQty ?? 0;
+                                usage.OrderQty = productWarehouse.OrderQty ?? 0;
+
+                                var usageQty = item.Where(x => x.WarehouseId == productWarehouse.WarehouseId).Sum(x => x.Qty);
+                                usage.MonthsUsage = usageQty;
+
+                                usageList.Add(usage);
+                            }
                         }
                     }
                 }
