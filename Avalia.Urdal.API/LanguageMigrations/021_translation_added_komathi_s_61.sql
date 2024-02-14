@@ -535,3 +535,13 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'pricingWarning', N'This will override existing cost price of employees', N'This will override existing cost price of employees',  N'This will override existing cost price of employees', N'This will override existing cost price of employees')
 END 
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'fieldCustomization')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'fieldCustomization', N'Field customization', N'Field customization',  N'Field customization', N'Field customization')
+END 
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isVisible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isVisible', N'Is visible', N'Is visible',  N'Is visible', N'Is visible')
+END 
