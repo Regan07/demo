@@ -36,7 +36,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal OnCustomerOrder { get; set; }
         public string SupplierArticleNumber { get; set; }
 
-        public List<UnitMatrixViewModel> UnitMatrixes { get; set; }
+        public List<UnitMatrixViewModel> UnitMatrices { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct

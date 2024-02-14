@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     product.Product = productObj;
 
-                    product.UnitMatrixes = new List<UnitMatrixViewModel>();
+                    product.UnitMatrices = new List<UnitMatrixViewModel>();
 
                     var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == getProduct.Id);
                     if(productUnitMatrixes != null && productUnitMatrixes.Any())
@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 matrixViewModel.ProductUnit_Name = productUnitObj.Name;
                             }
-                            product.UnitMatrixes.Add(matrixViewModel);
+                            product.UnitMatrices.Add(matrixViewModel);
                         }
                     }
 
