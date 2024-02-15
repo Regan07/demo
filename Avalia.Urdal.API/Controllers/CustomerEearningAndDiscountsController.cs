@@ -37,35 +37,36 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<DiscountGroup> discountGroupRepository)
         {
             var allValues = await _dBRepository.GetMultiple(x => x.CustomerId == customer_id);
-            if (isglobal)
-            {
-                List<CustomerEearningAndDiscount> earningAndDiscounts = new List<CustomerEearningAndDiscount>();
-                var customerObj = await customerRepository.GetById(customer_id);
-                if (customerObj != null)
-                {
-                    var allGlobalSettings = await discountGroupRepository.GetMultiple(x => x.CustomerPriority_Id == customerObj.Priority);
-                    if (allGlobalSettings != null)
-                    {
-                        foreach (var item in allGlobalSettings)
-                        {
-                            if (item.Group_Id > 0)
-                            {
-                                string groups = $"[{item.Group_Id}]";
-                                if (item.Margin != null && item.Margin > 0)
-                                {
-                                    earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = "margin", GroupIds = groups, ModuleType = "product", PercentageValue = item.Margin });
-                                }
-                                else if (item.Discount != null && item.Discount > 0)
-                                {
-                                    earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = "discount", GroupIds = groups, ModuleType = "product", PercentageValue = item.Discount });
-                                }
-                            }
-                        }
-                    }
-                }
-                var excludeProductsItems = allValues.Where(x => x.ModuleType != "product");
-                return earningAndDiscounts.Concat(excludeProductsItems);
-            }
+            //if (isglobal)
+            //{
+            //    List<CustomerEearningAndDiscount> earningAndDiscounts = new List<CustomerEearningAndDiscount>();
+            //    var customerObj = await customerRepository.GetById(customer_id);
+            //    if (customerObj != null)
+            //    {
+            //        var allGlobalSettings = await discountGroupRepository.GetMultiple(x => x.CustomerPriority_Id == customerObj.Priority);
+            //        if (allGlobalSettings != null)
+            //        {
+            //            foreach (var item in allGlobalSettings)
+            //            {
+            //                if (item.Group_Id > 0)
+            //                {
+            //                    string groups = $"[{item.Group_Id}]";
+            //                    if (item.Margin != null && item.Margin > 0)
+            //                    {
+            //                        earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = Constants.PRICING_MARGIN, GroupIds = groups, ModuleType = Constants.PRODUCT, PercentageValue = item.Margin });
+            //                    }
+            //                    else if (item.Discount != null && item.Discount > 0)
+            //                    {
+            //                        earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = Constants.DISCOUNT, GroupIds = groups, ModuleType = Constants.PRODUCT, PercentageValue = item.Discount });
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //    var excludeProductsItems = allValues.Where(x => x.ModuleType != Constants.PRODUCT);
+            //    earningAndDiscounts.AddRange(excludeProductsItems.ToList());
+            //    return earningAndDiscounts;
+            //}
             return allValues;
         }
 

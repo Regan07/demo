@@ -13,5 +13,6 @@ namespace Avalia.Urdal.API.Services
         Task CreateMainAddressAndFacilityAddress(Customer customer);
         Task<int> GetNextCustomerNumber();
         Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType);
+        Task ClearCustomerEarningAndMarginAndCopyFromGlobal(Customer customer);
     }
 }

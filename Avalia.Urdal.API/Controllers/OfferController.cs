@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<OfferHourPricing> _offerHoursPricingRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -90,8 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CommonSetting> settingsRepository,
-
-
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+            IDBRepository<OfferHourPricing> offerHoursPricingRepository,
             IMapper mapper
             )
         {
@@ -121,6 +123,8 @@ namespace Avalia.Urdal.API.Controllers
             _systemConfigurationRepository = systemConfigurationRepository;
             _settingsRepository = settingsRepository;
 
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _offerHoursPricingRepository = offerHoursPricingRepository;
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -427,6 +431,9 @@ namespace Avalia.Urdal.API.Controllers
 
             // clone the earnings and discounts from customer
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id);
+
+            //clonse the fixed pricing from customer
+            cloneFixedPricingFromCustomerIntoOffer(newObj.Id, newObj.Customer_Id);
 
             //add history
             await addHistory(newObj, "Created");
@@ -1355,6 +1362,32 @@ namespace Avalia.Urdal.API.Controllers
                         offerEarningAndDiscounts.Add(offerEarningAndDiscount);
                     }
                     await _offerEarningAndDiscountRepository.AddMultiple(offerEarningAndDiscounts);
+                }
+            }
+        }
+
+        private async void cloneFixedPricingFromCustomerIntoOffer(int offerId, int? customerId)
+        {
+            if(customerId > 0)
+            {
+                var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerFixedPricings != null && customerFixedPricings.Any())
+                {
+                    var offerFixedPricings = new List<OfferHourPricing>();
+                    foreach (var offerHourPricing in customerFixedPricings)
+                    {
+                        var offerFixedPricing = new OfferHourPricing()
+                        {
+                            OfferId = offerId,
+                            Type = offerHourPricing.Type,
+                            ProductId = offerHourPricing.ProductId,
+                            WorkTypeId = offerHourPricing.WorkTypeId,
+                            SalePrice = offerHourPricing.SalePrice
+                        };
+                        offerFixedPricings.Add(offerFixedPricing);
+                    }
+
+                    await _offerHoursPricingRepository.AddMultiple(offerFixedPricings);
                 }
             }
         }

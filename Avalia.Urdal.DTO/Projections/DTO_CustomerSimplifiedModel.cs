@@ -67,6 +67,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_CustomerSimplifiedModelWithPriority : DTO_IdEntity
     {
         public virtual int? Priority { get; set; }
+        public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
     }
 
     public class DTO_CustomerSimplifiedModelWithVismaBusniess : DTO_CustomerSimplifiedModelWithPhone

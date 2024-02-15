@@ -70,13 +70,14 @@ namespace Avalia.Urdal.API.Services
             obj.UpdatedAt = DateTime.Now;
             obj.UpdatedBy = userId;
 
+            obj.GlobalSettingForMarginAndDiscount = true;
             var newObj = await _customerRepository.Add(obj);
 
             // sync to integrations
             newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
 
             // check if custoemr has type set then check and set earning and discounts
-            if (newObj.Priority != null && newObj.Priority > 0)
+            if (newObj.Priority != null && newObj.Priority > 0 && obj.GlobalSettingForMarginAndDiscount == true)
             {
                 await AddEarningAndDiscountsOfCustomerType(newObj.Id, newObj.Priority ?? 0);
             }
@@ -495,7 +496,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)
         {
-            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPriority>(x => x.Priority > 0);
+            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPriority>(x => x.Priority > 0 && x.GlobalSettingForMarginAndDiscount == true);
             var allCustomerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetAll();
             List<CustomerEearningAndDiscount> listToUpdate = new List<CustomerEearningAndDiscount>();
             foreach (var discountAndEarning in listOfItems)
@@ -532,12 +533,12 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                        var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
                         foreach (var earningItem in earningsList)
                         {
                             if(!string.IsNullOrEmpty(earningItem.GroupIds))
                             {
-                                if (earningItem.PercentageValue != discountAndEarning.Earning_Percentage)
+                                if (earningItem.PercentageValue != discountAndEarning.Margin)
                                 {
                                     var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(earningItem.GroupIds);
                                     var isGroupIdExists = false;
@@ -551,7 +552,7 @@ namespace Avalia.Urdal.API.Services
                                     }
                                     if (isGroupIdExists)
                                     {
-                                        earningItem.PercentageValue = discountAndEarning.Earning_Percentage;
+                                        earningItem.PercentageValue = discountAndEarning.Margin;
                                     }
                                     listToUpdate.Add(earningItem);
                                 }
@@ -573,6 +574,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task ClearCustomerEarningAndMarginAndCopyFromGlobal(Customer customer)
+        {
+            //clean the values first
+            await _customerEarningAndDiscountRepository.DeleteMultiple(x => x.CustomerId == customer.Id);
+
+            //then add the values from settings
+            await AddEarningAndDiscountsOfCustomerType(customer.Id, customer.Priority ?? 0);
+        }
+
         private async Task AddEarningAndDiscountsOfCustomerType(int customerId, int customerType) // priority
         {
             var allProductDiscountAndEarningsOfCustomerType = await _productDiscountEarningRepository.GetMultiple(x => x.CustomerPriority_Id == customerType);
@@ -584,13 +594,13 @@ namespace Avalia.Urdal.API.Services
                 foreach(var productEarningAndDiscount in allProductDiscountAndEarningsOfCustomerType)
                 {
                     // add earning
-                    if (productEarningAndDiscount.Earning_Percentage != null && productEarningAndDiscount.Earning_Percentage >= 0)
+                    if (productEarningAndDiscount.Margin != null && productEarningAndDiscount.Margin >= 0)
                     {
                         CustomerEearningAndDiscount customerEarning = new CustomerEearningAndDiscount();
                         customerEarning.CustomerId = customerId;
                         customerEarning.ModuleType = Constants.PRODUCT;
-                        customerEarning.EarningOrDiscountType = Constants.EARNING;
-                        customerEarning.PercentageValue = productEarningAndDiscount.Earning_Percentage;
+                        customerEarning.EarningOrDiscountType = Constants.PRICING_MARGIN;
+                        customerEarning.PercentageValue = productEarningAndDiscount.Margin;
                         List<int> groupIds = new List<int>();
                         groupIds.Add(productEarningAndDiscount.Group_Id);
                         customerEarning.GroupIds = JsonConvert.SerializeObject(groupIds);
