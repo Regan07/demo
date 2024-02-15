@@ -2339,6 +2339,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
+        public virtual int? UnitId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
     }
 
     /// <summary>
