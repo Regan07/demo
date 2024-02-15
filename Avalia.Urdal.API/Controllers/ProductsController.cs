@@ -127,6 +127,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("isbatchused/{productId}")]
+        public async Task<bool> checkProductNumberIsUsed(
+            [FromServices] IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepo,
+            int productId)
+        {
+            var batchStocks = await warehouseReceivedOrderRepo.GetSingle(x => x.ProductId == productId && !string.IsNullOrEmpty(x.BatchNumber) && (x.ReceivedQty + x.AdjustedQty) > 0);
+            return batchStocks != null;
+        }
+
+        [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<ProductWithDefaultWarehouseAndLocationId>> GetGasTypeProducts(
             /*[FromServices] IDBRepository<ProductType> productTypesRepository*/
