@@ -4428,7 +4428,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ControlNumber { get; set; }
         public virtual int? InspectedBy { get; set; }
         public virtual DateTime? Date { get; set; }
-        public virtual decimal? Kickback { get; set; }
         public virtual DateTime? LastInspected { get; set; }
         public virtual DateTime? NextInspection { get; set; }
         public virtual int? TimeInterval { get; set; }
@@ -4446,7 +4445,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual int? ChecklistTemplateId { get; set; }
         public virtual bool? isFinalized { get; set; }
-        public virtual bool? IsKickback { get; set; }
         public virtual int? ApprovedBy { get; set; }
         public virtual DateTime? ApprovedAt { get; set; }
     }
@@ -4500,10 +4498,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
         public virtual string Subject { get; set; }
         public virtual string Receipients { get; set; }
-        public virtual string Description { get; set; }
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
-        public virtual int? RentalPercentage { get; set; }
     }
 
     /// <summary>
