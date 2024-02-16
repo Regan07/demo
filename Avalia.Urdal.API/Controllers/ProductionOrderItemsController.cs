@@ -348,11 +348,13 @@ namespace Avalia.Urdal.API.Controllers
 
                                     if (workflowStates != null && workflowStates.Any())
                                     {
+                                        var completeState = workflowStates.Last();
+
                                         var oldState = item.Status;
                                         var newState = item.Status;
                                         if (model.ChangeItemStateTo == "complete")
                                         {
-                                            newState = workflowStates.Last();
+                                            newState = completeState;
                                         }
                                         else
                                         {
@@ -374,30 +376,36 @@ namespace Avalia.Urdal.API.Controllers
                                             }
                                         }
 
-
-                                        if (newState != oldState)
+                                        if (oldState == completeState)
                                         {
-                                            item.Status = newState;
-                                            if (newState == workflowStates.Last())
+                                            // if the item is already completed, then don't do anythuing
+                                        } 
+                                        else
+                                        {
+                                            if (newState != oldState)
                                             {
-                                                item.Produced = item.In_Production;
+                                                item.Status = newState;
+                                                if (newState == completeState)
+                                                {
+                                                    item.Produced = item.In_Production;
+                                                }
+
+                                                var newItem = await _commonManipulations.Update(item);
+
+                                                //add history
+                                                await productionOrderServices.AddOrderItemHistory(newItem, true);
+
+                                                statusUpdatedItems.Add(newItem);
+
+                                                result.Add(newItem);
                                             }
-
-                                            var newItem = await _commonManipulations.Update(item);
-
-                                            //add history
-                                            await productionOrderServices.AddOrderItemHistory(newItem, true);
-
-                                            statusUpdatedItems.Add(newItem);
-
-                                            result.Add(newItem);
                                         }
                                     }
                                 }
                             }
                         }
 
-                        if (orderItems != null && orderItems.Any())
+                        if (statusUpdatedItems != null && statusUpdatedItems.Any())
                         {
                             await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
                         }
