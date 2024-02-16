@@ -12,6 +12,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
+using Microsoft.Extensions.Configuration;
+using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,7 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IAuthServices _authServices;
-
+        private readonly ICustomerHangfireServices _customerHangfireServices;
 
         public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -40,7 +44,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DiscountGroup> productDiscountEarningRepository,
             IDBRepository<HourWorktypeDiscountEarning> hourDiscountEarningRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ICustomerHangfireServices customerHangfireServices)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -53,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _authServices = authServices;
+            _customerHangfireServices = customerHangfireServices;
         }
 
         public async Task<Customer> CreateAsync(Customer obj)
@@ -291,51 +297,51 @@ namespace Avalia.Urdal.API.Services
                         model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = cells[$"B{row}"].Text;
-                    
+
                         model.OrganizationNumber = cells[$"C{row}"].Text;
-                        
+
                         model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"D{row}"].Text);
 
                         model.Agreement_Number = cells[$"E{row}"].Text;
-                        
+
                         model.Industry = cells[$"F{row}"].Text;
-                        
+
                         model.Phone = cells[$"G{row}"].Text;
-                        
+
                         model.Email = cells[$"H{row}"].Text;
-                        
+
                         model.Website = cells[$"I{row}"].Text;
-                        
+
                         // Customer
                         var companyName = cells[$"J{row}"].Text;
                         if (!string.IsNullOrEmpty(companyName))
                         {
                             var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
-                            model.Company_Id = companyObj != null ? companyObj.Id : 0; 
+                            model.Company_Id = companyObj != null ? companyObj.Id : 0;
                         }
 
                         model.Invoice_Email = cells[$"K{row}"].Text;
-                        
+
                         model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
-                        
+
                         model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
 
                         model.Description = cells[$"N{row}"].Text;
-                        
+
                         model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"O{row}"].Text);
-                        
+
                         model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"P{row}"].Text);
-                        
+
                         model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"Q{row}"].Text);
-                        
+
                         model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"R{row}"].Text);
-                        
+
                         model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"S{row}"].Text);
-                        
+
                         model.Address = cells[$"T{row}"].Text;
-                        
+
                         model.PostCode = cells[$"U{row}"].Text;
-                        
+
                         model.City = cells[$"V{row}"].Text;
 
                         model.Country = cells[$"W{row}"].Text;
@@ -373,7 +379,8 @@ namespace Avalia.Urdal.API.Services
                     if (existingObj.Custom_Number != null && existingObj.Custom_Number > 0)
                     {
 
-                    } else
+                    }
+                    else
                     {
                         if (item.Id == 0 && (item.Custom_Number == null || item.Custom_Number == 0))
                         {
@@ -494,85 +501,93 @@ namespace Avalia.Urdal.API.Services
             return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords);
         }
 
-        public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)
+        public void UpdateDiscountAndEarning(string moduleType)
         {
-            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPriority>(x => x.Priority > 0 && x.GlobalSettingForMarginAndDiscount == true);
-            var allCustomerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetAll();
-            List<CustomerEearningAndDiscount> listToUpdate = new List<CustomerEearningAndDiscount>();
-            foreach (var discountAndEarning in listOfItems)
-            {
-                var customerIdsWithCustomerTypesSelected = allCustomers.Where(x => x.Priority == discountAndEarning.CustomerPriority_Id).Select(x => x.Id);
-                if (customerIdsWithCustomerTypesSelected != null && customerIdsWithCustomerTypesSelected.Any())
-                {
-                    var earningAndDiscountByCustomerType = allCustomerEarningAndDiscounts.Where(x => customerIdsWithCustomerTypesSelected.Contains(x.CustomerId) && (x.ModuleType == moduleType));
-                    if (earningAndDiscountByCustomerType != null && earningAndDiscountByCustomerType.Any())
-                    {
-                        var discountsList = earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
-                        foreach (var discountItem in discountsList)
-                        {
-                            if(!string.IsNullOrEmpty(discountItem.GroupIds))
-                            {
-                                if (discountItem.PercentageValue != discountAndEarning.Discount)
-                                {
-                                    var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(discountItem.GroupIds);
-                                    var isGroupIdExists = false;
-                                    if (moduleType == Constants.PRODUCT)
-                                    {
-                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
-                                    }
-                                    else if (moduleType == Constants.HOUR)
-                                    {
-                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
-                                    }
-                                    if (isGroupIdExists)
-                                    {
-                                        discountItem.PercentageValue = discountAndEarning.Discount;
-                                    }
-                                    listToUpdate.Add(discountItem);
-                                }
-                            }
-                        }
-
-                        var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
-                        foreach (var earningItem in earningsList)
-                        {
-                            if(!string.IsNullOrEmpty(earningItem.GroupIds))
-                            {
-                                if (earningItem.PercentageValue != discountAndEarning.Margin)
-                                {
-                                    var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(earningItem.GroupIds);
-                                    var isGroupIdExists = false;
-                                    if (moduleType == Constants.PRODUCT)
-                                    {
-                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
-                                    }
-                                    else if (moduleType == Constants.HOUR)
-                                    {
-                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
-                                    }
-                                    if (isGroupIdExists)
-                                    {
-                                        earningItem.PercentageValue = discountAndEarning.Margin;
-                                    }
-                                    listToUpdate.Add(earningItem);
-                                }
-                            }
-                            
-                        }
-                    }
-                    else
-                    {
-                        //if nothing is found then add the new records
-
-
-                    }
-                }
-            }
-            if (listToUpdate != null && listToUpdate.Count > 0)
-            {
-                await _customerEarningAndDiscountRepository.UpdateMultiple(listToUpdate, new Dictionary<string, object>());
-            }
+            var dbName = _authServices.GetDbName();
+            Hangfire.BackgroundJob.Enqueue(() => _customerHangfireServices.UpdateDiscountAndEarningWithHangfire(dbName, moduleType));
         }
+
+        
+
+        //public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)
+        //{
+        //    var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPriority>(x => x.Priority > 0 && x.GlobalSettingForMarginAndDiscount == true);
+        //    var allCustomerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetAll();
+        //    List<CustomerEearningAndDiscount> listToUpdate = new List<CustomerEearningAndDiscount>();
+        //    foreach (var discountAndEarning in listOfItems)
+        //    {
+        //        var customerIdsWithCustomerTypesSelected = allCustomers.Where(x => x.Priority == discountAndEarning.CustomerPriority_Id).Select(x => x.Id);
+        //        if (customerIdsWithCustomerTypesSelected != null && customerIdsWithCustomerTypesSelected.Any())
+        //        {
+        //            var earningAndDiscountByCustomerType = allCustomerEarningAndDiscounts.Where(x => customerIdsWithCustomerTypesSelected.Contains(x.CustomerId) && (x.ModuleType == moduleType));
+        //            if (earningAndDiscountByCustomerType != null && earningAndDiscountByCustomerType.Any())
+        //            {
+        //                var discountsList = earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+        //                foreach (var discountItem in discountsList)
+        //                {
+        //                    if(!string.IsNullOrEmpty(discountItem.GroupIds))
+        //                    {
+        //                        if (discountItem.PercentageValue != discountAndEarning.Discount)
+        //                        {
+        //                            var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(discountItem.GroupIds);
+        //                            var isGroupIdExists = false;
+        //                            if (moduleType == Constants.PRODUCT)
+        //                            {
+        //                                isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+        //                            }
+        //                            else if (moduleType == Constants.HOUR)
+        //                            {
+        //                                isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
+        //                            }
+        //                            if (isGroupIdExists)
+        //                            {
+        //                                discountItem.PercentageValue = discountAndEarning.Discount;
+        //                            }
+        //                            listToUpdate.Add(discountItem);
+        //                        }
+        //                    }
+        //                }
+
+        //                var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
+        //                foreach (var earningItem in earningsList)
+        //                {
+        //                    if(!string.IsNullOrEmpty(earningItem.GroupIds))
+        //                    {
+        //                        if (earningItem.PercentageValue != discountAndEarning.Margin)
+        //                        {
+        //                            var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(earningItem.GroupIds);
+        //                            var isGroupIdExists = false;
+        //                            if (moduleType == Constants.PRODUCT)
+        //                            {
+        //                                isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+        //                            }
+        //                            else if (moduleType == Constants.HOUR)
+        //                            {
+        //                                isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
+        //                            }
+        //                            if (isGroupIdExists)
+        //                            {
+        //                                earningItem.PercentageValue = discountAndEarning.Margin;
+        //                            }
+        //                            listToUpdate.Add(earningItem);
+        //                        }
+        //                    }
+
+        //                }
+        //            }
+        //            else
+        //            {
+        //                //if nothing is found then add the new records
+
+
+        //            }
+        //        }
+        //    }
+        //    if (listToUpdate != null && listToUpdate.Count > 0)
+        //    {
+        //        await _customerEarningAndDiscountRepository.UpdateMultiple(listToUpdate, new Dictionary<string, object>());
+        //    }
+        //}
 
         public async Task ClearCustomerEarningAndMarginAndCopyFromGlobal(Customer customer)
         {
@@ -591,7 +606,7 @@ namespace Avalia.Urdal.API.Services
             // Add product earning and discounts
             if (allProductDiscountAndEarningsOfCustomerType != null && allProductDiscountAndEarningsOfCustomerType.Count() > 0)
             {
-                foreach(var productEarningAndDiscount in allProductDiscountAndEarningsOfCustomerType)
+                foreach (var productEarningAndDiscount in allProductDiscountAndEarningsOfCustomerType)
                 {
                     // add earning
                     if (productEarningAndDiscount.Margin != null && productEarningAndDiscount.Margin >= 0)

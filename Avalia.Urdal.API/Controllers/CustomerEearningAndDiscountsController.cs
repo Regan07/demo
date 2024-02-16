@@ -32,41 +32,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_customer/{customer_id}")]
-        public async Task<IEnumerable<CustomerEearningAndDiscount>> GetByCustomer(int customer_id, bool isglobal,
-            [FromServices] IDBRepository<Customer> customerRepository,
-            [FromServices] IDBRepository<DiscountGroup> discountGroupRepository)
+        public async Task<IEnumerable<CustomerEearningAndDiscount>> GetByCustomer(int customer_id)
         {
             var allValues = await _dBRepository.GetMultiple(x => x.CustomerId == customer_id);
-            //if (isglobal)
-            //{
-            //    List<CustomerEearningAndDiscount> earningAndDiscounts = new List<CustomerEearningAndDiscount>();
-            //    var customerObj = await customerRepository.GetById(customer_id);
-            //    if (customerObj != null)
-            //    {
-            //        var allGlobalSettings = await discountGroupRepository.GetMultiple(x => x.CustomerPriority_Id == customerObj.Priority);
-            //        if (allGlobalSettings != null)
-            //        {
-            //            foreach (var item in allGlobalSettings)
-            //            {
-            //                if (item.Group_Id > 0)
-            //                {
-            //                    string groups = $"[{item.Group_Id}]";
-            //                    if (item.Margin != null && item.Margin > 0)
-            //                    {
-            //                        earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = Constants.PRICING_MARGIN, GroupIds = groups, ModuleType = Constants.PRODUCT, PercentageValue = item.Margin });
-            //                    }
-            //                    else if (item.Discount != null && item.Discount > 0)
-            //                    {
-            //                        earningAndDiscounts.Add(new CustomerEearningAndDiscount() { CustomerId = customer_id, EarningOrDiscountType = Constants.DISCOUNT, GroupIds = groups, ModuleType = Constants.PRODUCT, PercentageValue = item.Discount });
-            //                    }
-            //                }
-            //            }
-            //        }
-            //    }
-            //    var excludeProductsItems = allValues.Where(x => x.ModuleType != Constants.PRODUCT);
-            //    earningAndDiscounts.AddRange(excludeProductsItems.ToList());
-            //    return earningAndDiscounts;
-            //}
             return allValues;
         }
 

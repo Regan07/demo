@@ -186,7 +186,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Project>> Post(Project obj,
-            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo)
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo,
+            [FromServices] IDBRepository<Customer> customerRepository)
         {
             var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
             if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
@@ -203,6 +204,16 @@ namespace Avalia.Urdal.API.Controllers
             if (systemConfig != null && systemConfig.IsGenerateProjectNumber)
             {
                 obj.Number = await getNumber(systemConfig);
+            }
+
+            if(obj.Customer_Id != null && obj.Customer_Id != 0)
+            {
+                var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
+                if (customerObj != null)
+                {
+                    obj.IsHourlyBased = customerObj.IsHourlyBased;
+                    obj.HasFixedPrice = customerObj.HasFixedPrice;
+                }
             }
 
             //sync for integrations
