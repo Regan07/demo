@@ -2297,6 +2297,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PackageId { get; set; }
         public virtual int? PaddingIndex { get; set; }
         public virtual int? OrderIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -3091,6 +3094,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? OriginalQty { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual int? SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -3226,6 +3232,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PackageId { get; set; }
         public virtual int? PaddingIndex { get; set; }
         public virtual int? OrderIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>

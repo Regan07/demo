@@ -649,7 +649,7 @@ namespace Avalia.Urdal.API.Services
                         CustomerEearningAndDiscount customerEarning = new CustomerEearningAndDiscount();
                         customerEarning.CustomerId = customerId;
                         customerEarning.ModuleType = Constants.HOUR;
-                        customerEarning.EarningOrDiscountType = Constants.EARNING;
+                        customerEarning.EarningOrDiscountType = Constants.PRICING_MARGIN;
                         customerEarning.PercentageValue = hourEarningAndDiscount.Earning_Percentage;
                         List<int> groupIds = new List<int>();
                         groupIds.Add(hourEarningAndDiscount.Worktype_Id);
