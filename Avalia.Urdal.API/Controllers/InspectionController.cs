@@ -138,6 +138,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.CreatedAt = DateTime.Now;
             obj.ModifiedBy = obj.CreatedBy;
             obj.ModifiedAt = DateTime.Now;
+            obj.InspectedBy = _authServices.GetUserId();
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
