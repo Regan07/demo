@@ -459,7 +459,58 @@ namespace Avalia.Urdal.API.Services
                 end = (DateTime)filter.EndDate;
             }
             int view = filter.View;
-            if (filter.ResultGroupType != null && filter.ResultGroupType == "calls_by_user")
+            if (filter.ResultGroupType != null && filter.ResultGroupType == "calls_by_user_and_status")
+            {
+                var allLeadStatuses = await _leadStatusRepository.GetAll();
+                var listOfStatuses = allLeadStatuses.ToList();
+                callHistories = callHistories.OrderBy(x => x.User_Name).ToList();
+
+                // Dictionary for quick lookup of leads by user and status
+                var leadsLookup = callHistories
+                    .GroupBy(lead => new { lead.UserId, lead.StatusAfter })
+                    .ToDictionary(g => g.Key, g => g.Count());
+
+                List<RecordsByStatus> usersWithStatuses = new List<RecordsByStatus>();
+
+                /* Group result by user */
+
+                var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+                allUsers = allUsers.OrderBy(x => x.Name).ToList();
+
+                if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
+                }
+
+                var listOfUsers = allUsers.ToList();
+
+                foreach (var user in listOfUsers)
+                {
+                    var userWithStatuses = new RecordsByStatus
+                    {
+                        Label = user.Name,
+                        Values = new List<RecordsCountByStatus>()
+                    };
+
+                    foreach (var status in listOfStatuses)
+                    {
+                        int totalLeads = leadsLookup.TryGetValue(new { UserId = user.Id, StatusAfter = (int?)status.Id }, out int count) ? count : 0;
+
+                        userWithStatuses.Values.Add(new RecordsCountByStatus
+                        {
+                            Total = totalLeads,
+                            Status = status.Id,
+                            StatusName = status.Name,
+                            StatusColor = status.Color
+                        });
+                    }
+
+                    usersWithStatuses.Add(userWithStatuses);
+                }
+
+                return usersWithStatuses;
+            }
+            else if (filter.ResultGroupType != null && filter.ResultGroupType == "calls_by_user")
             {
                 /* Group result by user */
 
