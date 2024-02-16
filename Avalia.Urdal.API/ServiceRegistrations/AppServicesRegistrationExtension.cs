@@ -165,6 +165,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IInvoiceHangfireServices, InvoiceHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
+            services.AddScoped<ICustomerHangfireServices, CustomerHangfireServices>();
         }
     }
 }

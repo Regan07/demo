@@ -180,7 +180,7 @@ namespace Avalia.Urdal.API.Services
             var allEquipments = await _equipmentRepository.GetMultiple(x => x.AvailableForRental && x.IsActive == true);
             var availableForRental = allEquipments.Count();
             var allRentalPercentage = allEquipments.Sum(x => x.RentalPercentage);
-            double overallRentalAvg = (double)(allRentalPercentage / availableForRental);
+            double overallRentalAvg = (double)(allRentalPercentage / (availableForRental == 0 ? 1 : availableForRental));
             return (int)Math.Round(overallRentalAvg);
         }
 
