@@ -7083,4 +7083,21 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the CostMatrix table.
+    /// </summary>
+    [Table("FieldCustomization", Schema = "dbo")]
+    public class FieldCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string FieldName { get; set; }
+        public virtual string Label { get; set; }
+        public virtual int OrderIndex { get; set; }
+        public virtual bool IsVisible { get; set; }
+
+    }
 }
