@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Projections;
@@ -145,7 +147,10 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId,
             [FromServices] IDBRepository<ProductSupplier> productSuppliers,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
-            [FromServices] IDBRepository<CurrencyList> currencyList)
+            [FromServices] IDBRepository<CurrencyList> currencyList,
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
+            [FromServices] IMapper mapper)
         {
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
             var objsEnum = await _dBRepository.GetMultiple(x => x.PackageId == id);
@@ -155,6 +160,11 @@ namespace Avalia.Urdal.API.Controllers
             if (productIds == null) productIds = new List<int>();
 
             var products = await _productsManipulation.GetMultiple(x => productIds.Contains(x.Id));
+
+            var unitMatrixes = await unitMatrixRepository.GetMultiple(x => x.ProductId != null && x.ProductId != 0 && productIds.Contains((int)x.ProductId));
+
+            var productUnits = await productUnitsRepository.GetAll();
+
             var productSuppliersObj = await productSuppliers.GetAll();
             var currencyListsObj = await currencyList.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
@@ -178,6 +188,24 @@ namespace Avalia.Urdal.API.Controllers
                         productObj.ProductWorkflow_Is_Generate_Win = false;
                     }
                     product.Product = productObj;
+
+                    product.UnitMatrices = new List<UnitMatrixViewModel>();
+
+                    var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == getProduct.Id);
+                    if(productUnitMatrixes != null && productUnitMatrixes.Any())
+                    {
+                        foreach (var item in productUnitMatrixes)
+                        {
+                            var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
+                            var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                            if(productUnitObj != null)
+                            {
+                                matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                            }
+                            product.UnitMatrices.Add(matrixViewModel);
+                        }
+                    }
+
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {
@@ -191,6 +219,8 @@ namespace Avalia.Urdal.API.Controllers
                             product.SupplierCurrency = getSupplierCurrency.Name;
                         }
                         product.SupplierCurrencyId = getSupplier.CurrencyId;
+
+
 
                         listOfProducts.Add(product);
                     }
@@ -309,6 +339,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
             string search_term,
             [FromServices] IDBProcedureRepository dBProcedureRepository
+            //[FromServices] IDBRepository<UnitMatrix> unitMatrixRepository
             //[FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             //[FromServices] IDBRepository<CurrencyList> currencyListRepository
             )
