@@ -602,6 +602,10 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
             orderOverview.Discount = orderProduct.Discount ?? 0;
             orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
+            orderOverview.CostEarning_Percentage = orderProduct.CostEarning_Percentage ?? 0;
+
+            //calcuate the sale price with cost margin
+            orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
             if (orderProduct.ProductId != 0 && (offerObj.HasFixedPrice != null && offerObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
             {
@@ -729,6 +733,22 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.DG = orderOverview.DB * 100 / sumExVat;
             }
             return orderOverview;
+        }
+
+        public decimal? DoSalePriceCalculationWithCostMargin(OfferOrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            ////calculate saleprice with costprice earning if exists
+            if (orderOverview.CostEarning_Percentage == null)
+            {
+                orderOverview.CostEarning_Percentage = 0;
+            }
+            if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
+            {
+                //if the costearning is available, calculate the earning and set to sale price
+                orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+            }
+            return orderOverview.Base_Price;
         }
 
         //private async Task<Customer> getInvoiceCustomer(int offer_id)
