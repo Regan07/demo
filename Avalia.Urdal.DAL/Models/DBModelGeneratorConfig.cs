@@ -6858,6 +6858,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Email { get; set; }
         public virtual string MobilePhone { get; set; }
         public virtual string Phone_Dialcode { get; set; }
+        public virtual string Title { get; set; }
         public virtual bool IsMain { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
