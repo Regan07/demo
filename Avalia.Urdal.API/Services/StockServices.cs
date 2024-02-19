@@ -716,7 +716,6 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in getRecords)
             {
                 var productId = item.Key;
-                ProductUsageResponse usage = new ProductUsageResponse();
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
                 var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
                 var productWarehouses = allProductWareHouseLocations.Where(x => x.ProductId == productId);
@@ -744,6 +743,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (getProduct != null)
                         {
+                            ProductUsageResponse usage = new ProductUsageResponse();
                             usage.ProductId = getProduct.Id;
                             usage.ProductNumber = getProduct.Number;
                             usage.ProductDescription = getProduct.Name;
@@ -775,26 +775,29 @@ namespace Avalia.Urdal.API.Services
                             if (orderUnitObj != null)
                             {
                                 usage.OrderUnit = orderUnitObj.Name;
-                                usage.PackageQty = orderUnit.Qty ?? 0;
-                                //usage.MinimumQty = orderUnit.MinQty ?? 0;
-                                //usage.OrderQty = orderUnit.OrderQty ?? 0;
                             }
+
+                            //usage.MinimumQty = orderUnit.MinQty ?? 0;
+                            //usage.OrderQty = orderUnit.OrderQty ?? 0;
+                            usage.PackageQty = orderUnit.Qty ?? 0;
                             
                             
                             foreach(var productWarehouse in productWarehouses)
                             {
+                                var model = CommonHelper.Clone(usage);
+
                                 var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productWarehouse.WarehouseId);
                                 if (warehouseObj != null)
                                 {
-                                    usage.WarehouseName = warehouseObj.Name;
+                                    model.WarehouseName = warehouseObj.Name;
                                 }
-                                usage.MinimumQty = productWarehouse.MinQty ?? 0;
-                                usage.OrderQty = productWarehouse.OrderQty ?? 0;
+                                model.MinimumQty = productWarehouse.MinQty ?? 0;
+                                model.OrderQty = productWarehouse.OrderQty ?? 0;
 
                                 var usageQty = item.Where(x => x.WarehouseId == productWarehouse.WarehouseId).Sum(x => x.Qty);
-                                usage.MonthsUsage = usageQty;
+                                model.MonthsUsage = usageQty;
 
-                                usageList.Add(usage);
+                                usageList.Add(model);
                             }
                         }
                     }
