@@ -285,7 +285,8 @@ namespace Avalia.Urdal.BLL.Models
 
         public const int EVENT_TYPE_DEVIATION = 1;
 
-        public const string EARNING = "earning";
+        //public const string EARNING = "earning";
+        public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";
