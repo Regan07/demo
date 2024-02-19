@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             } else
                             {
-                                 //nextInspectionDates.Add(equipmentInspection.Date);
+                                // nextInspectionDates.Add(equipmentInspection.Date);
                                 equipmentInspection.NextInspection = equipmentInspection.Date;
                                 nextComingInspections.Add(equipmentInspection);
                             }
@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (nextComingInspections != null && nextComingInspections.Count() > 0)
                     {
-                        var nextComingInspection = nextComingInspections.OrderByDescending(x => x.NextInspection).ToList().First();
+                        var nextComingInspection = nextComingInspections.OrderBy(x => x.NextInspection).ToList().First();
                         Next_Visit = nextComingInspection.NextInspection;
                         if (nextComingInspection.NextInspection != null && nextComingInspection.NextInspection <= DateTime.Today)
                         {
