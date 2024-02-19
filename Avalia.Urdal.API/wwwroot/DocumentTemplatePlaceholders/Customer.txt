@@ -12,5 +12,7 @@
 {"title":"Rabatt varer","name":"Supply_Discount_Rate"},
 {"title":"Beskrivelse","name":"Description"},
 {"title":"Kundenavn","name":"Custom_Number"},
-{"title":"Avtalenummer","name":"Agreement_Number"}
+{"title":"Avtalenummer","name":"Agreement_Number"},
+{"title":"Primary responsible name","name":"Responsible_Name"},
+{"title":"Secondary responsible name","name":"SecondaryResponsible_Name"}
 ]

@@ -636,36 +636,30 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOrderStatus(int state)
+        
+        public static string GetOrderStatus(int state, List<OrderStatusWithTranslationText> ordersStatusList, string locale = "")
         {
             string stateText = "";
-            if (state <= 0)
+            if (state > 0)
             {
-                return string.Empty;
+
+                var statusObj = ordersStatusList.FirstOrDefault(x => x.Status == state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+                    var lang = "No";
+                    if (!string.IsNullOrEmpty(locale)) lang = FirstCharToUpper(locale);
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey($"{lang}_Value") && statusObj.TranslationObj[$"{lang}_Value"] != null)
+                    {
+                        stateText = statusObj.TranslationObj[$"{lang}_Value"].ToString();
+                    }
+                }
+
             }
 
-            if (state == 1)
-            {
-                stateText = "Venter på tildeling";
-            }
-            else if (state == 2)
-            {
-                stateText = "I gang";
-            }
-            else if (state == 3)
-            {
-                stateText = "Ferdig";
-            }
-            else if (state == 4)
-            {
-                stateText = "Kontrollert";
-            }
-            else if (state == 5)
-            {
-                stateText = "Fakturert";
-            }
             return stateText;
         }
+
 
         public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList, string locale = "")
         {

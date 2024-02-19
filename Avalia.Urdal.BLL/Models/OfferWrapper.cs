@@ -37,6 +37,11 @@ namespace Avalia.Urdal.BLL.Models
         public Dictionary<string, object> TranslationObj { get; set; }
     }
 
+    public class OrderStatusWithTranslationText : OrderStatusList
+    {
+        public Dictionary<string, object> TranslationObj { get; set; }
+    }
+
     public class OfferOpenApiLink
     {
         public int OfferId { get; set; }

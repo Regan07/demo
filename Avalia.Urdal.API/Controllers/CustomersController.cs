@@ -338,11 +338,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Customer>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Customer>> Put(
+            [FromServices] ICustomerService customerServices,
+            [FromBody] Dictionary<string, object> parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
@@ -360,6 +363,20 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to sharepoint
                 newObj = await _moduleFolderServices.SyncCustomerFolder(newObj);
+
+                var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == newObj.Id);
+
+                if (customerAddresses == null || !customerAddresses.Any())
+                {
+                    await customerServices.CreateMainAddressAndFacilityAddress(newObj);
+                }
+
+
+                if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
+                {
+                    //if the setting is changed then copy the discount and margin from setting and update
+                    await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
+                }
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
