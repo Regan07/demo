@@ -631,6 +631,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
             //if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
             //{
@@ -749,6 +753,18 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
             }
             return orderOverview.Base_Price;
+        }
+
+        public decimal? GetCostMarginFromCostAndSalePrice(OfferOrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
+            {
+                decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
+                orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return orderOverview.CostEarning_Percentage;
         }
 
         //private async Task<Customer> getInvoiceCustomer(int offer_id)

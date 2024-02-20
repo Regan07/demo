@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -99,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -140,6 +142,7 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = orderHourPricingRepository;
             _productPackagesRepository = productPackagesRepository;
             _productSupplierRepository = productSupplierRepository;
+            _hourCostMatrixRepository = hourCostMatrixRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, ILoggerManager logger, string dbName)
@@ -737,17 +740,24 @@ namespace Avalia.Urdal.API.Services
             //do sale price calculation from cost margin percentage
             orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
-            if (orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+            if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
             {
-                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderProduct.ProductId);
                 if (orderHourPricing != null)
                 {
                     orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
                     //when price is set from fixed set the margin and discount to 0 //as said by Vitali
                     orderOverview.Discount = 0;
                     orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount =  0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _orderProductsRepository.Update(orderProduct);
                 }
             }
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
             orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
@@ -841,7 +851,7 @@ namespace Avalia.Urdal.API.Services
             if (additionalRateTaxProductId > 0)
             {
                 //add productTaxRow
-                await addOrUpdateAdditionalRateTaxProductRow(orderOverview, orderObj, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate);
+                await addOrUpdateAdditionalRateTaxProductRow(orderOverview, orderObj, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate, fixedSalePriceItems);
             }
 
             recentlyAddedRows.Add(orderOverview);
@@ -849,7 +859,7 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
-        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj)
+        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             List<OrderOverview> results = new List<OrderOverview>();
             if (filledQty > 0)
@@ -950,6 +960,14 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = (decimal)filledQty;
 
                     orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
+
+                    var orderPoductWithEarningAndDiscount = await getProductEarningAndDiscount(new OrderProduct() { ProductId = orderOverview.Product_Id, OrderId = orderOverview.Order_Id });
+
+                    orderOverview.CostEarning_Percentage = orderPoductWithEarningAndDiscount.CostEarning_Percentage;
+                    orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+                    //calculate the sale price with cost margin percentage
+                    orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
                     //if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     //{
@@ -967,6 +985,22 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //    orderOverview.Discount = 0;
                     //}
+
+                    //set the sale price from fixed price
+                    if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                    {
+                        var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderOverview.Product_Id);
+                        if (orderHourPricing != null)
+                        {
+                            orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                            //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                            orderOverview.Discount = 0;
+                            orderOverview.CostEarning_Percentage = 0;
+                        }
+                    }
+
+                    //calculate the cost earning if it is missing
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     //orderride the values by customer sale type
                     if (customerSaleTypeObj != null)
@@ -1018,7 +1052,7 @@ namespace Avalia.Urdal.API.Services
                     if (additionalRateTaxProductId > 0)
                     {
                         //add productTaxRow
-                        await addOrUpdateAdditionalRateTaxProductRow(orderOverview, orderObj, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate);
+                        await addOrUpdateAdditionalRateTaxProductRow(orderOverview, orderObj, additionalRateTaxProductId, customerSaleTypeObj, exchangeRate, fixedSalePriceItems);
                     }
 
                     //set order index
@@ -1029,7 +1063,8 @@ namespace Avalia.Urdal.API.Services
             await MakeSureTheProductExistsInStock(results);
         }
 
-        private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, Order orderObj, int taxRateProductId, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate)
+        private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, Order orderObj, int taxRateProductId, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate,
+            IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             var taxProductObj = await _productsRepository.GetById(taxRateProductId);
             if (taxProductObj != null)
@@ -1073,11 +1108,26 @@ namespace Avalia.Urdal.API.Services
                 var orderPoductWithEarningAndDiscount = await getProductEarningAndDiscount(new OrderProduct() { ProductId = taxProductObj.Id, OrderId = orderOverview.Order_Id });
 
                 orderOverview.CostEarning_Percentage = orderPoductWithEarningAndDiscount.CostEarning_Percentage;
+                orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
                 //calculate the sale price with cost margin percentage
                 orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
-                orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+                //set the sale price from fixed price
+                if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                {
+                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderOverview.Product_Id);
+                    if (orderHourPricing != null)
+                    {
+                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                        orderOverview.Discount = 0;
+                        orderOverview.CostEarning_Percentage = 0;
+                    }
+                }
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 //orderride the values by customer sale type
                 if (customerSaleTypeObj != null)
@@ -1475,7 +1525,7 @@ namespace Avalia.Urdal.API.Services
                                     var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => earningGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
                                     if (earningPercentageObj != null)
                                     {
-                                        orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue ?? 0;
+                                        orderOverview.CostEarning_Percentage = earningPercentageObj.PercentageValue ?? 0;
                                         isOrderEarningSet = true;
                                     }
                                 }
@@ -1486,7 +1536,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             if (!isOrderEarningSet && earningWithoutGroupSelected != null)
                             {
-                                orderOverview.Earning_Percentage = earningWithoutGroupSelected.PercentageValue ?? 0;
+                                orderOverview.CostEarning_Percentage = earningWithoutGroupSelected.PercentageValue ?? 0;
                             }
 
                             //set discount
@@ -1514,6 +1564,11 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+
+                    orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                    //calculate the cost earning if it is missing
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
                     orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
@@ -1720,20 +1775,21 @@ namespace Avalia.Urdal.API.Services
             return orderOverview.Base_Price;
         }
 
+        public decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
+            {
+                decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
+                orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return orderOverview.CostEarning_Percentage;
+        }
+
         public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
             decimal costPrice = orderOverview.Net_Price ?? 0;
-
-            //////calculate saleprice with costprice earning if exists
-            //if (orderOverview.CostEarning_Percentage == null)
-            //{
-            //    orderOverview.CostEarning_Percentage = 0;
-            //}
-            //if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
-            //{
-            //    //if the costearning is available, calculate the earning and set to sale price
-            //    orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
-            //}
 
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
@@ -2088,6 +2144,8 @@ namespace Avalia.Urdal.API.Services
                 defaultGroupId = productGroupObj.Id;
             }
 
+            var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+
             var allSaleAccounts = await _salesAccountsRepository.GetAll();
 
             var allProductTaxes = await _productTaxRepository.GetAll();
@@ -2214,25 +2272,23 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 //set cost price
-                                if (getHourCostFromEmployee && userObj != null)
+                                //if (getHourCostFromEmployee && userObj != null)
+                                //{
+                                //    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                //}
+                                //else
+                                //{
+                                //    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                //}
+
+                                var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
+                                if(hourCostMartix != null)
                                 {
-                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-                                }
-                                else
-                                {
-                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                    orderOverview.Net_Price = hourCostMartix.CostPrice;
                                 }
 
                                 //set sale price
                                 orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
-                                if (order.IsHourlyBased == true && hour.Work_Id != null)
-                                {
-                                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.WorkTypeId == hour.Work_Id);
-                                    if (orderHourPricing != null)
-                                    {
-                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
-                                    }
-                                }
 
                                 orderOverview.Unit_Id = hourUnitId;
 
@@ -2240,6 +2296,21 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
                                 orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
                                 orderOverview.Vat = vat;
+
+                                //set sale price
+                                if (order.IsHourlyBased == true && hour.Work_Id != null)
+                                {
+                                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.WorkTypeId == hour.Work_Id);
+                                    if (orderHourPricing != null)
+                                    {
+                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+
+                                        //when fixed price is set, set no earning marging and discount
+                                        orderOverview.CostEarning_Percentage = 0;
+                                        orderOverview.Discount = 0;
+                                    }
+                                }
+
 
                                 //orderride the values by customer sale type
                                 if (customerSaleTypeObj != null)
@@ -2261,11 +2332,12 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 // get earning and discount from orderEarningAndDiscounts
-                                if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
-                                {
-                                    int worktypeid = hour.Work_Id ?? 0;
-                                    orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
-                                }
+                                //20.2.2024 //THIS IS NO LONGER ALIVE, IS OBSELETE
+                                //if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
+                                //{
+                                //    int worktypeid = hour.Work_Id ?? 0;
+                                //    orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
+                                //}
 
                                 decimal costPrice = orderOverview.Net_Price ?? 0;
                                 decimal salePrice = orderOverview.Base_Price ?? 0;
