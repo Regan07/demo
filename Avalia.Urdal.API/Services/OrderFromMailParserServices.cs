@@ -319,8 +319,8 @@ namespace Avalia.Urdal.API.Services
                             matrix.ProductId = addedProductObj.Id;
                             matrix.UnitId = product.UnitId;
                             matrix.Qty = 1;
-                            matrix.OrderQty = 1;
-                            matrix.MinQty = 1;
+                            //matrix.OrderQty = 1;
+                            //matrix.MinQty = 1;
                             matrix.IsSaleUnit = true;
                             matrix.IsSupplier = true;
                             await _unitMatrixRepository.Add(matrix);

@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();

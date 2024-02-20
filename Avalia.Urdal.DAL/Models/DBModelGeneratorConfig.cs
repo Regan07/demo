@@ -2347,6 +2347,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
+        public virtual int? UnitId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
     }
 
     /// <summary>
@@ -6851,6 +6858,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Email { get; set; }
         public virtual string MobilePhone { get; set; }
         public virtual string Phone_Dialcode { get; set; }
+        public virtual string Title { get; set; }
         public virtual bool IsMain { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
@@ -7074,5 +7082,22 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostMatrix table.
+    /// </summary>
+    [Table("FieldCustomization", Schema = "dbo")]
+    public class FieldCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string FieldName { get; set; }
+        public virtual string Label { get; set; }
+        public virtual int OrderIndex { get; set; }
+        public virtual bool IsVisible { get; set; }
+
     }
 }
