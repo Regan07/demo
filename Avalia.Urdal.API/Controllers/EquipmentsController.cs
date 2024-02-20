@@ -1554,7 +1554,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => x.IsActive == true);
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
@@ -1594,7 +1594,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
+                var equipments = await _dBRepository.GetMultiple(x => x.IsActive == true);//not changing this, since this might require some changes in front-end as well
 
                 if (!show_all)
                 {
