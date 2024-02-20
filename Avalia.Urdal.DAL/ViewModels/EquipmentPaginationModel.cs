@@ -17,6 +17,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Category_Name { get; set; }
         public DateTime? Last_Visit { get; set; }
         public DateTime? Next_Visit { get; set; }
+        public DateTime? ScheduledDate { get; set; } // added recently on 20.02.2024
         public string Refrigerant_Name { get; set; }
         public bool IsChecklistCreated { get; set; }
         public string Order_Project_Lead_Name { get; set; }

@@ -138,7 +138,8 @@ BEGIN
 	END AS Last_Visit,
     -- Next Visit
 	Equipment.CalculatedNextVisitDate AS Next_Visit,
-    LastInspection.Status As EquipmentInspectionStatus
+    LastInspection.Status As EquipmentInspectionStatus,
+	NextInspection.[Date] As ScheduledDate
 
     FROM Equipment
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
@@ -156,6 +157,11 @@ BEGIN
 			([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
 			AND [Inspection].EquipmentId = Equipment.Id
 			Order By [Inspection].[Date] DESC
+	)
+	LEFT JOIN Inspection as NextInspection ON NextInspection.Id = (
+		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE ([Inspection].Status = ''not_controlled'')
+			AND [Inspection].EquipmentId = Equipment.Id
+			Order By [Inspection].[Date] ASC
 	)
 	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
@@ -236,6 +242,7 @@ BEGIN
 		LastNoteAddedAt,
         Customer_District_Address,
         EquipmentInspectionStatus,
+        ScheduledDate,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
@@ -316,7 +323,8 @@ BEGIN
                 FollowUp,
 				LastNoteAddedAt,
                 AvailableForRental,
-                IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus
+                IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
+				ScheduledDate
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
