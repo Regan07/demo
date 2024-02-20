@@ -86,6 +86,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> WarehouseIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
+        public DateTime? ReportDate { get; set; }
         public bool? GroupByProductGroup { get; set; }
     }
 

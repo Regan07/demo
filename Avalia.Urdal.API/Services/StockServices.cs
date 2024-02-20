@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationsManipulations;
 
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
+        private readonly IDBRepository<ProductStockHistory> _productStockHistoryRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
 
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
             IDBRepository<SystemConfiguration> systemConfigSettings,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<ProductStockHistory> productStockHistoryRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -115,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             _unitManipulations = unitManipulations;
             _smtpMailboxServices = smtpMailboxServices;
             _currencyRepository = currencyRepository;
+            _productStockHistoryRepository = productStockHistoryRepository;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
@@ -561,6 +564,7 @@ namespace Avalia.Urdal.API.Services
             var getLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var getGroups = await _productGroupManipulations.GetAll();
             var getProductSupplier = await _productSupplierManipulations.GetAll();
+            var allProductStockHistories = await _productStockHistoryRepository.GetAll();
 
             List<InventoryResponseModel> records = new List<InventoryResponseModel>();
             InventoryResponseModel inventoryRecord = new InventoryResponseModel();
@@ -607,20 +611,36 @@ namespace Avalia.Urdal.API.Services
                     }
                     decimal costValue = 0;
                     decimal productStock = 0;
-                    foreach (var currentReceivedItem in currentReceivedItems)
+                    //foreach (var currentReceivedItem in currentReceivedItems)
+                    //{
+                    //    decimal receivedQties = currentReceivedItem.ReceivedQty;
+                    //    decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                    //    var stock = receivedQties + adjustedQties;
+                    //    // if (stock > 0)
+                    //    {
+                    //        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                    //        costValue += costValue + (stock * costPrice);
+                    //        productStock = productStock + stock;
+                    //    }
+                    //}
+                    productStock = item.OnStock;
+                    
+                    if (requestModel.ReportDate != null)
                     {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                        var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
+                        var productStockHistories = allProductStockHistories.Where(x => x.ProductId == getProduct.Id && item.WarehouseId == x.WarehouseId && x.LocationId == item.LocationId);
+
+                        var productStockHistoriesAfterReportDate = productStockHistories.Where(x => x.Date.Date > requestModel.ReportDate);
+                        if (productStockHistoriesAfterReportDate != null && productStockHistoriesAfterReportDate.Any())
                         {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue = costValue + (stock * costPrice);
-                            productStock = productStock + stock;
+                            var sumOfStockNeedToAdjust = productStockHistoriesAfterReportDate.Sum(x => x.Qty);
+
+                            productStock = productStock - sumOfStockNeedToAdjust;
                         }
                     }
+
                     if (productStock != 0)
                     {
+
                         inventory.Available = productStock;
                         inventory.TotalInventory = costValue;
 
