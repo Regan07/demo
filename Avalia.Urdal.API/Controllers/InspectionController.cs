@@ -121,12 +121,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
 
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
 
-            parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@status", paginationRequest.Status ?? string.Empty);
 
-            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
+            parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
+
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
             inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;

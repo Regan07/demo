@@ -166,7 +166,8 @@ namespace Avalia.Urdal.API.Services
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allOrders = allOrders.Where(x => x.WarehouseId == filter.Warehouse).ToList();
-            } else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            } 
+            else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
             {
                 allWarehouse = allWarehouse.Where(x => filter.WarehouseIds.Contains(x.Id));
             }
