@@ -316,7 +316,7 @@ BEGIN
                 FollowUp,
 				LastNoteAddedAt,
                 AvailableForRental,
-                IIF(Next_Visit <= CAST(GETDATE() AS DATE),IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus), EquipmentInspectionStatus) AS EquipmentInspectionStatus
+                IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -495,8 +495,6 @@ BEGIN
     Equipment.CalculatedNextVisitDate AS Next_Visit, /* next visit (first ongoing visit) -  will get updated from Trigger */
     LastInspection.Status As EquipmentInspectionStatus
 
- 
-
     FROM Equipment
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
     LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
@@ -633,7 +631,7 @@ BEGIN
                 Building_City,
                 FollowUp,
                 AvailableForRental,
-                IIF(Next_Visit <= CAST(GETDATE() AS DATE),IIF(Next_Visit < CAST(GETDATE() AS DATE), 'overdue', EquipmentInspectionStatus), EquipmentInspectionStatus) AS EquipmentInspectionStatus
+                IIF(Next_Visit < CAST(GETDATE() AS DATE), 'overdue', EquipmentInspectionStatus) AS EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -683,3 +681,4 @@ BEGIN
 EXEC sp_recompile P_GetEquipmentPaginationTotalCount
 
 END
+Go
