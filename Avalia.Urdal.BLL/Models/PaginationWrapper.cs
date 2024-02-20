@@ -376,5 +376,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? EquipmentId { get; set; }
         public string Status { get; set; }
+        public int? CustomerId { get; set; }
+        public bool? WithoutOrderOnly { get; set; }
     }
 }
