@@ -743,6 +743,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderHourPricing != null)
                 {
                     orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
                 }
             }
 
