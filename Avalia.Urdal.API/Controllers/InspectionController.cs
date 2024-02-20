@@ -31,12 +31,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
+        IDBRepository<Equipment> _equipmentRepository;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices)
         {
             _dbRepository = dbRepository;
@@ -44,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _checklistRepository = checklistRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
+            _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
         }
         [HttpGet]
@@ -221,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     existingObj.ModifiedBy = userId;
                     existingObj.ModifiedAt = DateTime.Now;
-
+                    if (existingObj.NextInspection != null && existingObj.EquipmentId > 0) UpdateEquipmentNextInspectionDate((DateTime)existingObj.NextInspection, (int)existingObj.EquipmentId);
                     var newObj = await _dbRepository.Update(existingObj);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
@@ -343,6 +346,15 @@ namespace Avalia.Urdal.API.Controllers
                         var exception = ex.ToString();
                     }
                 }
+            }
+        }
+        private async void UpdateEquipmentNextInspectionDate(DateTime NextInspection, int EquipmentId)
+        {
+            var equipmentObj = await _equipmentRepository.GetSingle(x => x.Id == EquipmentId);
+            if (equipmentObj != null)
+            {
+                equipmentObj.CalculatedNextVisitDate = NextInspection;
+                await _equipmentRepository.Update(equipmentObj);
             }
         }
     }
