@@ -362,7 +362,7 @@ namespace Avalia.Urdal.API.Controllers
                                             if (model.ChangeItemStateTo == "prev")
                                             {
                                                 // we are not allowing go staterted products state to first state
-                                                if (currenStateIndex > 1)
+                                                if (currenStateIndex > 0)
                                                 {
                                                     newState = workflowStates[currenStateIndex - 1];
                                                 }
