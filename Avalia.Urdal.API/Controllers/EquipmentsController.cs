@@ -148,8 +148,33 @@ namespace Avalia.Urdal.API.Controllers
                 if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
                 {
 
+                    // Get Equipment inspection status
+                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null);
+                    if (allInspections != null && allInspections.Count() > 0)
+                    {
+                        var inspectionForStatus = new Inspection();
+
+                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                        if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
+                        else
+                        {
+                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                            if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
+                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                            {
+                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                            }
+                        }
+                        if (inspectionForStatus != null)
+                        {
+                            model.EquipmentInspectionStatus = inspectionForStatus.Status;
+                            model.EquipmentInspectionId = inspectionForStatus.Id;
+                        }
+                    }
                     // Last visit
-                    List<string> completedStatuses = new List<string>() { Constants.INSPECTION_STATUS_APPROVED, Constants.INSPECTION_STATUS_NOT_APPROVED, Constants.INSPECTION_STATUS_REPAIRED_APPROVED };
+                    /**
+                     * List<string> completedStatuses = new List<string>() { Constants.INSPECTION_STATUS_APPROVED, Constants.INSPECTION_STATUS_NOT_APPROVED, Constants.INSPECTION_STATUS_REPAIRED_APPROVED };
                     var completedInspections = await inspectionRepository.GetMultiple(x => completedStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.Date != null);
                     completedInspections = completedInspections.OrderByDescending(x => x.Date);
                     if (completedInspections != null && completedInspections.Count() > 0)
@@ -159,6 +184,8 @@ namespace Avalia.Urdal.API.Controllers
                         model.EquipmentInspectionStatus = lastCompletedInspection.Status;
                         model.EquipmentInspectionId = lastCompletedInspection.Id;
                     }
+                     */
+
                     /*
                      * // Next visit
                     // List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
