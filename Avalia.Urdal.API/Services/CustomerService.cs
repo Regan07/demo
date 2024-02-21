@@ -638,40 +638,40 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            // Add hour earning and discounts
-            if (allHourDiscountAndEarningsOfCustomerType != null && allHourDiscountAndEarningsOfCustomerType.Count() > 0)
-            {
-                foreach (var hourEarningAndDiscount in allHourDiscountAndEarningsOfCustomerType)
-                {
-                    // add earning
-                    if (hourEarningAndDiscount.Earning_Percentage != null && hourEarningAndDiscount.Earning_Percentage >= 0)
-                    {
-                        CustomerEearningAndDiscount customerEarning = new CustomerEearningAndDiscount();
-                        customerEarning.CustomerId = customerId;
-                        customerEarning.ModuleType = Constants.HOUR;
-                        customerEarning.EarningOrDiscountType = Constants.PRICING_MARGIN;
-                        customerEarning.PercentageValue = hourEarningAndDiscount.Earning_Percentage;
-                        List<int> groupIds = new List<int>();
-                        groupIds.Add(hourEarningAndDiscount.Worktype_Id);
-                        customerEarning.GroupIds = JsonConvert.SerializeObject(groupIds);
-                        allEarningAndDiscounts.Add(customerEarning);
-                    }
+            //// Add hour earning and discounts
+            //if (allHourDiscountAndEarningsOfCustomerType != null && allHourDiscountAndEarningsOfCustomerType.Count() > 0)
+            //{
+            //    foreach (var hourEarningAndDiscount in allHourDiscountAndEarningsOfCustomerType)
+            //    {
+            //        // add earning
+            //        if (hourEarningAndDiscount.Earning_Percentage != null && hourEarningAndDiscount.Earning_Percentage >= 0)
+            //        {
+            //            CustomerEearningAndDiscount customerEarning = new CustomerEearningAndDiscount();
+            //            customerEarning.CustomerId = customerId;
+            //            customerEarning.ModuleType = Constants.HOUR;
+            //            customerEarning.EarningOrDiscountType = Constants.PRICING_MARGIN;
+            //            customerEarning.PercentageValue = hourEarningAndDiscount.Earning_Percentage;
+            //            List<int> groupIds = new List<int>();
+            //            groupIds.Add(hourEarningAndDiscount.Worktype_Id);
+            //            customerEarning.GroupIds = JsonConvert.SerializeObject(groupIds);
+            //            allEarningAndDiscounts.Add(customerEarning);
+            //        }
 
-                    // add discount
-                    if (hourEarningAndDiscount.Discount >= 0)
-                    {
-                        CustomerEearningAndDiscount customerDiscount = new CustomerEearningAndDiscount();
-                        customerDiscount.CustomerId = customerId;
-                        customerDiscount.ModuleType = Constants.HOUR;
-                        customerDiscount.EarningOrDiscountType = Constants.DISCOUNT;
-                        customerDiscount.PercentageValue = hourEarningAndDiscount.Discount;
-                        List<int> groupIds = new List<int>();
-                        groupIds.Add(hourEarningAndDiscount.Worktype_Id);
-                        customerDiscount.GroupIds = JsonConvert.SerializeObject(groupIds);
-                        allEarningAndDiscounts.Add(customerDiscount);
-                    }
-                }
-            }
+            //        // add discount
+            //        if (hourEarningAndDiscount.Discount >= 0)
+            //        {
+            //            CustomerEearningAndDiscount customerDiscount = new CustomerEearningAndDiscount();
+            //            customerDiscount.CustomerId = customerId;
+            //            customerDiscount.ModuleType = Constants.HOUR;
+            //            customerDiscount.EarningOrDiscountType = Constants.DISCOUNT;
+            //            customerDiscount.PercentageValue = hourEarningAndDiscount.Discount;
+            //            List<int> groupIds = new List<int>();
+            //            groupIds.Add(hourEarningAndDiscount.Worktype_Id);
+            //            customerDiscount.GroupIds = JsonConvert.SerializeObject(groupIds);
+            //            allEarningAndDiscounts.Add(customerDiscount);
+            //        }
+            //    }
+            //}
 
             if (allEarningAndDiscounts != null && allEarningAndDiscounts.Count > 0)
             {
