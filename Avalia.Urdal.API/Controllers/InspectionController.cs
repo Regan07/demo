@@ -274,6 +274,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("relate_to_order")]
+        public async Task<ActionResult<bool>> RelateToOrder(MultipleIntIds ids, int order_id)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                if (order_id > 0)
+                {
+                    var inspections = await _dbRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+
+                    if (inspections != null && inspections.Any())
+                    {
+                        foreach(var inspection in inspections)
+                        {
+                            inspection.OrderId = order_id;
+                            await _dbRepository.Update(inspection);
+                        }
+                    }
+                }
+
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)

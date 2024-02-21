@@ -52,4 +52,14 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public bool? IsCompleted { get; set; }
     }
+
+    public class CustomerOpenOrderViewModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Status { get; set; }
+
+    }
 }
