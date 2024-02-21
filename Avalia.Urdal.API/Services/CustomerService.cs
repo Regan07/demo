@@ -76,15 +76,15 @@ namespace Avalia.Urdal.API.Services
             obj.UpdatedAt = DateTime.Now;
             obj.UpdatedBy = userId;
 
-            obj.GlobalSettingForMarginAndDiscount = true;
             var newObj = await _customerRepository.Add(obj);
 
             // sync to integrations
             newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
 
             // check if custoemr has type set then check and set earning and discounts
-            if (newObj.Priority != null && newObj.Priority > 0 && obj.GlobalSettingForMarginAndDiscount == true)
+            if (newObj.Priority != null && newObj.Priority > 0)
             {
+                newObj.GlobalSettingForMarginAndDiscount = true;
                 await AddEarningAndDiscountsOfCustomerType(newObj.Id, newObj.Priority ?? 0);
             }
 

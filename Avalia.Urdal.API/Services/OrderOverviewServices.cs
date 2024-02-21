@@ -2311,6 +2311,8 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
+                                //set the cost margin
+                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                                 //orderride the values by customer sale type
                                 if (customerSaleTypeObj != null)
