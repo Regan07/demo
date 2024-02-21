@@ -565,4 +565,15 @@ END
  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'productionWork')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'productionWork', N'Production work', N'Production work',  N'Production work', N'Production work')
+END
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'inspectionInterval')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'inspectionInterval', N'Inspection interval', N'Inspection interval',  N'Inspection interval', N'Inspection interval')
 END 
+
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'repairedAndApproved')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'repairedAndApproved', N'Repaired and approved', N'Repaired and approved',  N'Repaired and approved', N'Repaired and approved')
+END

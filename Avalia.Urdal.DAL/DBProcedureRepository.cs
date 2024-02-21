@@ -1470,6 +1470,32 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<CustomerOpenOrderViewModel>> GetOpenOrdersForSpecificCustomer(int customerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"Select 
+					[Order].Id, 
+					[Order].Number, 
+					[Order].[Name], 
+					[Order].CustomerId,
+					[Order].Status
+					from [Order]
+						left join OrderStatusList ON [Order].Status = OrderStatusList.Status
+					Where 
+						(OrderStatusList.IsClosed is null or OrderStatusList.IsClosed = 0)
+						AND [Order].CustomerId = @customerId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@customerId", customerId);
+                var result = await _con.QueryAsync<CustomerOpenOrderViewModel>(_query, parameters, commandType: CommandType.Text);
+                return result;
+            }
+        }
+
+
         public async Task<int> GetPaginateLeadsCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

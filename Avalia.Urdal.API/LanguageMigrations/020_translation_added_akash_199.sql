@@ -2265,3 +2265,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'withoutOrderOnly', N'Without order only', N'Without order only', N'Without order only', N'Without order only')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'relateToOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'relateToOrder', N'Relate to order', N'Relate to order', N'Relate to order', N'Relate to order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'someInspectionsAlreadyRelatedToOrderWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'someInspectionsAlreadyRelatedToOrderWarning', N'At least one inspection is already related to an order. It will be related to new order', N'Ordre er allerede valgt for minst en inspeksjon. Den vil bli flyttet til ny ordre.', N'At least one inspection is already related to an order. It will be related to new order', N'At least one inspection is already related to an order. It will be related to new order')
+END;
