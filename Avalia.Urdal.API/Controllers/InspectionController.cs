@@ -130,6 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
 
             parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
 
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
