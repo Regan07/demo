@@ -311,6 +311,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_open_orders_by_customer/{customer_id}")]
+        public async Task<IEnumerable<CustomerOpenOrderViewModel>> GetOpenOrdersByCustomer([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                                   int customer_id)
+        {
+            return await dBProcedureRepository.GetOpenOrdersForSpecificCustomer(customer_id);
+        }
+
+        [HttpGet]
         [Route("get_my_orders_including_completed")]
         public async Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(
             [FromServices] IDBProcedureRepository dBProcedureRepository
