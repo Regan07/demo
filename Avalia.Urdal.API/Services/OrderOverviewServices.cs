@@ -1491,15 +1491,15 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-                    else if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
-                    {
-                        orderEarningAndDiscounts = orderEarningAndDiscountsList.Where(x => x.OrderId == orderId
-                                                                                                        && x.ModuleType == Constants.HOUR).ToList();
-                        if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
-                        {
-                            earningGroups.Add((int)orderOverview.Product_Id);
-                        }
-                    }
+                    //else if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                    //{
+                    //    orderEarningAndDiscounts = orderEarningAndDiscountsList.Where(x => x.OrderId == orderId
+                    //                                                                                    && x.ModuleType == Constants.HOUR).ToList();
+                    //    if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
+                    //    {
+                    //        earningGroups.Add((int)orderOverview.Product_Id);
+                    //    }
+                    //}
                     if (!dontSetDiscountAndEarning)
                     {
                         var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
@@ -2436,52 +2436,52 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<OrderOverview> getHourEarningAndDiscount(int worktypeid, OrderOverview orderOverview)
-        {
-            if (orderOverview.Order_Id > 0 && worktypeid > 0)
-            {
-                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderOverview.Order_Id
-                                                                                                            && x.ModuleType == Constants.HOUR);
+        //private async Task<OrderOverview> getHourEarningAndDiscount(int worktypeid, OrderOverview orderOverview)
+        //{
+        //    if (orderOverview.Order_Id > 0 && worktypeid > 0)
+        //    {
+        //        var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderOverview.Order_Id
+        //                                                                                                    && x.ModuleType == Constants.HOUR);
 
-                var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
-                                                               && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
-                var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
-                                                                && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+        //        var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
+        //                                                       && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+        //        var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
+        //                                                        && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
-                orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
+        //        orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
 
-                if (orderEarningAndDiscounts.Count() > 0
-                    || earningWithoutGroupSelected != null
-                    || discountWithoutGroupSelected != null)
-                {
-                    bool isHourEarningSet = false;
-                    var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
-                    if (earningPercentageObj != null)
-                    {
-                        orderOverview.CostEarning_Percentage = earningPercentageObj.PercentageValue ?? 0;
-                        isHourEarningSet = true;
-                    }
-                    if (!isHourEarningSet && earningWithoutGroupSelected != null)
-                    {
-                        orderOverview.CostEarning_Percentage = earningWithoutGroupSelected.PercentageValue ?? 0;
-                    }
+        //        if (orderEarningAndDiscounts.Count() > 0
+        //            || earningWithoutGroupSelected != null
+        //            || discountWithoutGroupSelected != null)
+        //        {
+        //            bool isHourEarningSet = false;
+        //            var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+        //            if (earningPercentageObj != null)
+        //            {
+        //                orderOverview.CostEarning_Percentage = earningPercentageObj.PercentageValue ?? 0;
+        //                isHourEarningSet = true;
+        //            }
+        //            if (!isHourEarningSet && earningWithoutGroupSelected != null)
+        //            {
+        //                orderOverview.CostEarning_Percentage = earningWithoutGroupSelected.PercentageValue ?? 0;
+        //            }
 
-                    bool isHourDiscountSet = false;
-                    var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
-                    if (discountPercentageObj != null)
-                    {
-                        orderOverview.Discount = discountPercentageObj.PercentageValue ?? 0;
-                        isHourDiscountSet = true;
-                    }
+        //            bool isHourDiscountSet = false;
+        //            var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+        //            if (discountPercentageObj != null)
+        //            {
+        //                orderOverview.Discount = discountPercentageObj.PercentageValue ?? 0;
+        //                isHourDiscountSet = true;
+        //            }
 
-                    if (!isHourDiscountSet && discountWithoutGroupSelected != null)
-                    {
-                        orderOverview.Discount = discountWithoutGroupSelected.PercentageValue ?? 0;
-                    }
-                }
-            }
-            return orderOverview;
-        }
+        //            if (!isHourDiscountSet && discountWithoutGroupSelected != null)
+        //            {
+        //                orderOverview.Discount = discountWithoutGroupSelected.PercentageValue ?? 0;
+        //            }
+        //        }
+        //    }
+        //    return orderOverview;
+        //}
 
         public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
