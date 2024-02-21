@@ -323,6 +323,9 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices.GetUserId();
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
+
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
@@ -402,6 +405,8 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices.GetUserId();
                                 contentProduct.OrderIndex = orderIndexObj.order_index;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
 
                                 if (productObj.IsPackage)
                                 {
@@ -613,6 +618,14 @@ namespace Avalia.Urdal.API.Services
                 if (orderHourPricing != null)
                 {
                     orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _offerProductsRepository.Update(orderProduct);
                 }
             }
 

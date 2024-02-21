@@ -420,6 +420,9 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
+
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
@@ -502,6 +505,8 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
                                 contentProduct.OrderIndex = orderIndexObj.order_index;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
 
                                 if (productObj.IsPackage)
                                 {
