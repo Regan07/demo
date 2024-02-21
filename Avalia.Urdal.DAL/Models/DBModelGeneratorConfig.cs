@@ -4446,6 +4446,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? isFinalized { get; set; }
         public virtual int? ApprovedBy { get; set; }
         public virtual DateTime? ApprovedAt { get; set; }
+        public virtual string InspectorSignature { get; set; }
+        public virtual string ResponsibleSignature { get; set; }
+        
     }
     /// <summary>
     /// A class which represents the InspectionChecklist table.
