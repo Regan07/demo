@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
                 {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
                 }
 
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
                 {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Take(25).Select(x => x.Id);
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
                 }
 
