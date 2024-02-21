@@ -1,8 +1,8 @@
 ﻿-- Find the id of the record with ModuleId = 'timer' and Icon = 'mdi-timer-outline'
 DECLARE @timerId INT
-SELECT TOP 1 @timerId = Id
+SELECT TOP 1 @timerId = Parent_Id
 FROM WebPage
-WHERE ModuleId = 'timer' AND Icon = 'mdi-timer-outline'
+WHERE path = '/absencetypes'
 
 -- Update the parent_id of the record where path = '/hour_pricing'
 UPDATE WebPage
