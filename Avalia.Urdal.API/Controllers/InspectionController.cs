@@ -302,7 +302,7 @@ namespace Avalia.Urdal.API.Controllers
             var inspectionObj = await _dbRepository.GetById(inspection_id);
             if (inspectionObj != null)
             {
-                inspectionObj.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
+                // inspectionObj.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
                 inspectionObj.isFinalized = false;
                 inspectionObj.ModifiedBy = _authServices.GetUserId();
                 inspectionObj.ModifiedAt = DateTime.Now;
