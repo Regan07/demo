@@ -8,6 +8,7 @@
 	@status varchar(50),
 	@equipmentId int,
 	@customerId int,
+	@orderId int,
 	@withoutOrderOnly int
 AS  
 BEGIN  
@@ -47,6 +48,10 @@ BEGIN
 		LEFT JOIN [User] ON [User].Id = Inspection.InspectedBy
 		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
+		WHERE 
+		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
+		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
+		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
     )  
     SELECT  
         Id,  
@@ -75,8 +80,7 @@ BEGIN
 		count(Id) over() as Total
     FROM Records  
     WHERE 
-	(@equipmentId = 0 OR (@equipmentId = EquipmentId))
-	AND (@customerId = 0 OR (@customerId = Records.CustomerId))
+	 (@status = '' OR (@status = Records.Status))
 	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
 	AND
         (

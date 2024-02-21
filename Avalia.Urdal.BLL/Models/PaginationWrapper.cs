@@ -375,6 +375,7 @@ namespace Avalia.Urdal.BLL.Models
     public class InspectionSearchRequest : PaginationRequest
     {
         public int? EquipmentId { get; set; }
+        public int? OrderId { get; set; }
         public string Status { get; set; }
         public int? CustomerId { get; set; }
         public bool? WithoutOrderOnly { get; set; }
