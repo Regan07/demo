@@ -213,12 +213,12 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
                     }
-                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed.
-                    var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
+                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed. // as discussion with Ruban/Vitali on 21.02.2024, don't consider Yes/No for Inspection Status change, just consider defects solved/not.
+                    /*var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
                     if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists.Count() > 0)
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }
+                    }*/
 
                     existingObj.Status = inspectionStatus;
 
