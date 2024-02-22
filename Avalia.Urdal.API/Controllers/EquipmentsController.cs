@@ -21,6 +21,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1583,6 +1584,60 @@ namespace Avalia.Urdal.API.Controllers
                 return true;
             }
             return false;
+        }
+
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_profile/{equipment_id}")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
+        {
+            var obj = await _dBRepository.GetById(equipment_id);
+            if (obj != null)
+            {
+                var files = Request.Form.Files;
+                if (files != null && files.Count > 0)
+                {
+                    for (int i = 0; i < files.Count; i++)
+                    {
+                        var file = files[i];
+                        string storagePath = CommonHelper.GetTempFolderPath();
+                        if (!Directory.Exists(storagePath))
+                        {
+                            Directory.CreateDirectory(storagePath);
+                        }
+                        if (file.Length > 0)
+                        {
+                            string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                            string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                            string fullPath = Path.Combine(storagePath, newFileName);
+                            using (var stream = new FileStream(fullPath, FileMode.Create))
+                            {
+                                await file.CopyToAsync(stream);
+                            }
+
+                            if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
+                            {
+                                await azureBlobServices.DeleteFile(fullPath);
+                            }
+
+                            if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
+                            {
+                                obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
+
+                                await _dBRepository.Update(obj);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception("Import file is missing!");
+                }
+            } else
+            {
+                return NotFound();
+            }
+            return true;
         }
 
         [HttpGet]

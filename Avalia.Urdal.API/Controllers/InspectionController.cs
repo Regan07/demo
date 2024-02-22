@@ -104,6 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             InspectionSearchRequest paginationRequest)
         {
             int start = paginationRequest.page;
+            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
             int length = paginationRequest.rowsPerPage;
             int offset = (start * length) - length;
             if (offset < 0)
