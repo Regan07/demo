@@ -1615,19 +1615,27 @@ namespace Avalia.Urdal.API.Controllers
                                 await file.CopyToAsync(stream);
                             }
 
-                            if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
+                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
                             {
-                                await azureBlobServices.DeleteFile(obj.ProfileImageUrl);
+                                if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
+                                {
+                                    await azureBlobServices.DeleteFile(obj.ProfileImageUrl);
+                                }
+
+                                obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
+
+                                if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
+                                {
+                                    await _dBRepository.Update(obj);
+
+                                    return obj.ProfileImageUrl;
+                                }
+                            }
+                            else
+                            {
+                                throw new Exception("uploaded image is corrupted...!");
                             }
 
-                            obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
-
-                            if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
-                            {
-                                await _dBRepository.Update(obj);
-
-                                return obj.ProfileImageUrl;
-                            }
                         }
                     }
                 }
