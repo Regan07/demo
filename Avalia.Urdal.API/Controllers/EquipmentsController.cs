@@ -1589,7 +1589,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_profile/{equipment_id}")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
+        public async Task<ActionResult<string>> ImportExcel([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
         {
             var obj = await _dBRepository.GetById(equipment_id);
             if (obj != null)
@@ -1620,11 +1620,13 @@ namespace Avalia.Urdal.API.Controllers
                                 await azureBlobServices.DeleteFile(fullPath);
                             }
 
+                            obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
+
                             if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
                             {
-                                obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
-
                                 await _dBRepository.Update(obj);
+
+                                return obj.ProfileImageUrl;
                             }
                         }
                     }
@@ -1637,7 +1639,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            return true;
+            return null;
         }
 
         [HttpGet]
