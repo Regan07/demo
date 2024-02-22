@@ -1635,7 +1635,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Import file is missing!");
                 }
-            } else
+            }
+            else
             {
                 return NotFound();
             }
