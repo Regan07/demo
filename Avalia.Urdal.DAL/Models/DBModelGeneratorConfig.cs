@@ -6843,6 +6843,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
     }
 
     /// <summary>
