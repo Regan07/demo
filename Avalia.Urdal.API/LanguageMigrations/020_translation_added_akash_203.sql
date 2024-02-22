@@ -2310,3 +2310,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'sameSerialNumberExisitsOnAnotherEquipment', N'Same serial number already exists on another', N'Same serial number already exists on another', N'Same serial number already exists on another', N'Same serial number already exists on another')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'usage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'usage', N'Usage', N'Usage', N'Usage', N'Usage')
+END;
