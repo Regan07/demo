@@ -127,7 +127,11 @@ namespace Avalia.Urdal.API.Services
                         composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);
                     }
 
-                    messages.messages.Add(composeSms);
+                    if (!string.IsNullOrEmpty(composeSms.body))
+                    {
+                        messages.messages.Add(composeSms);
+                    }
+
                 }
 
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);

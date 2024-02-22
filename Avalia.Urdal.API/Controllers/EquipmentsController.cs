@@ -1342,7 +1342,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.To = $"{dialCode}{customerObj.Phone}";
                                 smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                                 smsModel.RecordId = customerObj.Id;
-                                smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id); // SmsContent.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                                 smsList.Add(smsModel);
                             }
                         }
@@ -1546,7 +1546,7 @@ namespace Avalia.Urdal.API.Controllers
                 ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
             }
             parameters.Add("@ids", ids);
-            
+
             // OwnStatusIds
             string ownStatusIds = string.Empty;
             if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
