@@ -2947,7 +2947,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual bool IsImported { get; set; }
         public virtual string OrderLines { get; set; }
-        public virtual int SupplierInvoiceId { get; set; }
+        public virtual long SupplierInvoiceId { get; set; }
         public virtual string ProjectNumber { get; set; }
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
