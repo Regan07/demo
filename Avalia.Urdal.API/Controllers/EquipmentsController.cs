@@ -387,6 +387,35 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_open_inspection/{equipment_id}")] // 
+        public async Task<Inspection> GetOpenInspection(
+            [FromServices] IDBRepository<Inspection> inspectionRepository,
+            int equipment_id)
+        {
+            Inspection openInspection = new Inspection();
+            if (equipment_id > 0) {
+                // Get Equipment inspection status
+                var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null);
+                if (allInspections != null && allInspections.Count() > 0)
+                {
+                    var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                    if (notApprovedInspection != null) openInspection = notApprovedInspection;
+                    else
+                    {
+                        var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                        if (notControlledInspection != null) openInspection = notControlledInspection;
+                        else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                        {
+                            var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                            if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                        }
+                    }
+                }
+            }
+            return openInspection;
+        }
+
+        [HttpGet]
         [Route("get_unrelated_rental_equipments_by_search/{order_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedRentalEquipmentsBySearch(
             int order_id, bool show_all = false, string search = "")
@@ -908,6 +937,7 @@ namespace Avalia.Urdal.API.Controllers
                 var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
                 var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
                 foreach (var equipmentId in equipmentIds)
                 {
@@ -957,7 +987,14 @@ namespace Avalia.Urdal.API.Controllers
                                 newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
                             }
                         }
-
+                        // 20672 - empty the fields mentioned in the task, do this if Equipment inspection type is default inspection
+                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
+                        {
+                            newObj.Barcode = string.Empty;
+                            newObj.Serial_Number = string.Empty;
+                            newObj.HourMeter = null;
+                            newObj.FollowUp = null;
+                        }
                         //sync to sharepoint
                         newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                         newObj = await _dBRepository.Add(newObj);
