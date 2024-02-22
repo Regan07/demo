@@ -12,12 +12,13 @@ BEGIN
 	Inspection.*,
 	[Customer].Name as CustomerName,
 	[Customer].Custom_Number as Customer_Custom_Number,
-	
 	CreatedBy.Name as CreatedByName,
 	CreatedBy.Initial as CreatedByInitial,
 	ModifiedBy.Name as ModifieddByName,
 	ModifiedBy.Initial as ModifiedByInitial,
 	InspectedBy.Name as InspectedByName,
+	[Order].Name as OrderName,
+	[Order].Number as OrderNumber,
 	[Equipment].Number as EquipmentNumber,
 	[Equipment].Pnr as EquipmentPnr,
 	[Equipment].Machine as EquipmentName,
@@ -40,9 +41,10 @@ BEGIN
 	LEFT JOIN [User] ModifiedBy on ModifiedBy.Id = Inspection.ModifiedBy
 	LEFT JOIN [User] InspectedBy on InspectedBy.Id = Inspection.InspectedBy
 	LEFT JOIN [Equipment] ON Equipment.Id = Inspection.EquipmentId
+	LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
+
 	WHERE Inspection.Id = @id
 
 
 EXEC sp_recompile [P_GetInspectionDetailView]
 END
-Go
