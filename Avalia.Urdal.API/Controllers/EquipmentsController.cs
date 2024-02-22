@@ -1617,7 +1617,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (!string.IsNullOrEmpty(obj.ProfileImageUrl))
                             {
-                                await azureBlobServices.DeleteFile(fullPath);
+                                await azureBlobServices.DeleteFile(obj.ProfileImageUrl);
                             }
 
                             obj.ProfileImageUrl = await azureBlobServices.UploadFile(fullPath);
