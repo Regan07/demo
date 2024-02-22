@@ -2893,3 +2893,29 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'scheduledDate', N'Scheduled date', N'Scheduled date', N'Scheduled date', N'Scheduled date')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openInspectionFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openInspectionFound', N'Open inspection found', N'Open inspection found', N'Open inspection found', N'Open inspection found')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openInspectionFoundWithStatusMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openInspectionFoundWithStatusMsg',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.'
+    )
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openExisting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openExisting',
+        N'Open existing',
+        N'Open existing',
+        N'Open existing',
+        N'Open existing'
+    )
+END;
