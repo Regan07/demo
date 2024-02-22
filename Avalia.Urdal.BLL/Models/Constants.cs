@@ -115,6 +115,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
         public const int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
+        public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
@@ -284,7 +285,8 @@ namespace Avalia.Urdal.BLL.Models
 
         public const int EVENT_TYPE_DEVIATION = 1;
 
-        public const string EARNING = "earning";
+        //public const string EARNING = "earning";
+        public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";

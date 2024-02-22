@@ -1094,17 +1094,34 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 _con.Open();
                 string query = @"
-                    Select CustomerCallHistory.*
+                    Select CustomerCallHistory.Id
+	                    ,CustomerCallHistory.UserId
+                        ,CustomerCallHistory.[Date]
+	                    ,CustomerCallHistory.StatusBefore
+	                    ,CustomerCallHistory.StatusAfter As StatusAfterOriginal
+	                    ,IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0, CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore) as StatusAfter
+	                    ,CustomerCallHistory.LeadId
+	                    ,CustomerCallHistory.NoteId
 	                    ,LeadStatus.Name as Lead_Status_After_Name
 	                    ,LeadStatus.Color as Lead_Status_After_Color
                     from CustomerCallHistory 
-                    Left join LeadStatus ON LeadStatus.Id = CustomerCallHistory.StatusAfter
+                    Left join LeadStatus ON LeadStatus.Id = IIF(CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0 , CustomerCallHistory.StatusAfter, CustomerCallHistory.StatusBefore)
                     LEFT JOIN [Lead] ON [Lead].Id = CustomerCallHistory.LeadId
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)
-                        AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
+                        AND ((CustomerCallHistory.StatusBefore is not null AND CustomerCallHistory.StatusBefore != 0) OR (CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0))
                     ";
+                List<string> ResultGroupTypeList = new List<string>() { "calls_by_user", "calls_by_user_and_status" };
+                if (ResultGroupTypeList.Contains(filter.ResultGroupType))
+                {
+                    query += "AND (@userIds = '' OR (CustomerCallHistory.UserId IN (SELECT value FROM OPENJSON(@userIds))))";
+                } else
+                {
+                    query += @"
+                            AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
+                            ";
+                }
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@dateFrom", filter.StartDate);
@@ -1131,11 +1148,18 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                     Left join MailTemplate ON MailTemplate.Id = MailSentHistory.TemplateId
                     Where (MailSentHistory.TemplateId is not null AND MailSentHistory.TemplateId != 0)
 	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
-	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)";
+	                    AND (CAST(MailSentHistory.[SentOn] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                        AND (@userIds = '' OR (MailSentHistory.SentBy IN (SELECT value FROM OPENJSON(@userIds))))";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@dateFrom", filter.StartDate);
                 parameters.Add("@dateTill", filter.EndDate);
+                string userIds = string.Empty;
+                if (filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    userIds = JsonConvert.SerializeObject(filter.UserIds);
+                }
+                parameters.Add("@userIds", userIds);
                 return await _con.QueryAsync<MailHistoryByMailTemplatesReportResult>(query, parameters, commandType: CommandType.Text);
             }
         }

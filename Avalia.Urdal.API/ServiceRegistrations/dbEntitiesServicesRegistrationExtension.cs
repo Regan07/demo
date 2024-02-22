@@ -880,6 +880,17 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();
 
+            services.AddScoped<IDBRepository<HourCostMatrix>, DBRepository<HourCostMatrix>>();
+            services.AddScoped<IPDOData<HourCostMatrix>, PDOData<HourCostMatrix>>();
+
+            services.AddScoped<IDBRepository<FieldCustomization>, DBRepository<FieldCustomization>>();
+            services.AddScoped<IPDOData<FieldCustomization>, PDOData<FieldCustomization>>();
+
+            services.AddScoped<IDBRepository<CustomerFixedPricing>, DBRepository<CustomerFixedPricing>>();
+            services.AddScoped<IPDOData<CustomerFixedPricing>, PDOData<CustomerFixedPricing>>();
+
+            services.AddScoped<IDBRepository<ProjectFixedPricing>, DBRepository<ProjectFixedPricing>>();
+            services.AddScoped<IPDOData<ProjectFixedPricing>, PDOData<ProjectFixedPricing>>();
         }
     }
 }

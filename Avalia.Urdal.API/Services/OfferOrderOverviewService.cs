@@ -323,6 +323,9 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices.GetUserId();
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
+
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
@@ -402,6 +405,8 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices.GetUserId();
                                 contentProduct.OrderIndex = orderIndexObj.order_index;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
 
                                 if (productObj.IsPackage)
                                 {
@@ -602,6 +607,10 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
             orderOverview.Discount = orderProduct.Discount ?? 0;
             orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
+            orderOverview.CostEarning_Percentage = orderProduct.CostEarning_Percentage ?? 0;
+
+            //calcuate the sale price with cost margin
+            orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
             if (orderProduct.ProductId != 0 && (offerObj.HasFixedPrice != null && offerObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
             {
@@ -609,6 +618,14 @@ namespace Avalia.Urdal.API.Services
                 if (orderHourPricing != null)
                 {
                     orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _offerProductsRepository.Update(orderProduct);
                 }
             }
 
@@ -626,6 +643,10 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Base_Price = orderOverview.Net_Price;
                 }
             }
+
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
             //if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -729,6 +750,34 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.DG = orderOverview.DB * 100 / sumExVat;
             }
             return orderOverview;
+        }
+
+        public decimal? DoSalePriceCalculationWithCostMargin(OfferOrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            ////calculate saleprice with costprice earning if exists
+            if (orderOverview.CostEarning_Percentage == null)
+            {
+                orderOverview.CostEarning_Percentage = 0;
+            }
+            if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
+            {
+                //if the costearning is available, calculate the earning and set to sale price
+                orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+            }
+            return orderOverview.Base_Price;
+        }
+
+        public decimal? GetCostMarginFromCostAndSalePrice(OfferOrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
+            {
+                decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
+                orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return orderOverview.CostEarning_Percentage;
         }
 
         //private async Task<Customer> getInvoiceCustomer(int offer_id)
@@ -1019,7 +1068,7 @@ namespace Avalia.Urdal.API.Services
                     var orderEarningAndDiscounts = await _offerEarningAndDiscountRepository.GetMultiple(x => x.OfferId == orderProduct.OrderId
                                                                                                         && x.ModuleType == Constants.PRODUCT);
 
-                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                     var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -1030,7 +1079,7 @@ namespace Avalia.Urdal.API.Services
                         || earningWithoutGroupSelected != null
                         || discountWithoutGroupSelected != null)
                     {
-                        var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                        var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
                         bool isOfferEarningSet = false;
                         try
                         {

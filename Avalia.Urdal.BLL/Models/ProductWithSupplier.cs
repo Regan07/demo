@@ -3,6 +3,7 @@ using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -15,6 +16,9 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithWorkflowWIN : Product
     {
         public bool ProductWorkflow_Is_Generate_Win { get; set; }
+        public decimal? UnitQty { get; set; }
+        public int? UnitMatrixId { get; set; }
+        public decimal? MinQty { get; set; }
     }
 
     public class PackageProduct
@@ -34,6 +38,9 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnCustomerOrder { get; set; }
         public string SupplierArticleNumber { get; set; }
+
+        //
+        public List<UnitMatrixViewModel> UnitMatrices { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct

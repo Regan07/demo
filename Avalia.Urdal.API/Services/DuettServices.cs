@@ -29,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IInvoicePdfServices _invoicePdfServices;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
+
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
@@ -38,7 +40,9 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
-            IInvoicePdfServices invoicePdfServices)
+            IInvoicePdfServices invoicePdfServices,
+            IPricesCalculationServices pricesCalculationServices
+            )
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
@@ -49,7 +53,9 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
             _invoicePdfServices = invoicePdfServices;
+            _pricesCalculationServices = pricesCalculationServices;
         }
+
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
             string url = "api.duett.no/Customer/V1";
@@ -180,8 +186,11 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.InvoiceCurrencyId, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();

@@ -67,9 +67,11 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
-        
+
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
@@ -127,6 +129,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProjectStatusList> projectStatusRepo,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+            IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
@@ -182,6 +186,8 @@ namespace Avalia.Urdal.API.Services
             _orderChecklistRepository = orderChecklistRepository;
             _projectStatusRepo = projectStatusRepo;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _projectFixedPricingRepository = projectFixedPricingRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingHourPricingRepository = buildingHourPricingRepository;
@@ -695,6 +701,8 @@ namespace Avalia.Urdal.API.Services
             FileInfo file = new FileInfo(filePath);
             var translations = await _translationRepo.GetAll();
 
+            var orderStatusList = await GetOrderStatusWithTranslationText();
+
             var lang = _authServices.GetSystemLang();
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -789,7 +797,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0, orderStatusList);
                                     break;
                                 case "totalhours":
                                     {
@@ -1876,17 +1884,20 @@ namespace Avalia.Urdal.API.Services
                 obj.Number = await getNumber();
             }
 
-
+            Customer customerObj = null;
             if (obj.CustomerId > 0)
             {
-                var customerObj = await _customersRepository.GetSingle(x => x.Id == obj.CustomerId);
-                if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                customerObj = await _customersRepository.GetSingle(x => x.Id == obj.CustomerId);
+                if (customerObj != null)
                 {
-                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
-                }
-                else
-                {
-                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                    if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
+                    }
                 }
             }
             else
@@ -2031,7 +2042,7 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _ordersRepository.Add(obj);
 
-            if(wasAddedFromBuilding)
+            if (wasAddedFromBuilding)
             {
                 // clone pricing options
                 var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == building_id);
@@ -2071,12 +2082,27 @@ namespace Avalia.Urdal.API.Services
 
             if (newObj.Project_Id > 0)
             {
+                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                if(projectObj != null)
+                {
+                    newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                    newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                    newObj = await _ordersRepository.Update(newObj);
+                }
                 // clone the earnings and discounts from project
                 await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
             }
             else if (newObj.CustomerId > 0)
             {
+                if(customerObj != null)
+                {
+                    newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                    newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                    newObj = await _ordersRepository.Update(newObj);
+                }
                 await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
             }
             //do auto add products
             if (!isfrompartialcredit)
@@ -2487,6 +2513,80 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<List<OrderStatusWithTranslationText>> GetOrderStatusWithTranslationText()
+        {
+
+            var orderStatusList = await _orderStatusRepo.GetAll();
+            var results = new List<OrderStatusWithTranslationText>();
+            if (orderStatusList != null && orderStatusList.Any())
+            {
+                var conditionQueries = new List<string>();
+                foreach (var offerStatus in orderStatusList)
+                {
+                    if (offerStatus.IsInternal == true)
+                    {
+                        var translationProps = offerStatus.Name.Split(".");
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+                            var key = translationProps[2];
+
+                            var condionQuery = $"(SectionKey = '{sectionKey}' AND [Key] = '{key}')";
+
+                            conditionQueries.Add(condionQuery);
+                        }
+                    }
+                }
+
+                var translationGetQuery = @"SELECT [Id]
+                                                  ,[SectionKey]
+                                                  ,[Key]
+                                                  ,[En_Value]
+                                                  ,[No_Value]
+                                                  ,[Po_Value]
+                                                  ,[Sw_Value]
+                                              FROM [Translation]";
+
+                if (conditionQueries.Any())
+                {
+                    translationGetQuery += $" Where {string.Join(" OR ", conditionQueries)}";
+                }
+
+                var parameters = new DynamicParameters();
+
+                var translations = await _dBProcedureRepository.ExecuteCustomScript<Translation>(translationGetQuery, parameters);
+
+
+                foreach (var offerStatus in orderStatusList)
+                {
+                    var record = JsonConvert.DeserializeObject<OrderStatusWithTranslationText>(JsonConvert.SerializeObject(offerStatus));
+
+                    if (record.IsInternal == true)
+                    {
+                        if (translations != null && translations.Any())
+                        {
+                            var translationProps = record.Name.Split(".");
+                            if (translationProps != null && translationProps.Any() && translationProps.Length == 3)
+                            {
+                                var sectionKey = translationProps[1];
+                                var key = translationProps[2];
+
+                                var translationObj = translations.FirstOrDefault(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                                if (translationObj != null)
+                                {
+                                    record.TranslationObj = CommonHelper.ToDictionary<object>(translationObj);
+                                }
+                            }
+                        }
+                    }
+
+                    results.Add(record);
+                }
+            }
+
+            return results;
+        }
+
         private async Task copyNestedItemFromOrderToOrder(Order order, IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
         {
             var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
@@ -2619,9 +2719,62 @@ namespace Avalia.Urdal.API.Services
                     var orderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
                     foreach (var item in orderEarningAndDiscounts)
                     {
+                        item.Id = 0;
                         item.OrderId = orderId;
                     }
                     await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId)
+        {
+            if (projectId > 0)
+            {
+                var projectFixedPricings = await _projectFixedPricingRepository.GetMultiple(x => x.ProjectId == projectId);
+                if (projectFixedPricings != null && projectFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var projectHourPricing in projectFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = projectHourPricing.Type,
+                            ProductId = projectHourPricing.ProductId,
+                            WorkTypeId = projectHourPricing.WorkTypeId,
+                            SalePrice = projectHourPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerFixedPricings != null && customerFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in customerFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
                 }
             }
         }

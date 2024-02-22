@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IDBRepository<User> usersRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
+
         public EHFServices(
             ILoggerManager logger,
             ISmtpMailboxServices smtpMailboxServices,
@@ -44,7 +46,7 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            ICurrencyServices currencyServices, IDBRepository<User> usersRepository)
+            ICurrencyServices currencyServices, IDBRepository<User> usersRepository, IPricesCalculationServices pricesCalculationServices)
         {
             _logger = logger;
             _smtpMailboxServices = smtpMailboxServices;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             this.usersRepository = usersRepository;
+            _pricesCalculationServices = pricesCalculationServices;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -155,8 +158,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, systemConfig);

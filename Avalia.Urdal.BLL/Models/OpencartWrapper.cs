@@ -13,6 +13,14 @@ namespace Avalia.Urdal.BLL.Models
             public List<string> error { get; set; }
             public T data { get; set; }
         }
+
+        public class OpencartRootObject
+        {
+            public int success { get; set; }
+            public List<string> error { get; set; }
+            public Dictionary<string, List<OpencartCategory>> data { get; set; }
+        }
+        
         public class OpencartApiResultAsList<T>
         {
             public List<T> data { get; set; }
@@ -315,6 +323,11 @@ namespace Avalia.Urdal.BLL.Models
             public int column { get; set; }
             public int top { get; set; }
             public List<int> category_layout { get; set; }
+        }
+
+        public class OpencartCategoryList
+        {
+            public Dictionary<int?, List<OpencartCategory>> data { get; set; }
         }
 
         public class OpencartCategory

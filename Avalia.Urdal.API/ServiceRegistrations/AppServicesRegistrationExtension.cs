@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
@@ -158,6 +159,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ISmtp2GoServices, Smtp2GoServices>();
 
+            services.AddScoped<IPricesCalculationServices, PricesCalculationServices>();
+
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
@@ -165,6 +168,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IInvoiceHangfireServices, InvoiceHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
+            services.AddScoped<ICustomerHangfireServices, CustomerHangfireServices>();
         }
     }
 }

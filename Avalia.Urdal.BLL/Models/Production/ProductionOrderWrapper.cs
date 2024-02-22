@@ -62,6 +62,7 @@ namespace Avalia.Urdal.BLL.Models.Production
         public string Product_Number { get; set; }
         public string Product_Barcode { get; set; }
         public string Status_Text { get; set; }
+        public DateTime? Completed_At { get; set; }
         public bool Having_Return_Production { get; set; }
         public int ChecklistCount { get; set; }
         public decimal CompletedChecklistPercentage { get; set; }

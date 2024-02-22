@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Services
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
             {
-                body = await replacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
                 if (body.Contains(footerPlaceholder))
                 {
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
             {
-                subject = await replacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
+                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
             }
             return subject;
         }
@@ -59,12 +59,12 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _defaultSmsContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null)
             {
-                body = await replacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
             }
             return body;
         }
 
-        private async Task<string> replacePlaceHoldersValues (string body, int module, int recordId)
+        public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId)
         {
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);

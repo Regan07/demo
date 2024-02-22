@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
 
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> building,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
+            IPricesCalculationServices pricesCalculationServices,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration,
@@ -102,6 +104,8 @@ namespace Avalia.Urdal.API.Services
             _rentalAttachmentFileRepository = rentalAttachmentFileRepository;
             _orderBuildingRepository = orderBuilding;
             _buildingRepository = building;
+
+            _pricesCalculationServices = pricesCalculationServices;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -429,7 +433,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 listOfInvoiceItems = listOfInvoiceItems.Where(x => x.Parent_Row == null || (x.Parent_Row != null && x.Parent_Row <= 0));
-                creationModel.TotalValues = CalculateTotalValues(listOfInvoiceItems.ToList());
+                creationModel.TotalValues = await CalculateTotalValues(invoiceObj, listOfInvoiceItems.ToList());
                 creationModel.InvoiceEquipmentModel = invoiceEquipmentsList;
                 if (creationModel.CustomerAddressData != null)
                 {
@@ -519,34 +523,34 @@ namespace Avalia.Urdal.API.Services
                 string base64Content = string.Empty;
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DEFAULT)
                 {
-                    base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URDAL)
                 {
-                    base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH)
                 {
-                    base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
                 {
-                    base64Content = dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER)
                 {
-                    base64Content = PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE)
                 {
                     var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                     var buildingIds = orderBuildings.Select(building => building.Building_Id).ToArray();
                     var result = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
-                    base64Content = SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, (List<Building>)result);
+                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, (List<Building>)result);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
                 {
-                    base64Content = AndheimInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await AndheimInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 return base64Content;
             }
@@ -668,7 +672,12 @@ namespace Avalia.Urdal.API.Services
             }
             // Get invoice total
             footerText = footerText.Replace("{{comments}}", comments);
-            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
+            var standardInvoiceText = generalSetting.Standard_Invoice_Text;
+            if (locale.ToString().ToLower() == "en" && !string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text_English))
+            {
+                standardInvoiceText = generalSetting.Standard_Invoice_Text_English;
+            }
+            footerText = footerText.Replace("{{standard_invoice_text}}", standardInvoiceText);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", postAddress);
@@ -677,6 +686,23 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
             footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
+            
+            string currencyCode = systemConfig.DefaultCurrency;
+
+            if (invoiceObj.InvoiceCurrencyId != null)
+            {
+                var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);
+                if(currencyObj != null)
+                {
+                    currencyCode = currencyObj.Name;
+                }
+            }
+            if(string.IsNullOrEmpty(currencyCode))
+            {
+                currencyCode = "NOK";
+            }
+
+            footerText = footerText.Replace("{{currency_code}}", currencyCode);
             if (systemConfig.DontGenerateKidInInvoice == true)
             {
                 footerText = footerText.Replace("{{kidNumber}}", "");
@@ -747,7 +773,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems)
+        public async Task<InvoiceTotalValues> CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
             InvoiceTotalValues totalValues = new InvoiceTotalValues();
             decimal calculateMVA = 0;
@@ -770,8 +796,9 @@ namespace Avalia.Urdal.API.Services
             totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum > 0 ? totalValues.Sum : 1)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(grandTotal, MidpointRounding.AwayFromZero);
-            totalValues.Rounding_Value = Math.Round(totalSumRoundedValue - grandTotal, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.InvoiceCurrencyId, grandTotal);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            totalValues.Rounding_Value = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             totalValues.InvoiceTotal = grandTotal;
             totalValues.DG_Percentage = totalValues.DG;
@@ -948,6 +975,8 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "assignment", SectionKey = "order", Key = "assignment" });
             translations.Add(new InvoiceReportTranslatons() { Property = "address", SectionKey = "boligmappa", Key = "address" });
             translations.Add(new InvoiceReportTranslatons() { Property = "assignmentAddress", SectionKey = "order", Key = "assignmentAddress" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminder", SectionKey = "invoicePdf", Key = "paymentReminder" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminderMessage", SectionKey = "invoicePdf", Key = "paymentReminderMessage" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -977,7 +1006,7 @@ namespace Avalia.Urdal.API.Services
             return _authServices.IsAdmin();
         }
 
-        private string defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1041,8 +1070,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -1064,6 +1094,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
@@ -1151,7 +1182,7 @@ namespace Avalia.Urdal.API.Services
                             " + payload.CustomerAddressObjData.Address2 + @"
                           </div>
                           <div class='col-xs-12'>
-                            " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                            " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                           </div>
                           <div class='clearfix'></div>
                         </div>
@@ -1254,10 +1285,8 @@ namespace Avalia.Urdal.API.Services
                     </div>
                     <div class='row'>
                       <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
-                        <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
-                        <p>
-                          Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.
-                        </p>
+                        <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
+                        <p>" + translation.paymentReminderMessage + @"</p>
                       </div>
                       <div class='col-xs-12 padding-top'>
                         <strong>" + translation.description + @": </strong>" + payload.Comments + @"
@@ -1318,7 +1347,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string truckTechInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> truckTechInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1427,8 +1456,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -1450,6 +1480,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -1539,7 +1570,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -1703,7 +1734,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string dfRentalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> dfRentalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1798,8 +1829,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -1826,6 +1858,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -1924,7 +1957,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2080,7 +2113,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, List<Building> buildings)
         {
             try
@@ -2180,8 +2214,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -2208,6 +2243,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -2297,7 +2333,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2452,7 +2488,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string PrivateCustomerInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> PrivateCustomerInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -2547,8 +2584,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -2575,6 +2613,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     comments = payload.Comments;
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -2664,7 +2703,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
@@ -2812,7 +2851,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             string getHeaders = string.Empty;
@@ -2873,8 +2913,9 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             string dueDate = string.Empty;
             if(payload.Due_Date != null)
@@ -2896,6 +2937,7 @@ namespace Avalia.Urdal.API.Services
             {
                 reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
+            var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -3015,7 +3057,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12 pl-3'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                 <div class='clearfix'></div>
                             </div>
@@ -3116,10 +3158,8 @@ namespace Avalia.Urdal.API.Services
                             <div class='clearfix'></div>
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
-                            <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
-                            <p>
-                                Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.
-                            </p>
+                                <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
+                                <p>" + translation.paymentReminderMessage + @"</p>
                             </div>
                             <div class='col-xs-12 padding-top project-title-space'>
                             <strong>" + translation.projectTitle + @": </strong>" + payload.ProjectNameNumber + @"
@@ -3211,7 +3251,7 @@ namespace Avalia.Urdal.API.Services
             return content;
         }
 
-        private string AndheimInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> AndheimInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -3320,8 +3360,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -3343,6 +3384,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
+                var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -3432,7 +3474,7 @@ namespace Avalia.Urdal.API.Services
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
                                 <div class='col-xs-12'>
-                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
                                 </div>
                                </div>
                             </div>
