@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Controllers
                                 workflowStates = new List<int>();
                             }
 
-                            if (workflowStates != null && workflowStates.Any() && workflowStates.Contains(model.NewStatusId))
+                            if (workflowStates != null && workflowStates.Any())
                             {
                                 var lastStatus = workflowStates.Last();
 
@@ -342,38 +342,41 @@ namespace Avalia.Urdal.API.Controllers
                                     model.NewStatusId = lastStatus;
                                 }
 
-                                var workFlowStateObj = await workflowStateRepo.GetById(model.NewStatusId);
-
-                                if (workFlowStateObj != null)
+                                if (workflowStates.Contains(model.NewStatusId))
                                 {
-                                    var oldState = orderItem.Status;
+                                    var workFlowStateObj = await workflowStateRepo.GetById(model.NewStatusId);
 
-                                    var newState = workFlowStateObj.Id;    
-
-                                    if (oldState == lastStatus || newState == oldState)
+                                    if (workFlowStateObj != null)
                                     {
-                                        // status is not changed or if the item is already completed, then don't do anythuing
-                                    } 
-                                    else
-                                    {
-                                        orderItem.Status = newState;
-                                        orderItem.Comments = model.Comments;
-                                        orderItem.User_Id = model.User_Id;
-                                        orderItem.Date_On = model.Date_On;
+                                        var oldState = orderItem.Status;
 
-                                        if (newState == lastStatus)
+                                        var newState = workFlowStateObj.Id;    
+
+                                        if (oldState == lastStatus || newState == oldState)
                                         {
-                                            orderItem.Produced = orderItem.In_Production;
+                                            // status is not changed or if the item is already completed, then don't do anythuing
+                                        } 
+                                        else
+                                        {
+                                            orderItem.Status = newState;
+                                            orderItem.Comments = model.Comments;
+                                            orderItem.User_Id = model.User_Id;
+                                            orderItem.Date_On = model.Date_On;
+
+                                            if (newState == lastStatus)
+                                            {
+                                                orderItem.Produced = orderItem.In_Production;
+                                            }
+
+                                            var newItem = await _commonManipulations.Update(orderItem);
+
+                                            //add history
+                                            await productionOrderServices.AddOrderItemHistory(newItem, true);
+
+                                            result.Add(newItem);
+
+                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
                                         }
-
-                                        var newItem = await _commonManipulations.Update(orderItem);
-
-                                        //add history
-                                        await productionOrderServices.AddOrderItemHistory(newItem, true);
-
-                                        result.Add(newItem);
-
-                                        await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
                                     }
                                 }
                             }
