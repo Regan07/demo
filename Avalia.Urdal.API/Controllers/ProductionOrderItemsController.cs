@@ -335,6 +335,13 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (workflowStates != null && workflowStates.Any() && workflowStates.Contains(model.NewStatusId))
                             {
+                                var lastStatus = workflowStates.Last();
+
+                                if (model.CompleteItem == true)
+                                {
+                                    model.NewStatusId = lastStatus;
+                                }
+
                                 var workFlowStateObj = await workflowStateRepo.GetById(model.NewStatusId);
 
                                 if (workFlowStateObj != null)
@@ -343,7 +350,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                     var newState = workFlowStateObj.Id;    
 
-                                    if (oldState == workflowStates.Last() || newState == oldState)
+                                    if (oldState == lastStatus || newState == oldState)
                                     {
                                         // status is not changed or if the item is already completed, then don't do anythuing
                                     } 
@@ -354,7 +361,7 @@ namespace Avalia.Urdal.API.Controllers
                                         orderItem.User_Id = model.User_Id;
                                         orderItem.Date_On = model.Date_On;
 
-                                        if (newState == workflowStates.Last())
+                                        if (newState == lastStatus)
                                         {
                                             orderItem.Produced = orderItem.In_Production;
                                         }

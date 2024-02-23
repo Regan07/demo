@@ -15,6 +15,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public int OrderItemId { get; set; }
         public int NewStatusId { get; set; }
+        public bool? CompleteItem { get; set; }
         public virtual int? User_Id { get; set; }
         public virtual string Comments { get; set; }
         public virtual decimal? Produced { get; set; }
