@@ -359,9 +359,20 @@ namespace Avalia.Urdal.API.Controllers
                                         else
                                         {
                                             orderItem.Status = newState;
-                                            orderItem.Comments = model.Comments;
-                                            orderItem.User_Id = model.User_Id;
-                                            orderItem.Date_On = model.Date_On;
+                                            if (!string.IsNullOrEmpty(model.Comments))
+                                            {
+                                                orderItem.Comments = model.Comments;
+                                            }
+
+                                            if (model.User_Id != null && model.User_Id > 0)
+                                            {
+                                                orderItem.User_Id = model.User_Id;
+                                            }
+
+                                            if (model.Date_On != null)
+                                            {
+                                                orderItem.Date_On = model.Date_On;
+                                            }
 
                                             if (newState == lastStatus)
                                             {
