@@ -9,8 +9,18 @@ namespace Avalia.Urdal.BLL.Models
 
     public class ProductionOrderItemsChangeStateModel
     {
-        public List<int> Ids { get; set; }
-        public string ChangeItemStateTo { get; set; } // prev, next, complete
+        //public List<int> Ids { get; set; }
+        //public string ChangeItemStateTo { get; set; } // prev, next, complete
+
+
+        public int OrderItemId { get; set; }
+        public int NewStatusId { get; set; }
+        public virtual int? User_Id { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual decimal? Produced { get; set; }
+        public virtual DateTime? Date_On { get; set; }
+        
+        //
         public int? WarehouseId { get; set; }
         public int? LocationId { get; set; }
     }
