@@ -497,6 +497,10 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+                        if (item.KickBack == null)
+                        {
+                            item.KickBack = 0;
+                        }
                         var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
