@@ -4428,6 +4428,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductionProductUsage table.
+    /// </summary>
+    [Table("ProductionProductUsage", Schema = "dbo")]
+    public partial class ProductionProductUsage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductionOrderId { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int? WarehosueId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual bool? IsUsed { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the ReturnProduction table.
     /// </summary>
     [Table("ReturnProduction", Schema = "dbo")]
