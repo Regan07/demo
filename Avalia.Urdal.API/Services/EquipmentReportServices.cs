@@ -657,10 +657,13 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     var columnIndex = 0;
                     Equipment model = new Equipment();
+                    
+                    // A
                     // Id
                     model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); ;
                     columnIndex++;
 
+                    // B
                     {
                         // Name
                         var customerNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
@@ -672,6 +675,7 @@ namespace Avalia.Urdal.API.Services
                         columnIndex++;
                     }
 
+                    // C
                     {
                         // Name
                         if ((model.Customer_Id == null || model.Customer_Id == 0))
@@ -686,22 +690,27 @@ namespace Avalia.Urdal.API.Services
                         columnIndex++;
                     }
 
+                    // D
                     // Number
                     var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
+                    // E
                     // Number
                     var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
+                    // F
                     // Number
                     model.Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // G
                     // Machine
                     model.Machine = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // H
                     {
                         // Type
                         var typeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -712,6 +721,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         columnIndex++;
                     }
+
+                    // I
                     {
                         // Fabricate_Id
                         var fabricateName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -722,6 +733,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         columnIndex++;
                     }
+
+                    // J
                     {
                         // Model_Id
                         var modelName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -732,49 +745,60 @@ namespace Avalia.Urdal.API.Services
                         }
                         columnIndex++;
                     }
-                    
+
+                    // K
                     // Serial_Number
                     model.Serial_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // L
                     // Barcode
                     model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // M
                     // ServiceInterval
                     model.ServiceInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
-                    
+
+                    // N
                     // IsActive
                     model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
-                    
+
+                    // O
                     // AvailableForRental
                     model.AvailableForRental = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
-                    
+
+                    // P
                     // Info
                     model.Info = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // Q
                     // Comment
                     model.Comment = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
-                    
+
+                    // R
                     // FollowUp
                     model.FollowUp = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
-                   
+
+                    // S
                     // CalculatedNextVisitDate
                     model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
                     
                     if (equipmenntAsMachine)
                     {
+                        // T
                         // Pnr
                         model.Pnr = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // U
                         {
                             // Category_Id
                             var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -786,27 +810,32 @@ namespace Avalia.Urdal.API.Services
                             columnIndex++;
                         }
                         
+                        // V
                         // Model_Details
                         model.Model_Details = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
+                        // W
                         // Location
                         model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        
+                        // X
                         // HourMeter
                         model.HourMeter = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // Y
                         // ServiceInterval
                         model.Year = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // Z
                         // Swl
                         model.Swl = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
+                        // AA
                         // DeactivateNotification
                         model.DeactivateNotification = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
@@ -814,6 +843,7 @@ namespace Avalia.Urdal.API.Services
                     } 
                     else
                     {
+                        // T
                         {
                             // Refrigerant_Id
                             var refrigerantName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -825,34 +855,42 @@ namespace Avalia.Urdal.API.Services
                             columnIndex++;
                         }
                         
+                        // U
                         // Refrigerant_Volume
                         model.Refrigerant_Volume = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // V
                         // Cooling_Performance
                         model.Cooling_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
+                        // W
                         // Heat_Performance
                         model.Heat_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
+                        // X
                         // Warrenty_Due
                         model.Warrenty_Due = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); 
                         columnIndex++;
                         
+                        // Y
                         // Install_Date
                         model.Install_Date = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // Z
                         // LeakInterval
                         model.LeakInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
+                        // AA
                         // Unit_Placement
                         model.Unit_Placement = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
+                        // AB
                         // IsServiceAgreement
                         model.IsServiceAgreement = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
