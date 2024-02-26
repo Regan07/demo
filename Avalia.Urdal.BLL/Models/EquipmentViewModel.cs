@@ -25,6 +25,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentInspectionStatus { get; set; }
 
         public int EquipmentInspectionId { get; set; }
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
     }
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel

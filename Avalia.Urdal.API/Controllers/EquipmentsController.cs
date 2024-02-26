@@ -143,6 +143,23 @@ namespace Avalia.Urdal.API.Controllers
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
 
+                if (model.Model_Id != 0)
+                {
+                    var modelObj = await _equipmentModelRepository.GetById((int)model.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                }
+                if (model.Fabricate_Id != 0)
+                {
+                    var fabricateObj = await _equipmentFabricateRepository.GetById((int)model.Fabricate_Id);
+                    if (fabricateObj != null)
+                    {
+                        model.Fabricate_Name = fabricateObj.Name;
+                    }
+                }
+
                 // If Inspection By Order
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
