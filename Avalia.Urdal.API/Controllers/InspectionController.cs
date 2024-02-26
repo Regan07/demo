@@ -104,6 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             InspectionSearchRequest paginationRequest)
         {
             int start = paginationRequest.page;
+            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
             int length = paginationRequest.rowsPerPage;
             int offset = (start * length) - length;
             if (offset < 0)
@@ -140,7 +141,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Inspection>> Post([FromServices] IDBProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
@@ -159,7 +162,17 @@ namespace Avalia.Urdal.API.Controllers
                 await Task.Run(() => createDefaultChecklists(newObj));
             }
 
-            return newObj;
+            if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
+            {
+                var orderEquipment = new OrderEquipment()
+                {
+                    Order_Id = newObj.OrderId  ?? 0,
+                    Equipment_Id = newObj.EquipmentId ?? 0
+                };
+                await orderEquipmentRepo.Add(orderEquipment);
+            }
+
+                return newObj;
         }
 
         [HttpPut("{id}")]
