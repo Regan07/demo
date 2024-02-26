@@ -1484,3 +1484,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'price
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'useGlobalSettings', N'Use global settings', N'Use global settings', N'Use global settings', N'Use global settings')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'pricesInfo' AND [Key] = 'setCostEnabled')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'setCostEnabled', N'It is a cost price customer. Cannot set margins or discounts.', N'Dette er en kostpris kunde. Rabatter og marginer er deaktivert. Vennligst endre kundetype for å aktivere dette', N'It is a cost price customer. Cannot set margins or discounts.', N'It is a cost price customer. Cannot set margins or discounts.')
+END;
