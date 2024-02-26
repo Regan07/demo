@@ -192,5 +192,34 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost]
+        [Route("bulk_save/{order_id}")]
+        public async Task<ActionResult<bool>> BulkUpdate(int order_id, [FromBody] List<ProductionProductUsage> list)
+        {
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Qty != null && list[i].Qty != 0 
+                        && list[i].WarehouseId != null && list[i].WarehouseId != 0
+                        && list[i].LocationId != null && list[i].LocationId != 0
+                        && list[i].ProductId != 0)
+                    {
+                        list[i].ProductionOrderId = order_id;
+                        if (list[i].Id != 0)
+                        {
+                            await _dBRepository.Update(list[i]);
+                        }
+                        else
+                        {
+                            await _dBRepository.Add(list[i]);
+                        }
+                    }
+
+                }
+            }
+            return true;
+        }
     }
 }
