@@ -4412,7 +4412,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsKickback { get; set; }
         public virtual string Description { get; set; }
         public virtual int? RentalPercentage { get; set; }
-        public virtual string ProfileImageUrl { get; set; }
+        public virtual string? ProfileImageUrl { get; set; }
     }
 
     /// <summary>
