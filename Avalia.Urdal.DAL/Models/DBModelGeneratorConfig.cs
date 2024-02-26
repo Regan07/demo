@@ -4438,7 +4438,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductionOrderId { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual int? WarehosueId { get; set; }
+        public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
         public virtual decimal? Qty { get; set; }
         public virtual bool? IsUsed { get; set; }

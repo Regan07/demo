@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -51,6 +53,27 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("use_production_product/{id}")]
+        public async Task<ActionResult<ProductionProductUsage>> UseProductionProduct(
+            [FromServices] IReturnProductionServices returnProductionServices,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var stockAdjusted = await returnProductionServices.UseProductionProduct(obj, 2);
+
+                obj.IsUsed = true;
+                await _dBRepository.Update(obj);
+
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
 
         [HttpGet("get_by_order/{order_id}")]
@@ -65,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             if (productionProductsUsage != null && productionProductsUsage.Any())
             {
                 var productIds = productionProductsUsage.Select(x => x.ProductId).ToList();
-                var warehosueIds = productionProductsUsage.Select(x => x.WarehosueId ?? 0).ToList();
+                var warehosueIds = productionProductsUsage.Select(x => x.WarehouseId ?? 0).ToList();
                 var locationIds = productionProductsUsage.Select(x => x.LocationId ?? 0).ToList();
 
                 var products = await productsRepo.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithName>(x => productIds.Contains(x.Id));
@@ -83,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.ProductName = productObj.Name;
                     }
 
-                    var warehosueObj = warehosues.FirstOrDefault(x => x.Id  == item.WarehosueId);
+                    var warehosueObj = warehosues.FirstOrDefault(x => x.Id  == item.WarehouseId);
                     if (warehosueObj != null)
                     {
                         item.WarehouseName = warehosueObj.Name;
@@ -126,8 +149,15 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = await _dBRepository.Update(obj, parameters);
-                return newObj;
+                if (obj.IsUsed == true)
+                {
+                    throw new Exception("Product usage already used...");
+                } 
+                else
+                {
+                    var newObj = await _dBRepository.Update(obj, parameters);
+                    return newObj;
+                }
             }
             else
             {

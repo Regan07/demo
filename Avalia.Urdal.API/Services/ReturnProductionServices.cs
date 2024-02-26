@@ -48,6 +48,71 @@ namespace Avalia.Urdal.API.Services
             _receivedOrdersManipulations = receivedOrdersManipulations;
         }
 
+        public async Task<bool> UseProductionProduct(ProductionProductUsage productionProduct, int transactionId)
+        {
+            if (productionProduct.ProductId != 0 && productionProduct.Qty != null && productionProduct.Qty != 0)
+            {
+                var allproducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => x.Id == productionProduct.ProductId);
+                var allWarehouses = await _warehouseManipulations.GetAll();
+                var allWorkflows = await _productWorkFlowRepository.GetAll();
+
+                bool stockAdjusted = false;
+                decimal stockPrevoiusQty = 0;
+                decimal qtyChange = 0;
+                decimal stockAfterQty = 0;
+                var productObj = allproducts.FirstOrDefault(x => x.Id == productionProduct.ProductId);
+                if (productObj != null)
+                {
+
+                    //need to remove the stock according to FIFO
+                    decimal qty = productionProduct.Qty ?? 0;
+                    decimal qtyToAdjust = qty * -1;
+                    await downAdjustStocksAccordingToFIFOAsyncForProductionProductUsage(productObj, productionProduct, allWorkflows.ToList(), qtyToAdjust);
+
+                    // Adjust directly to Stock Table
+                    var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productionProduct.ProductId
+                        && x.LocationId == productionProduct.LocationId
+                        && x.WarehouseId == productionProduct.WarehouseId);
+
+                    if (stockObj == null)
+                    {
+                        Stock stock = new Stock();
+                        stock.OnStock = productionProduct.Qty ?? 0;
+                        stock.ProductId = productionProduct.ProductId;
+                        stock.WarehouseId = productionProduct.WarehouseId ?? 0;
+                        stock.LocationId = productionProduct.LocationId ?? 0;
+                        await _stockManipulations.Add(stock);
+
+                        qtyChange = productionProduct.Qty ?? 0;
+                        stockAfterQty = stock.OnStock;
+                        stockPrevoiusQty = 0;
+                        stockAdjusted = true;
+                    }
+                    else
+                    {
+                        stockPrevoiusQty = stockObj.OnStock;
+                        stockObj.OnStock = stockObj.OnStock - (productionProduct.Qty ?? 0);
+                        await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
+
+                        qtyChange = productionProduct.Qty ?? 0;
+                        stockAfterQty = stockObj.OnStock;
+                        stockAdjusted = true;
+                    }
+
+                    //add stock history
+                    if (stockAdjusted)
+                    {
+                        decimal productWeight = productObj.Weight ?? 0;
+                        var transactionType = Constants.RETURN_PRODUCTION_SECTION_TAKE; // STOCK_TRANSACTION_TYPE_TAKEN
+                        await AddReturnStockHistoryAsync(productionProduct.ProductId, productWeight, qtyChange, stockAfterQty, stockPrevoiusQty, transactionType, transactionId);
+                    }
+                }
+
+            }
+
+            return true;
+        }
+
         public async Task<ReturnProductionWrapper> ManageReturnAndTakeOutProductAsync(List<ReturnProductionItem> orderItems, ReturnProduction returnProduction,
             ReturnProductionWrapper productionWrapper, int transactionId, int type)
         {
@@ -223,7 +288,7 @@ namespace Avalia.Urdal.API.Services
                                                             && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
                 getExistingItem = list.ToList().OrderBy(x => x.ReceivedOn).FirstOrDefault();
             }
-            else if (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+            else if (getWorkFlow != null && getWorkFlow.Is_Generate_WIN == true)
             {
                 var list = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == item.WarehouseId
                                                         && x.ProductId == item.Product_Id &&
@@ -257,6 +322,56 @@ namespace Avalia.Urdal.API.Services
                     await _receivedOrdersManipulations.Update(getExistingItem);
 
                     await downAdjustStocksAccordingToFIFOAsync(productObj, item, allWorkflows, qtyAfterAdjustment);
+                }
+            }
+        }
+
+        private async Task downAdjustStocksAccordingToFIFOAsyncForProductionProductUsage(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, ProductionProductUsage item, List<ProductWorkFlow> allWorkflows, decimal qtyToAdjust)
+        {
+            WarehouseReceivedOrder getExistingItem = null;
+
+            //var getWorkFlow = allWorkflows.Find(x => x.Id == productObj.Workflow_Id);
+            //if (productObj != null && productObj.BatchRequired)
+            //{
+            //    var list = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+            //                                                && x.LocationId == item.LocationId && x.BatchNumber != null
+            //                                                && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            //    getExistingItem = list.ToList().OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            //}
+            //else if (getWorkFlow != null && getWorkFlow.Is_Generate_WIN == true)
+            //{
+            //    var list = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == item.WarehouseId
+            //                                            && x.ProductId == item.Product_Id &&
+            //                                            x.LocationId == item.LocationId && x.BatchNumber != null
+            //                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            //    getExistingItem = list.ToList().OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            //}
+            //else
+            {
+                var list = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.ProductId
+                                                            && x.LocationId == item.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                getExistingItem = list.ToList().OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            }
+
+            if (getExistingItem != null)
+            {
+
+                decimal adjustedQty = getExistingItem.AdjustedQty ?? 0;
+                decimal qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
+                if (qtyAfterAdjustment >= 0)
+                {
+                    getExistingItem.AdjustedQty = adjustedQty + qtyToAdjust;
+                    await _receivedOrdersManipulations.Update(getExistingItem);
+                }
+                else
+                {
+                    //calculate qty picked
+                    decimal qtyPicked = getExistingItem.ReceivedQty + adjustedQty;
+
+                    getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
+                    await _receivedOrdersManipulations.Update(getExistingItem);
+
+                    await downAdjustStocksAccordingToFIFOAsyncForProductionProductUsage(productObj, item, allWorkflows, qtyAfterAdjustment);
                 }
             }
         }
