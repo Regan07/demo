@@ -761,9 +761,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
             orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
             //orderride the values by customer sale type
@@ -777,13 +774,32 @@ namespace Avalia.Urdal.API.Services
                 if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                 {
                     orderOverview.Base_Price = orderOverview.Net_Price;
+
+                    //when fixed price is set, set no earning marging and discount
+                    orderOverview.CostEarning_Percentage = 0;
+                    orderOverview.Discount = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _orderProductsRepository.Update(orderProduct);
                 }
             }
 
             if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
             {
                 orderOverview.Base_Price = orderOverview.Net_Price;
+
+                //when fixed price is set, set no earning marging and discount
+                orderOverview.CostEarning_Percentage = 0;
+                orderOverview.Discount = 0;
+
+                orderProduct.Discount = 0;
+                orderProduct.CostEarning_Percentage = 0;
+                await _orderProductsRepository.Update(orderProduct);
             }
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
             ////if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -1004,9 +1020,6 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    //calculate the cost earning if it is missing
-                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                     //orderride the values by customer sale type
                     if (customerSaleTypeObj != null)
                     {
@@ -1018,13 +1031,24 @@ namespace Avalia.Urdal.API.Services
                         if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                         {
                             orderOverview.Base_Price = orderOverview.Net_Price;
+
+                            //when fixed price is set, set no earning marging and discount
+                            orderOverview.CostEarning_Percentage = 0;
+                            orderOverview.Discount = 0;
                         }
                     }
 
                     if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
                     {
                         orderOverview.Base_Price = orderOverview.Net_Price;
+
+                        //when fixed price is set, set no earning marging and discount
+                        orderOverview.CostEarning_Percentage = 0;
+                        orderOverview.Discount = 0;
                     }
+
+                    //calculate the cost earning if it is missing
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
@@ -1131,8 +1155,6 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                //calculate the cost earning if it is missing
-                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 //orderride the values by customer sale type
                 if (customerSaleTypeObj != null)
@@ -1145,13 +1167,24 @@ namespace Avalia.Urdal.API.Services
                     if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                     {
                         orderOverview.Base_Price = orderOverview.Net_Price;
+
+                        //when fixed price is set, set no earning marging and discount
+                        orderOverview.CostEarning_Percentage = 0;
+                        orderOverview.Discount = 0;
                     }
                 }
 
                 if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
                 {
                     orderOverview.Base_Price = orderOverview.Net_Price;
+
+                    //when fixed price is set, set no earning marging and discount
+                    orderOverview.CostEarning_Percentage = 0;
+                    orderOverview.Discount = 0;
                 }
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 ////if it is not a rate then set discount #8869
                 //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -2316,9 +2349,6 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                //set the cost margin
-                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                                 //orderride the values by customer sale type
                                 if (customerSaleTypeObj != null)
                                 {
@@ -2330,13 +2360,24 @@ namespace Avalia.Urdal.API.Services
                                     if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                                     {
                                         orderOverview.Base_Price = orderOverview.Net_Price;
+
+                                        //when fixed price is set, set no earning marging and discount
+                                        orderOverview.CostEarning_Percentage = 0;
+                                        orderOverview.Discount = 0;
                                     }
                                 }
 
                                 if (orderOverview.Id == 0 && order != null && order.SetCostPriceToSalePriceAutomatically == true)
                                 {
                                     orderOverview.Base_Price = orderOverview.Net_Price;
+
+                                    //when fixed price is set, set no earning marging and discount
+                                    orderOverview.CostEarning_Percentage = 0;
+                                    orderOverview.Discount = 0;
                                 }
+
+                                //set the cost margin
+                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                                 // get earning and discount from orderEarningAndDiscounts
                                 //20.2.2024 //THIS IS NO LONGER ALIVE, IS OBSELETE
