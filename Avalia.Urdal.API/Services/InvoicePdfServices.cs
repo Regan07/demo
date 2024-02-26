@@ -796,7 +796,7 @@ namespace Avalia.Urdal.API.Services
             totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum > 0 ? totalValues.Sum : 1)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
 
-            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.InvoiceCurrencyId, grandTotal);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, grandTotal);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             totalValues.Rounding_Value = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -1070,7 +1070,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -1456,7 +1456,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -1829,7 +1829,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -2214,7 +2214,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -2584,7 +2584,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -2913,7 +2913,7 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
@@ -3360,7 +3360,7 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.InvoiceCurrencyId, getTotalAmount);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 

@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Services
                 vismaInvoice.Rows.Add(vismaInvoiceItemRow);
             }
 
-            var invoiceTotalAndRoundValue = await _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.InvoiceCurrencyId, invoice.Grand_Total ?? 0);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, invoice.Grand_Total ?? 0);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 

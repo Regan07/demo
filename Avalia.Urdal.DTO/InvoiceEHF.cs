@@ -34,6 +34,7 @@ namespace Avalia.Urdal.DTO
 
         public string Order_Number { get; set; }
         public int? InvoiceCurrencyId { get; set; }
+        public bool? DontDoTotalRounding { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
 

@@ -4559,6 +4559,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Reminder_Due_Date { get; set; }
         public virtual int? Reminder_Payment_Term { get; set; }
         public virtual string PaymentType { get; set; }
+        public virtual bool? DontDoTotalRounding { get; set; }
     }
 
     /// <summary>
