@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+
         [HttpGet("get_by_order/{order_id}")]
         public async Task<ActionResult<List<ProductionProductUsageViewModel>>> GetByOrder(
             [FromServices] IDBRepository<Product> productsRepo,
