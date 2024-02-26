@@ -652,6 +652,10 @@ namespace Avalia.Urdal.API.Services
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
             orderOverview.SupplierId = orderProduct.Supplier_Id;
+            if (orderOverview.KickBack == null)
+            {
+                orderOverview.KickBack = 0;
+            }
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             int additionalRateTaxProductId = 0;
             if (productObj != null)
