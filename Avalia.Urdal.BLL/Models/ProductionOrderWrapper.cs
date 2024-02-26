@@ -1,4 +1,5 @@
-﻿using Microsoft.Graph;
+﻿using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.BLL.Models
@@ -24,5 +25,13 @@ namespace Avalia.Urdal.BLL.Models
         //
         public int? WarehouseId { get; set; }
         public int? LocationId { get; set; }
+    }
+
+    public class ProductionProductUsageViewModel : ProductionProductUsage
+    {
+        public virtual string WarehouseName { get; set; }
+        public virtual string LocationName { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 }

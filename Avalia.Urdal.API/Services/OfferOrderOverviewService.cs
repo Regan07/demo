@@ -641,6 +641,14 @@ namespace Avalia.Urdal.API.Services
                 if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                 {
                     orderOverview.Base_Price = orderOverview.Net_Price;
+
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _offerProductsRepository.Update(orderProduct);
                 }
             }
 

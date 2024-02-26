@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IChemicalListServices, ChemicalListServices>();
             services.AddScoped<IProductionOrderServices, ProductionOrderServices>();
+            services.AddScoped<IReturnProductionServices, ReturnProductionServices>();
 
             services.AddScoped<ICurrencyServices, CurrencyServices>();
 
