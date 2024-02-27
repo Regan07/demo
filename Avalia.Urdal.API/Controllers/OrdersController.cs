@@ -1402,8 +1402,15 @@ namespace Avalia.Urdal.API.Controllers
                         item.SharePoint_Link = null;
                         item.CoBuilder_Folder_SharePoint_Id = string.Empty;
                         item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.UniMicro_Id = 0;
+                        item.Cordel_Id = null;
+                        item.PowerOfficeId = null;
+                        item.PcKasse_Id = null;
+                        item.Ordrestyring_Id = null;
                         item.Tripletex_Id = null;
                         item.Tripletex_Url = null;
+                        item.VismaBusiness_Id = null;
+                        item.BankGuaranteeReminderJobId = null;
                         item.Number = null;
                         item.ParentOfferId = null;
                         item.ChildOfferId = null;
