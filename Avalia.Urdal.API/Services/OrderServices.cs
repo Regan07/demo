@@ -2031,9 +2031,6 @@ namespace Avalia.Urdal.API.Services
                     obj.IsHourlyBased = building.IsHourlyBased;
                     obj.HasFixedPrice = building.HasFixedPrice;
 
-                    obj.HourCostPrice = building.HourCostPrice;
-                    obj.HourSalePrice = building.HourSalePrice;
-
                     obj.RoundTrip_Km = building.RoundTrip_Km;
 
                     wasAddedFromBuilding = true;
@@ -2314,8 +2311,6 @@ namespace Avalia.Urdal.API.Services
                 item.Tripletex_Url = null;
                 item.Cordel_Id = null;
                 item.ExpenseSharepoint_Id = null;
-                item.Images_Folder_SharePoint_Id = null;
-                item.Images_Folder_SharePoint_Link = null;
                 item.ParentOfferId = null;
                 item.PcKasse_Id = null;
                 item.UniMicro_Id = 0;
