@@ -23,17 +23,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<VismaEAccountingConfiguration> _configRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly int _fetchRecordsCount = 10000;
         public VismaEAccountingServices(
             IVismaEAccountingAPIConfiguration vismaEAccountingAPIConfiguration,
             IDBRepository<VismaEAccountingConfiguration> configRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<Product> productsRepository)
+            IDBRepository<Product> productsRepository,
+            IPricesCalculationServices pricesCalculationServices
+            )
         {
             _vismaEAccountingAPIConfiguration = vismaEAccountingAPIConfiguration;
             _configRepository = configRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
+            _pricesCalculationServices = pricesCalculationServices;
         }
 
         // test environment link
@@ -443,15 +447,18 @@ namespace Avalia.Urdal.API.Services
                 vismaInvoice.Rows.Add(vismaInvoiceItemRow);
             }
 
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, invoice.Grand_Total ?? 0);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 
-            vismaInvoice.TotalRoundings = invoice.Rounding_Value ?? 0;
+            vismaInvoice.TotalRoundings = roundValue;
             vismaInvoice.TotalVatAmount = (invoice.Grand_Total - invoice.Total_Sum);
-            vismaInvoice.TotalAmount = invoice.Grand_Total;
+            vismaInvoice.TotalAmount = totalSumRoundedValue;
 
 
-            vismaInvoice.TotalAmountInvoiceCurrency = invoice.Grand_Total;
+            vismaInvoice.TotalAmountInvoiceCurrency = totalSumRoundedValue;
             vismaInvoice.TotalVatAmountInvoiceCurrency = vismaInvoice.TotalVatAmount;
-            vismaInvoice.SetOffAmountInvoiceCurrency = invoice.Grand_Total;
+            vismaInvoice.SetOffAmountInvoiceCurrency = totalSumRoundedValue;
 
             string url = $"customerinvoices";
             string response = await MakeAPIRequest("POST", url, vismaInvoice);

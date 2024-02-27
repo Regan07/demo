@@ -137,8 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 isUpdated = true;
 
                 // Update customer earning and discount of matching group
-                var listOfGroups = mapper.Map<List<ProdcutHourDiscountEarningCommonModel>>(objs);
-                await customerServices.UpdateDiscountAndEarning(listOfGroups, Constants.HOUR);
+                customerServices.UpdateDiscountAndEarning(Constants.HOUR);
             }
             return isUpdated;
         }

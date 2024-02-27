@@ -1898,8 +1898,8 @@ namespace Avalia.Urdal.API.Services
                     unitMatrix.IsSaleUnit = true;
                     unitMatrix.IsSupplier = true;
                     unitMatrix.Qty = 1;
-                    unitMatrix.OrderQty = 50;
-                    unitMatrix.MinQty = 1;
+                    //unitMatrix.OrderQty = 50;
+                    //unitMatrix.MinQty = 1;
                     unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
                 }
             }

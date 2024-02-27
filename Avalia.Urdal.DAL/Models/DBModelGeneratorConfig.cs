@@ -704,6 +704,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedAt { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+        public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
 
     }
 
@@ -1297,6 +1300,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderId { get; set; }
         public virtual string Participants { get; set; }
         public virtual string Participant_Status { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
     }
 
     /// <summary>
@@ -1578,6 +1583,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
+
+        public virtual bool? DontDoRoundingInInvoice { get; set; }
     }
 
     /// <summary>
@@ -2292,6 +2299,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PackageId { get; set; }
         public virtual int? PaddingIndex { get; set; }
         public virtual int? OrderIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -2339,6 +2349,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
+        public virtual int? UnitId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
     }
 
     /// <summary>
@@ -2947,7 +2964,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual bool IsImported { get; set; }
         public virtual string OrderLines { get; set; }
-        public virtual int SupplierInvoiceId { get; set; }
+        public virtual long SupplierInvoiceId { get; set; }
         public virtual string ProjectNumber { get; set; }
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
@@ -3079,6 +3096,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? OriginalQty { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual int? SupplierId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -3214,6 +3234,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PackageId { get; set; }
         public virtual int? PaddingIndex { get; set; }
         public virtual int? OrderIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -4405,6 +4428,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductionProductUsage table.
+    /// </summary>
+    [Table("ProductionProductUsage", Schema = "dbo")]
+    public partial class ProductionProductUsage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductionOrderId { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual bool? IsUsed { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the ReturnProduction table.
     /// </summary>
     [Table("ReturnProduction", Schema = "dbo")]
@@ -4536,6 +4577,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Reminder_Due_Date { get; set; }
         public virtual int? Reminder_Payment_Term { get; set; }
         public virtual string PaymentType { get; set; }
+        public virtual bool? DontDoTotalRounding { get; set; }
     }
 
     /// <summary>
@@ -4831,6 +4873,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Margin { get; set; }
     }
 
     /// <summary>
@@ -5109,6 +5154,42 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerFixedPricing table.
+    /// </summary>
+    [Table("CustomerFixedPricing", Schema = "dbo")]
+    public partial class CustomerFixedPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProjectFixedPricing table.
+    /// </summary>
+    [Table("ProjectFixedPricing", Schema = "dbo")]
+    public partial class ProjectFixedPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProjectId { get; set; }
         public virtual string Type { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? WorkTypeId { get; set; }
@@ -6798,6 +6879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Email { get; set; }
         public virtual string MobilePhone { get; set; }
         public virtual string Phone_Dialcode { get; set; }
+        public virtual string Title { get; set; }
         public virtual bool IsMain { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
@@ -6843,6 +6925,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
     }
 
     /// <summary>
@@ -7021,5 +7104,22 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostMatrix table.
+    /// </summary>
+    [Table("FieldCustomization", Schema = "dbo")]
+    public class FieldCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string FieldName { get; set; }
+        public virtual string Label { get; set; }
+        public virtual int OrderIndex { get; set; }
+        public virtual bool IsVisible { get; set; }
+
     }
 }

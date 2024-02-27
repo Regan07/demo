@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderOverviews != null && orderOverviews.Any())
                 {
                     result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => x.Sum_Ex_Vat ?? 0);
-                    orderLinesToInvoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => x.Sum_Ex_Vat ?? 0) - result.Orderlines_Invoiced;
+                    orderLinesToInvoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true).Sum(x => x.Sum_Ex_Vat ?? 0) - result.Orderlines_Invoiced;
                     result.Sales_Report.Add(new DashboardChartResult()
                     {
                         Name = "orderLinesToInvoice",
