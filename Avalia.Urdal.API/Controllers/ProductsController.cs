@@ -26,6 +26,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -531,17 +532,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("search_for_products")]
-        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int productId,
-            int excludeProductId,
-            string term, int orderid, int offerid, bool excludeopenstructure = false)
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                            int productId,
+                                                                            int excludeProductId,
+                                                                            string term,
+                                                                            int limit, 
+                                                                            int orderid,
+                                                                            int offerid,
+                                                                            bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
             parameters.Add("@excludeProductId", excludeProductId);
             if (productId > 0) term = term ?? string.Empty;
             parameters.Add("@term", term);
+            if (limit <= 0) limit = 50;
+            parameters.Add("@limit", limit);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
