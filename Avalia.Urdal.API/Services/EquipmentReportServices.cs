@@ -647,8 +647,13 @@ namespace Avalia.Urdal.API.Services
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
                 // var allEquipments = await _equipmentRepository.GetAll();
                 var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
+                
                 var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+                var allEquipmentFabricatesList = allEquipmentFabricates.ToList();
+
                 var allEquipmentModels = await _equipmentModelRepository.GetAll();
+                var allEquipmentModelsList = allEquipmentModels.ToList();
+
                 var allRefrigerants = await _refrigerantRepository.GetAll();
                 var allEquipmentCategories = await _equipmentCategoriesRepository.GetAll();
 
@@ -728,9 +733,21 @@ namespace Avalia.Urdal.API.Services
                         var fabricateName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(fabricateName))
                         {
-                            var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Name.ToLower() == fabricateName.ToLower());
-                            model.Fabricate_Id = fabricateObj?.Id;
+                            var fabricateObj = allEquipmentFabricatesList.FirstOrDefault(x => x.Name.ToLower().Trim() == fabricateName.ToLower().Trim());
+                            if(fabricateObj == null)
+                            {
+                                fabricateObj = new EquipmentFabricate() { 
+                                    Name = fabricateName,
+                                    IsActive = true
+                                };
+
+                                fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj);
+
+                                allEquipmentFabricatesList.Add(fabricateObj);
+                            }
+                            model.Fabricate_Id = fabricateObj.Id;
                         }
+
                         columnIndex++;
                     }
 
@@ -740,7 +757,25 @@ namespace Avalia.Urdal.API.Services
                         var modelName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(modelName))
                         {
-                            var modelObj = allEquipmentModels.FirstOrDefault(x => x.Name.ToLower() == modelName.ToLower());
+                            var modelObj = allEquipmentModelsList.FirstOrDefault(x => x.Name.ToLower().Trim() == modelName.ToLower().Trim());
+                            if (modelObj == null)
+                            {
+                                modelObj = new EquipmentModel()
+                                {
+                                    Name = modelName,
+                                    IsActive = true
+                                };
+
+                                if (model.Fabricate_Id != null && model.Fabricate_Id > 0)
+                                {
+                                    modelObj.FabricateId = model.Fabricate_Id;
+                                }
+
+                                modelObj = await _equipmentModelRepository.Add(modelObj);
+
+                                allEquipmentModelsList.Add(modelObj);
+                            }
+
                             model.Model_Id = modelObj?.Id;
                         }
                         columnIndex++;
