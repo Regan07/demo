@@ -731,11 +731,11 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in obj.RecordData)
                 {
                     LeadHistory leadHistory = new LeadHistory();
-                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.MailSentId = item.Key; //  MailSentHistoryId
                     leadHistory.Comments = obj.Comments;
                     leadHistory.Content = obj.Content;
                     leadHistory.Type = obj.Type;
-                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.LeadId = item.Value; // LeadId
                     leadHistory.CreatedOn = DateTime.Now;
                     leadHistory.CreatedBy = _authServices.GetUserId();
                     await _leadHistoryRepo.Add(leadHistory);

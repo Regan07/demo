@@ -62,7 +62,26 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                SendMail(_smtpConfiguration, share, userId);
+                var actualToArray = share.To;
+                if (share.SendSeparateMailEachRecipient)
+                {
+                    List<string> toAddress = new List<string>();
+                    if (!string.IsNullOrEmpty(share.To))
+                    {
+                        toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
+                    }
+                    foreach (string address in toAddress)
+                    {
+                        share.To = JsonConvert.SerializeObject(new[] { address }); // Serialize the single email address into a JSON array string
+                                                                                   // Do something with each email address, for example:
+                        SendMail(_smtpConfiguration, share, userId);
+                    }
+                    share.To = actualToArray;
+                }
+                else
+                {
+                    SendMail(_smtpConfiguration, share, userId);
+                }
                 share.TemplateId = share.MailTemplateId;
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
@@ -103,8 +122,8 @@ namespace Avalia.Urdal.API.Controllers
                 getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
             }
 
-            string fromAddress = share.FromAddress;
-            if (string.IsNullOrEmpty(fromAddress)) fromAddress = smtpConfiguration.From;
+             string fromAddress = share.FromAddress;
+              if (string.IsNullOrEmpty(fromAddress)) fromAddress = smtpConfiguration.From;
 
             List<string> toAddress = new List<string>();
             List<string> ccAddress = new List<string>();
@@ -140,9 +159,26 @@ namespace Avalia.Urdal.API.Controllers
                 var mailSentHistoryValue = JsonConvert.SerializeObject(share);
 
                 var mapToMailSendObj = JsonConvert.DeserializeObject<MailSentHistory>(mailSentHistoryValue);
-
-                SendMail(_smtpConfiguration, mapToMailSendObj, userId);
-
+                var actualToArray = share.To;
+                if (share.SendSeparateMailEachRecipient)
+                {
+                    List<string> toAddress = new List<string>();
+                    if (!string.IsNullOrEmpty(share.To))
+                    {
+                        toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
+                    }
+                    foreach (string address in toAddress)
+                    {
+                        share.To = JsonConvert.SerializeObject(new[] { address }); // Serialize the single email address into a JSON array string
+                                                                                   // Do something with each email address, for example:
+                        SendMail(_smtpConfiguration, share, userId);
+                    }
+                    share.To = actualToArray;
+                }
+                else
+                {
+                    SendMail(_smtpConfiguration, share, userId);
+                }
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
 
@@ -155,8 +191,26 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var recordId in share.RecordIds)
                     {
                         share.RecordId = recordId;
-                        var newObj = await _mailSentHistoryRepo.Add(share);
-                        historyPairs.Add(recordId, newObj.Id);
+                        if (share.SendSeparateMailEachRecipient)
+                        { 
+                            List<string> toAddress = new List<string>();
+                            if (!string.IsNullOrEmpty(share.To))
+                            {
+                                toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
+                            }
+                            foreach (string address in toAddress)
+                            {
+                                share.To = JsonConvert.SerializeObject(new[] { address });
+                                var newObj = await _mailSentHistoryRepo.Add(share);
+                                historyPairs.Add(newObj.Id, recordId);
+                            }
+                            share.To = actualToArray;
+                        } 
+                        else
+                        {
+                            var newObj = await _mailSentHistoryRepo.Add(share);
+                            historyPairs.Add(newObj.Id, recordId);
+                        }
                         if (mailTemplateObj != null)
                         {
                             if (share.ModuleId == (int)ModuleIdConstants.LEAD && mailTemplateObj.Lead_Status_Change_Automatically == true)

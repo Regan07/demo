@@ -1,0 +1,1 @@
+﻿EXEC sp_rename 'ProductionProductUsage.WarehosueId', 'WarehouseId', 'COLUMN';
