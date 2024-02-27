@@ -864,7 +864,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
-        public virtual int? DepartmentId { get; set; }
+        // public virtual int? DepartmentId { get; set; }
         public virtual string DepartmentIds { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
@@ -5705,8 +5705,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
-        public virtual string Images_Folder_SharePoint_Id { get; set; }
-        public virtual string Images_Folder_SharePoint_Link { get; set; }
+        // public virtual string Images_Folder_SharePoint_Id { get; set; }
+        // public virtual string Images_Folder_SharePoint_Link { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
         public virtual string Main_Order_Id { get; set; }
@@ -5721,14 +5721,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerPhone { get; set; }
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
-        public virtual bool? Ask_Customer_During_Invoice { get; set; }
+        // public virtual bool? Ask_Customer_During_Invoice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HourCostPrice { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourCostPrice { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HourSalePrice { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
         public virtual string PowerOfficeId { get; set; }
 
