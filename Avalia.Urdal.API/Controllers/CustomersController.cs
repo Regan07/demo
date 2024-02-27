@@ -345,6 +345,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
@@ -370,6 +371,12 @@ namespace Avalia.Urdal.API.Controllers
                     await customerServices.CreateMainAddressAndFacilityAddress(newObj);
                 }
 
+
+                if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
+                {
+                    //if the setting is changed then copy the discount and margin from setting and update
+                    await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
+                }
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
@@ -730,11 +737,11 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in obj.RecordData)
                 {
                     CustomerHistory cstomerHistory = new CustomerHistory();
-                    cstomerHistory.CustomerId = item.Key; // customerid
+                    cstomerHistory.MailSentId = item.Key; // mailsentid
                     cstomerHistory.Comments = obj.Comments;
                     cstomerHistory.Content = obj.Content;
                     cstomerHistory.Type = obj.Type;
-                    cstomerHistory.MailSentId = item.Value; // mailsentid
+                    cstomerHistory.CustomerId = item.Value; // customerid
                     cstomerHistory.CreatedOn = DateTime.Now;
                     cstomerHistory.CreatedBy = _authServices.GetUserId();
                     await _customerHistoryRepository.Add(cstomerHistory);

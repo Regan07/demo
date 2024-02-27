@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> saleAccountsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _saleAccountsRepository = saleAccountsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productTaxRepository = productTaxRepository;
+            _pricesCalculationServices = pricesCalculationServices;
             _logger = logger;
         }
 
@@ -314,8 +317,12 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@invoice_id", invoice.Id);

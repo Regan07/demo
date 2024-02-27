@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<OfferHourPricing> _offerHoursPricingRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -71,11 +73,11 @@ namespace Avalia.Urdal.API.Controllers
             IDBProcedureRepository dBProcedureRepository,
             IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
-            
+
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
-            
+
             IDBRepository<Offer> offerRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OfferHistory> offerHistoriesRepository,
@@ -90,8 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CommonSetting> settingsRepository,
-
-
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+            IDBRepository<OfferHourPricing> offerHoursPricingRepository,
             IMapper mapper
             )
         {
@@ -121,6 +123,8 @@ namespace Avalia.Urdal.API.Controllers
             _systemConfigurationRepository = systemConfigurationRepository;
             _settingsRepository = settingsRepository;
 
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _offerHoursPricingRepository = offerHoursPricingRepository;
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -235,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (result.DeliveryAddress != null && result.DeliveryAddress != 0)
                 {
                     var addressObj = await customerAddressRepository.GetById((int)result.DeliveryAddress);
-                    if(addressObj != null)
+                    if (addressObj != null)
                     {
                         result.DeliveryAddress_Address1 = addressObj.Address1;
                         result.DeliveryAddress_Address2 = addressObj.Address2;
@@ -407,13 +411,18 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {
                 var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
-                if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                if (customerObj != null)
                 {
-                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
-                }
-                else
-                {
-                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                    obj.HasFixedPrice = customerObj.HasFixedPrice;
+                    obj.IsHourlyBased = customerObj.IsHourlyBased;
+                    if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
+                    }
                 }
             }
             else
@@ -427,6 +436,9 @@ namespace Avalia.Urdal.API.Controllers
 
             // clone the earnings and discounts from customer
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id);
+
+            //clonse the fixed pricing from customer
+            cloneFixedPricingFromCustomerIntoOffer(newObj.Id, newObj.Customer_Id);
 
             //add history
             await addHistory(newObj, "Created");
@@ -664,7 +676,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (viewModel.Customer != null)
                 {
                     viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Id == offer.DeliveryAddress);
-                    if (viewModel.CustomerAddress == null )
+                    if (viewModel.CustomerAddress == null)
                     {
                         viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
                         if (viewModel.CustomerAddress == null)
@@ -695,7 +707,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (offer.LeadId != null && offer.LeadId > 0)
                 {
                     viewModel.LeadContact = await leadContactsRepository.GetById(offer.Contact_Id ?? 0);
-                } else
+                }
+                else
                 {
                     viewModel.Contact = await contactsRepository.GetById(offer.Contact_Id ?? 0);
                 }
@@ -814,7 +827,7 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
                 bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
-                var statusActionLink = webUrl + "offermail_status?state={0}&"+$"token={linkAsBase64Str}";
+                var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
 
 
                 bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
@@ -898,7 +911,7 @@ namespace Avalia.Urdal.API.Controllers
                 // upload to dms
                 await uploadOfferConfirmationOnDMS(obj, pdfPath);
 
-                 await _offerRepository.Update(obj);
+                await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
                 await addHistory(obj, "Sent", receipents);
@@ -913,7 +926,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_offer_preview/{id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview([FromServices] IAuthServices authServices, 
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview([FromServices] IAuthServices authServices,
                                                                                [FromBody] HtmlContentModel htmlContent, int id)
         {
             var offerObj = await _offerRepository.GetById(id);
@@ -921,7 +934,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{ DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
+            string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
 
             string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
@@ -974,7 +987,8 @@ namespace Avalia.Urdal.API.Controllers
             if (offerObj == null)
             {
                 return NotFound();
-            } else
+            }
+            else
             {
                 //need to upload the file to sharepoint/azure
                 var filePath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
@@ -1054,7 +1068,7 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var fileName = "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             var fileTitle = $"{_configuration["SystemName"]} Rapport";
-            
+
             var pdfPath = string.Empty;
 
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -1073,7 +1087,8 @@ namespace Avalia.Urdal.API.Controllers
                     var offerStatuses = await offerStatusListRepository.GetAll();
                     var results = await GetProductListOfferReportPerProduct(shareReportModel, offerStatuses);
                     await _offerServices.GenerateExcelReportPerProduct("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel);
-                } else
+                }
+                else
                 {
                     var results = await FilterOffersForReport(shareReportModel);
                     await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
@@ -1359,7 +1374,33 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private DynamicParameters ConstructReportParameter (ReportsOfferRequestModel request)
+        private async void cloneFixedPricingFromCustomerIntoOffer(int offerId, int? customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerFixedPricings != null && customerFixedPricings.Any())
+                {
+                    var offerFixedPricings = new List<OfferHourPricing>();
+                    foreach (var offerHourPricing in customerFixedPricings)
+                    {
+                        var offerFixedPricing = new OfferHourPricing()
+                        {
+                            OfferId = offerId,
+                            Type = offerHourPricing.Type,
+                            ProductId = offerHourPricing.ProductId,
+                            WorkTypeId = offerHourPricing.WorkTypeId,
+                            SalePrice = offerHourPricing.SalePrice
+                        };
+                        offerFixedPricings.Add(offerFixedPricing);
+                    }
+
+                    await _offerHoursPricingRepository.AddMultiple(offerFixedPricings);
+                }
+            }
+        }
+
+        private DynamicParameters ConstructReportParameter(ReportsOfferRequestModel request)
         {
             DynamicParameters parameters = new DynamicParameters();
 
@@ -1426,7 +1467,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return offerPerProdctReportViewModels;
         }
-        private async Task<string> GeneratePdfWithContent (Offer obj, string htmlContent)
+        private async Task<string> GeneratePdfWithContent(Offer obj, string htmlContent)
         {
             string offerNumber = string.Empty;
             if (obj.Number != null)
@@ -1481,7 +1522,7 @@ namespace Avalia.Urdal.API.Controllers
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
-            
+
             string offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterPageInfo.txt";
             if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
             {

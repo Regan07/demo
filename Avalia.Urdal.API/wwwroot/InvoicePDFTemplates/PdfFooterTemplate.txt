@@ -55,7 +55,7 @@
                   </tr>
                   <tr width="100%">
                   <td width="20%"><b>{{lang_invoiceAmount}}</b></td>
-                  <td width="20%">{{invoiceTotal}} NOK</td>
+                  <td width="20%">{{invoiceTotal}} {{currency_code}}</td>
                   <td width="20%" class="{{show_kid_title}}"><b>{{lang_kid}}:</b></td>
                   <td width="20%" class="{{show_kid}}">{{kidNumber}}</td>
                   </tr>

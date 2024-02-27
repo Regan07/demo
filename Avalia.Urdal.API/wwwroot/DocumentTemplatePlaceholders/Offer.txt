@@ -27,5 +27,6 @@
 {"title":"Offer type","name":"Offertype"},
 {"title":"Payment term","name":"Payment_Term"},
 {"title":"Declined comments","name":"DeclinedComments"},
-{"title":"Your reference","name":"Your_Reference"}
+{"title":"Your reference","name":"Your_Reference"},
+{"title":"Overviews","name":"overviewItems"}
 ]

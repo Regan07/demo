@@ -21,6 +21,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -118,6 +119,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet("is_equipment_exists_with_same_serialnumber/{id}")]
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, string serialNumber)
+        {
+            if (string.IsNullOrEmpty(serialNumber)) return false;
+
+            var doesEquipmentHaveSameSerialNumber = await _dBRepository.GetSingle(x => x.Id != id && x.Serial_Number == serialNumber);
+
+            return (doesEquipmentHaveSameSerialNumber != null);
         }
 
         [HttpGet]
