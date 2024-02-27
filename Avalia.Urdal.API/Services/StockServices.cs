@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationsManipulations;
 
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
+        private readonly IDBRepository<ProductStockHistory> _productStockHistoryRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
 
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
             IDBRepository<SystemConfiguration> systemConfigSettings,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<ProductStockHistory> productStockHistoryRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -115,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             _unitManipulations = unitManipulations;
             _smtpMailboxServices = smtpMailboxServices;
             _currencyRepository = currencyRepository;
+            _productStockHistoryRepository = productStockHistoryRepository;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
@@ -561,6 +564,7 @@ namespace Avalia.Urdal.API.Services
             var getLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var getGroups = await _productGroupManipulations.GetAll();
             var getProductSupplier = await _productSupplierManipulations.GetAll();
+            var allProductStockHistories = await _productStockHistoryRepository.GetAll();
 
             List<InventoryResponseModel> records = new List<InventoryResponseModel>();
             InventoryResponseModel inventoryRecord = new InventoryResponseModel();
@@ -607,20 +611,36 @@ namespace Avalia.Urdal.API.Services
                     }
                     decimal costValue = 0;
                     decimal productStock = 0;
-                    foreach (var currentReceivedItem in currentReceivedItems)
+                    //foreach (var currentReceivedItem in currentReceivedItems)
+                    //{
+                    //    decimal receivedQties = currentReceivedItem.ReceivedQty;
+                    //    decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                    //    var stock = receivedQties + adjustedQties;
+                    //    // if (stock > 0)
+                    //    {
+                    //        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                    //        costValue += costValue + (stock * costPrice);
+                    //        productStock = productStock + stock;
+                    //    }
+                    //}
+                    productStock = item.OnStock;
+                    
+                    if (requestModel.ReportDate != null)
                     {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                        var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
+                        var productStockHistories = allProductStockHistories.Where(x => x.ProductId == getProduct.Id && item.WarehouseId == x.WarehouseId && x.LocationId == item.LocationId);
+
+                        var productStockHistoriesAfterReportDate = productStockHistories.Where(x => x.Date.Date > requestModel.ReportDate);
+                        if (productStockHistoriesAfterReportDate != null && productStockHistoriesAfterReportDate.Any())
                         {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue = costValue + (stock * costPrice);
-                            productStock = productStock + stock;
+                            var sumOfStockNeedToAdjust = productStockHistoriesAfterReportDate.Sum(x => x.Qty);
+
+                            productStock = productStock - sumOfStockNeedToAdjust;
                         }
                     }
+
                     if (productStock != 0)
                     {
+
                         inventory.Available = productStock;
                         inventory.TotalInventory = costValue;
 
@@ -672,8 +692,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<ProductUsageResponse>> GetProductUsageData(List<int> groupIds)
         {
+            var allProductWareHouseLocations = await _productWarehouseLocationsManipulations.GetAll();
+            var allWarehouses = await _warehouseManipulations.GetAll();
+
             var unitMatrices = await _unitMatrixManipulations.GetAll();
-            var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem != null && (bool)x.StockItem);
+            var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
             var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
@@ -713,11 +736,11 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in getRecords)
             {
                 var productId = item.Key;
-                ProductUsageResponse usage = new ProductUsageResponse();
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
-                var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit != null && (bool)x.IsSaleUnit);
-                var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier != null && (bool)x.IsSupplier).ToList();
-                if (getUnits != null && getUnits.Count > 0)
+                var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
+                var productWarehouses = allProductWareHouseLocations.Where(x => x.ProductId == productId);
+                var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+                if (getUnits != null && getUnits.Any())
                 {
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
                     if (currentReceivedItems == null)
@@ -740,6 +763,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (getProduct != null)
                         {
+                            ProductUsageResponse usage = new ProductUsageResponse();
                             usage.ProductId = getProduct.Id;
                             usage.ProductNumber = getProduct.Number;
                             usage.ProductDescription = getProduct.Name;
@@ -771,13 +795,30 @@ namespace Avalia.Urdal.API.Services
                             if (orderUnitObj != null)
                             {
                                 usage.OrderUnit = orderUnitObj.Name;
-                                usage.PackageQty = orderUnit.Qty ?? 0;
-                                usage.MinimumQty = orderUnit.MinQty ?? 0;
-                                usage.OrderQty = orderUnit.OrderQty ?? 0;
                             }
-                            var usageQty = item.Sum(x => x.Qty);
-                            usage.MonthsUsage = usageQty;
-                            usageList.Add(usage);
+
+                            //usage.MinimumQty = orderUnit.MinQty ?? 0;
+                            //usage.OrderQty = orderUnit.OrderQty ?? 0;
+                            usage.PackageQty = orderUnit.Qty ?? 0;
+                            
+                            
+                            foreach(var productWarehouse in productWarehouses)
+                            {
+                                var model = CommonHelper.Clone(usage);
+
+                                var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productWarehouse.WarehouseId);
+                                if (warehouseObj != null)
+                                {
+                                    model.WarehouseName = warehouseObj.Name;
+                                }
+                                model.MinimumQty = productWarehouse.MinQty ?? 0;
+                                model.OrderQty = productWarehouse.OrderQty ?? 0;
+
+                                var usageQty = item.Where(x => x.WarehouseId == productWarehouse.WarehouseId).Sum(x => x.Qty);
+                                model.MonthsUsage = usageQty;
+
+                                usageList.Add(model);
+                            }
                         }
                     }
                 }

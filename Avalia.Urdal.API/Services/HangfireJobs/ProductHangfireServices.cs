@@ -154,42 +154,55 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Id);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Number);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Name);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.ShortName);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Type);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Group";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Category";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Unit";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.HS);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.COO);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CostPrice);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.GrosMargin);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales price ex vat";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales price incl vat";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -197,90 +210,59 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.BasePrice);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.PriceValidFrom);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.VATId);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales Account";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Available);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.MinStock);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Length)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Width)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Thickness)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Weight)} (kg)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Radius)} (mm)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Area)}";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinLength)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleNumber);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleName);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierPrice);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Discounted);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Other);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Currency";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCost);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCostNOK);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -292,25 +274,32 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.StockItem);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.InventoryItem);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CertificateRequired);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsPackage);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.BatchRequired);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 // Newly added columns 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsActive);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Barcode);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OpenStructure);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -320,6 +309,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 1";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 2";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -328,19 +318,86 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Operation_Type);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Workflow_Id);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Prod. display in";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.WIN_Prefix);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Akonto exc.VAT";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.AvailableForChecklist);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Available);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // #21345 - 
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.MinStock);
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
+
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Length)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Width)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Thickness)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Weight)} (kg)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Radius)} (mm)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Area)}";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinLength)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -349,14 +406,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     row++;
                     columnIndex = 0;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Id;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Number;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Name;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].ShortName;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Type;
                     columnIndex++;
 
@@ -386,21 +448,28 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].HS;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].COO;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : DateTime.Now.ToString("dd.MM.yyyy");
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].VATId;
                     columnIndex++;
 
@@ -412,46 +481,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = saleAccountNumber > 0 ? saleAccountNumber : string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-
-                    /* Minstock and Order qty */
-                    decimal? minStock = 0;
-                    decimal? orderQty = 0;
-                    var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
-                    if (productUnitMatrixObj != null)
-                    {
-                        minStock = productUnitMatrixObj.MinQty;
-                        orderQty = productUnitMatrixObj.OrderQty;
-                    }
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
+                    
+                    
                     // Main Supplier
                     ProductSupplier productSupplier = new ProductSupplier();
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
@@ -509,50 +540,68 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierNumber;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleNumber;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleName;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Other ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currencyName;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCost ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierUnitName;
                     columnIndex++;
 
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].StockItem?.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].InventoryItem?.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CertificateRequired?.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsPackage.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].BatchRequired.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsActive.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Barcode?.ToString();
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].OpenStructure.ToString();
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_1;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_2;
                     columnIndex++;
 
@@ -570,7 +619,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         workFlowName = allProductWorkFlows.FirstOrDefault(x => x.Id == products[i].Workflow_Id)?.Name;
                     }
-
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = workFlowName;
                     columnIndex++;
 
@@ -584,12 +632,69 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].WIN_Prefix;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AkontoValue;
                     columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AvailableForChecklist;
                     columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    /* Minstock and Order qty */
+                    //decimal? minStock = 0;
+                    //decimal? orderQty = 0;
+                    //var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
+                    //if (productUnitMatrixObj != null)
+                    //{
+                    //    minStock = productUnitMatrixObj.MinQty;
+                    //    orderQty = productUnitMatrixObj.OrderQty;
+                    //}
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                    //columnIndex++;
+
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
+                    //columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
                 }
-                for (int i = 1; i <= 61; i++)
+
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
@@ -964,8 +1069,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     unitObj = new UnitMatrix();
                     unitObj.ProductId = product.Id;
                     unitObj.UnitId = product.UnitId;
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     unitObj.Qty = 1; // set by default
                     unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
@@ -973,8 +1078,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 else
                 {
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     if (unitObj.UnitId != product.UnitId)
                     {
                         unitObj.UnitId = product.UnitId;
@@ -1131,51 +1236,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                         }
 
-                        model.Available = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MinStock = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Length = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Width = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Weight = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Radius = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Area = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
+                        
                         // Main Supplier Import
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
@@ -1317,6 +1378,52 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+
+                        model.Available = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinStock = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Length = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Width = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Weight = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Radius = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Area = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();

@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderHistory> orderHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<Currency> currencyRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -126,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             _invoicePdfServices = invoicePdfServices;
             _translationRepository = translationRepository;
             _drainFillRepository = drainFillRepository;
+            _currencyRepository = currencyRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
         }
@@ -457,6 +460,21 @@ namespace Avalia.Urdal.API.Services
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+
+            //set if invoice total can be rounded or not
+            if (invoice.InvoiceCurrencyId != null && invoice.InvoiceCurrencyId != 0)
+            {
+                var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoice.InvoiceCurrencyId);
+                if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
+                {
+                    var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyObj != null && currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+                    {
+                        //should not do any rounding now
+                        invoice.DontDoTotalRounding = true;
+                    }
+                }
+            }
 
             var orderPaymentTerm = order.Payment_Term ?? 0;
 

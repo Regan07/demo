@@ -60,6 +60,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OfferType> _offerTypeRepository;
+        private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -104,10 +106,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OfferType> offerTypeRepository,
+            IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBProcedureRepository dbProcedureRepository,
-             IConfiguration configuration,
-             IWebHostEnvironment hostingEnvironment
-            )
+            IConfiguration configuration,
+            IWebHostEnvironment hostingEnvironment)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _azureFolderServices = azureFolderServices;
@@ -148,6 +151,8 @@ namespace Avalia.Urdal.API.Services
             _productionOrderRepository = productionOrderRepository;
             _orderTypeRepository = orderTypeRepository;
             _offerTypeRepository = offerTypeRepository;
+            _offerOrderOverviewRepository = offerOrderOverviewRepository;
+            _orderOverviewRepository = orderOverviewRepository;
 
             _dbProcedureRepository = dbProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
@@ -601,6 +606,36 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["Ordertype"] = orderTypeName;
 
+
+                            // orderItems
+                            var orderItemHtml = string.Empty;
+                            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == recordId);
+                            if (orderOverviews != null && orderOverviews.Any())
+                            {
+                                orderItemHtml = @"<table style='border: 1px solid #bfbfbf; border-collapse: collapse; border-spacing: 0; width: 100%'>
+                                                        <tr>
+                                                            <th style='border: 1px solid #bfbfbf;'> Product </th>
+                                                            <th style='border: 1px solid #bfbfbf;'> Incl. vat </th>
+                                                        </tr>";
+
+                                foreach (var orderItem in orderOverviews)
+                                {
+                                    orderItemHtml += "<tr>";
+                                    orderItemHtml += $"<td style='border: 1px solid #bfbfbf;'> {orderItem.Description} </td>";
+                                    orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderItem.Price ?? 0, 2, MidpointRounding.AwayFromZero))} </td>";
+                                    orderItemHtml += "</tr>";
+                                }
+
+                                orderItemHtml += @"<tr>
+                                                        <th style='border: 1px solid #bfbfbf;'> Total </th>"
+                                                  + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero))} </th> " +
+                                                  "</tr>";
+
+                                orderItemHtml += "</table>";
+                            }
+
+                            moduleFieldValues["overviewItems"] = orderItemHtml;
+
                         }
                     }
                     break;
@@ -837,6 +872,35 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                                 moduleFieldValues["Offertype"] = orderTypeName;
+
+                                // orderItems
+                                var orderItemHtml = string.Empty;
+                                var offerOrderOverviews = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == recordId);
+                                if (offerOrderOverviews != null && offerOrderOverviews.Any())
+                                {
+                                    orderItemHtml = @"<table style='border: 1px solid #bfbfbf; border-collapse: collapse; border-spacing: 0; width: 100%'>
+                                                        <tr>
+                                                            <th style='border: 1px solid #bfbfbf;'> Product </th>
+                                                            <th style='border: 1px solid #bfbfbf;'> Incl. vat </th>
+                                                        </tr>";
+
+                                    foreach (var orderItem in offerOrderOverviews)
+                                    {
+                                        orderItemHtml += "<tr>";
+                                        orderItemHtml += $"<td style='border: 1px solid #bfbfbf;'> {orderItem.Description} </td>";
+                                        orderItemHtml += $"<td style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(orderItem.Price ?? 0, 2, MidpointRounding.AwayFromZero))} </td>";
+                                        orderItemHtml += "</tr>";
+                                    }
+
+                                    orderItemHtml += @"<tr>
+                                                        <th style='border: 1px solid #bfbfbf;'> Total </th>"
+                                                      + $"<th style='border: 1px solid #bfbfbf; text-align: right;'> {CommonHelper.FormatNumberToNorwegianFormat(Math.Round(offerOrderOverviews.Sum(x => x.Price ?? 0), 2, MidpointRounding.AwayFromZero))} </th> " +
+                                                      "</tr>";
+
+                                    orderItemHtml += "</table>";
+                                }
+
+                                moduleFieldValues["overviewItems"] = orderItemHtml;
                             }
                         }
                     }

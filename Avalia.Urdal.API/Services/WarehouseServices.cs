@@ -1349,7 +1349,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (productSupplier != null && productSupplier.Discounted != null)
                         {
-                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.UnitId == productSupplier.UnitId);
+                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
                             
                             decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
 

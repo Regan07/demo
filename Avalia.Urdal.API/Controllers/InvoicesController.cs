@@ -458,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                var totalValues = _invoicePdfServices.CalculateTotalValues(invoiceItems.ToList());
+                var totalValues = await _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
 
                 Dictionary<string, object> parameters = new Dictionary<string, object>();
                 parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);
@@ -953,17 +953,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var orderOverviews = await orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModel>(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
-            List<int> specificOrderLineIds = new List<int>();
-            if (orderOverviews != null && orderOverviews.Count() > 0)
-            {
-                specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
-            }
-            else
-            {
-                throw new Exception("No orderline is found!");
-            }
-            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
+            //22.2.2204 - commented this out for #21444
+            //var orderOverviews = await orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModel>(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
+            //List<int> specificOrderLineIds = new List<int>();
+            //if (orderOverviews != null && orderOverviews.Count() > 0)
+            //{
+            //    specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
+            //}
+            //else
+            //{
+            //    throw new Exception("No orderline is found!");
+            //}
+
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, null, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             if (invoiceAndInvoiceItems != null)
             {
                 var listOfApprovals = allRentalApprovals.Where(x => orderRentalEquipmentIds.Contains(x.OrderRentalEquipmentId)).ToList();
