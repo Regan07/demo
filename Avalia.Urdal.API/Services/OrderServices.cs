@@ -2836,72 +2836,78 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateDefaultChecklistsForOrders(List<Order> orders)
         {
-            if (orders != null && orders.Count > 0)
+            try
             {
-                var allChecklists = await _checklistRepository.GetAll();
-                foreach (Order order in orders)
+                if (orders != null && orders.Any())
                 {
-                    if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
+                    var allChecklists = await _checklistRepository.GetAll();
+                    foreach (Order order in orders)
                     {
-                        var defaultChecklists = new List<CheckList>();
-
-                        foreach (var checklist in allChecklists)
+                        if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
                         {
-                            try
+                            var defaultChecklists = new List<CheckList>();
+
+                            foreach (var checklist in allChecklists)
                             {
-                                if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
+                                try
                                 {
-                                    var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                    if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                    if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
                                     {
-                                        defaultChecklists.Add(checklist);
+                                        var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                        if (parsedDefaultIds != null && parsedDefaultIds.Any() && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                        {
+                                            defaultChecklists.Add(checklist);
+                                        }
                                     }
                                 }
-                            }
-                            catch
-                            {
-
-                            }
-                        }
-
-                        // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
-                        if (defaultChecklists != null && defaultChecklists.Count > 0)
-                        {
-                            var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
-                            foreach (var checklist in defaultChecklists)
-                            {
-                                checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                                catch
                                 {
-                                    Form_Id = checklist.Form_Id,
-                                    Data = "{}"
-                                });
-                            }
-                            var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
-                            if (savedChecklists != null && savedChecklists.Count > 0)
+                                }
+                            }
+
+                            // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                            if (defaultChecklists != null && defaultChecklists.Any())
                             {
-                                var orderChecklistBulkModel = new List<OrderChecklist>();
-                                foreach (var checklist in savedChecklists)
+                                var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                                foreach (var checklist in defaultChecklists)
                                 {
-                                    var newOrderCheckList = new OrderChecklist()
+                                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
                                     {
                                         Form_Id = checklist.Form_Id,
-                                        Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
-                                        Checklist_Id = checklist._id,
-                                        Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
-                                        Order_Id = order.Id,
-                                        Updated_On = DateTime.Now,
-                                        Updated_By = userId
-                                    };
-                                    orderChecklistBulkModel.Add(newOrderCheckList);
+                                        Data = "{}"
+                                    });
                                 }
+                                var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
-                                await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                if (savedChecklists != null && savedChecklists.Any())
+                                {
+                                    var orderChecklistBulkModel = new List<OrderChecklist>();
+                                    foreach (var checklist in savedChecklists)
+                                    {
+                                        var newOrderCheckList = new OrderChecklist()
+                                        {
+                                            Form_Id = checklist.Form_Id,
+                                            Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
+                                            Checklist_Id = checklist._id,
+                                            Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
+                                            Order_Id = order.Id,
+                                            Updated_On = DateTime.Now,
+                                            Updated_By = userId
+                                        };
+                                        orderChecklistBulkModel.Add(newOrderCheckList);
+                                    }
+
+                                    await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                }
                             }
                         }
-                    }
 
+                    }
                 }
+            } catch
+            {
+
             }
         }
 

@@ -1417,6 +1417,9 @@ namespace Avalia.Urdal.API.Controllers
                         item.Id = 0;
                         item.AzureSharePath = null;
 
+                        //
+                        item.Parent_Invoice_Id = invoice_id;
+
                         var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 
                         if (newOrder != null)
