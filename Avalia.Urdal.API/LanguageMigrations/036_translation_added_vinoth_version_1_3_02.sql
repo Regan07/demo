@@ -32,3 +32,23 @@ BEGIN
     N'Footer description'
 )
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'privateCustomer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'privateCustomer',
+    N'Private customer',
+    N'Private customer',
+    N'Private customer',
+    N'Private customer'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'enterpriseCustomer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'enterpriseCustomer',
+    N'Enterprise customer',
+    N'Enterprise customer',
+    N'Enterprise customer',
+    N'Enterprise customer'
+)
+END;
