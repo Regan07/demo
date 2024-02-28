@@ -4065,6 +4065,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DrainFillType { get; set; }
         public virtual int? ModuleId { get; set; }
         public virtual bool IsInvoiced { get; set; }
+        public virtual int? CircleNo { get; set; }
     }
 
     /// <summary>
@@ -7096,6 +7097,34 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the EquipmentRefrigerantDetail table.
+    /// </summary>
+    [Table("EquipmentRefrigerantDetail", Schema = "dbo")]
+    public class EquipmentRefrigerantDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+        public virtual int Refrigerant_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Refrigerant_Volume { get; set; }
+        public virtual string Cooling_Performance { get; set; }
+        public virtual string Heat_Performance { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GWP { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CO2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Leak_Check { get; set; }
+    }
+  
     /// <summary>
     /// A class which represents the CostMatrix table.
     /// </summary>

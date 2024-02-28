@@ -451,7 +451,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            parameters.Add("@contacttype", paginationRequest.ContactType);
+            if (paginationRequest.ContactTypes != null && paginationRequest.ContactTypes.Count > 0)
+            {
+                parameters.Add("@iscustomer", paginationRequest.ContactTypes.Contains(1));
+                parameters.Add("@isprivatecustomer", paginationRequest.ContactTypes.Contains(3));
+                parameters.Add("@issupplier", paginationRequest.ContactTypes.Contains(2));
+            } else
+            {
+                parameters.Add("@iscustomer", 1);
+                parameters.Add("@isprivatecustomer", 1);
+                parameters.Add("@issupplier", 1);
+            }
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
