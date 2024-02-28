@@ -87,6 +87,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<Product, DTO_ProductSimplifiedModelWithPriceAndVat>();
             CreateMap<ProductionOrderItemHistory, ProductionOrderItemHistoryViewModel>();
             CreateMap<User, ActiveUserModel>();
+            CreateMap<EquipmentRefrigerantDetail, EquipmentRefrigerantDetailViewModel>();
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
         }
     }
