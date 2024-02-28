@@ -572,7 +572,7 @@ namespace Avalia.Urdal.API.Services
                     decimal workTypeCost = 0;
                     if (order.IsHourlyBased == true)
                     {
-                        workTypeCost = order.HourCostPrice ?? 0;
+                        // workTypeCost = order.HourCostPrice ?? 0;
                     }
                     else
                     {
