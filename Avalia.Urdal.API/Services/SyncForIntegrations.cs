@@ -2092,10 +2092,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(invoice.VismaBusiness_Id));
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
                     if (invoicesCount > 0)
                     {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
+                        throw new Exception("Action not allowed! Invoices found that are not in sync with Visma Business. They need to be synced first.");
                     }
 
                     Customer customerObj = null;
@@ -2219,6 +2219,15 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.VISMA))
             {
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+            {
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                if(invoicesCount > 0)
+                {
+                    return true;
+                }
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))

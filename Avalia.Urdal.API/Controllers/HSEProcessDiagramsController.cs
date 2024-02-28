@@ -46,9 +46,15 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var diagramObj = await _processDiagramApiServices.GetDiagram(obj.DrawIO_Ref);
-                HSEProcessDiagramView diagram = JsonConvert.DeserializeObject<HSEProcessDiagramView>(JsonConvert.SerializeObject(obj));
-                diagram.xmlData = diagramObj.XmlData;
-                return diagram;
+                if (diagramObj != null)
+                {
+                    HSEProcessDiagramView diagram = JsonConvert.DeserializeObject<HSEProcessDiagramView>(JsonConvert.SerializeObject(obj));
+                    diagram.xmlData = diagramObj.XmlData;
+                    return diagram;
+                } else
+                {
+                    return NotFound();
+                }
             }
             else
             {

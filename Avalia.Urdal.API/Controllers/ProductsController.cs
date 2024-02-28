@@ -26,6 +26,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -124,6 +125,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return true;//That's mean this company is not using PO and product number is available 
             }
+        }
+
+        [HttpGet]
+        [Route("isbatchused/{productId}")]
+        public async Task<bool> checkProductNumberIsUsed(
+            [FromServices] IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepo,
+            int productId)
+        {
+            var batchStocks = await warehouseReceivedOrderRepo.GetSingle(x => x.ProductId == productId && !string.IsNullOrEmpty(x.BatchNumber) && (x.ReceivedQty + x.AdjustedQty) > 0);
+            return batchStocks != null;
         }
 
         [HttpGet]
@@ -312,25 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
-            // newObj = await _dBRepository.Update(newObj);
-
-            ////check if it is simplified view and update unitmatrix and productsupplier
-            //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            //if(systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
-            //{
-            //    //add unit matrix
-            //    UnitMatrix unitMatrix = new UnitMatrix();
-            //    unitMatrix.ProductId = newObj.Id;
-            //    unitMatrix.UnitId = newObj.UnitId;
-            //    unitMatrix.IsSaleUnit = true;
-            //    unitMatrix.IsSupplier = true;
-            //    unitMatrix.Qty = 1;
-            //    unitMatrix.OrderQty = 1;
-            //    unitMatrix.MinQty = 1;
-            //    unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
-
-            //    await addProductSupplier(newObj, unitMatrix.Id);
-            //}
+           
             return newObj;
         }
 
@@ -353,61 +346,6 @@ namespace Avalia.Urdal.API.Controllers
                 //sync for integrations
                 newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
-                //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                //if (systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
-                //{
-                //    int unitMatrixId = 0;
-                //    if(oldObj.UnitId != newObj.UnitId)
-                //    {
-                //        var unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == oldObj.UnitId);
-                //        if(unitMatrixObj != null)
-                //        {
-                //            unitMatrixObj.UnitId = newObj.UnitId;
-                //            await _unitMatrixRepository.Update(unitMatrixObj);
-                //            unitMatrixId = unitMatrixObj.Id;
-                //        }
-                //        else
-                //        {
-                //            unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == newObj.UnitId);
-                //            if(unitMatrixObj != null)
-                //            {
-                //                unitMatrixId = unitMatrixObj.Id;
-                //            }
-                //            else
-                //            {
-                //                UnitMatrix unitMatrix = new UnitMatrix();
-                //                unitMatrix.ProductId = newObj.Id;
-                //                unitMatrix.UnitId = newObj.UnitId;
-                //                unitMatrix.IsSaleUnit = true;
-                //                unitMatrix.IsSupplier = true;
-                //                unitMatrix.Qty = 1;
-                //                unitMatrix.OrderQty = 1;
-                //                unitMatrix.MinQty = 1;
-                //                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
-                //                unitMatrixId = unitMatrix.Id;
-                //            }
-                //        }
-                //    }
-
-                //    if(newObj.Supplier_Id != null && oldObj.Supplier_Id != newObj.Supplier_Id)
-                //    {
-                //        var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == oldObj.Supplier_Id);
-                //        if(productSupplier != null)
-                //        {
-                //            productSupplier.SupplierId = (int)newObj.Supplier_Id;
-                //            await _productSupplierRepository.Update(productSupplier);
-                //        }
-                //        else
-                //        {
-                //            productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == newObj.Supplier_Id);
-                //            if(productSupplier == null)
-                //            {
-                //                await addProductSupplier(newObj, unitMatrixId);
-                //            }
-                //        }
-                //    }
-                //}
-
                 return newObj;
             }
             else
@@ -415,42 +353,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-        //private async Task addProductSupplier(Product newObj, int unitMatrixId)
-        //{
-        //    //add product supplier
-        //    if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
-        //    {
-        //        ProductSupplier supplier = new ProductSupplier();
-        //        supplier.ProductId = newObj.Id;
-
-        //        supplier.SupplierId = newObj.Supplier_Id ?? 0;
-        //        supplier.ArticleNumber = newObj.Number;
-        //        supplier.ArticleName = newObj.Name;
-
-        //        var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
-        //        if (currencyObj != null)
-        //        {
-        //            supplier.CurrencyId = currencyObj.Id;
-        //        }
-
-        //        supplier.UnitId = unitMatrixId;
-
-        //        float? costPrice = newObj.CostPrice;
-        //        supplier.SupplierPrice = costPrice;
-
-        //        supplier.SupplierDiscount = 0;
-
-        //        supplier.RealCost = costPrice;
-        //        supplier.IsMain = true;
-        //        supplier.Discounted = supplier.RealCost;
-        //        supplier.ShipmentAddon = 0;
-        //        supplier.Other = 0;
-        //        supplier.RealCost = supplier.Discounted;
-        //        supplier.RealCostNOK = costPrice;
-        //        supplier = await _productSupplierRepository.Add(supplier);
-        //    }
-        //}
 
         [HttpPost]
         [Route("mass_adjust_prices")]
@@ -630,17 +532,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("search_for_products")]
-        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int productId,
-            int excludeProductId,
-            string term, int orderid, int offerid, bool excludeopenstructure = false)
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                            int productId,
+                                                                            int excludeProductId,
+                                                                            string term,
+                                                                            int limit, 
+                                                                            int orderid,
+                                                                            int offerid,
+                                                                            bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
             parameters.Add("@excludeProductId", excludeProductId);
             if (productId > 0) term = term ?? string.Empty;
             parameters.Add("@term", term);
+            if (limit <= 0) limit = 50;
+            parameters.Add("@limit", limit);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
@@ -763,7 +670,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if(orderEarningAndDiscounts != null &&  orderEarningAndDiscounts.Any())
                     {
-                        var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                        var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                         var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                         && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -783,7 +690,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
 
                                     //set earning
-                                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
                                     bool isOrderEarningSet = false;
                                     try
                                     {
@@ -838,7 +745,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var discountWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
-                        var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                        var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
                                                                         && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
 
@@ -853,7 +760,7 @@ namespace Avalia.Urdal.API.Controllers
                                     //set earning
                                     product.EarningPercentageValue = 0;
                                     bool isOfferEarningSet = false;
-                                    var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                    var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
 
                                     try
                                     {
@@ -930,6 +837,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("export_warehouse_locations")]
+        public async Task<string> ExportWarehouseLocations(
+            [FromServices] IProductServices productServices,
+            [FromBody] ProductDefaultWarehouseLocationExport_FilterModel model)
+        {
+            var filePath = await productServices.ExportProductWarehouseLocations(model);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
         [Route("export_for_customer/{customer_id}")]
         public async Task<string> ExportForCustomer(
             [FromServices] IProductServices productServices,
@@ -953,7 +870,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices, int type, int supplierId)
         {
             var files = Request.Form.Files;
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 for (int i = 0; i < files.Count; i++)
                 {
@@ -983,6 +900,10 @@ namespace Avalia.Urdal.API.Controllers
                         else if (type == 3)
                         {
                             if (supplierId > 0) await productServices.ImportSuppliersPrices(fullPath, supplierId); // Suppliers price import
+                        }
+                        else if (type == 4)
+                        {
+                            await productServices.ImportDefaultWarehouseLocations(fullPath); // warhouse locations import
                         }
                     }
                 }
@@ -1195,17 +1116,21 @@ namespace Avalia.Urdal.API.Controllers
                 var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
 
                 var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
+                
+                var allProductionProducts = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productIds.Contains(x.Product_Id));
                 var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
-
                 var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
+
 
                 var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
                 var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
                 var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
 
-                if (productionOrderItems != null && productionOrderItems.Any())
+                if (allProductionProducts != null && allProductionProducts.Any())
                 {
-                    var productionOrderIds = productionOrderItems.Select(x => x.Order_Id).Distinct().ToList();
+                    productionProducts = allProductionProducts.ToList();
+
+                    var productionOrderIds = allProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
                     var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
 
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
@@ -1222,11 +1147,6 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        var productionProductsEnum = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productionOrderIds.Contains(x.Order_Id));
-                        if (productionProductsEnum != null && productionProductsEnum.Any())
-                        {
-                            productionProducts = productionProductsEnum.ToList();
-                        }
                     }
 
                 }
@@ -1245,19 +1165,19 @@ namespace Avalia.Urdal.API.Controllers
 
                     productViewModel.ProductionOrders = new List<ProductionOrderWithSaleOrder>();
 
-                    var currentProductOrderItems = productionOrderItems.Where(x => x.Product_Id == product.Id);
+                    var sameProductProductionProducts = productionProducts.Where(x => x.Product_Id == product.Id);
 
-                    if (currentProductOrderItems != null && currentProductOrderItems.Any())
+                    if (sameProductProductionProducts != null && sameProductProductionProducts.Any())
                     {
-                        var currentProductionOrderIds = currentProductOrderItems.Select(x => x.Order_Id).ToList();
+                        var sameProductionOrderIds = sameProductProductionProducts.Select(x => x.Order_Id).ToList();
 
-                        if (currentProductionOrderIds != null && currentProductionOrderIds.Any())
+                        if (sameProductionOrderIds != null && sameProductionOrderIds.Any())
                         {
-                            var currentProductionOrders = productionOrders.Where(x => currentProductionOrderIds.Contains(x.Id)).ToList();
+                            var sameProductionOrders = productionOrders.Where(x => sameProductionOrderIds.Contains(x.Id)).ToList();
 
-                            if (currentProductionOrders != null && currentProductionOrders.Any())
+                            if (sameProductionOrders != null && sameProductionOrders.Any())
                             {
-                                foreach (var productionOrder in currentProductionOrders)
+                                foreach (var productionOrder in sameProductionOrders)
                                 {
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
                                     

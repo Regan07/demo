@@ -188,12 +188,9 @@ namespace Avalia.Urdal.API.Helpers
             {
                 name = name + "-" + obj.Serial_Number;
             }
-            if (obj.Model_Id != null)
+            if (obj.Model_Id != null && modelObj != null)
             {
-                if (modelObj != null)
-                {
-                    name = name + "-" + modelObj.Name;
-                }
+                name = name + "-" + modelObj.Name;
             }
             return name;
         }

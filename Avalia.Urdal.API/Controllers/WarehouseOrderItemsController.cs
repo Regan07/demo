@@ -619,48 +619,48 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderManipulations.Add(order);
         }
 
-        private async Task<WarehouseOrderItem> createSupplierOrderItems(WarehouseOrder order, OrderOverview orderMaterial, int warehouseId,
-                UnitMatrix unit, ProductSupplier supplier)
-        {
-            WarehouseOrderItem orderItem = new WarehouseOrderItem();
+        //private async Task<WarehouseOrderItem> createSupplierOrderItems(WarehouseOrder order, OrderOverview orderMaterial, int warehouseId,
+        //        UnitMatrix unit, ProductSupplier supplier)
+        //{
+        //    WarehouseOrderItem orderItem = new WarehouseOrderItem();
 
-            int productId = orderMaterial.Product_Id ?? 0;
-            int customerOrderId = orderMaterial.Order_Id;
+        //    int productId = orderMaterial.Product_Id ?? 0;
+        //    int customerOrderId = orderMaterial.Order_Id;
 
-            decimal qty = orderMaterial.Qty ?? 0;
+        //    decimal qty = orderMaterial.Qty ?? 0;
 
-            orderItem.ProductId = productId;
-            orderItem.OrderId = order.Id;
-            orderItem.Qty = qty;
-            var constructIds = new List<int> { orderMaterial.Id };
-            orderItem.CustmerOrderMaterialId = JsonConvert.SerializeObject(constructIds);
-            orderItem.CustomerOrderId = customerOrderId;
-            if (unit != null)
-            {
-                orderItem.UnitId = unit.Id;
-                orderItem.MinQty = unit.MinQty;
-                orderItem.UnitQty = unit.Qty;
-                if (supplier != null)
-                {
-                    orderItem.CostPriceNOK = supplier.RealCostNOK;
-                }
-            }
-            var getItemObj = await _commonManipulations.Add(orderItem);
+        //    orderItem.ProductId = productId;
+        //    orderItem.OrderId = order.Id;
+        //    orderItem.Qty = qty;
+        //    var constructIds = new List<int> { orderMaterial.Id };
+        //    orderItem.CustmerOrderMaterialId = JsonConvert.SerializeObject(constructIds);
+        //    orderItem.CustomerOrderId = customerOrderId;
+        //    if (unit != null)
+        //    {
+        //        orderItem.UnitId = unit.Id;
+        //        orderItem.MinQty = unit.MinQty;
+        //        orderItem.UnitQty = unit.Qty;
+        //        if (supplier != null)
+        //        {
+        //            orderItem.CostPriceNOK = supplier.RealCostNOK;
+        //        }
+        //    }
+        //    var getItemObj = await _commonManipulations.Add(orderItem);
 
-            if (order.WarehouseId == 0)
-            {
-                int materialWarehouseId = orderMaterial.WarehouseId ?? 0;
-                order.WarehouseId = materialWarehouseId > 0 ? materialWarehouseId : warehouseId;
-                await _orderManipulations.Update(order);
-            }
-            return getItemObj;
-        }
+        //    if (order.WarehouseId == 0)
+        //    {
+        //        int materialWarehouseId = orderMaterial.WarehouseId ?? 0;
+        //        order.WarehouseId = materialWarehouseId > 0 ? materialWarehouseId : warehouseId;
+        //        await _orderManipulations.Update(order);
+        //    }
+        //    return getItemObj;
+        //}
 
-        private bool getProductsNotOnStock(DTO_ProductSimplifiedModelWithType product)
-        {
-            if (product.StockItem != null && (bool)product.StockItem) return false;
-            else return true;
-        }
+        //private bool getProductsNotOnStock(DTO_ProductSimplifiedModelWithType product)
+        //{
+        //    if (product.StockItem != null && (bool)product.StockItem) return false;
+        //    else return true;
+        //}
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)

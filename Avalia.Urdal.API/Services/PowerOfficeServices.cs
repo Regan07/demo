@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
@@ -64,7 +65,9 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IConfiguration configuration,
             IAuthServices authServices,
-            IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository)
+            IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository,
+            IPricesCalculationServices pricesCalculationServices
+            )
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
@@ -85,7 +88,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _authServices = authServices;
             _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
-
+            _pricesCalculationServices = pricesCalculationServices;
 
             //TestPO();
         }
@@ -1034,8 +1037,11 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;

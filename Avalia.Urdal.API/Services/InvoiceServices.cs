@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderHistory> orderHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<Currency> currencyRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -126,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             _invoicePdfServices = invoicePdfServices;
             _translationRepository = translationRepository;
             _drainFillRepository = drainFillRepository;
+            _currencyRepository = currencyRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
         }
@@ -457,6 +460,21 @@ namespace Avalia.Urdal.API.Services
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+
+            //set if invoice total can be rounded or not
+            if (invoice.InvoiceCurrencyId != null && invoice.InvoiceCurrencyId != 0)
+            {
+                var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoice.InvoiceCurrencyId);
+                if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
+                {
+                    var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyObj != null && currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+                    {
+                        //should not do any rounding now
+                        invoice.DontDoTotalRounding = true;
+                    }
+                }
+            }
 
             var orderPaymentTerm = order.Payment_Term ?? 0;
 
@@ -1125,6 +1143,19 @@ namespace Avalia.Urdal.API.Services
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    
+                    if (!shouldSetOrderToInvoiced)
+                    {
+                        if (orderObj.Status != null && orderObj.Status  > 0)
+                        {
+                            var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
+                            if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
+                            {
+                                shouldSetOrderToInvoiced = true;
+                            }
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
@@ -1245,6 +1276,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    if (!shouldSetOrderToInvoiced)
+                    {
+                        if (orderObj.Status != null && orderObj.Status > 0)
+                        {
+                            var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
+                            if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
+                            {
+                                shouldSetOrderToInvoiced = true;
+                            }
+                        }
+                    }
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;

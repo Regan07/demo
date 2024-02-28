@@ -70,5 +70,6 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string TrackingDevice_Id { get; set; }
         public virtual int? TrackingDevice_Sos { get; set; }
         public virtual DateTime? TrackingDevice_SosDate { get; set; }
+        public virtual string TrackingDevice_Sos_Data { get; set; }
     }
 }

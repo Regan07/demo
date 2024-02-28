@@ -458,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                var totalValues = _invoicePdfServices.CalculateTotalValues(invoiceItems.ToList());
+                var totalValues = await _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
 
                 Dictionary<string, object> parameters = new Dictionary<string, object>();
                 parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);
@@ -722,7 +722,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
-            ShareAttachment share, int invoice_id, bool is_reminder = false)
+            ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
             try
@@ -783,14 +783,25 @@ namespace Avalia.Urdal.API.Controllers
                     if (share.Cc == null) share.Cc = new List<string>();
                     share.Cc.AddRange(ccContactEmails);
                 }
-
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                 if (is_reminder)
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
+
+                if (is_avalia_print)
+                {
+                    actionType = Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE;
+
+                    //if avalia print service, set to from appsettings, then make cc and bcc empty
+                    share.To = new List<string> { _configuration["AvaliaPrintServiceEmailAddress"] };
+                    share.Cc = null;
+                    share.Bcc = null;
+                }
+
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                 //schedule the job to poll the mail status
@@ -942,17 +953,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var orderOverviews = await orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModel>(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
-            List<int> specificOrderLineIds = new List<int>();
-            if (orderOverviews != null && orderOverviews.Count() > 0)
-            {
-                specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
-            }
-            else
-            {
-                throw new Exception("No orderline is found!");
-            }
-            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
+            //22.2.2204 - commented this out for #21444
+            //var orderOverviews = await orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModel>(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
+            //List<int> specificOrderLineIds = new List<int>();
+            //if (orderOverviews != null && orderOverviews.Count() > 0)
+            //{
+            //    specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
+            //}
+            //else
+            //{
+            //    throw new Exception("No orderline is found!");
+            //}
+
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, null, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             if (invoiceAndInvoiceItems != null)
             {
                 var listOfApprovals = allRentalApprovals.Where(x => orderRentalEquipmentIds.Contains(x.OrderRentalEquipmentId)).ToList();

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -33,7 +34,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_by_customer/{customer_id}")]
         public async Task<IEnumerable<CustomerEearningAndDiscount>> GetByCustomer(int customer_id)
         {
-            return await _dBRepository.GetMultiple(x => x.CustomerId == customer_id);
+            var allValues = await _dBRepository.GetMultiple(x => x.CustomerId == customer_id);
+            return allValues;
         }
 
         [HttpPost]

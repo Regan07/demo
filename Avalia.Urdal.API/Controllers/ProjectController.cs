@@ -23,6 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using StackExchange.Redis;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +37,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderServices _orderServices;
@@ -48,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+             IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -59,6 +64,8 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _projectFixedPricingRepository = projectFixedPricingRepository;
             _authServices = authServices;
             _sharePointFolderServices = sharePointFolderServices;
             _syncForIntegrations = syncForIntegrations;
@@ -179,7 +186,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Project>> Post(Project obj,
-            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo)
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo,
+            [FromServices] IDBRepository<Customer> customerRepository)
         {
             var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
             if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
@@ -198,6 +206,16 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber(systemConfig);
             }
 
+            if(obj.Customer_Id != null && obj.Customer_Id != 0)
+            {
+                var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
+                if (customerObj != null)
+                {
+                    obj.IsHourlyBased = customerObj.IsHourlyBased;
+                    obj.HasFixedPrice = customerObj.HasFixedPrice;
+                }
+            }
+
             //sync for integrations
             obj = await _syncForIntegrations.On_ProjectCreate(obj);
 
@@ -207,6 +225,8 @@ namespace Avalia.Urdal.API.Controllers
 
             // clone the earnings and discounts from custopmer
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
+            //clone fixed pricing
+            cloneFixedPricingFromCustomerIntoProject(newObj.Id, newObj.Customer_Id ?? 0);
 
             return newObj;
         }
@@ -233,6 +253,29 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _projectEarningAndDiscountRepository.AddMultiple(projectEarningAndDiscounts);
                 }
+            }
+        }
+
+        private async void cloneFixedPricingFromCustomerIntoProject(int projectId, int customerId)
+        {
+            var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+            if (customerFixedPricings != null && customerFixedPricings.Any())
+            {
+                var projectFixedPricings = new List<ProjectFixedPricing>();
+                foreach (var offerHourPricing in customerFixedPricings)
+                {
+                    var projectFixedPricing = new ProjectFixedPricing()
+                    {
+                        ProjectId =projectId,
+                        Type = offerHourPricing.Type,
+                        ProductId = offerHourPricing.ProductId,
+                        WorkTypeId = offerHourPricing.WorkTypeId,
+                        SalePrice = offerHourPricing.SalePrice
+                    };
+                    projectFixedPricings.Add(projectFixedPricing);
+                }
+
+                await _projectFixedPricingRepository.AddMultiple(projectFixedPricings);
             }
         }
 

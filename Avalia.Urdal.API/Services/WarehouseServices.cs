@@ -513,10 +513,13 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"D{row}"].Text;
-                            var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value);
-                            if (locationGroup != null)
+                            if (model.WarehouseId != 0)
                             {
-                                model.GroupId = locationGroup.Id;
+                                var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value && x.WarehouseId == model.WarehouseId);
+                                if (locationGroup != null)
+                                {
+                                    model.GroupId = locationGroup.Id;
+                                }
                             }
                         }
                         {
@@ -1346,7 +1349,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (productSupplier != null && productSupplier.Discounted != null)
                         {
-                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.UnitId == productSupplier.UnitId);
+                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
                             
                             decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
 

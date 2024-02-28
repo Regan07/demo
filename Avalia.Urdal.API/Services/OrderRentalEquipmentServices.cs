@@ -371,7 +371,6 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderParticipants = orderObj.Participant;
                                     equipment.OrderProjectLeadId = orderObj.ProjectLead_Id;
                                     equipment.OrderStatus = orderObj.Status;
-                                    equipment.OrderCustomerEmail = orderObj.CustomerEmail;
                                     equipment.OrderPaymentMethod = orderObj.PaymentMethod;
                                     equipment.OrderPaymentTerm = orderObj.Payment_Term;
                                     equipment.InvoiceReference = orderObj.InvoiceReference;
@@ -381,6 +380,7 @@ namespace Avalia.Urdal.API.Services
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {
+                                        equipment.OrderCustomerEmail = customerObj.Invoice_Email ?? customerObj.Email;
                                         equipment.CustomerId = customerObj.Id;
                                         equipment.CustomerName = customerObj.Name;
 
@@ -425,6 +425,13 @@ namespace Avalia.Urdal.API.Services
                                             }
                                         }
                                     }
+                                }
+
+                                //other order lines that are not from rental
+                                var otherLinesFromOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && (x.EquipmentRentalId == null || x.EquipmentRentalId == 0) && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
+                                if(otherLinesFromOrderOverviews != null && otherLinesFromOrderOverviews.Any())
+                                {
+                                    equipment.Total = equipment.Total + otherLinesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
                                 }
 
                                 if (rentalEquipmentProducts != null)

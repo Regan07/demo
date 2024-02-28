@@ -1,4 +1,5 @@
-﻿ALTER PROCEDURE [dbo].[P_GetStocksPagination]
+﻿
+ALTER PROCEDURE [dbo].[P_GetStocksPagination]
 	@searchterm varchar(max),
 	@warehouseIds varchar(max),
 	@locationIds varchar(max),
@@ -17,23 +18,23 @@ BEGIN
 	DECLARE @CommonSearchQuery_1 NVARCHAR(MAX)
 
 	SET @CommonSearchQuery_1 = N'Where (
-									   (Stock.ProductId IS NULL) -- not exists in stock table, by default return this product
+									   (StockRecordsCount = 0) -- not exists in stock table, by default return this product
 									   OR 
 										(
-											(@warehouseIds = '''' OR (Product.Id IN (Select Stock.ProductId FROM Stock where Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))))
-											AND (@locationIds = '''' OR (Product.Id IN (Select Stock.ProductId FROM Stock where Stock.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))))
+											(@warehouseIds = '''' OR (ProductId IN (Select Stock.ProductId FROM Stock where Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))))
+											AND (@locationIds = '''' OR (ProductId IN (Select Stock.ProductId FROM Stock where Stock.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))))
 										)
 									   )
-										AND (@productid = 0 or Product.Id = @productid) 
-										AND Product.StockItem = 1
-										AND (Product.Number LIKE ''%''+@searchterm+''%''
-												OR Product.Name LIKE ''%''+@searchterm+''%''
-												OR ProductSupplier.ArticleNumber LIKE ''%''+@searchterm+''%''
-												OR Supplier.Name LIKE ''%''+@searchterm+''%''
-											))'
+										
+										AND (ProductNumber LIKE ''%''+@searchterm+''%''
+												OR Description LIKE ''%''+@searchterm+''%''
+												OR SupplierArticleNumber LIKE ''%''+@searchterm+''%''
+												OR SupplierName LIKE ''%''+@searchterm+''%''
+											)
+										'
 
-	SET @SqlQuery = N'SELECT *,
-					(Select SUM(Stock.OnStock) From Stock where Stock.ProductId = ProductId) as OnStock
+	SET @SqlQuery = N'Select* from
+				(SELECT *
 					FROM (select *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum  from (
 							Select
 									Product.Id as ProductId,
@@ -41,25 +42,38 @@ BEGIN
 									Product.Name as Description,
 									Product.CostPrice,
 									Product.SalesPrice as SalePrice,
+									Product.StockItem,
 									Product.BasePrice,
 									Product.Available,
 									ProductSupplier.ArticleNumber as SupplierArticleNumber,
 									Supplier.Name as SupplierName,
 									0 as Reserved,
-									0 as OnOrder
+									0 as OnOrder,
+									(Select 
+											SUM(Stock.OnStock) 
+										From 
+											Stock 
+										where 
+											Stock.ProductId = Product.Id
+											AND (@warehouseIds = '''' OR Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))
+									) as OnStock,
+									(Select Count(Stock.Id) From Stock where Stock.ProductId = Product.Id) as StockRecordsCount
 									from Product
 									LEFT JOIN  [dbo].ProductSupplier 
 											ON ProductSupplier.Id = (
 												Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
 									
 									LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
-									OUTER APPLY (
-										SELECT TOP(1) ProductId
-										FROM Stock WHERE Stock.ProductId = Product.Id
-									) AS Stock
-									' + @CommonSearchQuery_1 + '
+									Where StockItem = 1
+									AND (@productid = 0 or Product.Id = @productid) 
+						)
 						As ProductsWithStocks
-			) AS ProductsWithStocks_2
+			' + @CommonSearchQuery_1 + '
+			) 
+			AS ProductsWithStocks_2
+			) 
+			
+			AS ProductsWithStocks_3
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 			'
 	

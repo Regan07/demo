@@ -331,6 +331,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IDBRepository<OrderHourPricing> _orderHourPricingRepository,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -372,12 +373,12 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     userObj = new User();
                                 }
+                             // Drain and fill!
+                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                            decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
 
-                                // Drain and fill!
-                                var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
-                                await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj);
-                            }
+                            var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))

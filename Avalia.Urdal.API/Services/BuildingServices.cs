@@ -187,8 +187,6 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Last_visit = item.Last_visit;
                     existingObj.Comment = item.Comment;
                     existingObj.IsHourlyBased = item.IsHourlyBased;
-                    existingObj.HourCostPrice = item.HourCostPrice;
-                    existingObj.HourSalePrice = item.HourSalePrice;
                     existingObj.RoundTrip_Km = item.RoundTrip_Km;
                     if (existingObj.Id == 0)
                     {

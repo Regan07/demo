@@ -20,8 +20,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CreateDefaultChecklistsForOrders(List<Order> orders);
         Task SendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj);
         Task AddHistory(Order obj, string comments = null);
+
         Task CloneEarningAndDiscountsFromProject(int orderId, int projectId);
+        Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId);
+
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
+        Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
+
         Task ManageParticipantStates(Order order);
         Task CopyOrder(CopyOrderModel model);
     }

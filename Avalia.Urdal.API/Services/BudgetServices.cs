@@ -443,12 +443,12 @@ namespace Avalia.Urdal.API.Services
                         var order = orders.FirstOrDefault(x => x.Id == hours.Key);
                         if (order != null)
                         {
-                            if (order.IsHourlyBased == true)
-                            {
-                                orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
-                                hoursCost = hours.Sum(x => (float)x.To_Invoice * orderHourCostPrice);
-                            }
-                            else
+                            //if (order.IsHourlyBased == true)
+                            //{
+                            //    orderHourCostPrice = order.HourCostPrice ?? 0;
+                            //    hoursCost = hours.Sum(x => (float)x.To_Invoice * orderHourCostPrice);
+                            //}
+                            //else
                             {
                                 foreach (var hour in hours)
                                 {
