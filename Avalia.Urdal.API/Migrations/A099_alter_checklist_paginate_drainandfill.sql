@@ -1,11 +1,4 @@
-﻿USE [Urdal]
-GO
-/****** Object:  StoredProcedure [dbo].[P_PaginateModuleChecklists]    Script Date: 07-02-2024 1.53.58 PM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER PROCEDURE [dbo].[P_PaginateModuleChecklists]
+﻿ALTER PROCEDURE [dbo].[P_PaginateModuleChecklists]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
