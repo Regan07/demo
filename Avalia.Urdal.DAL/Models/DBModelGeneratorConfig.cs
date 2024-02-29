@@ -7108,12 +7108,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
         public virtual int CircleNo { get; set; }
-        public virtual int Refrigerant_Id { get; set; }
+        public virtual int? Refrigerant_Id { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Refrigerant_Volume { get; set; }
-        public virtual string Cooling_Performance { get; set; }
-        public virtual string Heat_Performance { get; set; }
+        public virtual string? Cooling_Performance { get; set; }
+        public virtual string? Heat_Performance { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GWP { get; set; }
