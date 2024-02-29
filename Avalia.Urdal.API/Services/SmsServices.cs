@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Services
                     ClickSendComposeSms composeSms = new ClickSendComposeSms();
                     composeSms.body = sms.SmsContent;
                     composeSms.source = "Digitool";
-                    composeSms.to = sms.To;
+                    composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
 
                     if (sms.ModuleId != null && sms.RecordId != null)
@@ -129,7 +129,21 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(composeSms.body))
                     {
-                        messages.messages.Add(composeSms);
+                        if (sms.PhoneNumbers != null && sms.PhoneNumbers.Any())
+                        {
+                            foreach (var phoneNumber in sms.PhoneNumbers)
+                            {
+                                var clonedComposeSms = CommonHelper.Clone(composeSms);
+                                clonedComposeSms.to = phoneNumber;
+                                
+                                messages.messages.Add(clonedComposeSms);
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(sms.To))
+                        {
+                            composeSms.to = sms.To;
+                            messages.messages.Add(composeSms);
+                        }
                     }
 
                 }

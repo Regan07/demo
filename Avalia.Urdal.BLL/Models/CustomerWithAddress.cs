@@ -27,6 +27,14 @@ namespace Avalia.Urdal.BLL.Models
         public int Worktype_Id { get; set; }
     }
 
+    public class CustomerPhoneNumber
+    {
+        public string DialCode { get; set; }
+        public string PhoneNumber { get; set; }
+        public string Name { get; set; }
+        public bool IsCustomer { get; set; }
+    }
+
     public class CustomerHistoryWrapper : CustomerHistory
     {
         public string CreatedByName { get; set; }
