@@ -186,8 +186,11 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var equipmentRefrigerant in equipmentRefrigerants)
                     {
                         var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
-                        var refrigerants = await refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id);
-                        viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                        if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
+                        {
+                            var refrigerants = await refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
+                            viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                        }
                         result.EquipmentRefrigerant.Add(viewModel);
                     }
                 }

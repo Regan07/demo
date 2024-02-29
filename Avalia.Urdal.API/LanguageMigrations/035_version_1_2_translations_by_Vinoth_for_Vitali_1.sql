@@ -6,7 +6,9 @@ BEGIN
     N'Number of calls per user per period',
     N'Number of calls per user per period'
 )
-END;
+END
+ELSE 
+    UPDATE [dbo].[Translation] set [No_Value] = 'Antall telefoner per bruker for en periode' WHERE [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserTitle';
 
 
 
@@ -18,7 +20,9 @@ BEGIN
     N'Leads call chart per user and status',
     N'Leads call chart per user and status'
 )
-END;
+END
+ELSE 
+    UPDATE [dbo].[Translation] set [No_Value] = 'Leads telefoner per bruker og status' WHERE [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatus';
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatusTitle')
 BEGIN
@@ -28,4 +32,6 @@ BEGIN
     N'Number of calls per user and status',
     N'Number of calls per user and status'
 )
-END;
+END
+ELSE 
+    UPDATE [dbo].[Translation] set [No_Value] = 'Antall telefoner per bruker og status' WHERE [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatusTitle';
