@@ -87,7 +87,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual bool? IsHourlyBased { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
         // public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
