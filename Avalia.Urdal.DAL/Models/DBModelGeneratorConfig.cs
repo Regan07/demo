@@ -5790,6 +5790,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
+        public virtual int? Parent_Invoice_Id { get; set; }
     }
 
     /// <summary>
