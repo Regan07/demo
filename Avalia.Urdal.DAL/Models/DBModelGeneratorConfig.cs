@@ -6936,6 +6936,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SmsTemplate table.
+    /// </summary>
+    [Table("SmsTemplate", Schema = "dbo")]
+    public partial class SmsTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the MailTemplate table.
     /// </summary>
     [Table("MailTemplate", Schema = "dbo")]

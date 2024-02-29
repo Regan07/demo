@@ -820,6 +820,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
             services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
             
+            services.AddScoped<IDBRepository<SmsTemplate>, DBRepository<SmsTemplate>>();
+            services.AddScoped<IPDOData<SmsTemplate>, PDOData<SmsTemplate>>();
+
             services.AddScoped<IDBRepository<MailTemplate>, DBRepository<MailTemplate>>();
             services.AddScoped<IPDOData<MailTemplate>, PDOData<MailTemplate>>();
 
