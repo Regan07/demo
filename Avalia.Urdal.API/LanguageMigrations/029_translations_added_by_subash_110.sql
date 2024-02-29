@@ -1494,3 +1494,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'price
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursAndEarning', N'Hours discounts and earnings', N'Timer rabatter og avanse', N'Hours discounts and earnings', N'Hours discounts and earnings')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'selectStandard')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'selectStandard', N'Select standard', N'Select standard', N'Select standard', N'Select standard')
+END;

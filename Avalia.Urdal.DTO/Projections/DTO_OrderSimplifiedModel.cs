@@ -90,6 +90,7 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
+        public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }
