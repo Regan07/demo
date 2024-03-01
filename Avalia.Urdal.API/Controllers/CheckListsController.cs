@@ -345,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
             [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
+            [FromServices] IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
+            [FromServices] IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -353,49 +355,67 @@ namespace Avalia.Urdal.API.Controllers
             string checklistName = "checklist_export";
             int moduleId = 0;
             int recordId = 0;
-            if (module == "order")
+            switch (module)
             {
-                var obj = await orderChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 1;
-                    recordId = obj.Order_Id;
-                }
+                case "order":
+                    var orderObj = await orderChecklistRepository.GetById(id);
+                    if (orderObj != null)
+                    {
+                        checklistName = orderObj.Name;
+                        checklistTemplateId = orderObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.ORDER;
+                        recordId = orderObj.Order_Id;
+                    }
+                    break;
+                case "equipment":
+                    var equipmentObj = await equipmentChecklistRepository.GetById(id);
+                    if (equipmentObj != null)
+                    {
+                        checklistName = equipmentObj.Name;
+                        checklistTemplateId = equipmentObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.EQUIPMENT;
+                        recordId = equipmentObj.Equipment_Id;
+                    }
+                    break;
+                case "offer":
+                    var offerObj = await offerChecklistRepository.GetById(id);
+                    if (offerObj != null)
+                    {
+                        checklistName = offerObj.Name;
+                        checklistTemplateId = offerObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.OFFER;
+                        recordId = offerObj.Offer_Id;
+                    }
+                    break;
+                case "hse":
+                    var hseObj = await hseChecklistRepository.GetById(id);
+                    if (hseObj != null)
+                    {
+                        checklistName = hseObj.Name;
+                        checklistTemplateId = hseObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.HSE;
+                    }
+                    break;
+                case "productionorder":
+                    var productionOrderObj = await productionOrderChecklistRepository.GetById(id);
+                    if (productionOrderObj != null)
+                    {
+                        checklistName = productionOrderObj.Name;
+                        checklistTemplateId = productionOrderObj.Checklist_Template_Id;
+                        moduleId = (int)ModuleIdConstants.PRODUCTION_ORDER;
+                    }
+                    break;
+                case "internalequipment":
+                    var internalEquipmentObj = await internalEquipmentChecklistRepository.GetById(id);
+                    if (internalEquipmentObj != null)
+                    {
+                        checklistName = internalEquipmentObj.Name;
+                        checklistTemplateId = internalEquipmentObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.INTERNAL_EQUIPMENT;
+                    }
+                    break;
             }
-            else if (module == "equipment")
-            {
-                var obj = await equipmentChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 3;
-                    recordId = obj.Equipment_Id;
-                }
-            }
-            else if (module == "offer")
-            {
-                var obj = await offerChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 4;
-                    recordId = obj.Offer_Id;
-                }
-            }
-            else if (module == "hse")
-            {
-                var obj = await hseChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = (int)ModuleIdConstants.HSE;
-                }
-            }
+           
             checklistName = CommonHelper.getSafeName(checklistName);
 
             if (checklistTemplateId > 0)
