@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
 
-            var newRentalProducts = new List<OrderRentalEquipmentProduct>();
+            var newRentalProducts = new List<OrderRentalEquipmentProduct>() { newObj };
 
             var insuranceRowObj = await _commonManipulations.GetSingle(x => x.ParentId == newObj.Id);
 
