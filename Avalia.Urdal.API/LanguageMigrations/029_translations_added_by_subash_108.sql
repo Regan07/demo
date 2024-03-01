@@ -1489,13 +1489,3 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'price
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'setCostEnabled', N'It is a cost price customer. Cannot set margins or discounts.', N'Dette er en kostpris kunde. Rabatter og marginer er deaktivert. Vennligst endre kundetype for å aktivere dette', N'It is a cost price customer. Cannot set margins or discounts.', N'It is a cost price customer. Cannot set margins or discounts.')
 END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'pricesInfo' AND [Key] = 'hoursAndEarning')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursAndEarning', N'Hours discounts and earnings', N'Timer rabatter og avanse', N'Hours discounts and earnings', N'Hours discounts and earnings')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'pricesInfo' AND [Key] = 'obsoleteHourEarning')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'obsoleteHourEarning', N'OBSOLETE! Hours earnings', N'AVVIKLES! Timer avanse', N'OBSOLETE! Hours earnings', N'OBSOLETE! Hours earnings')
-END;
