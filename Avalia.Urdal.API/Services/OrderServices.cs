@@ -402,6 +402,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_By != null && x.Created_By == request.CreatedBy);
                 }
+
+                if (request.Standard_Id != null && request.Standard_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Standard_Id != null && x.Standard_Id == request.Standard_Id).ToList();
+                }
             }
 
             if (getAllOrders != null)
