@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (invoice_ids != null && invoice_ids.Count > 0)
             {
-                var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains((int)x.SupplierInvoiceId));
+                var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
                 var supplierInvoiceIds = invoices.Select(x => x.SupplierInvoiceId).ToList();
                 var orderObj = await orderRepository.GetById(new_order_id);
                 if (orderObj == null)
