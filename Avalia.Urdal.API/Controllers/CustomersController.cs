@@ -711,7 +711,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
-                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
                             smsModel.SmsContent = model.Body;
                             smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                             smsModel.RecordId = obj.Id;

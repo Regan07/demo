@@ -85,6 +85,15 @@ namespace Avalia.Urdal.API.Services
             return dtDateTime;
         }
 
+        private int DateTimeToUnixTimeStamp(DateTime dateTime)
+        {
+            // Unix timestamp is seconds past epoch
+            DateTimeOffset dto = new DateTimeOffset(dateTime);
+            var unixTime = (int)dto.ToUnixTimeSeconds();
+
+            return unixTime;
+        }
+
         private SmsViewModel mapSmsToView(ClickSendSms item)
         {
             SmsViewModel smsView = new SmsViewModel();
@@ -96,6 +105,8 @@ namespace Avalia.Urdal.API.Services
             }
             smsView.Status = item.status;
             smsView.To = item.to;
+            smsView.MessageId = item.message_id;
+            smsView.Schedule = item.schedule;
             return smsView;
         }
 
@@ -127,6 +138,30 @@ namespace Avalia.Urdal.API.Services
                         composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);
                     }
 
+                    if (!string.IsNullOrEmpty(sms.ScheduleType))
+                    {
+                        DateTime? scheduleTime = null;
+                        if (sms.ScheduleType == "specific_time")
+                        {
+                            if (sms.SendAtSpecificTime != null)
+                            {
+                                scheduleTime = sms.SendAtSpecificTime;
+                            }
+                        } 
+                        else if (sms.ScheduleType == "after_hours")
+                        {
+                            if (sms.SendAfterHours != null && sms.SendAfterHours >= 0)
+                            {
+                                scheduleTime = DateTime.Now.AddHours((double)sms.SendAfterHours);
+                            }
+                        }
+
+                        if (scheduleTime != null)
+                        {
+                            composeSms.schedule = DateTimeToUnixTimeStamp((DateTime)scheduleTime);
+                        }
+                    }
+
                     if (!string.IsNullOrEmpty(composeSms.body))
                     {
                         if (sms.PhoneNumbers != null && sms.PhoneNumbers.Any())
@@ -139,11 +174,11 @@ namespace Avalia.Urdal.API.Services
                                 messages.messages.Add(clonedComposeSms);
                             }
                         }
-                        else if (!string.IsNullOrEmpty(sms.To))
-                        {
-                            composeSms.to = sms.To;
-                            messages.messages.Add(composeSms);
-                        }
+                        //else if (!string.IsNullOrEmpty(sms.To))
+                        //{
+                        //    composeSms.to = sms.To;
+                        //    messages.messages.Add(composeSms);
+                        //}
                     }
 
                 }

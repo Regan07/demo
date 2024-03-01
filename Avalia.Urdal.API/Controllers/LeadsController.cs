@@ -717,18 +717,12 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.Phone_Numbers != null && model.Phone_Numbers.Any())
             {
-                foreach (string phoneNumber in model.Phone_Numbers)
-                {
-                    if (!string.IsNullOrEmpty(phoneNumber))
-                    {
-                        var smsModel = new SmsSendModel();
-                        smsModel.To = phoneNumber;
-                        smsModel.SmsContent = model.Body;
-                        smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
-                        smsModel.RecordId = -1;
-                        smsList.Add(smsModel);
-                    }
-                }
+                var smsModel = new SmsSendModel();
+                smsModel.PhoneNumbers = model.Phone_Numbers;
+                smsModel.SmsContent = model.Body;
+                smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
+                smsModel.RecordId = -1;
+                smsList.Add(smsModel);
             }
             else if (model.ids != null && model.ids.Any()) // This is the old code block
             {
@@ -741,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
-                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
                             smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
                             smsModel.RecordId = obj.Id;
                             smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });

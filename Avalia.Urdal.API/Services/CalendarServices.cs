@@ -208,15 +208,14 @@ namespace Avalia.Urdal.API.Services
                 
                 if (!string.IsNullOrEmpty(content))
                 {
-                    foreach (var mobile in attendees)
+                    var smsModel = new SmsSendModel
                     {
-                        var smsModel = new SmsSendModel();
-                        smsModel.To = mobile;
-                        smsModel.RecordId = appointment.Id;
-                        smsModel.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
-                        smsModel.SmsContent = content;
-                        smsList.Add(smsModel);
-                    }
+                        PhoneNumbers = attendees,
+                        RecordId = appointment.Id,
+                        ModuleId = (int)ModuleIdConstants.APPOINTMENT,
+                        SmsContent = content
+                    };
+                    smsList.Add(smsModel);
                 }
             }
             AppointmentNotificationView notificationView = new AppointmentNotificationView();
