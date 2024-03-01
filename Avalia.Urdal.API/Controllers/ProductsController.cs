@@ -1122,7 +1122,7 @@ namespace Avalia.Urdal.API.Controllers
                 var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
 
 
-                var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
+                var productionOrders = new List<DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant>();
                 var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
                 var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
 
@@ -1131,7 +1131,7 @@ namespace Avalia.Urdal.API.Controllers
                     productionProducts = allProductionProducts.ToList();
 
                     var productionOrderIds = allProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
-                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant>(x => productionOrderIds.Contains(x.Id));
 
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
                     {

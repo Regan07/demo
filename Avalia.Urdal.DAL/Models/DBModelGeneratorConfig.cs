@@ -3697,6 +3697,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsCreatedFromSaleOrder { get; set; }
         public virtual string WorkOrderTypes { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual int? ResponsibleId { get; set; }
+        public virtual string Participants { get; set; }
     }
 
     /// <summary>

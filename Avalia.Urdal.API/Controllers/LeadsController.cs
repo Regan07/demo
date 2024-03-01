@@ -164,6 +164,53 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet("get_phonenumbers/{lead_id}")]
+        public async Task<ActionResult<List<LeadPhoneNumber>>> GetPhoneNumbers(int lead_id,
+           [FromServices] IDBRepository<Contact> contactRepo)
+        {
+            var phoneNumbers = new List<LeadPhoneNumber>();
+            if (lead_id > 0)
+            {
+                var obj = await _commonManipulations.GetById(lead_id);
+                if (obj != null)
+                {
+                    if (!string.IsNullOrEmpty(obj.Phone))
+                    {
+                        phoneNumbers.Add(new LeadPhoneNumber()
+                        {
+                            Name = obj.Name,
+                            PhoneNumber = obj.Phone,
+                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                            IsLead = true
+                        });
+                    }
+
+                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                    if (contacts != null && contacts.Any())
+                    {
+                        foreach (var contact in contacts)
+                        {
+                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                            {
+                                phoneNumbers.Add(new LeadPhoneNumber()
+                                {
+                                    Name = contact.FirstName + " " + contact.LastName,
+                                    PhoneNumber = contact.MobilePhone,
+                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                    IsLead = false
+                                });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            return phoneNumbers;
+        }
+
         [HttpPost]
         [Route("export_duplicates_list")]
         public async Task<ActionResult<string>> ExportDuplicatesAsExcel(DuplicateNames duplicateNames)

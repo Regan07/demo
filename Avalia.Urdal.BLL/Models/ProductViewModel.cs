@@ -77,7 +77,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<ProductionOrderWithSaleOrder> ProductionOrders { get; set; }
     }
 
-    public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModel
+    public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant
     {
         public string SaleOrder_Name { get; set; }
         public int? SaleOrder_Number { get; set; }
