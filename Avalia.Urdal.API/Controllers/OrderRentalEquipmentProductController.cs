@@ -216,6 +216,15 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
 
+            var newRentalProducts = new List<OrderRentalEquipmentProduct>();
+
+            var insuranceRowObj = await _commonManipulations.GetSingle(x => x.ParentId == newObj.Id);
+
+            if (insuranceRowObj != null)
+            {
+                newRentalProducts.Add(insuranceRowObj);
+            }
+
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
@@ -223,153 +232,156 @@ namespace Avalia.Urdal.API.Controllers
 
             if (rentalApproval != null && rentalApproval.StartDate != null && rentalApproval.EndDate != null)
             {
-                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
-                var productObj = allProducts.ToList().Find(x => x.Id == newObj.ProductId);
-                var rentalEquipment = await _orderRentalEquipmentRepository.GetById(newObj.RentalId);
-                if (productObj != null && rentalEquipment != null)
+                foreach (var item in newRentalProducts) 
                 {
-                    //yes this rental is already added to orderoverview
-                    var allWarehouses = await warehouseRepository.GetAll();
-                    var allWarehouseLocations = await warehouseLocationRepository.GetAll();
-
-                    var skipHolidays = rentalEquipment.SkipHolidays == true;
-                    var skipWeekends = rentalEquipment.SkipWeekends == true;
-
-                    var allHolidays = await holidaysRepository.GetAll();
-
-                    OrderProduct orderProduct = new OrderProduct();
-                    orderProduct.OrderId = rentalEquipment.OrderId;
-                    orderProduct.ProductId = newObj.ProductId;
-
-                    orderProduct.ProductNumber = newObj.ProductNumber ?? productObj.Number;
-                    orderProduct.Product_Text = newObj.ProductName ?? productObj.Name;
-                    orderProduct.ProductGroupId = productObj.Group_Id;
-                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                    orderProduct.EquipmentRentalProductId = newObj.Id;
-                    orderProduct.Comments = newObj.Comments;
-
-                    if (newObj.IsRecurring == true)
+                    var productObj = await productsRepository.GetSingle(x => x.Id == item.ProductId);
+                    var rentalEquipment = await _orderRentalEquipmentRepository.GetById(item.RentalId);
+                    if (productObj != null && rentalEquipment != null)
                     {
+
+                        //yes this rental is already added to orderoverview
+                        var allWarehouses = await warehouseRepository.GetAll();
+                        var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+
+                        var skipHolidays = rentalEquipment.SkipHolidays == true;
+                        var skipWeekends = rentalEquipment.SkipWeekends == true;
+
+                        var allHolidays = await holidaysRepository.GetAll();
+
+                        OrderProduct orderProduct = new OrderProduct();
+                        orderProduct.OrderId = rentalEquipment.OrderId;
+                        orderProduct.ProductId = item.ProductId;
+
+                        orderProduct.ProductNumber = item.ProductNumber ?? productObj.Number;
+                        orderProduct.Product_Text = item.ProductName ?? productObj.Name;
+                        orderProduct.ProductGroupId = productObj.Group_Id;
+                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                        orderProduct.EquipmentRentalProductId = item.Id;
+                        orderProduct.Comments = item.Comments;
+
+                        if (item.IsRecurring == true)
+                        {
                        
-                        string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-                        DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
-                        DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
+                            string equipmentInfo = await constructCommentsForRentalRecurringProduct(item);
+                            DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
+                            DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
 
-                        if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
-                        { 
-                            //if recurring then set values from days qty
-                            int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
+                            if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
+                            { 
+                                //if recurring then set values from days qty
+                                int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
 
-                            // check for pause and resume information subtract the days
-                            var pausedDays = 0;
-                            var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                            if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
-                            {
-                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
-
-                                foreach (var pauseData in pauseForRental)
+                                // check for pause and resume information subtract the days
+                                var pausedDays = 0;
+                                var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+                                if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
                                 {
-                                    var pausedAt = pauseData.PausedOn;
-                                    var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
-                                    pausedDays += ((resumedAt - pausedAt).Days + 1);
+                                    var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
+
+                                    foreach (var pauseData in pauseForRental)
+                                    {
+                                        var pausedAt = pauseData.PausedOn;
+                                        var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+                                        pausedDays += ((resumedAt - pausedAt).Days + 1);
+                                    }
+                                    totalDays = (totalDays - pausedDays);
                                 }
-                                totalDays = (totalDays - pausedDays);
+
+                                totalDays = removeHolidaysAndWeekendDaysCount(totalDays, rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, allHolidays, skipHolidays, skipWeekends);
+
+                                int currentProductTotalDays = totalDays;
+                                if (item.FromDate != null || item.UntilDate != null)
+                                {
+                                    DateTime currentStartDate = rentalApproval.StartDate.Value.Date;
+                                    DateTime currentEndDate = rentalApproval.EndDate.Value.Date;
+                                    if (item.FromDate != null && item.FromDate.Value.Date >= rentalApproval.StartDate.Value.Date)
+                                    {
+                                        currentStartDate = item.FromDate.Value.Date;
+                                    }
+                                    if (item.UntilDate != null && item.UntilDate.Value.Date <= rentalApproval.EndDate.Value.Date)
+                                    {
+                                        currentEndDate = item.UntilDate.Value.Date;
+                                    }
+
+                                    currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
+                                    actualStartDate = currentStartDate;
+                                    actualEndDate = currentEndDate;
+
+
+                                    currentProductTotalDays = removeHolidaysAndWeekendDaysCount(currentProductTotalDays, currentStartDate, currentEndDate, allHolidays, skipHolidays, skipWeekends);
+
+                                }
+
+                                //first calculate price with actual qty
+                                decimal actualQty = item.Qty ?? 0;
+                                decimal price = item.PriceExVat ?? 0;
+                                price = price * actualQty;
+
+                                orderProduct.Cost = price;
+                                orderProduct.Price = price;
+
+                                //then set values from days qty
+                                orderProduct.Qty = currentProductTotalDays;
                             }
-
-                            totalDays = removeHolidaysAndWeekendDaysCount(totalDays, rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, allHolidays, skipHolidays, skipWeekends);
-
-                            int currentProductTotalDays = totalDays;
-                            if (newObj.FromDate != null || newObj.UntilDate != null)
+                            else if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
                             {
-                                DateTime currentStartDate = rentalApproval.StartDate.Value.Date;
-                                DateTime currentEndDate = rentalApproval.EndDate.Value.Date;
-                                if (newObj.FromDate != null && newObj.FromDate.Value.Date >= rentalApproval.StartDate.Value.Date)
+                                decimal actualQty = item.Qty ?? 0;
+                                decimal price = item.PriceExVat ?? 0;
+                                price = price * actualQty;
+
+                                orderProduct.Cost = price;
+                                orderProduct.Price = price;
+
+                                decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                                if (totalWeeks == 0)
                                 {
-                                    currentStartDate = newObj.FromDate.Value.Date;
-                                }
-                                if (newObj.UntilDate != null && newObj.UntilDate.Value.Date <= rentalApproval.EndDate.Value.Date)
-                                {
-                                    currentEndDate = newObj.UntilDate.Value.Date;
+                                    totalWeeks = 1;
                                 }
 
-                                currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
-                                actualStartDate = currentStartDate;
-                                actualEndDate = currentEndDate;
+                                //then set values from days qty
+                                orderProduct.Qty = totalWeeks;
 
-
-                                currentProductTotalDays = removeHolidaysAndWeekendDaysCount(currentProductTotalDays, currentStartDate, currentEndDate, allHolidays, skipHolidays, skipWeekends);
-
+                                actualStartDate = rentalApproval.StartDate.Value.Date;
+                                actualEndDate = rentalApproval.EndDate.Value.Date;
                             }
+                            else if(item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                            {
+                                decimal actualQty = item.Qty ?? 0;
+                                decimal price = item.PriceExVat ?? 0;
+                                price = price * actualQty;
 
-                            //first calculate price with actual qty
-                            decimal actualQty = newObj.Qty ?? 0;
-                            decimal price = newObj.PriceExVat ?? 0;
-                            price = price * actualQty;
+                                orderProduct.Cost = price;
+                                orderProduct.Price = price;
 
-                            orderProduct.Cost = price;
-                            orderProduct.Price = price;
+                                decimal totalMonths = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
+                                if (totalMonths == 0)
+                                {
+                                    totalMonths = 1;
+                                }
 
-                            //then set values from days qty
-                            orderProduct.Qty = currentProductTotalDays;
+                                //then set values from days qty
+                                orderProduct.Qty = totalMonths;
+
+                                actualStartDate = rentalApproval.StartDate.Value.Date;
+                                actualEndDate = rentalApproval.EndDate.Value.Date;
+                            }
+                            orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {item.Comments ?? string.Empty}";
                         }
-                        else if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
+                        else
                         {
-                            decimal actualQty = newObj.Qty ?? 0;
-                            decimal price = newObj.PriceExVat ?? 0;
-                            price = price * actualQty;
-
-                            orderProduct.Cost = price;
-                            orderProduct.Price = price;
-
-                            decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
-                            if (totalWeeks == 0)
-                            {
-                                totalWeeks = 1;
-                            }
-
+                            orderProduct.Cost = item.PriceExVat ?? 0;
+                            orderProduct.Price = item.PriceExVat ?? 0;
                             //then set values from days qty
-                            orderProduct.Qty = totalWeeks;
-
-                            actualStartDate = rentalApproval.StartDate.Value.Date;
-                            actualEndDate = rentalApproval.EndDate.Value.Date;
+                            orderProduct.Qty = item.Qty ?? 0;
                         }
-                        else if(newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
-                        {
-                            decimal actualQty = newObj.Qty ?? 0;
-                            decimal price = newObj.PriceExVat ?? 0;
-                            price = price * actualQty;
 
-                            orderProduct.Cost = price;
-                            orderProduct.Price = price;
+                        orderProduct.DateUsed = DateTime.Now;
 
-                            decimal totalMonths = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
-                            if (totalMonths == 0)
-                            {
-                                totalMonths = 1;
-                            }
+                        orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
-                            //then set values from days qty
-                            orderProduct.Qty = totalMonths;
-
-                            actualStartDate = rentalApproval.StartDate.Value.Date;
-                            actualEndDate = rentalApproval.EndDate.Value.Date;
-                        }
-                        orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                        orderProduct = await _orderProductRepository.Add(orderProduct);
+                        await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
                     }
-                    else
-                    {
-                        orderProduct.Cost = newObj.PriceExVat ?? 0;
-                        orderProduct.Price = newObj.PriceExVat ?? 0;
-                        //then set values from days qty
-                        orderProduct.Qty = newObj.Qty ?? 0;
-                    }
-
-                    orderProduct.DateUsed = DateTime.Now;
-
-                    orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                    orderProduct = await _orderProductRepository.Add(orderProduct);
-                    await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
                 }
             }
 
