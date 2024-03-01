@@ -416,6 +416,7 @@ namespace Avalia.Urdal.API.Services
                                     }
                                     moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     moduleFieldValues["customeremail"] = customerObj.Email;
+                                    moduleFieldValues["custom_number"] = customerObj.Custom_Number;
                                 }
                             }
                             moduleFieldValues["customer"] = customerName;
