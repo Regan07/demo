@@ -157,4 +157,10 @@ namespace Avalia.Urdal.BLL.Models
         public string error_description { get; set; }
         public string error { get; set; }
     }
+
+    public class FikenErrorResponse2
+    {
+        public string logref { get; set; }
+        public string message { get; set; }
+    }
 }
