@@ -2258,7 +2258,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (order != null)
             {
-                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.NotifyBy == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION && x.IsActive == true);
                 if (smsSettings != null && smsSettings.Any())
                 {
                     foreach (var setting in smsSettings)
