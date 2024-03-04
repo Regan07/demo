@@ -18,6 +18,7 @@ namespace Avalia.Urdal.BLL.Models.Production
 
         public string SaleOrderCustomerName { get; set; }
         public string SaleOrderNumber { get; set; }
+        public string SaleOrderName { get; set; }
         public string SaleOrderSharepointId { get; set; }
         public int? SaleOrderResponsibleId { get; set; }
         public string SaleOrderParticipants { get; set; }

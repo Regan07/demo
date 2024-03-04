@@ -2350,3 +2350,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'userViewing', N'{number} users viewing this page', N'{number} users viewing this page', N'{number} users viewing this page', N'{number} users viewing this page')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'productionOrder' AND [Key] = 'saleOrderChangeConfirm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'productionOrder', N'saleOrderChangeConfirm', N'Would you like to get the products to produce from selected order?', N'Vil du hente produksjonsvarer fra valgt salgsordre?', N'Would you like to get the products to produce from selected order?', N'Would you like to get the products to produce from selected order?')
+END;
