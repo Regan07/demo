@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("get_phonenumbers/{lead_id}")]
         public async Task<ActionResult<List<LeadPhoneNumber>>> GetPhoneNumbers(int lead_id,
-           [FromServices] IDBRepository<Contact> contactRepo)
+           [FromServices] IDBRepository<LeadContact> leadContactRepo)
         {
             var phoneNumbers = new List<LeadPhoneNumber>();
             if (lead_id > 0)
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                         });
                     }
 
-                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                    var contacts = await leadContactRepo.GetMultiple(x => x.LeadId == obj.Id);
                     if (contacts != null && contacts.Any())
                     {
                         foreach (var contact in contacts)
