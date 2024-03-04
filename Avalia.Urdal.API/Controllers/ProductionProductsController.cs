@@ -156,7 +156,9 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await ImportFromExcel(fullPath, order_id);
+                        var importedProducts = ExtractDataFromXlsx(fullPath);
+                        await importProductionProducts(importedProducts, order_id);
+
                     }
                 }
             }
@@ -181,12 +183,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-        public async Task ImportFromExcel(string filePath, int order_id)
-        {
-            var importedProducts = ExtractDataFromXlsx(filePath);
-            await importProductionProducts(importedProducts, order_id);
-        }
 
         private List<ProductionProductViewModel> ExtractDataFromXlsx(string filePath)
         {
