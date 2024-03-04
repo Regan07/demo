@@ -71,6 +71,12 @@ namespace Avalia.Urdal.BLL.Models.Production
         public decimal CompletedChecklistPercentage { get; set; }
     }
 
+    public class ProductionProductViewModel : ProductionProduct
+    {
+        public string Product_Name { get; set; }
+        public string Product_Number { get; set; }
+    }
+
     public class ProductionOrderViewByProduct
     {
         public int Order_Id { get; set; }

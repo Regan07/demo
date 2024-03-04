@@ -287,12 +287,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_package_items_from_saleorder/{order_id}")]
-        public async Task<ActionResult<List<ProductionProduct>>> GetPackageItemsForProductionOrder(int order_id,
+        public async Task<ActionResult<List<ProductionProductViewModel>>> GetPackageItemsForProductionOrder(int order_id,
                                                                                         [FromServices] IDBRepository<OrderOverview> orderOverviewRepo,
                                                                                         [FromServices] IDBRepository<Product> productRepo,
                                                                                         [FromServices] IDBRepository<Order> orderRepo)
         {
-            var productionProducts = new List<ProductionProduct>();
+            var productionProducts = new List<ProductionProductViewModel>();
 
             var orderObj = await orderRepo.GetById(order_id);
             if (orderObj == null)
@@ -325,11 +325,18 @@ namespace Avalia.Urdal.API.Controllers
                     var isProductionPack = isProductionPackage(material.Product_Id, productIdsList.ToList());
                     if (isProductionPack)
                     {
-                        ProductionProduct product = new ProductionProduct();
+                        ProductionProductViewModel product = new ProductionProductViewModel();
                         product.Product_Id = material.Product_Id ?? 0;
                         product.Order_Id = 0;
                         product.Quantity = material.Qty;
                         product.Remaining_Qty = 0;
+
+                        var productObj = productIdsList.FirstOrDefault(x => x.Id == product.Product_Id);
+                        if (productObj != null)
+                        {
+                            product.Product_Number = productObj.Number;
+                            product.Product_Name = productObj.Name;
+                        }
 
                         productionProducts.Add(product);
 
