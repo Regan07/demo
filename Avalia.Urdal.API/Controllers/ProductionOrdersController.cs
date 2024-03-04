@@ -286,6 +286,62 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_package_items_from_saleorder/{order_id}")]
+        public async Task<ActionResult<List<ProductionProduct>>> GetPackageItemsForProductionOrder(int order_id,
+                                                                                        [FromServices] IDBRepository<OrderOverview> orderOverviewRepo,
+                                                                                        [FromServices] IDBRepository<Product> productRepo,
+                                                                                        [FromServices] IDBRepository<Order> orderRepo)
+        {
+            var productionProducts = new List<ProductionProduct>();
+
+            var orderObj = await orderRepo.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            }
+
+            var allOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id);
+            var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
+            var productIdsList = await productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
+
+            var orderOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null
+                && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
+
+            var productionPackExists = false;
+            foreach (var item in orderOverviewList)
+            {
+                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                if (isProductionPack)
+                {
+                    productionPackExists = true;
+                    break;
+                }
+            }
+
+            if (productionPackExists && orderOverviewList.Any())
+            {
+                foreach (var material in orderOverviewList)
+                {
+                    var isProductionPack = isProductionPackage(material.Product_Id, productIdsList.ToList());
+                    if (isProductionPack)
+                    {
+                        ProductionProduct product = new ProductionProduct();
+                        product.Product_Id = material.Product_Id ?? 0;
+                        product.Order_Id = 0;
+                        product.Quantity = material.Qty;
+                        product.Remaining_Qty = 0;
+
+                        productionProducts.Add(product);
+
+                    }
+                }
+            }
+
+            return productionProducts;
+        }
+
+
+        [HttpGet]
         [Route("copy_products_from_saleorder/{productionorder_id}")]
         public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int productionorder_id,
                                                                                         int order_id,
@@ -312,8 +368,8 @@ namespace Avalia.Urdal.API.Controllers
             var productIdsList = await productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
 
             var orderOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null
-                                                                            // && (x.ProductionOrderId == null || x.ProductionOrderId == 0) 
-                                                                            // && (x.ProductionProductId == null || x.ProductionProductId == 0)
+                                                                            && (x.ProductionOrderId == null || x.ProductionOrderId == 0) 
+                                                                            && (x.ProductionProductId == null || x.ProductionProductId == 0)
                                                                             );
             
             var productionPackExists = false;
@@ -343,9 +399,9 @@ namespace Avalia.Urdal.API.Controllers
                         var addedProductionItem = await productionProductRepo.Add(product);
 
                         // adding production refs on OrderOverview!
-                        //material.ProductionOrderId = newObj.Id;
-                        //material.ProductionProductId = addedProductionItem.Id;
-                        //await orderOverviewRepo.Update(material);
+                        material.ProductionOrderId = newObj.Id;
+                        material.ProductionProductId = addedProductionItem.Id;
+                        await orderOverviewRepo.Update(material);
                     }
                 }
                 return newObj;
