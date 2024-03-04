@@ -94,6 +94,15 @@ namespace Avalia.Urdal.API.Services
             //    attendees.Add(appointment.Email);
             //}
 
+            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+            {
+                var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Email))
+                {
+                    attendees.Add(appointmentForUser.Email);
+                }
+            }
+
             // check if customer/lead added as attendees and add them on the list!
             if (appointment.AddAsAttendee)
             {
@@ -152,7 +161,18 @@ namespace Avalia.Urdal.API.Services
         public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
         {
             List<string> attendees = new List<string>();
-            
+
+            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+            {
+                var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Mobile))
+                {
+                    var dialCode = string.IsNullOrEmpty(appointmentForUser.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : appointmentForUser.Phone_Dialcode;
+
+                    attendees.Add($"{dialCode}{appointmentForUser.Mobile}");
+                }
+            }
+
             // check if customer/lead added as attendees and add them on the list!
             if (appointment.AddAsAttendee)
             {
