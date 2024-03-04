@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         productionProduct.Product_Id = productObj.Id;
                         productionProduct.Quantity = item.Quantity;
-                       `// productionProduct.Comments = item.Comments;
+                        // productionProduct.Comments = item.Comments;
                         productionProduct.Order_Id = order_id;
 
                         if (productionProduct.Id == 0)
