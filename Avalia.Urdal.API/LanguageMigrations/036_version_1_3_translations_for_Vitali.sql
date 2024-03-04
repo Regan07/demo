@@ -1,72 +1,87 @@
 ﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'elements')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'production', N'elements', N'Elements', N'Elements', N'Elements', N'Elements')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+     VALUES (N'production', N'elements', N'Elements', N'Elementer', N'Elements', N'Elements')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Elements' where [SectionKey] = 'production' AND [Key] = 'elements'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Elementer' where [SectionKey] = 'production' AND [Key] = 'elements'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'checklistSettings')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'checklistSettings',
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+     VALUES (N'settings', N'checklistSettings',
     N'Checklist setting',
-    N'Checklist setting',
+    N'Sjekkliste innstillinger',
     N'Checklist setting',
     N'Checklist setting'
 )
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Checklist setting' where [SectionKey] = 'settings' AND [Key] = 'checklistSettings'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'Sjekkliste innstillinger' where [SectionKey] = 'settings' AND [Key] = 'checklistSettings'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'customerSign')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'customerSign', N'Customer signature', N'Customer signature',  N'Customer signature', N'Customer signature')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'customer', N'customerSign', N'Customer signature', N'Kundesignatur',  N'Customer signature', N'Customer signature')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Customer signature' where [SectionKey] = 'customer' AND [Key] = 'customerSign'
+    UPDATE [dbo].[Translation]
+     SET [No_Value] = 'Kundesignatur' where [SectionKey] = 'customer' AND [Key] = 'customerSign'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'responsibleSign')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'responsibleSign', N'Responsible signature', N'Responsible signature',  N'Responsible signature', N'Responsible signature')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+     VALUES (N'common', N'responsibleSign', N'Signatur ansvarlig', N'Responsible signature',  N'Responsible signature', N'Responsible signature')
 END 
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Responsible signature' where [SectionKey] = 'common' AND [Key] = 'responsibleSign'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'Signatur ansvarlig' where [SectionKey] = 'common' AND [Key] = 'responsibleSign'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'inspectorSign')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'inspectorSign', N'Inspector signature', N'Inspector signature',  N'Inspector signature', N'Inspector signature')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+     VALUES (N'common', N'inspectorSign', N'Inspector signature', N'Signatur kontrollør',  N'Inspector signature', N'Inspector signature')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Inspector signature' where [SectionKey] = 'common' AND [Key] = 'inspectorSign'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'Signatur kontrollør' where [SectionKey] = 'common' AND [Key] = 'inspectorSign'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'footerDescription')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'footerDescription',
     N'Footer description',
-    N'Footer description',
+    N'Bunntekst',
     N'Footer description',
     N'Footer description'
 )
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Footer description' where [SectionKey] = 'checklist' AND [Key] = 'footerDescription'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'Bunntekst' where [SectionKey] = 'checklist' AND [Key] = 'footerDescription'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'viewMap')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'viewMap', N'View map', N'View map', N'View map', N'View map')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+     VALUES (N'equipment', N'viewMap', N'View map', N'Vis kart', N'View map', N'View map')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'View map' where [SectionKey] = 'equipment' AND [Key] = 'viewMap'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'Vis kart' where [SectionKey] = 'equipment' AND [Key] = 'viewMap'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'accept')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'accept', N'Accept', N'Accept', N'Accept', N'Accept')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+     VALUES (N'equipment', N'accept', N'Accept', N'Bekreft', N'Accept', N'Accept')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Accept' where [SectionKey] = 'equipment' AND [Key] = 'accept'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Bekreft' where [SectionKey] = 'equipment' AND [Key] = 'accept'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'letMeAttend')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'letMeAttend', N'Let me attend', N'Let me attend', N'Let me attend', N'Let me attend')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+     VALUES (N'equipment', N'letMeAttend', N'Let me attend', N'La meg delta', N'Let me attend', N'Let me attend')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Let me attend' where [SectionKey] = 'equipment' AND [Key] = 'letMeAttend'
+    UPDATE [dbo].[Translation] 
+     SET [No_Value] = 'La meg delta' where [SectionKey] = 'equipment' AND [Key] = 'letMeAttend'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'assignto')
