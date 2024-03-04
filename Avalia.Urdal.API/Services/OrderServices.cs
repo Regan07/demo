@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SmsSetting> _smsSettingRepository;
 
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
@@ -85,6 +86,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly ISmsServices _smsServices;
+
+
         private readonly IMapper _mapper;
         private int userId = 0;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
@@ -135,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<SmsSetting> smsSettingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -145,6 +150,7 @@ namespace Avalia.Urdal.API.Services
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
             INotificationHangfireServices notificationHangfireServices,
+            ISmsServices smsServices,
 
             IMapper mapper)
         {
@@ -192,6 +198,7 @@ namespace Avalia.Urdal.API.Services
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
+            _smsSettingRepository = smsSettingRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -203,6 +210,8 @@ namespace Avalia.Urdal.API.Services
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
             _notificationHangfireServices = notificationHangfireServices;
+            _smsServices = smsServices;
+
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -2240,7 +2249,109 @@ namespace Avalia.Urdal.API.Services
             var dbName = _authServices.GetDbName();
             await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
 
+            await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj));
+
             return newObj;
+        }
+
+        public async Task SendOrderNotificationFromSmsSetting(Order order)
+        {
+            if (order != null)
+            {
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.NotifyBy == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
+                if (smsSettings != null && smsSettings.Any())
+                {
+                    foreach (var setting in smsSettings)
+                    {
+                        var settingOrderStatusIds = new List<int>();
+                        if (!string.IsNullOrEmpty(setting.OrderStatusIds))
+                        {
+                            try
+                            {
+                                settingOrderStatusIds = JsonConvert.DeserializeObject<List<int>>(setting.OrderStatusIds);
+                            }
+                            catch
+                            {
+                                settingOrderStatusIds = new List<int>();
+                            }
+                        }
+
+                        if ((settingOrderStatusIds.Count == 0 || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
+                                       && order.Type_Id == setting.OrderType)
+                        {
+                            var phone = string.Empty;
+                            var email = string.Empty;
+
+                            if (!string.IsNullOrEmpty(order.CustomerPhone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
+                                phone = $"{dialCode}{order.CustomerPhone}";
+                            }
+
+                            if (!string.IsNullOrEmpty(order.CustomerEmail))
+                            {
+                                email = order.CustomerEmail;
+                            }
+
+                            // if phone or email not exist on order, then get from the order respective customer
+                            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+                            {
+                                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
+                                if (string.IsNullOrEmpty(phone))
+                                {
+                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    {
+                                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+                                        phone = $"{dialCode}{orderCustomer.Phone}";
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(email))
+                                {
+                                    email = order.CustomerEmail;
+                                }
+                            }
+
+                            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+                            {
+                                string body = setting.SmsContent;
+                                string subject = setting.MailSubject;
+                                if (string.IsNullOrEmpty(body)) body = string.Empty;
+                                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                foreach (var item in moduleFieldValues)
+                                {
+                                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                }
+
+                                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    SmsSendModel smsSendModel = new SmsSendModel()
+                                    {
+                                        PhoneNumbers = new List<string>() { phone },
+                                        SmsContent = body,
+                                        ModuleId = (int)ModuleIdConstants.ORDER,
+                                        RecordId = order.Id
+                                    };
+
+                                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                }
+
+                                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         public async Task ManageParticipantStates(Order order)
