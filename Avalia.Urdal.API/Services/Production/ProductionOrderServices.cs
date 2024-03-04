@@ -123,6 +123,7 @@ namespace Avalia.Urdal.API.Services.Production
                     if (saleOrderObj != null)
                     {
                         productionOrderView.SaleOrderNumber = saleOrderObj.Number != null ? saleOrderObj.Number.ToString() : string.Empty;
+                        productionOrderView.SaleOrderName = saleOrderObj.Name;
                         var customerObj = await _customersRepository.GetSingle(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
                         {
