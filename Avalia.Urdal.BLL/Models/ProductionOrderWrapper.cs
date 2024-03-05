@@ -33,5 +33,6 @@ namespace Avalia.Urdal.BLL.Models
         public virtual string LocationName { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductName { get; set; }
+        public virtual decimal? OnStock { get; set; }
     }
 }

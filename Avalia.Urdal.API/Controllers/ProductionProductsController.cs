@@ -8,6 +8,14 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services;
+using System.IO;
+using System;
+using System.Net.Http.Headers;
+using OfficeOpenXml;
+using System.Linq;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -18,10 +26,13 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductionProductsController : ControllerBase
     {
         private readonly IDBRepository<ProductionProduct> _commonManipulations;
+        private readonly IDBRepository<Product> _productRepo;
 
-        public ProductionProductsController(IDBRepository<ProductionProduct> commonManipulations)
+        public ProductionProductsController(IDBRepository<ProductionProduct> commonManipulations,
+                                            IDBRepository<Product> productRepo)
         {
             _commonManipulations = commonManipulations;
+            _productRepo = productRepo;
         }
 
         [HttpGet]
@@ -111,6 +122,53 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel/{order_id}")]
+        public async Task<ActionResult<bool>> ImportExcel(
+            [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
+            int order_id)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        var orderObj = productionOrderRepo.GetById(order_id);
+
+                        if (orderObj == null)
+                        {
+                            return NotFound();
+                        }
+
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        var importedProducts = ExtractDataFromXlsx(fullPath);
+                        await importProductionProducts(importedProducts, order_id);
+
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return true;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> DeleteAsync(int id)
         {
@@ -122,6 +180,88 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+
+        private List<ProductionProductViewModel> ExtractDataFromXlsx(string filePath)
+        {
+            List<ProductionProductViewModel> models = new List<ProductionProductViewModel>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+
+                while (read)
+                {
+                    row++;
+                    var productNumber = cells[$"A{row}"].Text;
+                    if (!string.IsNullOrEmpty(productNumber))
+                    {
+                        ProductionProductViewModel model = new ProductionProductViewModel();
+                        {
+                            model.Product_Number = cells[$"A{row}"].Text;
+                        }
+                        {
+                            model.Product_Name = cells[$"B{row}"].Text;
+                        }
+                        {
+                            model.Quantity = CommonHelper.ParseStringToDecimal(cells[$"C{row}"].Text);
+                        }
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return models;
+        }
+
+        private async Task importProductionProducts(List<ProductionProductViewModel> importResults, int order_id)
+        {
+            var existingObjs = await _commonManipulations.GetAll();
+            var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            foreach (var item in importResults)
+            {
+
+                try
+                {
+                    var productObj = allProducts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Number) && x.Number.ToLower().Trim() == item.Product_Number.ToLower().Trim());
+
+                    if (productObj != null)
+                    {
+                        // var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+
+                        // if (existingObj == null) 
+                            
+                        var productionProduct = new ProductionProduct();
+
+                        productionProduct.Product_Id = productObj.Id;
+                        productionProduct.Quantity = item.Quantity;
+                        // productionProduct.Comments = item.Comments;
+                        productionProduct.Order_Id = order_id;
+
+                        if (productionProduct.Id == 0)
+                        {
+                            productionProduct = await _commonManipulations.Add(productionProduct);
+                        }
+                        else
+                        {
+                            productionProduct = await _commonManipulations.Update(productionProduct);
+                        }
+
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception(ex.Message);
+                }
             }
         }
     }

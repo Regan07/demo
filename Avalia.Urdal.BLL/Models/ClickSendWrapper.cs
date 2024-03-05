@@ -51,6 +51,7 @@ namespace Avalia.Urdal.BLL.Models
         public string body { get; set; }
         public string status { get; set; }
         public string message_id { get; set; }
+        public int? schedule { get; set; }
         public string message_price { get; set; }
         public string custom_string { get; set; }
         public string from { get; set; }
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.BLL.Models
         public string source { get; set; }
         public string body { get; set; }
         public string to { get; set; }
+        public long? schedule { get; set; }
         public string custom_string { get; set; }
     }
 

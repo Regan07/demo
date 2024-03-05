@@ -28,6 +28,8 @@ namespace Avalia.Urdal.BLL.Models
         public string From { get; set; }
         public string Status { get; set; }
         public string To { get; set; }
+        public int? Schedule { get; set; }
+        public string MessageId { get; set; }
     }
 
     public class SmsSendModel
@@ -35,8 +37,14 @@ namespace Avalia.Urdal.BLL.Models
         public int? ModuleId { get; set; }
         public int? RecordId { get; set; }
         public string From { get; set; }
-        public string To { get; set; }
         public string SmsContent { get; set; }
+        public string ScheduleType { get; set; } // specific_time, after_hours
+        public DateTime? SendAtSpecificTime { get; set; }
+        public int? SendAfterHours { get; set; }
+
+        // pass either to or phoneNumbers
+        // public string To { get; set; }
+        public List<string> PhoneNumbers { get; set; }
     }
 
 }

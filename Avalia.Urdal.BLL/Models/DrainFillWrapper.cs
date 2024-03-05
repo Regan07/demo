@@ -18,6 +18,11 @@ namespace Avalia.Urdal.BLL.Models
         public string ExpertiseCertNumber { get; set; }
     }
 
+    public class EquipmentRefrigerantDetailViewModel : EquipmentRefrigerantDetail
+    {
+        public string EquipmentRefrigerantName { get; set; }
+    }
+
     public class DrainFillReportResult
     {
         public Equipment Equipment { get; set; }
@@ -27,6 +32,7 @@ namespace Avalia.Urdal.BLL.Models
         public Building Building { get; set; }
         public Refrigerant Refrigerant { get; set; }
         public Customer Customer { get; set; }
+        public List<EquipmentRefrigerantDetailViewModel> EquipmentRefrigerant { get; set; }
         public List<DrainFillViewModel> DrainFills { get; set; }
     }
 

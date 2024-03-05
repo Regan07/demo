@@ -80,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ProductionProductUsageViewModel>>> GetByOrder(
             [FromServices] IDBRepository<Product> productsRepo,
             [FromServices] IDBRepository<Warehouse> warehouseRepo,
+            [FromServices] IDBRepository<Stock> stockRepo,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             int order_id)
         {
@@ -90,6 +91,10 @@ namespace Avalia.Urdal.API.Controllers
                 var productIds = productionProductsUsage.Select(x => x.ProductId).ToList();
                 var warehosueIds = productionProductsUsage.Select(x => x.WarehouseId ?? 0).ToList();
                 var locationIds = productionProductsUsage.Select(x => x.LocationId ?? 0).ToList();
+
+                var stocks = await stockRepo.GetMultiple(x =>  productIds.Contains(x.ProductId)
+                                                                && warehosueIds.Contains(x.WarehouseId)
+                                                                && locationIds.Contains(x.LocationId));
 
                 var products = await productsRepo.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithName>(x => productIds.Contains(x.Id));
                 var warehosues = await warehouseRepo.GetMultiple(x => warehosueIds.Contains(x.Id));
@@ -116,6 +121,12 @@ namespace Avalia.Urdal.API.Controllers
                     if (locationObj != null)
                     {
                         item.LocationName = locationObj.Name;
+                    }
+
+                    var stockObj = stocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == item.WarehouseId && x.LocationId == item.LocationId);
+                    if (stockObj != null)
+                    {
+                        item.OnStock = stockObj.OnStock;
                     }
 
                     items.Add(item);

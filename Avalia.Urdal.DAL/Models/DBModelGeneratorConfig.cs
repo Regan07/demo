@@ -861,7 +861,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Phone_Dialcode { get; set; }
         public virtual bool? IsVismaSeller { get; set; }
         public virtual string OutlookEmailAddress { get; set; }
-        public virtual int? DepartmentId { get; set; }
+        // public virtual int? DepartmentId { get; set; }
         public virtual string DepartmentIds { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
@@ -2601,6 +2601,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Responsible { get; set; }
         public virtual string Admin_Message_For_Deviation { get; set; }
         public virtual string Standard_Invoice_Text_English { get; set; }
+        public virtual string MachineChecklistFooter_InspectorSignature { get; set; }
+        public virtual string MachineChecklistFooter_ResponsibleSignature { get; set; }
+        public virtual string MachineChecklistFooter_CustomerSignature { get; set; }
+        public virtual string MachineChecklistFooter_Description { get; set; }
 
     }
 
@@ -2964,7 +2968,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual bool IsImported { get; set; }
         public virtual string OrderLines { get; set; }
-        public virtual int SupplierInvoiceId { get; set; }
+        public virtual long SupplierInvoiceId { get; set; }
         public virtual string ProjectNumber { get; set; }
         public virtual string InvoiceNumber { get; set; }
         public virtual string InvoiceDate { get; set; }
@@ -3693,6 +3697,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsCreatedFromSaleOrder { get; set; }
         public virtual string WorkOrderTypes { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual int? ResponsibleId { get; set; }
+        public virtual string Participants { get; set; }
     }
 
     /// <summary>
@@ -4061,6 +4067,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DrainFillType { get; set; }
         public virtual int? ModuleId { get; set; }
         public virtual bool IsInvoiced { get; set; }
+        public virtual int? CircleNo { get; set; }
     }
 
     /// <summary>
@@ -5685,8 +5692,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Bank_Guarantee_Date { get; set; }
-        public virtual string Images_Folder_SharePoint_Id { get; set; }
-        public virtual string Images_Folder_SharePoint_Link { get; set; }
+        // public virtual string Images_Folder_SharePoint_Id { get; set; }
+        // public virtual string Images_Folder_SharePoint_Link { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
         public virtual string Main_Order_Id { get; set; }
@@ -5701,14 +5708,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerPhone { get; set; }
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
-        public virtual bool? Ask_Customer_During_Invoice { get; set; }
+        // public virtual bool? Ask_Customer_During_Invoice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HourCostPrice { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourCostPrice { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HourSalePrice { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
         public virtual string PowerOfficeId { get; set; }
 
@@ -5785,6 +5792,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
+        public virtual int? Parent_Invoice_Id { get; set; }
     }
 
     /// <summary>
@@ -6926,7 +6934,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual bool? ShowAsIframe { get; set; }
+    }
 
+    /// <summary>
+    /// A class which represents the SmsTemplate table.
+    /// </summary>
+    [Table("SmsTemplate", Schema = "dbo")]
+    public partial class SmsTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 
     /// <summary>
@@ -7091,6 +7117,34 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the EquipmentRefrigerantDetail table.
+    /// </summary>
+    [Table("EquipmentRefrigerantDetail", Schema = "dbo")]
+    public class EquipmentRefrigerantDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+        public virtual int? Refrigerant_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Refrigerant_Volume { get; set; }
+        public virtual string? Cooling_Performance { get; set; }
+        public virtual string? Heat_Performance { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GWP { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CO2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Leak_Check { get; set; }
+    }
+  
     /// <summary>
     /// A class which represents the CostMatrix table.
     /// </summary>
