@@ -1494,3 +1494,30 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'price
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursAndEarning', N'Hours discounts and earnings', N'Timer rabatter og avanse', N'Hours discounts and earnings', N'Hours discounts and earnings')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stock' AND [Key] = 'locationChange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stock', N'locationChange',
+    N'There are open sales orders for this product for the current location. Select the action',
+    N'Det finnes salgsordre med reserverte produkter mot eksisterende lokasjon. Hva vil du gjøre?',
+    N'There are open sales orders for this product for the current location. Select the action',
+    N'There are open sales orders for this product for the current location. Select the action')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stock' AND [Key] = 'moveAllReserved')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stock', N'moveAllReserved',
+    N'Move all reserved qty to new location',
+    N'Endre lokasjon for alle reserverte produkter',
+    N'Move all reserved qty to new location',
+    N'Move all reserved qty to new location')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stock' AND [Key] = 'leaveReserved')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stock', N'leaveReserved',
+    N'Leave reservation at the same location',
+    N'Lokasjon for reserverte skal ikke endres',
+    N'Leave reservation at the same location',
+    N'Leave reservation at the same location')
+END;

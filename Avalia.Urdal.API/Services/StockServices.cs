@@ -2298,6 +2298,55 @@ namespace Avalia.Urdal.API.Services
             var allWorkflows = await _productWorkFlowRepository.GetAll();
             var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
+            if (locationChange.HasReserved)
+            {
+                // Get only the reserved products and change the location!
+                var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(locationChange.ProductId);
+                var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == locationChange.ProductId && x.WarehouseId == locationChange.WarehouseId && x.LocationId == locationChange.FromLocationId);
+                var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                if (locationChange.MoveAllReservedQty && locationChange.ProductId > 0)
+                {
+                    if (locationChange.Qty < onCustomerQty)
+                    {
+                        locationChange.Qty = onCustomerQty;
+                    }
+
+                    if (locationChange.OnStock < locationChange.Qty)
+                    {
+                        throw new Exception("Not having enough reserved stock to move to the new location!");
+                    }
+
+                    var overviewIds = getListOnCustomerOrder.Select(x => x.Id);
+                    if (overviewIds != null && overviewIds.Any())
+                    {
+                        var overviewObjs = await _orderMaterialManipulations.GetMultiple(x => overviewIds.Contains(x.Id));
+
+                        // Update location to the reserved overviews!
+                        foreach (var overview in getListOnCustomerOrder)
+                        {
+                            var overviewObj = overviewObjs.FirstOrDefault(x => x.Id == overview.Id);
+                            if (overviewObj != null)
+                            {
+                                overviewObj.LocationId = locationChange.ToLocationId;
+                                await _orderMaterialManipulations.Update(overviewObj);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    var remainingQty = locationChange.Qty - onCustomerQty;
+                    if (remainingQty > 0)
+                    {
+                        locationChange.Qty = remainingQty;
+                    }
+                    else
+                    {
+                        throw new Exception("No Qty to move to the new location due to reservation!");
+                    }
+                }
+            }
+
             List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
             WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
             itemSaveModel.ProductId = locationChange.ProductId;
