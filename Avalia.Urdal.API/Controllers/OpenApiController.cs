@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NLog.Web.LayoutRenderers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -144,12 +145,54 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_invoice/{open_invoice_id}")]
+        public async Task<ActionResult<OpenApiInvoiceResponseModel>> GetInvoiceViewModel(
+            [FromServices] IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkDBRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            string open_invoice_id, OpenApiAuthorizationModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var openInvoiceLinkObj = await openInvoiceLinkDBRepository.GetSingle(x => x.ShortenUrl == open_invoice_id);
+
+            if (openInvoiceLinkObj == null)
+            {
+                return NotFound();
+            }
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openInvoiceLinkObj.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+
+            var result = new OpenApiInvoiceResponseModel();
+
+
+            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, tenant.DBName);
+            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, tenant.DBName);
+
+            var invoiceObj = await invoiceRepository.GetSingle(x => x.Id == openInvoiceLinkObj.InvoiceId);
+
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+
+            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+
+            result.Invoice = invoiceObj;
+            result.InvoiceItems = invoiceItems;
+
+            return result;
+        }
+
+        [HttpPost]
         [Route("sharepoint_get_all_folder_items_and_fields/{id}")]
         public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
-            string id, OpenApiEquipmentRequestModel model)
+            string id, OpenApiAuthorizationModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
@@ -182,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems([FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
-            string id, OpenApiEquipmentRequestModel model)
+            string id, OpenApiAuthorizationModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
@@ -243,7 +286,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("azure_get_folder_items/{equipment_id}")]
         public ActionResult<AzureItemsAndCurrentPath> GetFolderItems(
-            int id, OpenApiEquipmentRequestModel model)
+            int id, OpenApiAuthorizationModel model)
         {
             // int module_id = (int)ModuleIdConstants.EQUIPMENT;
             //if (string.IsNullOrEmpty(current_folder_path))

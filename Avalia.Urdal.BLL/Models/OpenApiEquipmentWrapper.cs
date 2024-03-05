@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 
@@ -8,11 +9,21 @@ namespace Avalia.Urdal.BLL.Models
     {
     }
 
-    public class OpenApiEquipmentRequestModel
+    public class OpenApiInvoiceResponseModel
     {
-        public string Barcode { get; set; }
+        public Invoice Invoice { get; set; }
+        public IEnumerable<InvoiceItem> InvoiceItems { get; set; }
+    }
+
+    public class OpenApiAuthorizationModel
+    {
         public string Secret { get; set; }
         public string Domain { get; set; }
+    }
+
+    public class OpenApiEquipmentRequestModel : OpenApiAuthorizationModel
+    {
+        public string Barcode { get; set; }
     }
 
     public class OpenApiEquipmentResponseModel : EquipmentDetailViewModel

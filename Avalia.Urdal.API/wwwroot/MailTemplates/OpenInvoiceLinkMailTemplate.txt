@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #ebe8e8;
+}
+p {
+  margin-top: 10px !important;
+  margin-bottom: 5px !important;
+}
+.container {
+    width: 800px;
+    height: 300px;
+    background-color: white;
+    margin: auto;
+    text-align: center; /* Center align everything */
+}
+.button {
+    background-color: #3f51b5;
+    color: white;
+    padding: 15px 32px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 16px;
+    margin: 4px 2px;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+ 
+<div class="container">
+<div style="padding-top: 10px;">
+<h1>Du har mottatt en ny faktura</h1>
+<p>Ved å trykke på knappen under kan du se over fakturaen:</p>
+<a href="{{invoice_link}}" class="button">Åpne faktura</a>
+<p>Ta kontakt om du har spørsmål på info@avalia.no, eller ved å svare på denne e-posten.</p>
+<p>Vennlig hilsen,</p>
+<p><b>Avalia Digital AS</b></p>
+</div>
+</div>
+</body>
+</html>
