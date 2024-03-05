@@ -16,6 +16,7 @@ using System.Net.Http.Headers;
 using OfficeOpenXml;
 using System.Linq;
 using Avalia.Urdal.DTO.Projections;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -169,6 +170,25 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_text/{order_id}")]
+        public async Task<ActionResult<bool>> ImportText([FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
+                                                        [FromBody] ProductionProductImportFromText model,
+                                                        int order_id)
+        {
+            var orderObj = productionOrderRepo.GetById(order_id);
+
+            if (orderObj == null)
+            {
+                return NotFound();
+            }
+
+            var importedProducts = ExtractDataFromText(model.Content);
+            await importProductionProducts(importedProducts, order_id);
+            
+            return true;
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> DeleteAsync(int id)
         {
@@ -181,6 +201,50 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private List<ProductionProductViewModel> ExtractDataFromText(string content)
+        {
+            List<ProductionProductViewModel> models = new List<ProductionProductViewModel>();
+
+            if (!string.IsNullOrEmpty(content))
+            {
+                // Splitting lines by newline character
+                string[] lines = content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+                // Printing column headers
+                string[] headers = lines[0].Split('\t');
+
+                if (headers.Length == 3)
+                {
+                    // Printing records and columns
+                    for (int i = 1; i < lines.Length; i++)
+                    {
+                        ProductionProductViewModel model = new ProductionProductViewModel();
+                        string[] columns = lines[i].Split('\t');
+                        var columnIndex = 0;
+                        foreach (string column in columns)
+                        {
+                            if (columnIndex == 0)
+                            {
+                                model.Product_Number = column;
+                            } 
+                            else if (columnIndex == 1)
+                            {
+                                model.Product_Name = column;
+                            }
+                            else if (columnIndex == 2)
+                            {
+                                model.Quantity = CommonHelper.ParseStringToDecimal(column);
+                            }
+                            columnIndex++;
+                        }
+                        models.Add(model);
+                    }
+                }
+            }
+
+            return models;
         }
 
 

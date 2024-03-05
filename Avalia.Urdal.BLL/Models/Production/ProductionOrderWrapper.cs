@@ -76,6 +76,11 @@ namespace Avalia.Urdal.BLL.Models.Production
         public string Product_Name { get; set; }
         public string Product_Number { get; set; }
     }
+    public class ProductionProductImportFromText
+    {
+        public string Content { get; set; }
+    }
+
 
     public class ProductionOrderViewByProduct
     {
