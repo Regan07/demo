@@ -2365,3 +2365,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'mailT
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'mailTemplate', N'addSmsTemplate', N'Add sms template', N'Add sms template', N'Add sms template', N'Add sms template')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'orderAlreadyAssigned')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'orderAlreadyAssigned', N'The order you are currently viewing was already assigned to another user', N'The order you are currently viewing was already assigned to another user', N'The order you are currently viewing was already assigned to another user', N'The order you are currently viewing was already assigned to another user')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'noPhoneNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'noPhoneNumber', N'No phone number', N'No phone number', N'No phone number', N'No phone number')
+END;
