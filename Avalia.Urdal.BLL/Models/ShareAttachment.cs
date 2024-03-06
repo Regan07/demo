@@ -15,6 +15,7 @@ namespace Avalia.Urdal.BLL.Models
         public string FromMailAddress { get; set; }
         public string Locale { get; set; }
         public bool isAttachmentFromChecklistApi { get; set; }
+        public bool? Send_Invoice_Link_With_Tracking { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment

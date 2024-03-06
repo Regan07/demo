@@ -1359,7 +1359,9 @@ namespace Avalia.Urdal.API.Services
             voucherDoc.FileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
             voucherDoc.VoucherId = powerofficeInvoiceRef;
 
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
+            var fileWithContent = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
+            string pdfPath = string.Empty;
+            if (fileWithContent != null) pdfPath = fileWithContent.FilePath;
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
 
             api.VoucherDocumentation.Save(voucherDoc);

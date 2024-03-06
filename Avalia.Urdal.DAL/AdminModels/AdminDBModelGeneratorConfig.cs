@@ -84,6 +84,20 @@ namespace Avalia.Urdal.DAL.AdminModels
     }
 
     /// <summary>
+    /// A class which represents the OpenInvoiceLink table.
+    /// </summary>
+    [Table("OpenInvoiceLink", Schema = "dbo")]
+    public partial class OpenInvoiceLink
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Domain { get; set; }
+        public virtual int InvoiceId { get; set; }
+        public virtual string ShortenUrl { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SchemaVersions table.
     /// </summary>
     [Table("SchemaVersions", Schema = "dbo")]
