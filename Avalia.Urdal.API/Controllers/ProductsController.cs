@@ -26,6 +26,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -531,17 +532,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("search_for_products")]
-        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int productId,
-            int excludeProductId,
-            string term, int orderid, int offerid, bool excludeopenstructure = false)
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                            int productId,
+                                                                            int excludeProductId,
+                                                                            string term,
+                                                                            int limit, 
+                                                                            int orderid,
+                                                                            int offerid,
+                                                                            bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
             parameters.Add("@excludeProductId", excludeProductId);
             if (productId > 0) term = term ?? string.Empty;
             parameters.Add("@term", term);
+            if (limit <= 0) limit = 50;
+            parameters.Add("@limit", limit);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
@@ -1116,7 +1122,7 @@ namespace Avalia.Urdal.API.Controllers
                 var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
 
 
-                var productionOrders = new List<DTO_ProductionOrderSimplifiedModel>();
+                var productionOrders = new List<DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant>();
                 var productionProducts = new List<DTO_ProductionProductSimplifiedModel>();
                 var saleOrders = new List<DTO_OrderSimplifiedModelWithNameAndResponsibleAndParticipantState>();
 
@@ -1125,7 +1131,7 @@ namespace Avalia.Urdal.API.Controllers
                     productionProducts = allProductionProducts.ToList();
 
                     var productionOrderIds = allProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
-                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModel>(x => productionOrderIds.Contains(x.Id));
+                    var productionOrdersEnum = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant>(x => productionOrderIds.Contains(x.Id));
 
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
                     {

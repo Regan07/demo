@@ -821,6 +821,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
             services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
             
+            services.AddScoped<IDBRepository<SmsTemplate>, DBRepository<SmsTemplate>>();
+            services.AddScoped<IPDOData<SmsTemplate>, PDOData<SmsTemplate>>();
+
             services.AddScoped<IDBRepository<MailTemplate>, DBRepository<MailTemplate>>();
             services.AddScoped<IPDOData<MailTemplate>, PDOData<MailTemplate>>();
 
@@ -883,6 +886,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();
+
+            services.AddScoped<IDBRepository<EquipmentRefrigerantDetail>, DBRepository<EquipmentRefrigerantDetail>>();
+            services.AddScoped<IPDOData<EquipmentRefrigerantDetail>, PDOData<EquipmentRefrigerantDetail>>();
 
             services.AddScoped<IDBRepository<HourCostMatrix>, DBRepository<HourCostMatrix>>();
             services.AddScoped<IPDOData<HourCostMatrix>, PDOData<HourCostMatrix>>();

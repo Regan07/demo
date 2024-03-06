@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
 
             PaginationResponse<InvoicePaginationModel> paginationResult = new PaginationResponse<InvoicePaginationModel>();
 
@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
 
             return await _dBProcedureRepository.GetPaginateInvoicesCount(parameters);
         }
@@ -265,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public async Task<IEnumerable<InvoicePaginationModel>> GetReport(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
             return results;
@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_excel_report")]
         public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
             return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
@@ -302,7 +302,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var parameters = constructPaginationParams(shareReportModel);
+                var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment = new AttachmentModel();
@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var parameters = constructPaginationParams(shareReportModel);
+                var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment2 = new AttachmentModel();
@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private DynamicParameters constructPaginationParams(InvoicePaginationRequest paginationRequest)
+        private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
@@ -360,6 +360,19 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+
+            int parentInvoiceId = 0;
+            if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)
+            {
+                var orderObj = await _orderRepository.GetById(paginationRequest.OrderId ?? 0);
+                if (orderObj != null && orderObj.Parent_Invoice_Id != null && orderObj.Parent_Invoice_Id > 0)
+                {
+                    parentInvoiceId = orderObj.Parent_Invoice_Id ?? 0;
+                }
+            }
+
+            parameters.Add("@parentInvoiceId", parentInvoiceId);
+
             parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
 
             var orderCustomerIds = string.Empty;
