@@ -218,7 +218,6 @@ namespace Avalia.Urdal.API.Controllers
             // Get the nodes
             var otherPageNode = htmlDoc.DocumentNode.SelectSingleNode("//*[@id='otherPage']");
 
-            // Check if the nodes exist
             if (otherPageNode != null)
             {
                 otherPageNode.SetAttributeValue("style", "display: none;");
@@ -230,6 +229,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 // Remove the script node
                 scriptNode.Remove();
+            }
+
+            var bodyNode = htmlDoc.DocumentNode.SelectSingleNode("//body");
+            if (bodyNode != null)
+            {
+                bodyNode.Attributes.Remove("onload");
             }
 
             // Get the modified HTML as a string
