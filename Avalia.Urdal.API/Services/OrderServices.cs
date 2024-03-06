@@ -2561,6 +2561,8 @@ namespace Avalia.Urdal.API.Services
 
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
+
+                    await SendOrderNotificationFromSmsSetting(newOrder);
                 }
             }
         }

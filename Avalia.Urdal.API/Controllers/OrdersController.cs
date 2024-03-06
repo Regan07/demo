@@ -890,6 +890,8 @@ namespace Avalia.Urdal.API.Controllers
                     //add history
                     await _orderServices.AddHistory(newObj, "Created from equipment");
 
+                    await _orderServices.SendOrderNotificationFromSmsSetting(newObj);
+
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 

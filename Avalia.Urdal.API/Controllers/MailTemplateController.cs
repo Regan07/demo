@@ -53,6 +53,14 @@ namespace Avalia.Urdal.API.Controllers
             return mailTemplates.OrderBy(x => x.Title).ToList();
         }
 
+        [HttpGet("get_by_module/{moduleId}")]
+        public async Task<ActionResult<List<MailTemplate>>> GetByMoudle(int moduleId)
+        {
+            var mailTemplates = await _commonManipulations.GetMultiple(x => (x.Module == null || x.Module == 0) || (x.Module != null && x.Module == moduleId));
+            mailTemplates = await ReplacePlaceholderWithValues(mailTemplates.ToList());
+            return mailTemplates.OrderBy(x => x.Body).ToList();
+        }
+
         [HttpGet("{id}")]
         public async Task<ActionResult<MailTemplate>> Get(int id)
         {
