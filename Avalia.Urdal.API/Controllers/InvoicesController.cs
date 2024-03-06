@@ -819,7 +819,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     bodyContent = bodyContent.Replace("{{invoice_link}}", webUrl);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, attachments);
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
 
                     await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
 
