@@ -18,6 +18,8 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
+using System.ServiceModel.Channels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -54,6 +56,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ICurrencyServices _currencyServices;
         private readonly ILoggerManager _logger;
+
+        private readonly bool _isAdmin = false;
 
         public InvoicePdfServices(
             IDBRepository<Invoice> invoiceRepository,
@@ -116,8 +120,41 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _logger = logger;
+
+            _isAdmin = _authServices.IsAdmin();
         }
 
+        public InvoicePdfServices(IConfiguration configuration, ILoggerManager logger, string dbName)
+        {
+            _configuration = configuration;
+            _logger = logger;
+
+            _invoiceRepository = new DBRepository<Invoice>(_configuration, dbName);
+            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _companyRepository = new DBRepository<Customer>(_configuration, dbName);
+            _orderRepository = new DBRepository<Order>(_configuration, dbName);
+            _usersRepository = new DBRepository<User>(_configuration, dbName);
+            _unitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
+            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, dbName);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, dbName);
+            _translationRepository = new DBRepository<Translation>(_configuration, dbName);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, dbName);
+
+            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, dbName);
+            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, dbName);
+            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, dbName);
+            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, dbName);
+            _buildingRepository = new DBRepository<Building>(_configuration, dbName);
+
+            _pricesCalculationServices = new PricesCalculationServices(_configuration, _logger, dbName);
+            _currencyServices = new CurrencyServices(configuration, dbName);
+
+            _isAdmin = false;
+        }
 
         public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
@@ -126,7 +163,7 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceId = invoiceObj.Id;//THIS IS ACTUAL INVOICE
             }
-            var invoiceHtmlContent = await generateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
+            var invoiceHtmlContent = await GenerateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
 
             var pdfPath = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
 
@@ -269,26 +306,30 @@ namespace Avalia.Urdal.API.Services
 
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
+
+
+        public async Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
 
-            if(invoiceId != 0)
+            if (invoiceId != 0)
             {
                 invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
                 listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             }
-            else if(invoiceAndInvoiceItems != null)
+            else if (invoiceAndInvoiceItems != null)
             {
                 invoiceObj = invoiceAndInvoiceItems.Invoice;
                 listOfInvoiceItems = invoiceAndInvoiceItems.InvoiceItems;
             }
 
-            if(invoiceObj == null)
+           
+            if (invoiceObj == null)
             {
                 throw new Exception("No Invoice is found!");
             }
+
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
@@ -834,7 +875,7 @@ namespace Avalia.Urdal.API.Services
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "timer", Key = "cost", Value = "Cost", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DB", Key = "DB", Value = "DB", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DG", Key = "DG", Value = "DG", Width = "10%", ReportWidth = "10%", Class = "text-right" });
-            if (!IsAdminRole())
+            if (!_isAdmin)
             {
                 headers = headers.Where(x => x.Value != "Net_Price" && x.Value != "Cost" && x.Value != "DB" && x.Value != "DG").ToList();
             }
@@ -999,11 +1040,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             return expando;
-        }
-
-        private bool IsAdminRole()
-        {
-            return _authServices.IsAdmin();
         }
 
         private async Task<string> defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,

@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -15,6 +17,10 @@ namespace Avalia.Urdal.API.Services
         public PricesCalculationServices(IDBRepository<Currency> currenciesRepository)
         {
             _currenciesRepository = currenciesRepository;
+        }
+        public PricesCalculationServices(IConfiguration configuration, ILoggerManager logger, string dbName)
+        {
+            _currenciesRepository = new DBRepository<Currency>(configuration, dbName);
         }
 
         public InvoiceGrandTotalAndRoundingValueModel CalculateInvoiceGrandTotalAndRound(bool? dontDoTotalRounding, decimal grandInvoiceTotalWithRounding)

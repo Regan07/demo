@@ -17,6 +17,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NLog.Web.LayoutRenderers;
 using Microsoft.IdentityModel.Tokens;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -147,11 +148,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_invoice/{open_invoice_id}")]
-        public async Task<ActionResult<OpenApiInvoiceResponseModel>> GetInvoiceViewModel(
+        public async Task<ActionResult<string>> GetInvoiceViewModel(
             [FromServices] IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkDBRepository,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
-            string open_invoice_id, OpenApiAuthorizationModel model)
+            [FromServices] ILoggerManager logger,
+            string open_invoice_id, OpenApiAuthorizationModel model, string locale = "no")
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
@@ -177,6 +179,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
 
+
             var invoiceActivityObj = await invoiceActivityRepository.GetSingle(x => x.OpenInvoiceLinkId == openInvoiceLinkObj.Id);
             if (invoiceActivityObj != null && string.IsNullOrEmpty(invoiceActivityObj.MailStatus))
             {
@@ -188,10 +191,16 @@ namespace Avalia.Urdal.API.Controllers
 
             var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
 
-            result.Invoice = invoiceObj;
-            result.InvoiceItems = invoiceItems;
+            var inoviceAndItems = new InvoiceAndInvoiceItems()
+            {
+                Invoice = invoiceObj,
+                InvoiceItems = invoiceItems
+            };
 
-            return result;
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(configuration, logger, tenant.DBName);
+            var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
+
+            return htmlContent;
         }
 
         [HttpPost]
