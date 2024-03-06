@@ -1494,3 +1494,63 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'price
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursAndEarning', N'Hours discounts and earnings', N'Timer rabatter og avanse', N'Hours discounts and earnings', N'Hours discounts and earnings')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'smtpConfiguration')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'smtpConfiguration', N'Smtp configuration', N'Smtp configuration', N'Smtp configuration', N'Smtp configuration')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'useDefaultCredentials')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'useDefaultCredentials', N'Use default credentials', N'Use default credentials', N'Use default credentials', N'Use default credentials')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtpSetting' AND [Key] = 'server')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtpSetting', N'server', N'Server', N'Server', N'Server', N'Server')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtpSetting' AND [Key] = 'port')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtpSetting', N'port', N'Port', N'Port', N'Port', N'Port')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtpSetting' AND [Key] = 'usessl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtpSetting', N'usessl', N'UseSSL', N'UseSSL', N'UseSSL', N'UseSSL')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtpSetting' AND [Key] = 'useOwnSMTP')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtpSetting', N'useOwnSMTP', N'Use own smtp', N'Use own smtp', N'Use own smtp', N'Use own smtp')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtpSetting' AND [Key] = 'testConnection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtpSetting', N'testConnection', N'Test connection', N'Test connection', N'Test connection', N'Test connection')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'sendInvoiceInLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'sendInvoiceInLink', N'Send invoice in a link (for tracking)', N'Send invoice in a link (for tracking)', N'Send invoice in a link (for tracking)', N'Send invoice in a link (for tracking)')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'sendInvoiceAsAttachment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'sendInvoiceAsAttachment', N'Send invoice as attachment', N'Send invoice as attachment', N'Send invoice as attachment', N'Send invoice as attachment')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shareInvoiceAs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shareInvoiceAs', N'Send invoice as', N'Send invoice as', N'Send invoice as', N'Send invoice as')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'sendTestMail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'sendTestMail', N'Send a test mail', N'Send a test mail', N'Send a test mail', N'Send a test mail')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'connectionEstablished')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'connectionEstablished', N'Connection established successfully!', N'Connection established successfully!', N'Connection established successfully!', N'Connection established successfully!')
+END;

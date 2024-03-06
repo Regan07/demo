@@ -895,6 +895,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProjectFixedPricing>, DBRepository<ProjectFixedPricing>>();
             services.AddScoped<IPDOData<ProjectFixedPricing>, PDOData<ProjectFixedPricing>>();
+
+            services.AddScoped<IDBRepository<OwnSmtpConfiguration>, DBRepository<OwnSmtpConfiguration>>();
+            services.AddScoped<IPDOData<OwnSmtpConfiguration>, PDOData<OwnSmtpConfiguration>>();
         }
     }
 }

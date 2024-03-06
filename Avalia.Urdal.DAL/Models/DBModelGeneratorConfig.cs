@@ -1547,6 +1547,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Order_Rental_Confirmation_Pdf_Template_Id { get; set; }
         public virtual bool? ShowAvaliaPrintService { get; set; }
         public virtual bool? DisableEquipmentSerialNumber { get; set; }
+        public virtual bool? UseOwnSmtp { get; set; }
     }
 
     /// <summary>
@@ -7123,5 +7124,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the OwnSmtpConfiguration table.
+    /// </summary>
+    [Table("OwnSmtpConfiguration", Schema = "dbo")]
+    public class OwnSmtpConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Server { get; set; }
+        public virtual int? Port { get; set; }
+        public virtual bool UseSsl { get; set; }
+        public virtual bool UseDefaultCredentials { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string From { get; set; }
+        public virtual string Dev_Team_Emails { get; set; }
+        public virtual string Smtp2GoApiKey { get; set; }
+        public virtual string Smtp2GoApiBaseUrl { get; set; }
+        public virtual string ConnectionStatusMessage { get; set; }
     }
 }
