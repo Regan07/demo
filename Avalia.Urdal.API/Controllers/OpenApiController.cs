@@ -18,6 +18,8 @@ using System.Threading.Tasks;
 using NLog.Web.LayoutRenderers;
 using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.API.Services;
+using System.IO;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,9 +29,12 @@ namespace Avalia.Urdal.API.Controllers
     public class OpenApiController : ControllerBase
     {
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
-        public OpenApiController(IGraphAPIConfiguration graphAPIConfiguration)
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        public OpenApiController(IGraphAPIConfiguration graphAPIConfiguration,
+                                IWebHostEnvironment hostingEnvironment)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpPost]
@@ -197,10 +202,55 @@ namespace Avalia.Urdal.API.Controllers
                 InvoiceItems = invoiceItems
             };
 
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(configuration, logger, tenant.DBName);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
             var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
             return htmlContent;
+        }
+
+
+        [HttpPost]
+        [Route("download_invoice/{open_invoice_id}")]
+        public async Task<ActionResult<string>> DownloadInvoice(
+            [FromServices] IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkDBRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ILoggerManager logger,
+            string open_invoice_id, OpenApiAuthorizationModel model, string locale = "no")
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var openInvoiceLinkObj = await openInvoiceLinkDBRepository.GetSingle(x => x.ShortenUrl == open_invoice_id);
+
+            if (openInvoiceLinkObj == null)
+            {
+                return NotFound();
+            }
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openInvoiceLinkObj.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            var result = new OpenApiInvoiceResponseModel();
+
+            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, tenant.DBName);
+            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, tenant.DBName);
+            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, tenant.DBName);
+
+            var invoiceObj = await invoiceRepository.GetSingle(x => x.Id == openInvoiceLinkObj.InvoiceId);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+
+
+            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
+            if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
+            fileName += ".pdf";
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
+            string pdfPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+
+            return Path.GetFileName(pdfPath);
         }
 
         [HttpPost]

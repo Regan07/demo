@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
 
         private readonly bool _isAdmin = false;
+        private readonly int _userId = -1;
 
         public InvoicePdfServices(
             IDBRepository<Invoice> invoiceRepository,
@@ -122,12 +123,14 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
 
             _isAdmin = _authServices.IsAdmin();
+            _userId = _authServices.GetUserId();
         }
 
-        public InvoicePdfServices(IConfiguration configuration, ILoggerManager logger, string dbName)
+        public InvoicePdfServices(IWebHostEnvironment hostingEnvironment, IConfiguration configuration, ILoggerManager logger, string dbName)
         {
             _configuration = configuration;
             _logger = logger;
+            _hostingEnvironment = hostingEnvironment;
 
             _invoiceRepository = new DBRepository<Invoice>(_configuration, dbName);
             _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
@@ -191,7 +194,7 @@ namespace Avalia.Urdal.API.Services
             if (checklists != null && checklists.Any())
             {
                 CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)), true);
-                var userId = _authServices.GetUserId();
+                var userId = _userId;
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
