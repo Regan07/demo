@@ -1554,3 +1554,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'connectionEstablished', N'Connection established successfully!', N'Connection established successfully!', N'Connection established successfully!', N'Connection established successfully!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'smtp2goAPI')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'smtp2goAPI', N'Smtp2Go API Key', N'Smtp2Go API Key', N'Smtp2Go API Key', N'Smtp2Go API Key')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'smtp2goUrl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'smtp2goUrl', N'Smtp2Go Baseurl', N'Smtp2Go Baseurl', N'Smtp2Go Baseurl', N'Smtp2Go Baseurl')
+END;
