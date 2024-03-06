@@ -159,7 +159,14 @@ BEGIN
     LEFT JOIN ProductUnit ON OrderOverview.Unit_Id = ProductUnit.Id
     LEFT JOIN Customer ON Customer.Id = OrderOverview.SupplierId
     LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
-    LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
+	OUTER APPLY (
+		SELECT TOP 1 *
+		FROM Stock
+		WHERE Stock.ProductId = OrderOverview.Product_Id 
+			AND (OrderOverview.WarehouseId IS NULL OR OrderOverview.WarehouseId = Stock.WarehouseId) 
+			AND (OrderOverview.LocationId IS NULL OR OrderOverview.LocationId = Stock.LocationId)
+	) AS Stock
+    -- LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
     LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
     LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
     LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
