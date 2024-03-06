@@ -86,113 +86,127 @@ END
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'assignto')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'assignto', N'Assign to', N'Assign to', N'Assign to', N'Assign to')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'equipment', N'assignto', N'Assign to', N'Tildel til', N'Assign to', N'Assign to')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Assign to' where [SectionKey] = 'equipment' AND [Key] = 'assignto'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Tildel til' where [SectionKey] = 'equipment' AND [Key] = 'assignto'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'assign')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'assign', N'Assign', N'Assign', N'Assign', N'Assign')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'equipment', N'assign', N'Assign', N'Tildel', N'Assign', N'Assign')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Assign' where [SectionKey] = 'equipment' AND [Key] = 'assign'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Tildel' where [SectionKey] = 'equipment' AND [Key] = 'assign'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'productCost')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'productCost', N'Product cost', N'Product cost', N'Product cost', N'Product cost')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'order', N'productCost', N'Product cost', N'Produktkost', N'Product cost', N'Product cost')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Product cost' where [SectionKey] = 'order' AND [Key] = 'productCost'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Produktkost' where [SectionKey] = 'order' AND [Key] = 'productCost'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'hourCost')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'hourCost', N'Hour cost', N'Hour cost', N'Hour cost', N'Hour cost')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'order', N'hourCost', N'Hour cost', N'Timekost', N'Hour cost', N'Hour cost')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Hour cost' where [SectionKey] = 'order' AND [Key] = 'hourCost'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Timekost' where [SectionKey] = 'order' AND [Key] = 'hourCost'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'circleno')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'circleno', N'Circle no', N'Circle no',  N'Circle no', N'Circle no')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'equipment', N'circleno', N'Circle no', N'Kretsnr',  N'Circle no', N'Circle no')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Circle no' where [SectionKey] = 'equipment' AND [Key] = 'circleno'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Kretsnr' where [SectionKey] = 'equipment' AND [Key] = 'circleno'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'refrigerantCircle')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'refrigerantCircle', N'Refrigerant circle', N'Refrigerant circle',  N'Refrigerant circle', N'Refrigerant circle')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'equipment', N'refrigerantCircle', N'Refrigerant circle', N'Kuldemediekrets',  N'Refrigerant circle', N'Refrigerant circle')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Refrigerant circle' where [SectionKey] = 'equipment' AND [Key] = 'refrigerantCircle'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Kuldemediekrets' where [SectionKey] = 'equipment' AND [Key] = 'refrigerantCircle'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'totalCo2')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'totalCo2', N'Total Co2', N'Total Co2',  N'Total Co2', N'Total Co2')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'equipment', N'totalCo2', N'Total Co2', N'Totalt Co2',  N'Total Co2', N'Total Co2')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Total Co2' where [SectionKey] = 'equipment' AND [Key] = 'totalCo2'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Totalt Co2' where [SectionKey] = 'equipment' AND [Key] = 'totalCo2'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'numberOfCircles')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'numberOfCircles', N'Number of circles', N'Number of circles',  N'Number of circles', N'Number of circles')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'equipment', N'numberOfCircles', N'Number of circles', N'Antall kretser',  N'Number of circles', N'Number of circles')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Number of circles' where [SectionKey] = 'equipment' AND [Key] = 'numberOfCircles'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Antall kretser' where [SectionKey] = 'equipment' AND [Key] = 'numberOfCircles'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'privateCustomer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'privateCustomer',
     N'Private customer',
-    N'Private customer',
+    N'Privat',
     N'Private customer',
     N'Private customer'
 )
 END
-   UPDATE [dbo].[Translation] SET [No_Value] = 'Private customer' where [SectionKey] = 'customer' AND [Key] = 'privateCustomer'
+   UPDATE [dbo].[Translation] SET [No_Value] = 'Privat' where [SectionKey] = 'customer' AND [Key] = 'privateCustomer'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'enterpriseCustomer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'enterpriseCustomer',
     N'Enterprise customer',
-    N'Enterprise customer',
+    N'Bedrift',
     N'Enterprise customer',
     N'Enterprise customer'
 )
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Enterprise customer' where [SectionKey] = 'customer' AND [Key] = 'enterpriseCustomer'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Bedrift' where [SectionKey] = 'customer' AND [Key] = 'enterpriseCustomer'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrders')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'partialCreditOrders', N'Partial credit orders', N'Partial credit orders', N'Partial credit orders', N'Partial credit orders')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'invoice', N'partialCreditOrders', N'Partial credit orders', N'Delkrediteringer', N'Partial credit orders', N'Partial credit orders')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Partial credit orders' where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrders'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Delkrediteringer' where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrders'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrdersCount')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'partialCreditOrdersCount', N'No. of partial credit orders', N'No. of partial credit orders', N'No. of partial credit orders', N'No. of partial credit orders')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'invoice', N'partialCreditOrdersCount', N'No. of partial credit orders', N'Antall delkrediteringer', N'No. of partial credit orders', N'No. of partial credit orders')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'No. of partial credit orders' where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrdersCount'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Antall delkrediteringer' where [SectionKey] = 'invoice' AND [Key] = 'partialCreditOrdersCount'
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'parentInvoice')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'invoice', N'parentInvoice', N'Parent invoice', N'Parent invoice', N'Parent invoice', N'Parent invoice')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'invoice', N'parentInvoice', N'Parent invoice', N'Hovedfaktura', N'Parent invoice', N'Parent invoice')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Parent invoice' where [SectionKey] = 'invoice' AND [Key] = 'parentInvoice'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Hovedfaktura' where [SectionKey] = 'invoice' AND [Key] = 'parentInvoice'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'selectStandard')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'selectStandard', N'Select standard', N'Select standard', N'Select standard', N'Select standard')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'reports', N'selectStandard', N'Select standard', N'Velg standard', N'Select standard', N'Select standard')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'Select standard' where [SectionKey] = 'reports' AND [Key] = 'selectStandard'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Velg standard' where [SectionKey] = 'reports' AND [Key] = 'selectStandard'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'atOrderCreation')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'atOrderCreation', N'At order creation', N'At order creation', N'At order creation', N'At order creation')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'notification', N'atOrderCreation', N'At order creation', N'Ved ordre opprettelse', N'At order creation', N'At order creation')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = 'At order creation' where [SectionKey] = 'notification' AND [Key] = 'atOrderCreation'
+    UPDATE [dbo].[Translation] SET [No_Value] = 'Ved ordre opprettelse' where [SectionKey] = 'notification' AND [Key] = 'atOrderCreation'
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'userViewing')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'userViewing', N'{number} users viewing this page', N'{number} users viewing this page', N'{number} users viewing this page', N'{number} users viewing this page')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) 
+    VALUES (N'equipment', N'userViewing', N'{number} users viewing this page', N'{number}  brukere ser på', N'{number} users viewing this page', N'{number} users viewing this page')
 END
-    UPDATE [dbo].[Translation] SET [No_Value] = '{number} users viewing this page' where [SectionKey] = 'equipment' AND [Key] = 'userViewing'
+    UPDATE [dbo].[Translation] SET [No_Value] = '{number} brukere ser på' where [SectionKey] = 'equipment' AND [Key] = 'userViewing'
