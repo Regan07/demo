@@ -1,3 +1,4 @@
 ﻿ALTER TABLE [InvoiceActivity]
-	Add OpenInvoiceLinkId int;
+	Add OpenInvoiceLinkId int,
+		UpdatedOn datetime;
 GO

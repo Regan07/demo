@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NLog.Web.LayoutRenderers;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -164,18 +165,23 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openInvoiceLinkObj.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-
             var result = new OpenApiInvoiceResponseModel();
-
 
             IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, tenant.DBName);
             IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, tenant.DBName);
+            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, tenant.DBName);
 
             var invoiceObj = await invoiceRepository.GetSingle(x => x.Id == openInvoiceLinkObj.InvoiceId);
-
             if (invoiceObj == null)
             {
                 return NotFound();
+            }
+
+            var invoiceActivityObj = await invoiceActivityRepository.GetSingle(x => x.OpenInvoiceLinkId == openInvoiceLinkObj.Id);
+            if (invoiceActivityObj != null && string.IsNullOrEmpty(invoiceActivityObj.MailStatus))
+            {
+                invoiceActivityObj.MailStatus = "Opened";
+                invoiceActivityObj.UpdatedOn = DateTime.Now;
             }
 
             var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
