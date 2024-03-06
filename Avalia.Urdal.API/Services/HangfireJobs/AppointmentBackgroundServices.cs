@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -70,30 +71,36 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public async Task SendReminderFromHangFireAsync(AppointmentNotificationView reminderView, string dbName)
         {
-            var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(reminderView.Appointment.NotificationType);
-            if (typesToSendNotification != null)
-            {
-                ISmsServices _smsServices = new SmsServices(_configuration, dbName);
-                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
-                IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
+            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
 
-                foreach (var type in typesToSendNotification)
+            var appointmentObj = await _appointmentManipulations.GetById(reminderView.Appointment.Id);
+            if (appointmentObj != null)
+            {
+                var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(appointmentObj.NotificationType);
+                if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
-                    if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
+                    ISmsServices _smsServices = new SmsServices(_configuration, dbName);
+                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
+                    
+                    foreach (var type in typesToSendNotification)
                     {
-                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
-                    }
-                    if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
-                    {
-                        await _smsServices.SendMessage(reminderView.SmsSendModels);
-                    }
-                    if (!reminderView.Appointment.IsReminderSent)
-                    {
-                        reminderView.Appointment.IsReminderSent = true;
-                        await _appointmentManipulations.Update(reminderView.Appointment);
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
+                        {
+                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
+                        }
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
+                        {
+                            await _smsServices.SendMessage(reminderView.SmsSendModels);
+                        }
+                        if (!reminderView.Appointment.IsReminderSent)
+                        {
+                            reminderView.Appointment.IsReminderSent = true;
+                            await _appointmentManipulations.Update(reminderView.Appointment);
+                        }
                     }
                 }
+
             }
         }
     }
