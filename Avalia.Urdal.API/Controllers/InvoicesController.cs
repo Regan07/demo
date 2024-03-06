@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IInvoiceServices _invoiceServices;
+        private readonly IAdminDBRepository<OpenInvoiceLink> _openInvoiceLinkRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
+            IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -79,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _openInvoiceLinkRepository = openInvoiceLinkRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
@@ -800,14 +803,39 @@ namespace Avalia.Urdal.API.Controllers
                     share.Bcc = null;
                 }
 
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
-                
-                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+                if (actionType == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND && share.Send_Invoice_Link_With_Tracking == true)
+                {
+                    var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OpenInvoiceLinkMailTemplate.txt");
+                    var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
 
-                //schedule the job to poll the mail status
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
+                    var newInvoiceLinkObj = new OpenInvoiceLink() { 
+                        Domain = _authServices.GetDomain(),
+                        InvoiceId = invoiceObj.Id,
+                        ShortenUrl = Guid.NewGuid().ToString()
+                    };
+                    newInvoiceLinkObj = await _openInvoiceLinkRepository.Add(newInvoiceLinkObj);
+
+                    string webUrl = _configuration["WebUrl"] + $"openinvoice/{newInvoiceLinkObj.ShortenUrl}";
+
+                    bodyContent = bodyContent.Replace("{{invoice_link}}", webUrl);
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, attachments);
+
+                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
+
+                }
+                else
+                {
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                
+                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+
+                    //schedule the job to poll the mail status
+                    Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
+                    Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
+                    Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
+                }
+
 
                 actionResult.Status = 200;
             }
@@ -1210,7 +1238,7 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(pdfPath);
         }
 
-        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null)
+        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1218,6 +1246,7 @@ namespace Avalia.Urdal.API.Controllers
             invoiceActivity.Invoice_Id = invoiceObj.Id;
             invoiceActivity.Subject = subject;
             invoiceActivity.Type = type;
+            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
             invoiceActivity.UserId = _authServices.GetUserId();
             if (recipients != null)
             {
