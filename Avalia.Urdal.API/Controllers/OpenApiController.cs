@@ -20,6 +20,7 @@ using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.API.Services;
 using System.IO;
 using Microsoft.AspNetCore.Hosting;
+using HtmlAgilityPack;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -153,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_invoice/{open_invoice_id}")]
-        public async Task<ActionResult<string>> GetInvoiceViewModel(
+        public async Task<ActionResult<InvoiceHTMLWithHeaderFooter>> GetInvoiceViewModel(
             [FromServices] IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkDBRepository,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
@@ -203,9 +204,40 @@ namespace Avalia.Urdal.API.Controllers
             };
 
             IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
-            var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
-            return htmlContent;
+            //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
+            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
+            if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
+            fileName += ".pdf";
+            var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+
+            // Need to modify this because in PDF it works header content from 2nd page!
+            HtmlDocument htmlDoc = new HtmlDocument();
+            htmlDoc.LoadHtml(fileWithPath.HeaderContent);
+            // Get the nodes
+            var otherPageNode = htmlDoc.DocumentNode.SelectSingleNode("//*[@id='otherPage']");
+
+            // Check if the nodes exist
+            if (otherPageNode != null)
+            {
+                otherPageNode.SetAttributeValue("style", "display: none;");
+            }
+
+            var scriptNodes = htmlDoc.DocumentNode.Descendants("script").ToArray();
+
+            foreach (var scriptNode in scriptNodes)
+            {
+                // Remove the script node
+                scriptNode.Remove();
+            }
+
+            // Get the modified HTML as a string
+            string modifiedHtml = htmlDoc.DocumentNode.OuterHtml;
+
+            fileWithPath.HeaderContent = modifiedHtml;
+
+            return fileWithPath;
         }
 
 
@@ -248,8 +280,9 @@ namespace Avalia.Urdal.API.Controllers
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
             IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
-            string pdfPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
-
+            var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
         }
 

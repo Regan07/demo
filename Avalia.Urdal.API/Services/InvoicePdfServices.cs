@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Services
             _isAdmin = false;
         }
 
-        public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
+        public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
             int invoiceId = 0;
             if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Services
             }
             var invoiceHtmlContent = await GenerateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
 
-            var pdfPath = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
+            var fileWithHtml = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
             bool attachmentOrChecklistFound = false;
             if (checklists != null && checklists.Any())
             {
-                CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)), true);
+                CommonHelper.CopyFile(fileWithHtml.FilePath, Path.Combine(filesLocation, Path.GetFileName(fileWithHtml.FilePath)), true);
                 var userId = _userId;
                 foreach (var item in checklists)
                 {
@@ -251,12 +251,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileName = Path.GetFileName(fileWithHtml.FilePath);
                 string firstFileDestFilePath = filesLocation + firstFileName;
                 //copy first file
-                if (File.Exists(pdfPath) && !File.Exists(firstFileDestFilePath))
+                if (File.Exists(fileWithHtml.FilePath) && !File.Exists(firstFileDestFilePath))
                 {
-                    File.Copy(pdfPath, firstFileDestFilePath);
+                    File.Copy(fileWithHtml.FilePath, firstFileDestFilePath);
                 }
                 attachmentOrChecklistFound = true;
             }
@@ -264,10 +264,10 @@ namespace Avalia.Urdal.API.Services
             if(attachmentOrChecklistFound)
             {
 
-                pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath));
             }
 
-            return pdfPath;
+            return fileWithHtml;
         }
 
         private async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(int Invoice_Id)
@@ -604,8 +604,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> generatePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
+        private async Task<InvoiceHTMLWithHeaderFooter> generatePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
         {
+            InvoiceHTMLWithHeaderFooter invoiceHTMLWithHeaderFooter = new InvoiceHTMLWithHeaderFooter();
             if (string.IsNullOrEmpty(locale))
             {
                 locale = "No";
@@ -813,7 +814,12 @@ namespace Avalia.Urdal.API.Services
                 PageFooterHtml = footerText
             });
 
-            return filePath;
+            invoiceHTMLWithHeaderFooter.FilePath = filePath;
+            invoiceHTMLWithHeaderFooter.BodyContent = htmlContent;
+            invoiceHTMLWithHeaderFooter.FooterContent = footerText;
+            invoiceHTMLWithHeaderFooter.HeaderContent = headerText;
+
+            return invoiceHTMLWithHeaderFooter;
         }
 
 

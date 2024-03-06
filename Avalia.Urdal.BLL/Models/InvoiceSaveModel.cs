@@ -37,6 +37,14 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> RentalApprovals { get; set; } // Since we will show all the items from the Order, so we wil have to show the attachments from other approvals on the same Order!
     }
 
+    public class InvoiceHTMLWithHeaderFooter
+    {
+        public string FilePath { get; set; }
+        public string BodyContent { get; set; }
+        public string HeaderContent { get; set; }
+        public string FooterContent { get; set; }
+    }
+
     public class InvoiceHtmlContentModel
     {
         public int InvoiceId { get; set; }
