@@ -182,6 +182,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceActivityObj.MailStatus = "Opened";
                 invoiceActivityObj.UpdatedOn = DateTime.Now;
+
+                await invoiceActivityRepository.Update(invoiceActivityObj);
             }
 
             var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
