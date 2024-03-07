@@ -91,8 +91,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_sms")]
         public async Task<ActionResult> SendSms(SmsSendModel model)
         {
-            var result = await _smsServices.SendMessage(new List<SmsSendModel>() { model });
-            return Ok(result);
+            await _smsServices.SendMessage(new List<SmsSendModel>() { model });
+            
+            return Ok(true);
         }
     }
 }

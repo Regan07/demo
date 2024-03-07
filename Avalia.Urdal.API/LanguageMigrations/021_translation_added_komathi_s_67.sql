@@ -526,12 +526,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'mailsChart', N'Mails chart', N'Mails chart',  N'Mails chart', N'Mails chart')
 END 
 
- IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'updatePriceInfo')
+  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'circleno')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'updatePriceInfo', N'Update price for all employees', N'Update price for all employees',  N'Update price for all employees', N'Update price for all employees')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'circleno', N'Circle no', N'Circle no',  N'Circle no', N'Circle no')
 END 
 
- IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'pricingWarning')
+  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'pricingWarning')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'pricingWarning', N'This will override existing cost price of employees', N'This will override existing cost price of employees',  N'This will override existing cost price of employees', N'This will override existing cost price of employees')
 END 
@@ -577,3 +577,18 @@ END
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'repairedAndApproved', N'Repaired and approved', N'Repaired and approved',  N'Repaired and approved', N'Repaired and approved')
 END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'totalCo2')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'totalCo2', N'Total Co2', N'Total Co2',  N'Total Co2', N'Total Co2')
+END 
+
+  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'numberOfCircles')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'numberOfCircles', N'Number of circles', N'Number of circles',  N'Number of circles', N'Number of circles')
+END
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'refrigerantDetails')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'refrigerantDetails', N'Refrigerant Details', N'Kuldemedie',  N'Refrigerant Details', N'Refrigerant Details')
+END 

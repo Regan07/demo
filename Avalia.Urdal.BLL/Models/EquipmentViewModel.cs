@@ -86,6 +86,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class EquipmentCustomerSendSmsModel : MultipleIntIds
     {
+        public string SmsContent { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
     }

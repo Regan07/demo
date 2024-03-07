@@ -49,6 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
         public List<int> ProjectIds { get; set; }
+        public List<int> ProjectLead_Department_Ids { get; set; }
         public List<int> Status { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
@@ -187,7 +188,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class CustomerPaginationRequest : PaginationRequest
     {
-        public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
+        public List<int> ContactTypes { get; set; } // -1 - All, 1 - Enterprice customer, 2 - Supplier, 3- Private customer
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public List<int> ResponsibleIds { get; set; }
         public int CustomerPriority { get; set; }

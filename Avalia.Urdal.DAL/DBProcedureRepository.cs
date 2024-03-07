@@ -1164,14 +1164,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                     Where (CustomerCallHistory.LeadId is not null AND CustomerCallHistory.LeadId != 0)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) >= @dateFrom OR @dateFrom IS NULL)
 	                    AND (CAST(CustomerCallHistory.[Date] AS DATE) <= @dateTill OR @dateTill IS NULL)
+                        AND ((CustomerCallHistory.StatusBefore is not null AND CustomerCallHistory.StatusBefore != 0) OR (CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0))
                     ";
-                if (filter.ResultGroupType == "calls_by_user")
+                List<string> ResultGroupTypeList = new List<string>() { "calls_by_user", "calls_by_user_and_status" };
+                if (ResultGroupTypeList.Contains(filter.ResultGroupType))
                 {
                     query += "AND (@userIds = '' OR (CustomerCallHistory.UserId IN (SELECT value FROM OPENJSON(@userIds))))";
                 } else
                 {
                     query += @"
-                            AND ((CustomerCallHistory.StatusBefore is not null AND CustomerCallHistory.StatusBefore != 0) OR (CustomerCallHistory.StatusAfter is not null AND CustomerCallHistory.StatusAfter != 0))
                             AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
                             ";
                 }

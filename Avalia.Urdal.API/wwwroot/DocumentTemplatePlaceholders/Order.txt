@@ -19,6 +19,7 @@
 {"title":"Kunde Post kode","name":"customerzipcode"},
 {"title":"Kunde Poststed","name":"customerpostalplace"},
 {"title":"Kunde Post and Poststed","name":"customerzipandpostal"},
+{"title":"Kundenummer","name":"custom_number"},
 {"title":"Prosjekt Nummer","name":"projectnumber"},
 {"title":"Prosjekt navn","name":"projectname"},
 {"title":"Prosjekt Leder","name":"projectleader"},

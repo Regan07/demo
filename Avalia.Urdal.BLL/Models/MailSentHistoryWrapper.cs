@@ -7,6 +7,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> RecordIds { get; set; }
         public int MailTemplateId { get; set; }
+        public bool SendSeparateMailEachRecipient { get; set; }
     }
 
 }

@@ -153,6 +153,11 @@ namespace Avalia.Urdal.BLL.Models
         public bool SetAsDefaultLocation { get; set; }
         public bool FromCCSheet { get; set; }
         public int CCSheetItemId { get; set; }
+        public bool HasReserved { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal OnStock { get; set; }
+        public bool MoveAllReservedQty { get; set; }
     }
 
     public class ReceivedOrderWrapper

@@ -86,6 +86,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> WarehouseIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
+        public DateTime? ReportDate { get; set; }
         public bool? GroupByProductGroup { get; set; }
     }
 
@@ -155,6 +156,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+        public string WarehouseName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }

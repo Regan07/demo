@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<SharePointCredential>, AdminDBRepository<SharePointCredential>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.OutlookEventReference>, AdminDBRepository<DAL.AdminModels.OutlookEventReference>>();
             services.AddScoped<IAdminDBRepository<MailSentReference>, AdminDBRepository<MailSentReference>>();
+            services.AddScoped<IAdminDBRepository<OpenInvoiceLink>, AdminDBRepository<OpenInvoiceLink>>();
+
             
             //customer portal db entities
             services.AddScoped<ICustomerPortalDBRepository<PortalUserLogin>, CustomerPortalDBRepository<PortalUserLogin>>();
@@ -48,6 +50,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
+
+            services.AddScoped<IDBRepository<ProductionProductUsage>, DBRepository<ProductionProductUsage>>();
+            services.AddScoped<IPDOData<ProductionProductUsage>, PDOData<ProductionProductUsage>>();
 
             services.AddScoped<IDBRepository<FirstPageTemplate>, DBRepository<FirstPageTemplate>>();
             services.AddScoped<IPDOData<FirstPageTemplate>, PDOData<FirstPageTemplate>>();
@@ -75,6 +80,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<TaskType>, DBRepository<TaskType>>();
             services.AddScoped<IPDOData<TaskType>, PDOData<TaskType>>();
+
+            services.AddScoped<IDBRepository<EquipmentSosLog>, DBRepository<EquipmentSosLog>>();
+            services.AddScoped<IPDOData<EquipmentSosLog>, PDOData<EquipmentSosLog>>();
 
             services.AddScoped<IDBRepository<HSEWheel>, DBRepository<HSEWheel>>();
             services.AddScoped<IPDOData<HSEWheel>, PDOData<HSEWheel>>();
@@ -833,6 +841,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
             services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
             
+            services.AddScoped<IDBRepository<SmsTemplate>, DBRepository<SmsTemplate>>();
+            services.AddScoped<IPDOData<SmsTemplate>, PDOData<SmsTemplate>>();
+
             services.AddScoped<IDBRepository<MailTemplate>, DBRepository<MailTemplate>>();
             services.AddScoped<IPDOData<MailTemplate>, PDOData<MailTemplate>>();
 
@@ -896,8 +907,23 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<PowerOfficeDepartmentCode>, DBRepository<PowerOfficeDepartmentCode>>();
             services.AddScoped<IPDOData<PowerOfficeDepartmentCode>, PDOData<PowerOfficeDepartmentCode>>();
 
+            services.AddScoped<IDBRepository<EquipmentRefrigerantDetail>, DBRepository<EquipmentRefrigerantDetail>>();
+            services.AddScoped<IPDOData<EquipmentRefrigerantDetail>, PDOData<EquipmentRefrigerantDetail>>();
+
             services.AddScoped<IDBRepository<HourCostMatrix>, DBRepository<HourCostMatrix>>();
             services.AddScoped<IPDOData<HourCostMatrix>, PDOData<HourCostMatrix>>();
+
+            services.AddScoped<IDBRepository<FieldCustomization>, DBRepository<FieldCustomization>>();
+            services.AddScoped<IPDOData<FieldCustomization>, PDOData<FieldCustomization>>();
+
+            services.AddScoped<IDBRepository<CustomerFixedPricing>, DBRepository<CustomerFixedPricing>>();
+            services.AddScoped<IPDOData<CustomerFixedPricing>, PDOData<CustomerFixedPricing>>();
+
+            services.AddScoped<IDBRepository<ProjectFixedPricing>, DBRepository<ProjectFixedPricing>>();
+            services.AddScoped<IPDOData<ProjectFixedPricing>, PDOData<ProjectFixedPricing>>();
+
+            services.AddScoped<IDBRepository<OwnSmtpConfiguration>, DBRepository<OwnSmtpConfiguration>>();
+            services.AddScoped<IPDOData<OwnSmtpConfiguration>, PDOData<OwnSmtpConfiguration>>();
         }
     }
 }

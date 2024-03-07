@@ -149,6 +149,8 @@ namespace Avalia.Urdal.BLL.Models
         // sms settings
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
+        public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";
+
         public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
         public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";
         public const string SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL = "sms_and_email";
@@ -285,7 +287,8 @@ namespace Avalia.Urdal.BLL.Models
 
         public const int EVENT_TYPE_DEVIATION = 1;
 
-        public const string EARNING = "earning";
+        //public const string EARNING = "earning";
+        public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";

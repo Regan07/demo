@@ -427,6 +427,13 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
+                                //other order lines that are not from rental
+                                var otherLinesFromOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && (x.EquipmentRentalId == null || x.EquipmentRentalId == 0) && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
+                                if(otherLinesFromOrderOverviews != null && otherLinesFromOrderOverviews.Any())
+                                {
+                                    equipment.Total = equipment.Total + otherLinesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
+                                }
+
                                 if (rentalEquipmentProducts != null)
                                 {
                                     var groupByRentalType = rentalEquipmentProducts.OrderBy(x => x.RentalType).GroupBy(x => x.RentalType);

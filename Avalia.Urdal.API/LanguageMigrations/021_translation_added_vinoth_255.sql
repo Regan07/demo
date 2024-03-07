@@ -2851,6 +2851,67 @@ BEGIN
 )
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'dontDoRoundingInInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'dontDoRoundingInInvoice',
+    N'Don''t do rounding in invoice',
+    N'Don''t do rounding in invoice',
+    N'Don''t do rounding in invoice',
+    N'Don''t do rounding in invoice'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryTime')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'deliveryTime',
+    N'Delivery time',
+    N'Delivery time',
+    N'Delivery time',
+    N'Delivery time'
+)
+END;
+
+/* Invoice translations */
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'standardEnglishInvoiceText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'standardEnglishInvoiceText',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminder',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminderMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminderMessage',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'avaliaPrintService')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'avaliaPrintService',
+    N'Avalia print service',
+    N'Avalia print service',
+    N'Avalia print service',
+    N'Avalia print service'
+)
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUser')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUser',
@@ -2870,8 +2931,6 @@ BEGIN
     N'Number of calls per user per period'
 )
 END;
-
-
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextInspectionOn')
 BEGIN
@@ -2918,4 +2977,24 @@ BEGIN
         N'Open existing',
         N'Open existing'
     )
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserAndStatus',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatusTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserAndStatusTitle',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status'
+)
 END;

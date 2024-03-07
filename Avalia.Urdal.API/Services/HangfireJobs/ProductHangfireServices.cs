@@ -344,13 +344,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.MinStock);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
+                // #21345 - 
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.MinStock);
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Length)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -642,19 +643,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
 
                     /* Minstock and Order qty */
-                    decimal? minStock = 0;
-                    decimal? orderQty = 0;
-                    var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
-                    if (productUnitMatrixObj != null)
-                    {
-                        minStock = productUnitMatrixObj.MinQty;
-                        orderQty = productUnitMatrixObj.OrderQty;
-                    }
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
+                    //decimal? minStock = 0;
+                    //decimal? orderQty = 0;
+                    //var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
+                    //if (productUnitMatrixObj != null)
+                    //{
+                    //    minStock = productUnitMatrixObj.MinQty;
+                    //    orderQty = productUnitMatrixObj.OrderQty;
+                    //}
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                    //columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
-                    columnIndex++;
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
+                    //columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
@@ -1068,8 +1069,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     unitObj = new UnitMatrix();
                     unitObj.ProductId = product.Id;
                     unitObj.UnitId = product.UnitId;
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     unitObj.Qty = 1; // set by default
                     unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
@@ -1077,8 +1078,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 else
                 {
-                    unitObj.MinQty = product.MinStock;
-                    unitObj.OrderQty = product.OrderQty;
+                    //unitObj.MinQty = product.MinStock;
+                    //unitObj.OrderQty = product.OrderQty;
                     if (unitObj.UnitId != product.UnitId)
                     {
                         unitObj.UnitId = product.UnitId;

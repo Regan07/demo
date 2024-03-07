@@ -307,104 +307,99 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<ProductionOrderItem>();
 
-            if (model.Ids != null && model.Ids.Any())
+            var orderObj = await productionOrdRepo.GetById(order_id);
+            if (orderObj != null)
             {
-
-                var orderObj = await productionOrdRepo.GetById(order_id);
-
-                if (orderObj != null)
+                var orderItem = await _commonManipulations.GetById(model.OrderItemId);
+                if (orderItem != null)
                 {
+                    var productObj = await productRepo.GetById(orderItem.Product_Id);
 
-                    var orderItems = await _commonManipulations.GetMultiple(x => model.Ids.Contains(x.Id));
-                    if (orderItems != null && orderItems.Any())
+                    if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
                     {
-                        var allWorkFlowStates = await workflowStateRepo.GetAll();
-                        var allWorkFlows = await productWorkflowsRepo.GetAll();
-                    
-                        var productIds = orderItems.Select(x => x.Product_Id).ToList();
-                        var products = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
+                        var workFlowObj = await productWorkflowsRepo.GetById(productObj.Workflow_Id ?? 0);
 
-                        var statusUpdatedItems = new List<ProductionOrderItem>();
-
-                        foreach (var item in orderItems)
+                        if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
                         {
-                            var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
-                            if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
+                            var workflowStates = new List<int>();
+                            
+                            try
                             {
-                                var workFlowObj = allWorkFlows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+                                workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
 
-                                if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
+                            } 
+                            catch
+                            {
+                                workflowStates = new List<int>();
+                            }
+
+                            if (workflowStates != null && workflowStates.Any())
+                            {
+                                var lastStatus = workflowStates.Last();
+
+                                if (model.CompleteItem == true)
                                 {
-                                    var workflowStates = new List<int>();
+                                    model.NewStatusId = lastStatus;
+                                }
 
-                                    try
-                                    {
-                                        workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+                                if (workflowStates.Contains(model.NewStatusId))
+                                {
+                                    var workFlowStateObj = await workflowStateRepo.GetById(model.NewStatusId);
 
-                                    } catch
+                                    if (workFlowStateObj != null)
                                     {
-                                        workflowStates = new List<int>();
-                                    }
+                                        var oldState = orderItem.Status;
 
-                                    if (workflowStates != null && workflowStates.Any())
-                                    {
-                                        var oldState = item.Status;
-                                        var newState = item.Status;
-                                        if (model.ChangeItemStateTo == "complete")
+                                        var newState = workFlowStateObj.Id;    
+
+                                        if (oldState == lastStatus || newState == oldState)
                                         {
-                                            newState = workflowStates.Last();
-                                        }
+                                            // status is not changed or if the item is already completed, then don't do anythuing
+                                        } 
                                         else
                                         {
-                                            var currenStateIndex = workflowStates.FindIndex(x => item.Status == x);
-                                            if (model.ChangeItemStateTo == "prev")
+                                            orderItem.Status = newState;
+                                            if (!string.IsNullOrEmpty(model.Comments))
                                             {
-                                                // we are not allowing go staterted products state to first state
-                                                if (currenStateIndex > 1)
-                                                {
-                                                    newState = workflowStates[currenStateIndex - 1];
-                                                }
-                                            }
-                                            else if (model.ChangeItemStateTo == "next")
-                                            {
-                                                if (currenStateIndex < workflowStates.Count)
-                                                {
-                                                    newState = workflowStates[currenStateIndex + 1];
-                                                }
-                                            }
-                                        }
-
-
-                                        if (newState != oldState)
-                                        {
-                                            item.Status = newState;
-                                            if (newState == workflowStates.Last())
-                                            {
-                                                item.Produced = item.In_Production;
+                                                orderItem.Comments = model.Comments;
                                             }
 
-                                            var newItem = await _commonManipulations.Update(item);
+                                            if (model.User_Id != null && model.User_Id > 0)
+                                            {
+                                                orderItem.User_Id = model.User_Id;
+                                            }
+
+                                            if (model.Date_On != null)
+                                            {
+                                                orderItem.Date_On = model.Date_On;
+                                            }
+
+                                            if (newState == lastStatus)
+                                            {
+                                                orderItem.Produced = orderItem.In_Production;
+                                            }
+
+                                            var newItem = await _commonManipulations.Update(orderItem);
 
                                             //add history
                                             await productionOrderServices.AddOrderItemHistory(newItem, true);
 
-                                            statusUpdatedItems.Add(newItem);
-
                                             result.Add(newItem);
+
+                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
                                         }
                                     }
                                 }
                             }
                         }
-
-                        if (orderItems != null && orderItems.Any())
-                        {
-                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, statusUpdatedItems, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
-                        }
                     }
                 }
-
+            } 
+            else
+            {
+                return NotFound();
             }
+            
 
             return result;
         }

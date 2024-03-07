@@ -123,6 +123,7 @@ namespace Avalia.Urdal.API.Services.Production
                     if (saleOrderObj != null)
                     {
                         productionOrderView.SaleOrderNumber = saleOrderObj.Number != null ? saleOrderObj.Number.ToString() : string.Empty;
+                        productionOrderView.SaleOrderName = saleOrderObj.Name;
                         var customerObj = await _customersRepository.GetSingle(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
                         {
@@ -145,7 +146,11 @@ namespace Avalia.Urdal.API.Services.Production
                 var allUnits = await _productUnitTypeManipulations.GetAll();
 
                 var allProductionProducts = await _productionProductManipulations.GetMultiple(x => x.Order_Id == orderObj.Id);
-                var allProductionItems = await _orderItemsManipulations.GetAll();
+                var allProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                var allProductionOrderItemIds = allProductionItems.Select(x => x.Id).ToList();
+                var allProductionOrderItemHistories = await _productionOrderItemHistoryManipulations.GetMultiple(x => allProductionOrderItemIds.Contains(x.ProductionOrderItem_Id));
+
                 var allReturnProduction = await _returnProductionManipulations.GetMultiple(x => x.Order_Id == id);
                 var allProductPackages = await _packageItemsManipulations.GetAll();
                 var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
@@ -159,7 +164,9 @@ namespace Avalia.Urdal.API.Services.Production
                         productionItem.Items = new List<ProductionOrderItemViewModel>();
                         productionItem.Id = item.Id;
                         productionItem.Product_Id = product.Id;
-                        productionItem.Product_Name = $"{product.Number} - {product.Name}";
+                        productionItem.Product_Barcode = product.Barcode;
+                        productionItem.Product_Number = product.Number;
+                        productionItem.Product_Name = product.Name;
                         productionItem.BatchRequired = product.BatchRequired;
                         productionItem.Quantity = item.Quantity ?? 0;
                         productionItem.Remaining_Qty = item.Remaining_Qty ?? 0;
@@ -245,6 +252,11 @@ namespace Avalia.Urdal.API.Services.Production
                                 if (workFlowState != null)
                                 {
                                     productionOrderItemViewModel.Status_Text = workFlowState.Name;
+
+                                    if (workFlowState.IsLastStep)
+                                    {
+                                        productionOrderItemViewModel.Completed_At = allProductionOrderItemHistories.Where(x => x.ProductionOrderItem_Id == productionOrderItem.Id).Max(x => x.Date_On);
+                                    }
                                 }
 
                                 productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);

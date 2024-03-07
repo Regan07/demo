@@ -22,18 +22,25 @@ namespace Avalia.Urdal.BLL.Models
         public int UniMicroAddresID { get; set; }
     }
 
-    public class ProdcutHourDiscountEarningCommonModel
+    public class ProdcutHourDiscountEarningCommonModel : DiscountGroup
     {
-        public int Id { get; set; }
-        public int Group_Id { get; set; }
         public int Worktype_Id { get; set; }
-        public int CustomerPriority_Id { get; set; }
+    }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Discount { get; set; }
+    public class CustomerPhoneNumber
+    {
+        public string DialCode { get; set; }
+        public string PhoneNumber { get; set; }
+        public string Name { get; set; }
+        public bool IsCustomer { get; set; }
+    }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Earning_Percentage { get; set; }
+    public class LeadPhoneNumber
+    {
+        public string DialCode { get; set; }
+        public string PhoneNumber { get; set; }
+        public string Name { get; set; }
+        public bool IsLead { get; set; }
     }
 
     public class CustomerHistoryWrapper : CustomerHistory

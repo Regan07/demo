@@ -37,13 +37,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerHistory> _customerHistoryRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Order> _ordersRepository;
-        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _loggerManager;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -244,6 +244,53 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpGet("get_phonenumbers/{customer_id}")]
+        public async Task<ActionResult<List<CustomerPhoneNumber>>> GetPhoneNumbers(int customer_id,
+           [FromServices] IDBRepository<Contact> contactRepo)
+        {
+            var phoneNumbers = new List<CustomerPhoneNumber>();
+            if (customer_id > 0)
+            {
+                var obj = await _dBRepository.GetById(customer_id);
+                if (obj != null)
+                {
+                    if (!string.IsNullOrEmpty(obj.Phone))
+                    {
+                        phoneNumbers.Add(new CustomerPhoneNumber()
+                        {
+                            Name = obj.Name,
+                            PhoneNumber = obj.Phone,
+                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                            IsCustomer = true
+                        });
+                    }
+
+                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                    if (contacts != null && contacts.Any())
+                    {
+                        foreach(var contact in contacts)
+                        {
+                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                            {
+                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                {
+                                    Name = contact.FirstName + " " + contact.LastName,
+                                    PhoneNumber = contact.MobilePhone,
+                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                    IsCustomer = false
+                                });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            return phoneNumbers;
+        }
+
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
             [FromServices] IDBRepository<User> _usersRepo)
@@ -345,6 +392,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
@@ -370,6 +418,12 @@ namespace Avalia.Urdal.API.Controllers
                     await customerServices.CreateMainAddressAndFacilityAddress(newObj);
                 }
 
+
+                if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
+                {
+                    //if the setting is changed then copy the discount and margin from setting and update
+                    await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
+                }
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
@@ -444,7 +498,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            parameters.Add("@contacttype", paginationRequest.ContactType);
+            if (paginationRequest.ContactTypes != null && paginationRequest.ContactTypes.Count > 0)
+            {
+                parameters.Add("@iscustomer", paginationRequest.ContactTypes.Contains(1));
+                parameters.Add("@isprivatecustomer", paginationRequest.ContactTypes.Contains(3));
+                parameters.Add("@issupplier", paginationRequest.ContactTypes.Contains(2));
+            } else
+            {
+                parameters.Add("@iscustomer", 1);
+                parameters.Add("@isprivatecustomer", 1);
+                parameters.Add("@issupplier", 1);
+            }
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
@@ -647,7 +711,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
-                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
                             smsModel.SmsContent = model.Body;
                             smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                             smsModel.RecordId = obj.Id;
@@ -730,11 +794,11 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in obj.RecordData)
                 {
                     CustomerHistory cstomerHistory = new CustomerHistory();
-                    cstomerHistory.CustomerId = item.Key; // customerid
+                    cstomerHistory.MailSentId = item.Key; // mailsentid
                     cstomerHistory.Comments = obj.Comments;
                     cstomerHistory.Content = obj.Content;
                     cstomerHistory.Type = obj.Type;
-                    cstomerHistory.MailSentId = item.Value; // mailsentid
+                    cstomerHistory.CustomerId = item.Value; // customerid
                     cstomerHistory.CreatedOn = DateTime.Now;
                     cstomerHistory.CreatedBy = _authServices.GetUserId();
                     await _customerHistoryRepository.Add(cstomerHistory);

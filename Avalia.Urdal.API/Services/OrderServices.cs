@@ -64,12 +64,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SmsSetting> _smsSettingRepository;
 
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
-        
+
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
@@ -83,6 +86,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly ISmsServices _smsServices;
+
+
         private readonly IMapper _mapper;
         private int userId = 0;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
@@ -127,10 +133,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProjectStatusList> projectStatusRepo,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+            IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<SmsSetting> smsSettingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -141,6 +150,7 @@ namespace Avalia.Urdal.API.Services
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
             INotificationHangfireServices notificationHangfireServices,
+            ISmsServices smsServices,
 
             IMapper mapper)
         {
@@ -182,10 +192,13 @@ namespace Avalia.Urdal.API.Services
             _orderChecklistRepository = orderChecklistRepository;
             _projectStatusRepo = projectStatusRepo;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _projectFixedPricingRepository = projectFixedPricingRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
+            _smsSettingRepository = smsSettingRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -197,6 +210,8 @@ namespace Avalia.Urdal.API.Services
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
             _notificationHangfireServices = notificationHangfireServices;
+            _smsServices = smsServices;
+
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -395,6 +410,11 @@ namespace Avalia.Urdal.API.Services
                 if (request.CreatedBy != null && request.CreatedBy != 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_By != null && x.Created_By == request.CreatedBy);
+                }
+
+                if (request.Standard_Id != null && request.Standard_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Standard_Id != null && x.Standard_Id == request.Standard_Id).ToList();
                 }
             }
 
@@ -1878,17 +1898,20 @@ namespace Avalia.Urdal.API.Services
                 obj.Number = await getNumber();
             }
 
-
+            Customer customerObj = null;
             if (obj.CustomerId > 0)
             {
-                var customerObj = await _customersRepository.GetSingle(x => x.Id == obj.CustomerId);
-                if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                customerObj = await _customersRepository.GetSingle(x => x.Id == obj.CustomerId);
+                if (customerObj != null)
                 {
-                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
-                }
-                else
-                {
-                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                    if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
+                    }
                 }
             }
             else
@@ -2030,7 +2053,7 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _ordersRepository.Add(obj);
 
-            if(wasAddedFromBuilding)
+            if (wasAddedFromBuilding)
             {
                 // clone pricing options
                 var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == building_id);
@@ -2070,12 +2093,27 @@ namespace Avalia.Urdal.API.Services
 
             if (newObj.Project_Id > 0)
             {
+                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                if(projectObj != null)
+                {
+                    newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                    newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                    newObj = await _ordersRepository.Update(newObj);
+                }
                 // clone the earnings and discounts from project
                 await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
             }
             else if (newObj.CustomerId > 0)
             {
+                if(customerObj != null)
+                {
+                    newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                    newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                    newObj = await _ordersRepository.Update(newObj);
+                }
                 await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
             }
             //do auto add products
             if (!isfrompartialcredit)
@@ -2211,7 +2249,109 @@ namespace Avalia.Urdal.API.Services
             var dbName = _authServices.GetDbName();
             await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
 
+            await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj));
+
             return newObj;
+        }
+
+        public async Task SendOrderNotificationFromSmsSetting(Order order)
+        {
+            if (order != null)
+            {
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION && x.IsActive == true);
+                if (smsSettings != null && smsSettings.Any())
+                {
+                    foreach (var setting in smsSettings)
+                    {
+                        var settingOrderStatusIds = new List<int>();
+                        if (!string.IsNullOrEmpty(setting.OrderStatusIds))
+                        {
+                            try
+                            {
+                                settingOrderStatusIds = JsonConvert.DeserializeObject<List<int>>(setting.OrderStatusIds);
+                            }
+                            catch
+                            {
+                                settingOrderStatusIds = new List<int>();
+                            }
+                        }
+
+                        if ((settingOrderStatusIds.Count == 0 || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
+                                       && order.Type_Id == setting.OrderType)
+                        {
+                            var phone = string.Empty;
+                            var email = string.Empty;
+
+                            if (!string.IsNullOrEmpty(order.CustomerPhone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
+                                phone = $"{dialCode}{order.CustomerPhone}";
+                            }
+
+                            if (!string.IsNullOrEmpty(order.CustomerEmail))
+                            {
+                                email = order.CustomerEmail;
+                            }
+
+                            // if phone or email not exist on order, then get from the order respective customer
+                            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+                            {
+                                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
+                                if (string.IsNullOrEmpty(phone))
+                                {
+                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    {
+                                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+                                        phone = $"{dialCode}{orderCustomer.Phone}";
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(email))
+                                {
+                                    email = order.CustomerEmail;
+                                }
+                            }
+
+                            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+                            {
+                                string body = setting.SmsContent;
+                                string subject = setting.MailSubject;
+                                if (string.IsNullOrEmpty(body)) body = string.Empty;
+                                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                foreach (var item in moduleFieldValues)
+                                {
+                                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                }
+
+                                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    SmsSendModel smsSendModel = new SmsSendModel()
+                                    {
+                                        PhoneNumbers = new List<string>() { phone },
+                                        SmsContent = body,
+                                        ModuleId = (int)ModuleIdConstants.ORDER,
+                                        RecordId = order.Id
+                                    };
+
+                                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                }
+
+                                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         public async Task ManageParticipantStates(Order order)
@@ -2421,6 +2561,8 @@ namespace Avalia.Urdal.API.Services
 
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
+
+                    await SendOrderNotificationFromSmsSetting(newOrder);
                 }
             }
         }
@@ -2690,9 +2832,62 @@ namespace Avalia.Urdal.API.Services
                     var orderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
                     foreach (var item in orderEarningAndDiscounts)
                     {
+                        item.Id = 0;
                         item.OrderId = orderId;
                     }
                     await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId)
+        {
+            if (projectId > 0)
+            {
+                var projectFixedPricings = await _projectFixedPricingRepository.GetMultiple(x => x.ProjectId == projectId);
+                if (projectFixedPricings != null && projectFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var projectHourPricing in projectFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = projectHourPricing.Type,
+                            ProductId = projectHourPricing.ProductId,
+                            WorkTypeId = projectHourPricing.WorkTypeId,
+                            SalePrice = projectHourPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerFixedPricings != null && customerFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in customerFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
                 }
             }
         }
@@ -2759,72 +2954,78 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateDefaultChecklistsForOrders(List<Order> orders)
         {
-            if (orders != null && orders.Count > 0)
+            try
             {
-                var allChecklists = await _checklistRepository.GetAll();
-                foreach (Order order in orders)
+                if (orders != null && orders.Any())
                 {
-                    if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
+                    var allChecklists = await _checklistRepository.GetAll();
+                    foreach (Order order in orders)
                     {
-                        var defaultChecklists = new List<CheckList>();
-
-                        foreach (var checklist in allChecklists)
+                        if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
                         {
-                            try
+                            var defaultChecklists = new List<CheckList>();
+
+                            foreach (var checklist in allChecklists)
                             {
-                                if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
+                                try
                                 {
-                                    var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
-                                    if (parsedDefaultIds != null && parsedDefaultIds.Count > 0 && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                    if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
                                     {
-                                        defaultChecklists.Add(checklist);
+                                        var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                        if (parsedDefaultIds != null && parsedDefaultIds.Any() && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                        {
+                                            defaultChecklists.Add(checklist);
+                                        }
                                     }
                                 }
-                            }
-                            catch
-                            {
-
-                            }
-                        }
-
-                        // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
-                        if (defaultChecklists != null && defaultChecklists.Count > 0)
-                        {
-                            var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
-                            foreach (var checklist in defaultChecklists)
-                            {
-                                checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                                catch
                                 {
-                                    Form_Id = checklist.Form_Id,
-                                    Data = "{}"
-                                });
-                            }
-                            var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
-                            if (savedChecklists != null && savedChecklists.Count > 0)
+                                }
+                            }
+
+                            // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                            if (defaultChecklists != null && defaultChecklists.Any())
                             {
-                                var orderChecklistBulkModel = new List<OrderChecklist>();
-                                foreach (var checklist in savedChecklists)
+                                var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                                foreach (var checklist in defaultChecklists)
                                 {
-                                    var newOrderCheckList = new OrderChecklist()
+                                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
                                     {
                                         Form_Id = checklist.Form_Id,
-                                        Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
-                                        Checklist_Id = checklist._id,
-                                        Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
-                                        Order_Id = order.Id,
-                                        Updated_On = DateTime.Now,
-                                        Updated_By = userId
-                                    };
-                                    orderChecklistBulkModel.Add(newOrderCheckList);
+                                        Data = "{}"
+                                    });
                                 }
+                                var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
 
-                                await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                if (savedChecklists != null && savedChecklists.Any())
+                                {
+                                    var orderChecklistBulkModel = new List<OrderChecklist>();
+                                    foreach (var checklist in savedChecklists)
+                                    {
+                                        var newOrderCheckList = new OrderChecklist()
+                                        {
+                                            Form_Id = checklist.Form_Id,
+                                            Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
+                                            Checklist_Id = checklist._id,
+                                            Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
+                                            Order_Id = order.Id,
+                                            Updated_On = DateTime.Now,
+                                            Updated_By = userId
+                                        };
+                                        orderChecklistBulkModel.Add(newOrderCheckList);
+                                    }
+
+                                    await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                }
                             }
                         }
-                    }
 
+                    }
                 }
+            } catch
+            {
+
             }
         }
 

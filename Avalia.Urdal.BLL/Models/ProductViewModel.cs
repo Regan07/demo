@@ -77,7 +77,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<ProductionOrderWithSaleOrder> ProductionOrders { get; set; }
     }
 
-    public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModel
+    public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant
     {
         public string SaleOrder_Name { get; set; }
         public int? SaleOrder_Number { get; set; }
@@ -110,5 +110,25 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithProdcutionOrders_FilterModel
     {
         public List<int> Workflow_Ids { get; set; }
+    }
+
+    public class ProductDefaultWarehouseLocationExport_FilterModel
+    {
+        public List<int> WarehouseIds { get; set; }
+        public bool? ActiveOnly { get; set; }
+        public bool? HavingNoWarehouseLocation_ProductsOnly { get; set; }
+    }
+
+    public class ProductDefaultWarehouseLocationReportViewModel
+    {
+        public int ProductId { get; set; }
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
+        public string WarehouseName { get; set; }
+        public string LocationName { get; set; }
+        public string UnitName { get; set; }
+        public decimal? MinQty { get; set; }
+        public decimal? OrderQty { get; set; }
+        public bool HavingDefaultWarehouseLocations { get; set; }
     }
 }

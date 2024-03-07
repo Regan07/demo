@@ -122,6 +122,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("is_equipment_exists_with_same_serialnumber/{id}")]
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, string serialNumber)
+        {
+            if (string.IsNullOrEmpty(serialNumber)) return false;
+
+            var doesEquipmentHaveSameSerialNumber = await _dBRepository.GetSingle(x => x.Id != id && x.Serial_Number == serialNumber);
+
+            return (doesEquipmentHaveSameSerialNumber != null);
+        }
+
         [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
@@ -1539,10 +1549,10 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
-                                smsModel.To = $"{dialCode}{customerObj.Phone}";
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
                                 smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                                 smsModel.RecordId = customerObj.Id;
-                                smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id); // SmsContent.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                                 smsList.Add(smsModel);
                             }
                         }
@@ -1838,7 +1848,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => x.IsActive == true);
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
@@ -1878,7 +1888,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
+                var equipments = await _dBRepository.GetMultiple(x => x.IsActive == true);//not changing this, since this might require some changes in front-end as well
 
                 if (!show_all)
                 {

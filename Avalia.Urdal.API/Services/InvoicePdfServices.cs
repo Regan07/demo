@@ -18,6 +18,8 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
+using System.ServiceModel.Channels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
 
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
@@ -53,6 +56,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ICurrencyServices _currencyServices;
         private readonly ILoggerManager _logger;
+
+        private readonly bool _isAdmin = false;
+        private readonly int _userId = -1;
 
         public InvoicePdfServices(
             IDBRepository<Invoice> invoiceRepository,
@@ -76,6 +82,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> building,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
+            IPricesCalculationServices pricesCalculationServices,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration,
@@ -103,6 +110,8 @@ namespace Avalia.Urdal.API.Services
             _orderBuildingRepository = orderBuilding;
             _buildingRepository = building;
 
+            _pricesCalculationServices = pricesCalculationServices;
+
             _mapper = mapper;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
@@ -112,19 +121,54 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _logger = logger;
+
+            _isAdmin = _authServices.IsAdmin();
+            _userId = _authServices.GetUserId();
         }
 
+        public InvoicePdfServices(IWebHostEnvironment hostingEnvironment, IConfiguration configuration, ILoggerManager logger, string dbName)
+        {
+            _configuration = configuration;
+            _logger = logger;
+            _hostingEnvironment = hostingEnvironment;
 
-        public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
+            _invoiceRepository = new DBRepository<Invoice>(_configuration, dbName);
+            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _companyRepository = new DBRepository<Customer>(_configuration, dbName);
+            _orderRepository = new DBRepository<Order>(_configuration, dbName);
+            _usersRepository = new DBRepository<User>(_configuration, dbName);
+            _unitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
+            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, dbName);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, dbName);
+            _translationRepository = new DBRepository<Translation>(_configuration, dbName);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, dbName);
+
+            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, dbName);
+            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, dbName);
+            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, dbName);
+            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, dbName);
+            _buildingRepository = new DBRepository<Building>(_configuration, dbName);
+
+            _pricesCalculationServices = new PricesCalculationServices(_configuration, _logger, dbName);
+            _currencyServices = new CurrencyServices(configuration, dbName);
+
+            _isAdmin = false;
+        }
+
+        public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
             int invoiceId = 0;
             if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
             {
                 invoiceId = invoiceObj.Id;//THIS IS ACTUAL INVOICE
             }
-            var invoiceHtmlContent = await generateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
+            var invoiceHtmlContent = await GenerateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
 
-            var pdfPath = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
+            var fileWithHtml = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -149,8 +193,8 @@ namespace Avalia.Urdal.API.Services
             bool attachmentOrChecklistFound = false;
             if (checklists != null && checklists.Any())
             {
-                CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)), true);
-                var userId = _authServices.GetUserId();
+                CommonHelper.CopyFile(fileWithHtml.FilePath, Path.Combine(filesLocation, Path.GetFileName(fileWithHtml.FilePath)), true);
+                var userId = _userId;
                 foreach (var item in checklists)
                 {
                     string docSharePointId = null;
@@ -207,12 +251,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileName = Path.GetFileName(fileWithHtml.FilePath);
                 string firstFileDestFilePath = filesLocation + firstFileName;
                 //copy first file
-                if (File.Exists(pdfPath) && !File.Exists(firstFileDestFilePath))
+                if (File.Exists(fileWithHtml.FilePath) && !File.Exists(firstFileDestFilePath))
                 {
-                    File.Copy(pdfPath, firstFileDestFilePath);
+                    File.Copy(fileWithHtml.FilePath, firstFileDestFilePath);
                 }
                 attachmentOrChecklistFound = true;
             }
@@ -220,10 +264,10 @@ namespace Avalia.Urdal.API.Services
             if(attachmentOrChecklistFound)
             {
 
-                pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath));
             }
 
-            return pdfPath;
+            return fileWithHtml;
         }
 
         private async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(int Invoice_Id)
@@ -265,26 +309,30 @@ namespace Avalia.Urdal.API.Services
 
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
+
+
+        public async Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
 
-            if(invoiceId != 0)
+            if (invoiceId != 0)
             {
                 invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
                 listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             }
-            else if(invoiceAndInvoiceItems != null)
+            else if (invoiceAndInvoiceItems != null)
             {
                 invoiceObj = invoiceAndInvoiceItems.Invoice;
                 listOfInvoiceItems = invoiceAndInvoiceItems.InvoiceItems;
             }
 
-            if(invoiceObj == null)
+           
+            if (invoiceObj == null)
             {
                 throw new Exception("No Invoice is found!");
             }
+
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
@@ -429,7 +477,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 listOfInvoiceItems = listOfInvoiceItems.Where(x => x.Parent_Row == null || (x.Parent_Row != null && x.Parent_Row <= 0));
-                creationModel.TotalValues = CalculateTotalValues(listOfInvoiceItems.ToList());
+                creationModel.TotalValues = await CalculateTotalValues(invoiceObj, listOfInvoiceItems.ToList());
                 creationModel.InvoiceEquipmentModel = invoiceEquipmentsList;
                 if (creationModel.CustomerAddressData != null)
                 {
@@ -519,34 +567,34 @@ namespace Avalia.Urdal.API.Services
                 string base64Content = string.Empty;
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DEFAULT)
                 {
-                    base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URDAL)
                 {
-                    base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH)
                 {
-                    base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
                 {
-                    base64Content = dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER)
                 {
-                    base64Content = PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE)
                 {
                     var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                     var buildingIds = orderBuildings.Select(building => building.Building_Id).ToArray();
                     var result = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
-                    base64Content = SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, (List<Building>)result);
+                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, (List<Building>)result);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
                 {
-                    base64Content = AndheimInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await AndheimInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 return base64Content;
             }
@@ -556,8 +604,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> generatePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
+        private async Task<InvoiceHTMLWithHeaderFooter> generatePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
         {
+            InvoiceHTMLWithHeaderFooter invoiceHTMLWithHeaderFooter = new InvoiceHTMLWithHeaderFooter();
             if (string.IsNullOrEmpty(locale))
             {
                 locale = "No";
@@ -682,6 +731,23 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
             footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
+            
+            string currencyCode = systemConfig.DefaultCurrency;
+
+            if (invoiceObj.InvoiceCurrencyId != null)
+            {
+                var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);
+                if(currencyObj != null)
+                {
+                    currencyCode = currencyObj.Name;
+                }
+            }
+            if(string.IsNullOrEmpty(currencyCode))
+            {
+                currencyCode = "NOK";
+            }
+
+            footerText = footerText.Replace("{{currency_code}}", currencyCode);
             if (systemConfig.DontGenerateKidInInvoice == true)
             {
                 footerText = footerText.Replace("{{kidNumber}}", "");
@@ -748,11 +814,16 @@ namespace Avalia.Urdal.API.Services
                 PageFooterHtml = footerText
             });
 
-            return filePath;
+            invoiceHTMLWithHeaderFooter.FilePath = filePath;
+            invoiceHTMLWithHeaderFooter.BodyContent = htmlContent;
+            invoiceHTMLWithHeaderFooter.FooterContent = footerText;
+            invoiceHTMLWithHeaderFooter.HeaderContent = headerText;
+
+            return invoiceHTMLWithHeaderFooter;
         }
 
 
-        public InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems)
+        public async Task<InvoiceTotalValues> CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
             InvoiceTotalValues totalValues = new InvoiceTotalValues();
             decimal calculateMVA = 0;
@@ -775,8 +846,9 @@ namespace Avalia.Urdal.API.Services
             totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum > 0 ? totalValues.Sum : 1)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(grandTotal, MidpointRounding.AwayFromZero);
-            totalValues.Rounding_Value = Math.Round(totalSumRoundedValue - grandTotal, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, grandTotal);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            totalValues.Rounding_Value = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             totalValues.InvoiceTotal = grandTotal;
             totalValues.DG_Percentage = totalValues.DG;
@@ -812,7 +884,7 @@ namespace Avalia.Urdal.API.Services
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "timer", Key = "cost", Value = "Cost", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DB", Key = "DB", Value = "DB", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DG", Key = "DG", Value = "DG", Width = "10%", ReportWidth = "10%", Class = "text-right" });
-            if (!IsAdminRole())
+            if (!_isAdmin)
             {
                 headers = headers.Where(x => x.Value != "Net_Price" && x.Value != "Cost" && x.Value != "DB" && x.Value != "DG").ToList();
             }
@@ -979,12 +1051,7 @@ namespace Avalia.Urdal.API.Services
             return expando;
         }
 
-        private bool IsAdminRole()
-        {
-            return _authServices.IsAdmin();
-        }
-
-        private string defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1048,8 +1115,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -1324,7 +1392,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string truckTechInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> truckTechInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1433,8 +1501,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -1710,7 +1779,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string dfRentalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> dfRentalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -1805,8 +1874,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -2088,7 +2158,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, List<Building> buildings)
         {
             try
@@ -2188,8 +2259,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -2461,7 +2533,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string PrivateCustomerInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> PrivateCustomerInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -2556,8 +2629,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -2822,7 +2896,8 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
-        private string urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+
+        private async Task<string> urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             string getHeaders = string.Empty;
@@ -2883,8 +2958,9 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             string dueDate = string.Empty;
             if(payload.Due_Date != null)
@@ -3220,7 +3296,7 @@ namespace Avalia.Urdal.API.Services
             return content;
         }
 
-        private string AndheimInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> AndheimInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
@@ -3329,8 +3405,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)

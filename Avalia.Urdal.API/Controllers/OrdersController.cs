@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
 
         private readonly ICurrencyServices _currencyServices;
 
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
+            IDBRepository<Project> projectsRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _currencyListRepository = currencyListRepository;
             _textTemplateRepository = textTemplateRepository;
+            _projectsRepository = projectsRepository;
             _currencyServices = currencyServices;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
@@ -255,6 +258,13 @@ namespace Avalia.Urdal.API.Controllers
                 projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
             }
             parameters.Add("@projectIds", projectIds);
+
+            string projectLeadDepartmentIds = string.Empty;
+            if (paginationRequest.ProjectLead_Department_Ids != null && paginationRequest.ProjectLead_Department_Ids.Any())
+            {
+                projectLeadDepartmentIds = JsonConvert.SerializeObject(paginationRequest.ProjectLead_Department_Ids);
+            }
+            parameters.Add("@projectLeadDepartmentIds", projectLeadDepartmentIds);
 
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
@@ -717,12 +727,14 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
 
+                    Customer customerObj = null;
+
                     if (equipment.Customer_Id != null)
                     {
                         obj.CustomerId = equipment.Customer_Id ?? 0;
                         if (obj.CustomerId > 0)
                         {
-                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                            customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
                             if (customerObj != null)
                             {
                                 // Address
@@ -864,12 +876,27 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (newObj.Project_Id > 0)
                     {
+                        var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                        if (projectObj != null)
+                        {
+                            newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                            newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
+                        }
                         // clone the earnings and discounts from project
                         await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                        await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
+                        if (customerObj != null)
+                        {
+                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
+                        }
                         await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
@@ -877,6 +904,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     //add history
                     await _orderServices.AddHistory(newObj, "Created from equipment");
+
+                    await _orderServices.SendOrderNotificationFromSmsSetting(newObj);
 
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
@@ -1262,12 +1291,28 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (newObj.Project_Id > 0)
                     {
+                        var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                        if (projectObj != null)
+                        {
+                            newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                            newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
+                        }
                         // clone the earnings and discounts from project
                         await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                        await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
+                        var customerObj = await _customerRepository.GetById(newObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
+                        }
                         await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
@@ -1388,6 +1433,9 @@ namespace Avalia.Urdal.API.Controllers
                         item.ChildOfferId = null;
                         item.Id = 0;
                         item.AzureSharePath = null;
+
+                        //
+                        item.Parent_Invoice_Id = invoice_id;
 
                         var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 
@@ -1653,8 +1701,16 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (updateSettingIfCustomerChanged)
                     {
-                        var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
+                        // var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
+                        var customerObj = await _customerRepository.GetById(newObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
+                        }
                         await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
 
                     //then need to change customer in all tasks of this order

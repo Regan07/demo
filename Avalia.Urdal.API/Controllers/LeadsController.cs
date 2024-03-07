@@ -164,6 +164,53 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet("get_phonenumbers/{lead_id}")]
+        public async Task<ActionResult<List<LeadPhoneNumber>>> GetPhoneNumbers(int lead_id,
+           [FromServices] IDBRepository<LeadContact> leadContactRepo)
+        {
+            var phoneNumbers = new List<LeadPhoneNumber>();
+            if (lead_id > 0)
+            {
+                var obj = await _commonManipulations.GetById(lead_id);
+                if (obj != null)
+                {
+                    if (!string.IsNullOrEmpty(obj.Phone))
+                    {
+                        phoneNumbers.Add(new LeadPhoneNumber()
+                        {
+                            Name = obj.Name,
+                            PhoneNumber = obj.Phone,
+                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                            IsLead = true
+                        });
+                    }
+
+                    var contacts = await leadContactRepo.GetMultiple(x => x.LeadId == obj.Id);
+                    if (contacts != null && contacts.Any())
+                    {
+                        foreach (var contact in contacts)
+                        {
+                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                            {
+                                phoneNumbers.Add(new LeadPhoneNumber()
+                                {
+                                    Name = contact.FirstName + " " + contact.LastName,
+                                    PhoneNumber = contact.MobilePhone,
+                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                    IsLead = false
+                                });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            return phoneNumbers;
+        }
+
         [HttpPost]
         [Route("export_duplicates_list")]
         public async Task<ActionResult<string>> ExportDuplicatesAsExcel(DuplicateNames duplicateNames)
@@ -670,18 +717,12 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.Phone_Numbers != null && model.Phone_Numbers.Any())
             {
-                foreach (string phoneNumber in model.Phone_Numbers)
-                {
-                    if (!string.IsNullOrEmpty(phoneNumber))
-                    {
-                        var smsModel = new SmsSendModel();
-                        smsModel.To = phoneNumber;
-                        smsModel.SmsContent = model.Body;
-                        smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
-                        smsModel.RecordId = -1;
-                        smsList.Add(smsModel);
-                    }
-                }
+                var smsModel = new SmsSendModel();
+                smsModel.PhoneNumbers = model.Phone_Numbers;
+                smsModel.SmsContent = model.Body;
+                smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
+                smsModel.RecordId = -1;
+                smsList.Add(smsModel);
             }
             else if (model.ids != null && model.ids.Any()) // This is the old code block
             {
@@ -694,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
-                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
                             smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
                             smsModel.RecordId = obj.Id;
                             smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
@@ -731,11 +772,11 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in obj.RecordData)
                 {
                     LeadHistory leadHistory = new LeadHistory();
-                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.MailSentId = item.Key; //  MailSentHistoryId
                     leadHistory.Comments = obj.Comments;
                     leadHistory.Content = obj.Content;
                     leadHistory.Type = obj.Type;
-                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.LeadId = item.Value; // LeadId
                     leadHistory.CreatedOn = DateTime.Now;
                     leadHistory.CreatedBy = _authServices.GetUserId();
                     await _leadHistoryRepo.Add(leadHistory);

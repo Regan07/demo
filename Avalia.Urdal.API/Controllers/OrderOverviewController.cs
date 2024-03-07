@@ -497,6 +497,10 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+                        if (item.KickBack == null)
+                        {
+                            item.KickBack = 0;
+                        }
                         var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
@@ -829,7 +833,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
                 {
-                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
                                                                 && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                     var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -849,7 +853,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
 
                                 //set earning
-                                var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
                                 bool isOrderEarningSet = false;
                                 try
                                 {
@@ -1281,13 +1285,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = FilterSaleReport(request);
             var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
-            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)list));
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
             return resultFileName;
         }
 
         [HttpPost]
         [Route("share_sale_report")]
         public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             OrderOverviewSaleReportShareModel shareReportModel,
             [FromServices] IConfiguration _configuration)
@@ -1295,7 +1300,7 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
-            if (shareReportModel.FileSendType == 1)//pdf only
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
@@ -1303,29 +1308,18 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
-                var results = FilterSaleReport(shareReportModel);
-                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)results));
+                var parameters = FilterSaleReport(shareReportModel);
+                var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = FilterSaleReport(shareReportModel);
-                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)results));
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;

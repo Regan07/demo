@@ -7,6 +7,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public int Total { get; set; }
         public int Order_Number { get; set; }
+        public bool? IsParentInvoice { get; set; }
+        public string PartialCreditOrders { get; set; }
         public string Order_Name { get; set; }
         public int? Order_Project_Id { get; set; }
         public string MailId { get; set; }

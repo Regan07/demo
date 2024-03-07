@@ -72,6 +72,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
+        private readonly IOrderServices _orderServices;
+
         private int userId = 0;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
@@ -113,7 +115,8 @@ namespace Avalia.Urdal.API.Services
             IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
             IChecklistServices checklistServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IOrderServices orderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -165,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
+            _orderServices = orderServices;
 
             userId = _authServices.GetUserId();
         }
@@ -295,6 +299,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             order = await _ordersRepository.Add(order);
+
+            await _orderServices.SendOrderNotificationFromSmsSetting(order);
 
             if (copySubModuleRecordsSelect.copy_images)
             {
