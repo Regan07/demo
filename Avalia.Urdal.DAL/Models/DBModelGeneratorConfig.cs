@@ -1739,6 +1739,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EquipmentSosLog table.
+    /// </summary>
+    [Table("EquipmentSosLog", Schema = "dbo")]
+    public partial class EquipmentSosLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Log { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Notification table.
     /// </summary>
     [Table("Notification", Schema = "dbo")]
@@ -1770,6 +1788,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsBillable { get; set; }
         public virtual int? Type { get; set; }
+        public virtual string Ext_Salary_Code { get; set; }
+        public virtual string Ext_Account_No { get; set; }
     }
 
     /// <summary>
