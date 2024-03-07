@@ -49,6 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
         public List<int> ProjectIds { get; set; }
+        public List<int> ProjectLead_Department_Ids { get; set; }
         public List<int> Status { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }

@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string CustomerName { get; set; }
         public string ProjectLead_Name { get; set; }
+        public string ProjectLead_DepartmentIds { get; set; }
         public string ResponsibleName { get; set; }
         public string Type { get; set; }
         public string Standard { get; set; }

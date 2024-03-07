@@ -259,6 +259,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectIds", projectIds);
 
+            string projectLeadDepartmentIds = string.Empty;
+            if (paginationRequest.ProjectLead_Department_Ids != null && paginationRequest.ProjectLead_Department_Ids.Any())
+            {
+                projectLeadDepartmentIds = JsonConvert.SerializeObject(paginationRequest.ProjectLead_Department_Ids);
+            }
+            parameters.Add("@projectLeadDepartmentIds", projectLeadDepartmentIds);
+
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
