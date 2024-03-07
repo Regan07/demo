@@ -43,6 +43,7 @@ namespace Avalia.Urdal.BLL.Models
         public string BodyContent { get; set; }
         public string HeaderContent { get; set; }
         public string FooterContent { get; set; }
+        public int? InvoiceNumber { get; set; }
     }
 
     public class InvoiceHtmlContentModel

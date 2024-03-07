@@ -195,22 +195,24 @@ namespace Avalia.Urdal.API.Controllers
                 await invoiceActivityRepository.Update(invoiceActivityObj);
             }
 
-            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+            //var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
 
-            var inoviceAndItems = new InvoiceAndInvoiceItems()
-            {
-                Invoice = invoiceObj,
-                InvoiceItems = invoiceItems
-            };
+            //var inoviceAndItems = new InvoiceAndInvoiceItems()
+            //{
+            //    Invoice = invoiceObj,
+            //    InvoiceItems = invoiceItems
+            //};
 
             IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
+
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
             var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+            fileWithPath.InvoiceNumber = invoiceObj.Number;
 
             // Need to modify this because in PDF it works header content from 2nd page!
             HtmlDocument htmlDoc = new HtmlDocument();

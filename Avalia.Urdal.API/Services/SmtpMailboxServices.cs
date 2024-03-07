@@ -46,22 +46,25 @@ namespace Avalia.Urdal.API.Services
             if (_systemConfigurationRepository != null)
             {
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig != null && systemConfig.UseOwnSmtp == true)
+
+                // Commenting this since we handle mail sending with SMTP2GO API!
+
+                //if (systemConfig != null && systemConfig.UseOwnSmtp == true)
+                //{
+                //    var ownConfig = await _ownSmtpConfigurationRepository.GetSingle(x => x.Id != 0);
+                //    if (ownConfig != null)
+                //    {
+                //        var serializedSMTP = JsonConvert.SerializeObject(ownConfig);
+                //        smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serializedSMTP);
+                //    }
+                //}
+                //else
+                //{
+                if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
                 {
-                    var ownConfig = await _ownSmtpConfigurationRepository.GetSingle(x => x.Id != 0);
-                    if (ownConfig != null)
-                    {
-                        var serializedSMTP = JsonConvert.SerializeObject(ownConfig);
-                        smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serializedSMTP);
-                    }
+                    smtpConfiguration.From = systemConfig.FromEmailAddress;
                 }
-                else
-                {
-                    if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
-                    {
-                        smtpConfiguration.From = systemConfig.FromEmailAddress;
-                    }
-                }
+                //}
             }
             return smtpConfiguration;
         }
