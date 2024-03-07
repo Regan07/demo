@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             //  && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower()
                             if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                             {
-                                await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, outlookEventId, tenantObj, outlookEventRefObj);
+                                await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, tenantObj, outlookEventRefObj);
                             }
                         }
                     }
@@ -146,7 +146,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         foreach(var outlookEvent in outlookEvents)
                         {
-                            await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, outlookEventId, tenantObj, outlookEventRefObj);
+                            var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(outlookEvent.Id, 0);
+                            var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);
+
+                            await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, tenantObj, outlookEventRefObj);
                         }
                     }
                 }
@@ -198,7 +201,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task createOrUpdateEvent(string userName, Microsoft.Graph.Event outlookEvent, SharePointCredential sharePointCredential, string outlookEventId, Tenant tenant, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
+        private async Task createOrUpdateEvent(string userName, Microsoft.Graph.Event outlookEvent, SharePointCredential sharePointCredential, Tenant tenant, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
         {
             try
             {
@@ -257,7 +260,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-                    var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, outlookEvent.ICalUId, 0, 0, outlookEvent.Subject, userName, appointmentStartDate, appointmentStartAt, appointmentEndAt);
+                    var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEvent.Id, outlookEvent.ICalUId, 0, 0, outlookEvent.Subject, userName, appointmentStartDate, appointmentStartAt, appointmentEndAt);
                     var refObj = await outlookObjReferecenRepository.GetById(refObjId);
                     bool isNew = false;
                     if (refObj.ModuleId == 0)
