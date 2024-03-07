@@ -251,6 +251,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var outlookEvent = new Microsoft.Graph.Event();
                 outlookEvent.Subject = $"{order.Number} - {order.Name}";
+
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
