@@ -74,12 +74,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<AbsenceType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<AbsenceType>> Put(int id, [FromBody] AbsenceType model)
         {
             var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _services.Update(obj, parameters);
+                var newObj = await _services.Update(model);
                 return newObj;
             }
             else
