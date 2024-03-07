@@ -37,9 +37,9 @@ p {
 <h1>Du har mottatt en ny faktura</h1>
 <p>Ved å trykke på knappen under kan du se over fakturaen:</p>
 <a href="{{invoice_link}}" style="color: white;" class="button">Åpne faktura</a>
-<p>Ta kontakt om du har spørsmål på info@avalia.no, eller ved å svare på denne e-posten.</p>
+<p>Ta kontakt om du har spørsmål på <a href="mailto:{{system_email}}">{{system_email}}</a>, eller ved å svare på denne e-posten.</p>
 <p>Vennlig hilsen,</p>
-<p><b>Avalia Digital AS</b></p>
+<p><b>{{system_name}}</b></p>
 </div>
 </div>
 </body>

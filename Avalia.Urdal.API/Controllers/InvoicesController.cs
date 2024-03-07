@@ -738,6 +738,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettings,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -830,7 +831,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     string webUrl = _configuration["WebUrl"] + $"openinvoice/{newInvoiceLinkObj.ShortenUrl}";
 
+                    string systemName = string.Empty;
+                    var systemConfig = await commonSettings.GetSingle(x => x.Id != 0);
+                    if (systemConfig != null) systemName = systemConfig.PartyName;
+
+                    string systemEmail = string.Empty;
+                    var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                    if (invoiceConfig != null) systemEmail = invoiceConfig.FromEmailAddress;
+
                     bodyContent = bodyContent.Replace("{{invoice_link}}", webUrl);
+                    bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
+                    bodyContent = bodyContent.Replace("{{system_name}}", systemName);
 
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
 
