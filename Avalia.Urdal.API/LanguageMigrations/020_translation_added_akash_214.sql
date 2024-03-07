@@ -2400,3 +2400,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notif
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'sendAfterHours', N'Send after hours', N'Send after hours', N'Send after hours', N'Send after hours')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'totalSale')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'totalSale', N'Total sale', N'Total sale', N'Total sale', N'Total sale')
+END;
