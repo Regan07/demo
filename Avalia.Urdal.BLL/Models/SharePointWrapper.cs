@@ -10,6 +10,12 @@ namespace Avalia.Urdal.BLL.Models
     {
     }
 
+    public class OutlookSyncBetweenDateModel
+    {
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+    }
+
     public class SharePointInitializeModel
     {
         public string _accessToken { get; set; }

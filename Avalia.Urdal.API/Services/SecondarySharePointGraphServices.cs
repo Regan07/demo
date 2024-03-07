@@ -13,6 +13,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -321,6 +322,78 @@ namespace Avalia.Urdal.API.Services
 
             var eventObj = await _graphClient.Me.Calendar.Events[id].Request().GetAsync();
             return eventObj;
+        }
+
+        private string formatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
+        {
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            var dateFormatted = date.ToString(format, provider);
+
+            return dateFormatted;
+        }
+
+        public async Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime)
+        {
+            var _graphClient = getClient(accessToken);
+
+            var events = new List<Microsoft.Graph.Event>();
+            if (_graphClient != null)
+            {
+
+                var options = new List<QueryOption>
+                {
+                    new QueryOption("startDateTime", formatDate(startDateTime)),
+                    new QueryOption("endDateTime", formatDate(endDateTime))
+                };
+
+                var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
+                if (items != null)
+                {
+
+                    events.AddRange(items.CurrentPage.ToList());
+
+                    if (items.NextPageRequest != null)
+                    {
+                        bool isNextPageAvailable = true;
+                        var queryOptions = new List<QueryOption>
+                        {
+                            new QueryOption("startDateTime", formatDate(startDateTime)),
+                            new QueryOption("endDateTime", formatDate(endDateTime))
+                        };
+                        foreach (var query in items.NextPageRequest.QueryOptions)
+                        {
+                            queryOptions.Add(new QueryOption(query.Name, query.Value));
+                        }
+                        while (isNextPageAvailable)
+                        {
+                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
+
+
+                            events.AddRange(nextPageItems.CurrentPage.ToList());
+
+                            if (nextPageItems.NextPageRequest == null)
+                            {
+                                isNextPageAvailable = false;
+                            }
+                            else
+                            {
+                                queryOptions = new List<QueryOption>
+                                {
+                                    new QueryOption("startDateTime", formatDate(startDateTime)),
+                                    new QueryOption("endDateTime", formatDate(endDateTime))
+                                };
+                                foreach (var query in items.NextPageRequest.QueryOptions)
+                                {
+                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return events;
+
         }
 
         public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username)
