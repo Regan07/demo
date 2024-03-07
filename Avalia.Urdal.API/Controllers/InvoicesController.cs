@@ -722,6 +722,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
+            [FromServices] IAdminDBRepository<MailSentReference> mailSentRepository,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -804,10 +806,22 @@ namespace Avalia.Urdal.API.Controllers
                 
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
-                //schedule the job to poll the mail status
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
-                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
+                //add the mail id in Admin db
+                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if(tenantObj != null) 
+                {
+                    MailSentReference mailSentReference = new MailSentReference();
+                    mailSentReference.TenantId = tenantObj.Id;
+                    mailSentReference.MailId = mailId;
+                    await mailSentRepository.Add(mailSentReference);
+                }
+
+                ////schedule the job to poll the mail status
+                ///
+                /// 07.03.24 this is no longer needed
+                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
+                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
+                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
                 actionResult.Status = 200;
             }

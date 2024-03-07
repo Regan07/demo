@@ -6969,6 +6969,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime SentOn { get; set; }
         public virtual int SentBy { get; set; }
         public virtual int? TemplateId { get; set; }
+        public virtual string MailId { get; set; }
+        public virtual string MailStatus { get; set; }
     }
 
     /// <summary>

@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        [AutomaticRetry(Attempts = 0)]
         public async Task ProcessSmtp2GoWebhookCall(Smtp2GoWebhookResponse mailResult)
         {
             try
@@ -62,16 +63,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         {
                             IDBRepository<InvoiceActivity> invoiceActivity = new DBRepository<InvoiceActivity>(_configuration, tenant.DBName);
                             var invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id);
-                            string mailStatus = string.Empty;
-                            //switch (mailResult.Event)
-                            //{
-                            //    case Constants.WEBHOOK_MAIL_EVENT_DELIVERED:
-                            //        invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id && string.IsNullOrEmpty(x.MailStatus));
-                            //        break;
-                            //    case Constants.WEBHOOK_MAIL_EVENT_OPEN:
-                            //        invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id && x.MailStatus != Constants.WEBHOOK_MAIL_EVENT_OPEN);
-                            //        break;
-                            //}
                             if (invoiceActivityObj != null)
                             {
                                 invoiceActivityObj.MailStatus = mailResult.Event;
