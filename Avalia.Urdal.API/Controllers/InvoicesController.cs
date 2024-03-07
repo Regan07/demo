@@ -30,6 +30,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -718,12 +719,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
-            [FromServices] IInvoiceHangfireServices invoiceHangfireServices,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
-            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
-            [FromServices] IAdminDBRepository<MailSentReference> mailSentRepository,
+            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -806,15 +805,8 @@ namespace Avalia.Urdal.API.Controllers
                 
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
-                //add the mail id in Admin db
-                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if(tenantObj != null) 
-                {
-                    MailSentReference mailSentReference = new MailSentReference();
-                    mailSentReference.TenantId = tenantObj.Id;
-                    mailSentReference.MailId = mailId;
-                    await mailSentRepository.Add(mailSentReference);
-                }
+                //log the mail sent history
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
 
                 ////schedule the job to poll the mail status
                 ///

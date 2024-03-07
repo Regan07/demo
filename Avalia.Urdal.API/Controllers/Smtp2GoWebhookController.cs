@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,10 +25,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("receive")]
         public void Smtp2GoWebhookResponse(
-            [FromServices] IInvoiceHangfireServices invoiceHangfireServices,
+            [FromServices] IMailHistoryHangfireServices mailHistoryTrackingHangfireServices,
           [FromForm] Smtp2GoWebhookResponse mailResult)
         {
-            Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.ProcessSmtp2GoWebhookCall(mailResult), TimeSpan.FromSeconds(5));
+            Hangfire.BackgroundJob.Enqueue(() => mailHistoryTrackingHangfireServices.ProcessSmtp2GoWebhookCallToUpdateMailStatus(mailResult));
         }
     }
 }
