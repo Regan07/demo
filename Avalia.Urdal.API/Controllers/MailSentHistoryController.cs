@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -31,9 +32,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<MailSentHistory>> Get()
+        public async Task<IEnumerable<DTO_MailSentHistorySimplifiedModel>> Get()
         {
-            var result = await _dbRepository.GetAll();
+            var result = await _dbRepository.GetAllWithProjection<DTO_MailSentHistorySimplifiedModel>();
             return result;
         }
 
