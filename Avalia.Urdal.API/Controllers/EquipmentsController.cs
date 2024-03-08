@@ -189,17 +189,18 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 ongoingOrder = await orderServices.CreateOrder(ongoingOrder, equipmentObj.Id, 0, null, false);
+                
+                var equipmentSosLog = new EquipmentSosLog()
+                {
+                    OrderId = ongoingOrder.Id,
+                    EquipmentId = equipmentObj.Id,
+                    Action = "created",
+                    Log = $"{equipmentObj.Machine} triggered SOS alert",
+                    CreatedBy = _authServices.GetUserId(),
+                    CreatedOn = DateTime.Now
+                };
             }
 
-            var equipmentSosLog = new EquipmentSosLog()
-            {
-                OrderId = ongoingOrder.Id,
-                EquipmentId = equipmentObj.Id,
-                Action = "created",
-                Log = $"{equipmentObj.Machine} triggered SOS alert",
-                CreatedBy = _authServices.GetUserId(),
-                CreatedOn = DateTime.Now
-            };
 
             equipmentSosLog = await equipmentSosLoogRepo.Add(equipmentSosLog);
 
