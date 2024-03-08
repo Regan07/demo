@@ -82,9 +82,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentChecklistViewModel> Checklists { get; set; }
     }
 
-    public class EquipmentCustomerSendSmsModel : MultipleIntIds
+    public class EquipmentCustomerSendSmsModel : SmsSendModel
     {
-        public string SmsContent { get; set; }
+        public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
     }
