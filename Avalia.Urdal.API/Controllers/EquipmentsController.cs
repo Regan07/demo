@@ -131,6 +131,80 @@ namespace Avalia.Urdal.API.Controllers
             return (doesEquipmentHaveSameSerialNumber != null);
         }
 
+        [HttpPost("sostriggered/{device_id}")]
+        public async Task<ActionResult<Equipment>> EquipmentSosTriggered(string device_id,
+                                                                         [FromServices] IOrderServices orderServices,
+                                                                         [FromServices] IDBRepository<EquipmentSosLog> equipmentSosLoogRepo,
+                                                                         [FromBody] EquipmentSosTriggeredModel model)
+        {
+            var equipmentObj = await _dBRepository.GetSingle(x => !string.IsNullOrEmpty(x.TrackingDevice_Id) && x.TrackingDevice_Id == device_id);
+            if (equipmentObj == null)
+            {
+                return NotFound();
+            }
+
+            equipmentObj.TrackingDevice_Sos = 1;
+            equipmentObj.TrackingDevice_SosDate = DateTime.Now;
+            equipmentObj.TrackingDevice_Sos_Data = model.Sos_Data;
+
+            equipmentObj = await _dBRepository.Update(equipmentObj);
+
+            var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Equipment_Id == equipmentObj.Id);
+
+            Order ongoingOrder = null;
+
+            if (orderEquipments != null && orderEquipments.Any())
+            {
+                var allOrderStatus = await _orderStatusListRepository.GetAll();
+
+                var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
+
+                var orders = await _orderRepository.GetMultiple(x => openStatusIds.Contains(x.Status ?? 0));
+
+                if (orders != null && orders.Any())
+                {
+                    ongoingOrder = orders.First();
+                }
+            }
+
+            if (ongoingOrder == null)
+            {
+                ongoingOrder = new Order();
+                ongoingOrder.CustomerId = equipmentObj.Customer_Id ?? 0;
+                var customerObj = await _customersRepository.GetById(ongoingOrder.CustomerId);
+                if (customerObj != null)
+                {
+                    ongoingOrder.CustomerPhone = customerObj.Phone;
+                    ongoingOrder.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
+
+                    ongoingOrder.CustomerEmail = customerObj.Email;
+                }
+
+                var defaultOrderType = await _orderTypeListRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultOrderType != null)
+                {
+                    ongoingOrder.Type_Id = defaultOrderType.Id;
+                }
+
+                ongoingOrder = await orderServices.CreateOrder(ongoingOrder, equipmentObj.Id, 0, null, false);
+            }
+
+            var equipmentSosLog = new EquipmentSosLog()
+            {
+                OrderId = ongoingOrder.Id,
+                EquipmentId = equipmentObj.Id,
+                Action = "created",
+                Log = $"{equipmentObj.Machine} triggered SOS alert",
+                CreatedBy = _authServices.GetUserId(),
+                CreatedOn = DateTime.Now
+            };
+
+            equipmentSosLog = await equipmentSosLoogRepo.Add(equipmentSosLog);
+
+
+            return equipmentObj;
+        }
+
         [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
@@ -280,8 +354,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
 
+                var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
+
                 var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
-                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForSosResponse>(x => orderIds.Contains(x.Id) && x.Status != 3);
+                var orders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForSosResponse>(x => orderIds.Contains(x.Id) && openStatusIds.Contains(x.Status ?? 0));
 
                 foreach(var sosEquipment in sosEquipments)
                 {
