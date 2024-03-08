@@ -199,11 +199,9 @@ namespace Avalia.Urdal.API.Controllers
                     CreatedBy = _authServices.GetUserId(),
                     CreatedOn = DateTime.Now
                 };
+
+                equipmentSosLog = await equipmentSosLoogRepo.Add(equipmentSosLog);
             }
-
-
-            equipmentSosLog = await equipmentSosLoogRepo.Add(equipmentSosLog);
-
 
             return equipmentObj;
         }
