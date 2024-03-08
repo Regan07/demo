@@ -715,6 +715,9 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.SmsContent = model.Body;
                             smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                             smsModel.RecordId = obj.Id;
+                            smsModel.ScheduleType = model.ScheduleType;
+                            smsModel.SendAfterHours = model.SendAfterHours;
+                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
                             smsList.Add(smsModel);
                         }
                     }
