@@ -27,6 +27,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -772,6 +773,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             OfferSendModel model)
         {
             var obj = await _offerRepository.GetById(model.OfferId);
@@ -899,7 +901,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                MailSender.SendMailAsync(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
+                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
                 obj.Status = Constants.OFFER_STATE_SENT;
 
@@ -914,7 +916,10 @@ namespace Avalia.Urdal.API.Controllers
                 await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
-                await addHistory(obj, "Sent", receipents);
+                await addHistory(obj, "Sent", receipents, mailId);
+
+                //add mail history tracking
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, obj.Id, fromUser, model.To, null, null, subject, bodyContent, mailId, 0);
 
                 return true;
             }
@@ -1063,6 +1068,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
+            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             ShareOfferReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -1125,16 +1131,32 @@ namespace Avalia.Urdal.API.Controllers
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
+            Offer offerObj = null;
             if (System.IO.File.Exists(pdfPath) && (shareReportModel.OfferId != null && shareReportModel.OfferId > 0))
             {
-                var offerObj = await _offerRepository.GetById(shareReportModel.OfferId ?? 0);
+                offerObj = await _offerRepository.GetById(shareReportModel.OfferId ?? 0);
 
                 await uploadOfferConfirmationOnDMS(offerObj, pdfPath);
             }
 
+            if(offerObj == null)
+            {
+                offerObj = new Offer();
+            }
+
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+
+
+            //add history
+            string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
+            await addHistory(offerObj, "SentConfirmation", receipents, mailId);
+
+            //add mail history tracking
+            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, offerObj.Id, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, mailId, 0);
+
+
             return true;
         }
 
@@ -1331,7 +1353,7 @@ namespace Avalia.Urdal.API.Controllers
             return _list;
         }
 
-        private async Task addHistory(Offer obj, string comments = null, string receipents = null)
+        private async Task addHistory(Offer obj, string comments = null, string receipents = null, string mailId = null)
         {
             OfferHistory offerHistory = new OfferHistory();
             offerHistory.OfferId = obj.Id;
@@ -1351,6 +1373,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerHistory.Comments = "Updated";
             }
+            offerHistory.MailId = mailId;
             await _offerHistoriesRepository.Add(offerHistory);
         }
 

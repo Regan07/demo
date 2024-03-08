@@ -27,6 +27,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Interfaces;
+using RtfPipe.Tokens;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2258,6 +2261,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
              int order_id,
              ShareAttachment share)
         {
@@ -2315,10 +2319,24 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+
+            var getOrder = await _dBRepository.GetById(order_id);
+
+            if(getOrder == null)
+            {
+                getOrder = new Order();
+            }
+
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
-            var getOrder = await _dBRepository.GetSingle(x => x.Id == order_id);
+            //add history
+            string receipents = share.To != null ? JsonConvert.SerializeObject(share.To) : null;
+            await _orderServices.AddHistory(getOrder, "SentConfirmation", receipents, mailId);
+
+            //add mail history tracking
+            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, getOrder.Id, fromUser, share.To, null, null, share.Subject, body, mailId, 0);
+
 
             if (getOrder != null && (filePaths != null && filePaths.Count > 0))
             {
@@ -2389,7 +2407,14 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Ordrerapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+
+            ////add history
+            //string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
+            //await _orderServices.AddHistory(getOrder, "SentConfirmation", receipents, mailId);
+
+            ////add mail history tracking
+            //await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, getOrder.Id, fromUser, share.To, null, null, share.Subject, body, mailId, 0);
             return true;
         }
 

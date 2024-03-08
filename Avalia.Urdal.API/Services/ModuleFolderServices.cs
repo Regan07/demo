@@ -1208,7 +1208,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.Invoice:
+                case (int)ModuleIdConstants.INVOICE:
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
@@ -1894,7 +1894,7 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
                     moduleName = nameof(InternalEquipment);
                     break;
-                case (int)ModuleIdConstants.Invoice:
+                case (int)ModuleIdConstants.INVOICE:
                     moduleName = nameof(Invoice);
                     break;
                 case (int)ModuleIdConstants.WAREHOUSE_ORDER:

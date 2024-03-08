@@ -571,7 +571,7 @@ namespace Avalia.Urdal.API.Controllers
 
             List<SharePointDocument> documents = await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
             // If it is expenses then store the details to be shown on the edit page!
-            if (module == (int)ModuleIdConstants.Invoice && recordId != 0)
+            if (module == (int)ModuleIdConstants.INVOICE && recordId != 0)
             {
                 var expenses = await expenseRepo.GetById(recordId);
                 if (expenses != null && documents != null && documents[0] != null)
