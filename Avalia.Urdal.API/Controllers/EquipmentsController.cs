@@ -204,6 +204,8 @@ namespace Avalia.Urdal.API.Controllers
             if (ongoingOrder == null)
             {
                 ongoingOrder = new Order();
+                ongoingOrder.Name = $"SOS - {equipmentObj.Machine}";
+                ongoingOrder.StartDate = DateTime.Now;
                 ongoingOrder.CustomerId = equipmentObj.Customer_Id ?? 0;
                 var customerObj = await _customersRepository.GetById(ongoingOrder.CustomerId);
                 if (customerObj != null)
