@@ -60,17 +60,43 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await mailSentHistoryRepo.Update(mailSentHistory);
                             }
 
-                            //Update the invoice activity
-                            IDBRepository<InvoiceActivity> invoiceActivity = new DBRepository<InvoiceActivity>(_configuration, tenant.DBName);
-                            var invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id);
-                            if (invoiceActivityObj != null)
+                            if(mailSentHistory != null)
                             {
-                                invoiceActivityObj.MailStatus = mailResult.Event;
-                                await invoiceActivity.Update(invoiceActivityObj);
-                            }
-                            else
-                            {
-                                throw new Exception("No related invoice activity is found!");
+                                switch (mailSentHistory.ModuleId)
+                                {
+                                    case (int)ModuleIdConstants.INVOICE:
+                                        //Update the invoice activity
+                                        IDBRepository<InvoiceActivity> invoiceActivity = new DBRepository<InvoiceActivity>(_configuration, tenant.DBName);
+                                        var invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id);
+                                        if (invoiceActivityObj != null)
+                                        {
+                                            invoiceActivityObj.MailStatus = mailResult.Event;
+                                            await invoiceActivity.Update(invoiceActivityObj);
+                                        }
+                                        break;
+                                    case (int)ModuleIdConstants.OFFER:
+                                        //check for offer history
+                                        IDBRepository<OfferHistory> offerHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DBName);
+                                        var offerHistoryObj = await offerHistoryRepository.GetSingle(x => x.MailId == mailResult.email_id);
+                                        if (offerHistoryObj != null) 
+                                        {
+                                            offerHistoryObj.MailStatus = mailResult.Event;
+                                            await offerHistoryRepository.Update(offerHistoryObj);
+                                        }
+                                        break;
+                                    case (int)ModuleIdConstants.ORDER:
+                                        //check for order history
+                                        IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, tenant.DBName);
+                                        var orderHistoryObj = await orderHistoryRepository.GetSingle(x => x.MailId == mailResult.email_id);
+                                        if (orderHistoryObj != null)
+                                        {
+                                            orderHistoryObj.MailStatus = mailResult.Event;
+                                            await orderHistoryRepository.Update(orderHistoryObj);
+                                        }
+                                        break;
+                                    default:
+                                        break;
+                                }
                             }
                         }
                     }
