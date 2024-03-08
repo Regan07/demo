@@ -157,9 +157,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allOrderStatus = await _orderStatusListRepository.GetAll();
 
+                var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
+
                 var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
 
-                var orders = await _orderRepository.GetMultiple(x => openStatusIds.Contains(x.Status ?? 0));
+                var orders = await _orderRepository.GetMultiple(x => orderIds.Contains(x.Id) && openStatusIds.Contains(x.Status ?? 0));
 
                 if (orders != null && orders.Any())
                 {
