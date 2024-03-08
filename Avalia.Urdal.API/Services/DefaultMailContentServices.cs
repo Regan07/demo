@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Services
                     case (int)ModuleIdConstants.EQUIPMENT:
                     case (int)ModuleIdConstants.OFFER:
                     case (int)ModuleIdConstants.TASK:
-                    case (int)ModuleIdConstants.Invoice:
+                    case (int)ModuleIdConstants.INVOICE:
                     case (int)ModuleIdConstants.APPOINTMENT:
                     case (int)ModuleIdConstants.EXPENSE:
                     case (int)ModuleIdConstants.CUSTOMER:
