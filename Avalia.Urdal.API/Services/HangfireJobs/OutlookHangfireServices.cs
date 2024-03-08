@@ -129,12 +129,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
-                    var orderObj = await orderRepository.GetById(refObj.RecordId);
-                    if (orderObj != null)
-                    {
-                        await orderRepository.Delete(orderObj);
-                    }
+                    //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                    //var orderObj = await orderRepository.GetById(refObj.RecordId);
+                    //if (orderObj != null)
+                    //{
+                    //    await orderRepository.Delete(orderObj);
+                    //}
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -425,13 +425,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private Order mapOrderFromEvent(Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users)
         {
-
-            order.Name = eventObj.Subject ?? order.Name;
+            if (string.IsNullOrEmpty(order.Name))
+            {
+                order.Name = eventObj.Subject;
+            }
 
             if (eventObj.Body != null)
             {
                 order.Description = eventObj.Body.Content ?? order.Description;
             }
+
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (systemConfig != null)
             {
