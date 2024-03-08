@@ -1,0 +1,8 @@
+﻿namespace Avalia.Urdal.API.Models
+{
+    public class InspectionHistoryStatusModel
+    {
+        public string StatusFrom { get; set; }
+        public string StatusTo { get; set; }
+    }
+}

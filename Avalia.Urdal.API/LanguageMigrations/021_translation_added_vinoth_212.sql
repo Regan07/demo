@@ -2013,3 +2013,49 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueTill', N'Due to', N'Due to', N'Due to', N'Due to')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'archivingChecklistsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'archivingChecklistsMsg',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'defectsToBeHandledMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'defectsToBeHandledMsg',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'noChecklistFoundForInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'noChecklistFoundForInspection',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'completed', N'Completed', N'Completed', N'Completed', N'Completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'not_completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'not_completed', N'Not completed', N'Not completed', N'Not completed', N'Not completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'checklistsNotCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'checklistsNotCompleted',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.')
+END;

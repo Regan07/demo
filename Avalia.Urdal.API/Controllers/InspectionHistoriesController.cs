@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("add_to_history/{inspection_id}")]
         public async Task<ActionResult<bool>> AddDownloadLog(
             [FromServices] IInspectionServices inspectionServices,
-            int inspection_id, string pdf_file_name)
+            int inspection_id, string pdf_file_name, InspectionHistoryStatusModel inspectionHistoryStatusModel)
         {
             var inspectionObj = await _inspectionRepository.GetById(inspection_id);
             if (inspectionObj != null)
@@ -69,6 +69,11 @@ namespace Avalia.Urdal.API.Controllers
                 inspectionHistory.CreatedBy = _authServices.GetUserId();
                 inspectionHistory.CreatedAt = DateTime.Now;
                 inspectionHistory.Subject = String.Empty;
+                if (inspectionHistoryStatusModel != null)
+                {
+                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+                }
 
                 //upload the invoice pdf to sharepoint 
                 var docUploadResult = await inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, pdf_file_name);

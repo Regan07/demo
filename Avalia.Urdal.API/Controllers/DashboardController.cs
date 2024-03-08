@@ -76,11 +76,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             string barcode)
         {
+            EquipmentSearchResult equipmentSearchResult = new EquipmentSearchResult();
             barcode = barcode.ToLower();
             var equipmentObj = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)) || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
             if (equipmentObj != null)
             {
-                EquipmentSearchResult equipmentSearchResult = new EquipmentSearchResult();
                 HomePageSearchResult searchResult = new HomePageSearchResult();
                 searchResult.Module = 2;//Equipment
                 searchResult.Id = equipmentObj.Id;
@@ -94,9 +94,8 @@ namespace Avalia.Urdal.API.Controllers
                     var userDailyChecklist = await equipmentChecklistRepository.GetSingle(x => x.Equipment_Id == equipmentObj.Id && x.Checklist_Template_Id == equipmentObj.Daily_Checklist_Id && x.Created_By == userId);
                     if (userDailyChecklist == null) equipmentSearchResult.CanCreateDailyChecklist = true;
                 }
-                return equipmentSearchResult;
             }
-            else return NotFound();
+            return equipmentSearchResult;
         }
 
         [HttpGet]

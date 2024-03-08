@@ -106,9 +106,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offset = 0;
             }
+            string searchTerm = string.Empty;
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
 
@@ -149,15 +154,45 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
-            var existingObj = await _dbRepository.GetById(id);
             if (obj != null)
             {
                 var userId = _authServices.GetUserId();
                 var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
-                if (newObj.isFinalized != null && (bool)newObj.isFinalized)
+                newObj.ModifiedBy = userId;
+                newObj.ModifiedAt = DateTime.Now;
+
+                return await _dbRepository.Update(newObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost("finalize_inspection/{id}")]
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var existingObj = await _dbRepository.GetById(id);
+            if (existingObj != null)
+            {
+                // check if inspection has checklist
+                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
+                if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
                 {
+                    /*var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
+                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
+
+                    /* Updated status to completed to unlocked checklists */
+                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.MachineServiceRadioStatus == 2 && x.Status != 2).ToList();
+                    Dictionary<string, object> updateProperty = new Dictionary<string, object>();
+                    updateProperty.Add("status", 2);
+                    await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+
+                    var userId = _authServices.GetUserId();
+                    existingObj.isFinalized = true;
                     // Set status based on the checklist's defect status
-                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0 );
+                    var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
                     if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
                     {
@@ -168,17 +203,28 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
                     }
-                    newObj.Status = inspectionStatus;
-                }
-                if (newObj.Status == Constants.INSPECTION_STATUS_APPROVED || newObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    newObj.ApprovedBy = userId;
-                    newObj.ApprovedAt = DateTime.Now;
-                }
-                newObj.ModifiedBy = userId;
-                newObj.ModifiedAt = DateTime.Now;
+                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed.
+                    var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
+                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists.Count() > 0)
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
 
-                return await _dbRepository.Update(newObj);
+                    existingObj.Status = inspectionStatus;
+
+                    if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                    {
+                        existingObj.ApprovedBy = userId;
+                        existingObj.ApprovedAt = DateTime.Now;
+                    }
+                    existingObj.ModifiedBy = userId;
+                    existingObj.ModifiedAt = DateTime.Now;
+
+                    var newObj = await _dbRepository.Update(existingObj);
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@id", newObj.Id);
+                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                } else return StatusCode(204); // No checklist found for the inspection.
             }
             else
             {
@@ -232,6 +278,29 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("change_checklist_status/{inspection_id}")]
+        public async Task<ActionResult<bool>> ChangeChecklistStatus(int inspection_id)
+        {
+            var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == inspection_id && x.Status == 2);
+            if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
+            {
+                Dictionary<string, object> updateProperties = new Dictionary<string, object>();
+                updateProperties.Add("status", 1);
+                await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklists.ToList(), updateProperties);
+            }
+            var inspectionObj = await _dbRepository.GetById(inspection_id);
+            if (inspectionObj != null)
+            {
+                inspectionObj.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
+                inspectionObj.isFinalized = false;
+                inspectionObj.ModifiedBy = _authServices.GetUserId();
+                inspectionObj.ModifiedAt = DateTime.Now;
+                await _dbRepository.Update(inspectionObj);
+                return true;
+            }
+            return false;
+        }
         private async Task createDefaultChecklists(Inspection inspection)
         {
             if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)

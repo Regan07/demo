@@ -129,6 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 DateTime? Last_Visit = null;
@@ -148,6 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                         var lastCompletedInspection = completedInspections.FirstOrDefault();
                         Last_Visit = lastCompletedInspection.Date;
                         model.EquipmentInspectionStatus = lastCompletedInspection.Status;
+                        model.EquipmentInspectionId = lastCompletedInspection.Id;
                     }
 
                     // Next visit
@@ -186,6 +188,14 @@ namespace Avalia.Urdal.API.Controllers
                         if (nextComingInspection.NextInspection != null && nextComingInspection.NextInspection <= DateTime.Today)
                         {
                             model.EquipmentInspectionStatus = nextComingInspection.NextInspection < DateTime.Today ? Constants.INSPECTION_STATUS_OVERDUE : nextComingInspection.Status;
+                            model.EquipmentInspectionId = nextComingInspection.Id;
+
+                        }
+                        if (string.IsNullOrEmpty(model.EquipmentInspectionStatus))
+                        {
+                            model.EquipmentInspectionStatus = nextComingInspection.Status;
+                            model.EquipmentInspectionId = nextComingInspection.Id;
+
                         }
                     }
 
@@ -229,7 +239,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 

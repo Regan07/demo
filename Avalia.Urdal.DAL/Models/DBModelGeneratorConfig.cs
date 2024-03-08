@@ -3516,6 +3516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DefectCounts { get; set; }
         public virtual int? DefectsApproved { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -3536,6 +3537,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
         public virtual string Subject { get; set; }
         public virtual string Receipients { get; set; }
+        public virtual string StatusFrom { get; set; }
+        public virtual string StatusTo { get; set; }
     }
 
     /// <summary>
