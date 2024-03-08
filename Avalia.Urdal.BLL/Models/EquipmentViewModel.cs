@@ -42,6 +42,11 @@ namespace Avalia.Urdal.BLL.Models
         public virtual string Status_Color { get; set; }
         public virtual string Status_Name { get; set; }
     }
+    public class EquipmentSosTriggeredModel
+    {
+        public string Sos_Data { get; set; }
+    }
+
 
 
     public class EquipmentViewForRental : Equipment

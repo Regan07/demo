@@ -2892,7 +2892,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task AddHistory(Order obj, string comments = null)
+        public async Task AddHistory(Order obj, string comments = null, string recipients = null, string mailId = null)
         {
             if (string.IsNullOrEmpty(comments))
             {
@@ -2904,7 +2904,9 @@ namespace Avalia.Urdal.API.Services
                 Status = obj.Status,
                 UpdatedOn = DateTime.Now,
                 Comments = comments,
-                UpdatedBy = _authServices.GetUserId()
+                UpdatedBy = _authServices.GetUserId(),
+                Recipients = recipients,
+                MailId = mailId
             };
             await _orderHistoriesRepository.Add(orderHistory);
         }

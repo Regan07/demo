@@ -165,12 +165,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
-                    var orderObj = await orderRepository.GetById(refObj.RecordId);
-                    if (orderObj != null)
-                    {
-                        await orderRepository.Delete(orderObj);
-                    }
+                    //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                    //var orderObj = await orderRepository.GetById(refObj.RecordId);
+                    //if (orderObj != null)
+                    //{
+                    //    await orderRepository.Delete(orderObj);
+                    //}
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -462,6 +462,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 order.Description = eventObj.Body.Content ?? order.Description;
             }
+
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (systemConfig != null)
             {
@@ -493,31 +494,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            if (eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
-            {
-                List<int> participants = new List<int>();
-                List<OrderStateModel> participantsStates = new List<OrderStateModel>();
-                foreach (var attendee in eventObj.Attendees)
-                {
-                    if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
-                    {
-                        var email = attendee.EmailAddress.Address.ToLower();
-                        var userObj = users.FirstOrDefault(x => (!string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email)
-                                                                || (!string.IsNullOrEmpty(x.OutlookEmailAddress) && x.OutlookEmailAddress.ToLower() == email)
-                                                                );
-                        if (userObj != null)
-                        {
-                            participants.Add(userObj.Id);
-                            participantsStates.Add(new OrderStateModel() { userid = userObj.Id });
-                        }
-                    }
-                }
-                if (participants.Count() > 0)
-                {
-                    order.Participant = JsonConvert.SerializeObject(participants);
-                    order.Participant_Status = JsonConvert.SerializeObject(participantsStates);
-                }
-            }
+            //8.3.2024 since we saw issue with participants getting removed in termo team, I am commenting out the following code
+
+            //if (eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
+            //{
+            //    List<int> participants = new List<int>();
+            //    List<OrderStateModel> participantsStates = new List<OrderStateModel>();
+            //    foreach (var attendee in eventObj.Attendees)
+            //    {
+            //        if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
+            //        {
+            //            var email = attendee.EmailAddress.Address.ToLower();
+            //            var userObj = users.FirstOrDefault(x => (!string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email)
+            //                                                    || (!string.IsNullOrEmpty(x.OutlookEmailAddress) && x.OutlookEmailAddress.ToLower() == email)
+            //                                                    );
+            //            if (userObj != null)
+            //            {
+            //                participants.Add(userObj.Id);
+            //                participantsStates.Add(new OrderStateModel() { userid = userObj.Id });
+            //            }
+            //        }
+            //    }
+            //    if (participants.Count() > 0)
+            //    {
+            //        order.Participant = JsonConvert.SerializeObject(participants);
+            //        order.Participant_Status = JsonConvert.SerializeObject(participantsStates);
+            //    }
+            //}
 
             return order;
         }

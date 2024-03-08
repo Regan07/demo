@@ -91,8 +91,6 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
-            await ReadEventsOutlookCalendar("moses@processdrive.com", DateTime.Now.AddMonths(-2), DateTime.Now);
-
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
@@ -253,6 +251,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var outlookEvent = new Microsoft.Graph.Event();
                 outlookEvent.Subject = $"{order.Number} - {order.Name}";
+
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,

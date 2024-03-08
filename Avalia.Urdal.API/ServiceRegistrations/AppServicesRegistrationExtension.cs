@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.ReportServices;
+﻿using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Charts;
@@ -163,12 +164,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmtp2GoServices, Smtp2GoServices>();
 
             services.AddScoped<IPricesCalculationServices, PricesCalculationServices>();
+            services.AddScoped<IMailHistoryTrackingServices, MailHistoryTrackingServices>();
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
-            services.AddScoped<IInvoiceHangfireServices, InvoiceHangfireServices>();
+            services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
             services.AddScoped<ICustomerHangfireServices, CustomerHangfireServices>();
