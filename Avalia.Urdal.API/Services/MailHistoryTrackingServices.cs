@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services
         {
             //add the log in admin db
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-            if (tenantObj != null)
+            if (tenantObj != null && !string.IsNullOrEmpty(mailId))
             {
                 MailSentReference mailSentReference = new MailSentReference();
                 mailSentReference.TenantId = tenantObj.Id;
