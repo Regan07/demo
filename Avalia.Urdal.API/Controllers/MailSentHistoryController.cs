@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<DTO_MailSentHistorySimplifiedModel>> Get()
         {
             var result = await _dbRepository.GetAllWithProjection<DTO_MailSentHistorySimplifiedModel>();
+            result = result.OrderByDescending(x => x.SentOn);
             return result;
         }
 
