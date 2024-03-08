@@ -4583,6 +4583,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Reminder_Payment_Term { get; set; }
         public virtual string PaymentType { get; set; }
         public virtual bool? DontDoTotalRounding { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? AmountOutstanding { get; set; }
     }
 
     /// <summary>
