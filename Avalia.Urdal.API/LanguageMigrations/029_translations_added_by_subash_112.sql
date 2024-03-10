@@ -330,7 +330,8 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'likeToUpdateOrderoverview')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'checklist', N'likeToUpdateOrderoverview', N'Would you like to update Orderoverview?', N'Would you like to update Orderoverview?')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES 
+    (N'checklist', N'likeToUpdateOrderoverview', N'Would you like to update Orderoverview?', N'Would you like to update Orderoverview?')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'updateOverview')

@@ -65,22 +65,26 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'inspectionDate')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'inspectionDate', N'Inspection date', N'Inspection date', N'Inspection date', N'Inspection date')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value])
+    VALUES (N'equipment', N'inspectionDate', N'Inspection date', N'Inspection date', N'Inspection date', N'Inspection date')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'inspectedBy')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'inspectedBy', N'Inspection by', N'Inspection by', N'Inspection by', N'Inspection by')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'common', N'inspectedBy', N'Inspection by', N'Inspection by', N'Inspection by', N'Inspection by')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'defaultInspection')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'defaultInspection', N'Default inspection', N'Default inspection', N'Default inspection', N'Default inspection')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value])
+     VALUES (N'admin', N'defaultInspection', N'Default inspection', N'Default inspection', N'Default inspection', N'Default inspection')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'inspectionByOrder')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'inspectionByOrder', N'Inspection by order', N'Inspection by order', N'Inspection by order', N'Inspection by order')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'admin', N'inspectionByOrder', N'Inspection by order', N'Inspection by order', N'Inspection by order', N'Inspection by order')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notControlled')
@@ -130,12 +134,14 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dailyChecklist')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dailyChecklist', N'Daily checklist', N'Daily checklist', N'Daily checklist', N'Daily checklist')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'equipment', N'dailyChecklist', N'Daily checklist', N'Daily checklist', N'Daily checklist', N'Daily checklist')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'fillDailyChecklist')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'fillDailyChecklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'common', N'fillDailyChecklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist')
 END;
 
 -----------------------------------------
