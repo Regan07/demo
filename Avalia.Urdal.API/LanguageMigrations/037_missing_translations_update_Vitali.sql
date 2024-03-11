@@ -98,7 +98,7 @@ VALUES
 
 -- Final script to insert or update values
 SELECT * FROM #TempTranslations;-- Insert or update translations in the [dbo].[Translation] table using set-based operations
-MERGE INTO [dbo].[TestTranslations] AS Target
+MERGE INTO [dbo].[Translation] AS Target
 USING #TempTranslations AS Source
 ON Target.[SectionKey] = Source.[SectionKey] AND Target.[Key] = Source.[Key]
 WHEN MATCHED THEN
