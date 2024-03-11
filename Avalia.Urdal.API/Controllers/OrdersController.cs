@@ -2547,6 +2547,48 @@ namespace Avalia.Urdal.API.Controllers
             return ordersTotal;
         }
 
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = customerObj.Id;
+                            smsModel.ScheduleType = model.ScheduleType;
+                            smsModel.SendAfterHours = model.SendAfterHours;
+                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         #region Privatemethods
 
         private async Task<int> getNumber()

@@ -340,13 +340,12 @@ namespace Avalia.Urdal.API.Services
             if (_graphClient != null)
             {
 
-                var options = new List<QueryOption>
-                {
-                    new QueryOption("startDateTime", formatDate(startDateTime)),
-                    new QueryOption("endDateTime", formatDate(endDateTime))
-                };
+                var options = new List<QueryOption>{};
 
-                var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
+                // Filter query
+                var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
+
+                var items = await _graphClient.Me.Events.Request().Filter(filterQuery).GetAsync();
                 if (items != null)
                 {
 
@@ -355,18 +354,14 @@ namespace Avalia.Urdal.API.Services
                     if (items.NextPageRequest != null)
                     {
                         bool isNextPageAvailable = true;
-                        var queryOptions = new List<QueryOption>
-                        {
-                            new QueryOption("startDateTime", formatDate(startDateTime)),
-                            new QueryOption("endDateTime", formatDate(endDateTime))
-                        };
+                        var queryOptions = new List<QueryOption>{};
                         foreach (var query in items.NextPageRequest.QueryOptions)
                         {
                             queryOptions.Add(new QueryOption(query.Name, query.Value));
                         }
                         while (isNextPageAvailable)
                         {
-                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
+                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).Filter(filterQuery).GetAsync();
 
 
                             events.AddRange(nextPageItems.CurrentPage.ToList());
@@ -377,11 +372,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                queryOptions = new List<QueryOption>
-                                {
-                                    new QueryOption("startDateTime", formatDate(startDateTime)),
-                                    new QueryOption("endDateTime", formatDate(endDateTime))
-                                };
+                                queryOptions = new List<QueryOption>{};
                                 foreach (var query in items.NextPageRequest.QueryOptions)
                                 {
                                     queryOptions.Add(new QueryOption(query.Name, query.Value));
