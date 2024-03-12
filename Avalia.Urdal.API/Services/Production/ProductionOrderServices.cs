@@ -1161,32 +1161,35 @@ namespace Avalia.Urdal.API.Services.Production
                         receivedOrder.DiscountedNOK = productObj.CostPrice;
                         await _receivedOrdersManipulations.Add(receivedOrder);
 
-                        // Adjust directly to Stock Table
-                        var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == item.Product_Id
-                            && x.LocationId == locationId
-                            && x.WarehouseId == warehouseId);
-
-                        if (stockObj == null)
+                        if(locationId != 0 && warehouseId != 0)
                         {
-                            Stock stock = new Stock();
-                            stock.OnStock = item.Produced ?? 0;
-                            stock.ProductId = item.Product_Id;
-                            stock.WarehouseId = warehouseId;
-                            stock.LocationId = locationId;
-                            await _stockManipulations.Add(stock);
+                            // Adjust directly to Stock Table
+                            var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == item.Product_Id
+                                && x.LocationId == locationId
+                                && x.WarehouseId == warehouseId);
 
-                            qtyChange = item.Produced ?? 0;
-                            stockAfterQty = stock.OnStock;
-                            stockPrevoiusQty = 0;
-                        }
-                        else
-                        {
-                            stockPrevoiusQty = stockObj.OnStock;
-                            stockObj.OnStock = stockObj.OnStock + (item.Produced ?? 0);
-                            await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
+                            if (stockObj == null)
+                            {
+                                Stock stock = new Stock();
+                                stock.OnStock = item.Produced ?? 0;
+                                stock.ProductId = item.Product_Id;
+                                stock.WarehouseId = warehouseId;
+                                stock.LocationId = locationId;
+                                await _stockManipulations.Add(stock);
 
-                            qtyChange = item.Produced ?? 0;
-                            stockAfterQty = stockObj.OnStock;
+                                qtyChange = item.Produced ?? 0;
+                                stockAfterQty = stock.OnStock;
+                                stockPrevoiusQty = 0;
+                            }
+                            else
+                            {
+                                stockPrevoiusQty = stockObj.OnStock;
+                                stockObj.OnStock = stockObj.OnStock + (item.Produced ?? 0);
+                                await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
+
+                                qtyChange = item.Produced ?? 0;
+                                stockAfterQty = stockObj.OnStock;
+                            }
                         }
                     }
 
