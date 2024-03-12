@@ -132,6 +132,38 @@ namespace Avalia.Urdal.API.Controllers
             return (doesEquipmentHaveSameSerialNumber != null);
         }
 
+        [HttpGet("get_first_active_order/{equipment_id}")]
+        public async Task<ActionResult<Order>> GetActiveOrders(int equipment_id)
+        {
+            var activeOrder = new Order();
+            var equipmentObj = await _dBRepository.GetSingle(x => x.Id == equipment_id);
+            if (equipmentObj == null)
+            {
+                return NotFound();
+            }
+
+            var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Equipment_Id == equipmentObj.Id);
+
+            if (orderEquipments != null && orderEquipments.Any())
+            {
+                var allOrderStatus = await _orderStatusListRepository.GetAll();
+
+                var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
+
+                var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
+
+                var orders = await _orderRepository.GetMultiple(x => orderIds.Contains(x.Id) && openStatusIds.Contains(x.Status ?? 0));
+
+                if (orders != null && orders.Any())
+                {
+                    activeOrder = orders.First();
+                }
+            }
+
+            return activeOrder;
+        }
+
+
         [HttpPost("sostriggered/{device_id}")]
         public async Task<ActionResult<Equipment>> EquipmentSosTriggered(string device_id,
                                                                          [FromServices] IOrderServices orderServices,
@@ -173,6 +205,8 @@ namespace Avalia.Urdal.API.Controllers
             if (ongoingOrder == null)
             {
                 ongoingOrder = new Order();
+                ongoingOrder.Name = $"SOS - {equipmentObj.Machine}";
+                ongoingOrder.StartDate = DateTime.Now;
                 ongoingOrder.CustomerId = equipmentObj.Customer_Id ?? 0;
                 var customerObj = await _customersRepository.GetById(ongoingOrder.CustomerId);
                 if (customerObj != null)

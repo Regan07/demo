@@ -709,10 +709,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (!string.IsNullOrEmpty(obj.Phone))
                         {
+
+                            // smsModel.SmsContent = defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, )
+
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
-                            smsModel.SmsContent = model.Body;
+                            // smsModel.SmsContent = model.Body;
+                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.CUSTOMER, obj.Id);
                             smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
                             smsModel.RecordId = obj.Id;
                             smsModel.ScheduleType = model.ScheduleType;
