@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             if (tenantObj != null)
             {
                 viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+                viewModel.HaveOutlookEventSync = tenantObj.HaveOutlookEventSync;
             }
 
             var invoiceSettingObj = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);

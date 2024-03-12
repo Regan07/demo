@@ -1541,3 +1541,26 @@ BEGIN
     N'Upload equipment image',
     N'Upload equipment image')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'projectName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'project', N'projectName',
+    N'Project name',
+    N'Project name',
+    N'Project name',
+    N'Project name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspectionModule' AND [Key] = 'inspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspectionModule', N'inspections',
+    N'Inspections',
+    N'Inspeksjoner',
+    N'Inspections',
+    N'Inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'pricesInfo' AND [Key] = 'hoursDiscounts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursDiscounts', N'Hours discounts', N'Timer rabatter', N'Hours discounts', N'Hours discounts')
+END;
