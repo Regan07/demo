@@ -30,6 +30,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         
         public string StatusName { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
+        public bool? Status_IsClosed { get; set; }
 
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
