@@ -943,17 +943,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
 
                     decimal qty = unitObj.Qty ?? 0;
-                    //decimal minqty = unitObj.MinQty ?? 0;
-                    //minStock = (qty * minqty);
-                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
-                    if (defaultWarehouseLocation != null)
-                    {
-                        productObj.OrderQty = defaultWarehouseLocation.OrderQty;
-                        productObj.MinQty = defaultWarehouseLocation.MinQty;
+                    
+                    decimal minqty = unitObj.MinQty ?? 0;
+                    minStock = (qty * minqty);
 
-                        decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
-                        minStock = qty * minqty;
-                    }
+                    productObj.MinQty = unitObj.MinQty;
+                    productObj.OrderQty = unitObj.OrderQty;
+
+                    //var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    //if (defaultWarehouseLocation != null)
+                    //{
+                    //    productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                    //    productObj.MinQty = defaultWarehouseLocation.MinQty;
+
+                    //    decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
+                    //    minStock = qty * minqty;
+                    //}
 
                     productObj.UnitId = unitObj.UnitId;
                     productObj.UnitQty = unitObj.Qty;
@@ -1140,17 +1145,22 @@ namespace Avalia.Urdal.API.Controllers
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    //decimal minqty = unitObj.MinQty ?? 0;
-                    //minStock = qty * minqty;
-                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
-                    if (defaultWarehouseLocation != null)
-                    {
-                        productObj.OrderQty = defaultWarehouseLocation.OrderQty;
-                        productObj.MinQty = defaultWarehouseLocation.MinQty;
+                    
+                    decimal minqty = unitObj.MinQty ?? 0;
+                    minStock = qty * minqty;
 
-                        decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
-                        minStock = qty * minqty;
-                    }
+                    productObj.MinQty = unitObj.MinQty;
+                    productObj.OrderQty = unitObj.OrderQty;
+
+                    //var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    //if (defaultWarehouseLocation != null)
+                    //{
+                    //    productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                    //    productObj.MinQty = defaultWarehouseLocation.MinQty;
+
+                    //    decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
+                    //    minStock = qty * minqty;
+                    //}
 
                     productObj.UnitId = unitObj.UnitId;
                     productObj.UnitQty = unitObj.Qty;
