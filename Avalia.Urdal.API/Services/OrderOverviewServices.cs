@@ -1899,10 +1899,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews)
         {
-            var allStocks = await _stockRepository.GetAll();
+            var allStocksEnum = await _stockRepository.GetAll();
+            var allStocks = allStocksEnum.ToList();
             foreach (var orderOverview in orderOverviews)
             {
-                if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null)
+                if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null && orderOverview.WarehouseId != 0 && orderOverview.LocationId != 0)
                 {
                     var stockObj = allStocks.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
                     if (stockObj == null)
@@ -1912,7 +1913,9 @@ namespace Avalia.Urdal.API.Services
                         stockObj.WarehouseId = (int)orderOverview.WarehouseId;
                         stockObj.LocationId = (int)orderOverview.LocationId;
                         stockObj.OnStock = 0;
-                        await _stockRepository.Add(stockObj);
+                        stockObj = await _stockRepository.Add(stockObj);
+
+                        allStocks.Add(stockObj);
                     }
                 }
             }
@@ -3239,7 +3242,7 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             foreach (var order in orders)
             {
-                if (order.Product_Id != null && order.Product_Id != 0)
+                if (order.Product_Id != null && order.Product_Id != 0 && order.LocationId != null && order.LocationId != 0 && order.WarehouseId != null && order.WarehouseId != 0)
                 {
                     if (order.Qty != null)//&& order.Qty > 0
                     {
@@ -3517,7 +3520,7 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var drainOrFill in listOfProducts)
             {
-                if (drainOrFill.ProductId != 0)
+                if (drainOrFill.ProductId != 0 && drainOrFill.WarehouseId != 0 && drainOrFill.LocationId != 0)
                 {
                     var updateProductObj = await _productsRepository.GetSingle(x => x.Id == drainOrFill.ProductId);
                     if (drainOrFill.Qty != 0)

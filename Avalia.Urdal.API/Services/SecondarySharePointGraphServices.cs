@@ -324,14 +324,6 @@ namespace Avalia.Urdal.API.Services
             return eventObj;
         }
 
-        private string formatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
-        {
-            CultureInfo provider = CultureInfo.InvariantCulture;
-            var dateFormatted = date.ToString(format, provider);
-
-            return dateFormatted;
-        }
-
         public async Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime)
         {
             var _graphClient = getClient(accessToken);

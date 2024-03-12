@@ -39,9 +39,13 @@ namespace Avalia.Urdal.DTO
         public int? Status { get; set; }
         public string OrderName { get; set; }
         public string WorkTypeName { get; set; }
+        public string WorkType_Ext_Salary_Code { get; set; }
         public string WorkTypeNumber { get; set; }
         public bool? IsOvertime { get; set; }
         public string EmployeeName { get; set; }
+        public string Employee_Number { get; set; }
+        public string Employee_DepartmentIds { get; set; }
+        public string Employee_Department { get; set; }
         public string AbsenceTypeName { get; set; }
         public string State_Name { get; set; }
 
