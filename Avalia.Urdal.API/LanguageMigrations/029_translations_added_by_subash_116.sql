@@ -1559,3 +1559,8 @@ BEGIN
     N'Inspections',
     N'Inspections')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'pricesInfo' AND [Key] = 'hoursDiscounts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'pricesInfo', N'hoursDiscounts', N'Hours discounts', N'Timer rabatter', N'Hours discounts', N'Hours discounts')
+END;
