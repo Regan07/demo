@@ -818,6 +818,9 @@ namespace Avalia.Urdal.API.Controllers
                     share.Bcc = null;
                 }
 
+                //12.3.2024: doing this for live update 
+                share.Send_Invoice_Link_With_Tracking = false;
+
                 if (actionType == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND && share.Send_Invoice_Link_With_Tracking == true)
                 {
                     var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OpenInvoiceLinkMailTemplate.txt");
