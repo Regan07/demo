@@ -388,6 +388,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
