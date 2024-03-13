@@ -262,6 +262,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectIds", projectIds);
 
+            string projectLeadDepartmentIds = string.Empty;
+            if (paginationRequest.ProjectLead_Department_Ids != null && paginationRequest.ProjectLead_Department_Ids.Any())
+            {
+                projectLeadDepartmentIds = JsonConvert.SerializeObject(paginationRequest.ProjectLead_Department_Ids);
+            }
+            parameters.Add("@projectLeadDepartmentIds", projectLeadDepartmentIds);
+
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
@@ -314,6 +321,14 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", userId);
             return await dBProcedureRepository.GetMyOrders(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_open_orders_by_customer/{customer_id}")]
+        public async Task<IEnumerable<CustomerOpenOrderViewModel>> GetOpenOrdersByCustomer([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                                   int customer_id)
+        {
+            return await dBProcedureRepository.GetOpenOrdersForSpecificCustomer(customer_id);
         }
 
         [HttpGet]
@@ -893,6 +908,8 @@ namespace Avalia.Urdal.API.Controllers
                     //add history
                     await _orderServices.AddHistory(newObj, "Created from equipment");
 
+                    await _orderServices.SendOrderNotificationFromSmsSetting(newObj);
+
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -1405,13 +1422,23 @@ namespace Avalia.Urdal.API.Controllers
                         item.SharePoint_Link = null;
                         item.CoBuilder_Folder_SharePoint_Id = string.Empty;
                         item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.UniMicro_Id = 0;
+                        item.Cordel_Id = null;
+                        item.PowerOfficeId = null;
+                        item.PcKasse_Id = null;
+                        item.Ordrestyring_Id = null;
                         item.Tripletex_Id = null;
                         item.Tripletex_Url = null;
+                        item.VismaBusiness_Id = null;
+                        item.BankGuaranteeReminderJobId = null;
                         item.Number = null;
                         item.ParentOfferId = null;
                         item.ChildOfferId = null;
                         item.Id = 0;
                         item.AzureSharePath = null;
+
+                        //
+                        item.Parent_Invoice_Id = invoice_id;
 
                         var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 
@@ -2526,6 +2553,48 @@ namespace Avalia.Urdal.API.Controllers
                 StoreSaleTotal = getStoreSaleCount
             };
             return ordersTotal;
+        }
+
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = customerObj.Id;
+                            smsModel.ScheduleType = model.ScheduleType;
+                            smsModel.SendAfterHours = model.SendAfterHours;
+                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
         }
 
         #region Privatemethods

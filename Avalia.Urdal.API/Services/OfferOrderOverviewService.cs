@@ -137,6 +137,8 @@ namespace Avalia.Urdal.API.Services
                 var item = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 var orderOverviews = item.ToList();
 
+                var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
                 // Get currency exchange rate & apply the calculation!
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
@@ -164,7 +166,7 @@ namespace Avalia.Urdal.API.Services
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
                                 orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                                 orderIndexObj.order_index++;
-                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, defaultUnit, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
 
                                 currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 // Update parent package prices
@@ -186,7 +188,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             OrderIndexReference orderIndexObj = new OrderIndexReference();
                             // adding a package!
-                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, offerObj, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, 0, orderIndexObj);
+                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, offerObj, defaultUnit, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, 0, orderIndexObj);
                         }
                     }
                     else
@@ -205,7 +207,7 @@ namespace Avalia.Urdal.API.Services
                             int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
-                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
+                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
                             if (newProduct != null)
                             {
                                 currentPackageChildren.Add(newProduct);
@@ -226,7 +228,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
+                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
                         }
                     }
                 }
@@ -295,6 +297,7 @@ namespace Avalia.Urdal.API.Services
                                                                         OfferOrderOverview parentRow,
                                                                         List<OfferOrderOverview> orderOverviews,
                                                                         Offer offerObj,
+                                                                        ProductUnit defaultUnit,
                                                                         CustomerSaleType customerSaleType,
                                                                         IEnumerable<OfferHourPricing> fixedSalePriceItems,
                                                                         decimal exchangeRate, bool fromVismaLakksSync, int paddingIndex, OrderIndexReference orderIndexObj)
@@ -329,11 +332,11 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, offerObj, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, offerObj, defaultUnit, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
                                 }
                                 else
                                 {
-                                    var addedContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                                    var addedContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                                     if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
                                     {
                                         orderOverviews.Add(addedContent);
@@ -359,7 +362,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews) + 1;
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
-                    var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                    var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                     addedContent.IsPackage = true;
                     paddingIndex = paddingIndex + 1;
                     if (parentRow != null)
@@ -411,11 +414,11 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.IsPackage)
                                 {
                                     // if it is a package then again, add it's contents!
-                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, offerObj, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, offerObj, defaultUnit, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
                                 }
                                 else
                                 {
-                                    var addedChildContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                                    var addedChildContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
                                     addedChildContent.PaddingIndex = paddingIndex;
                                     addedChildContent.PackageId = addedContent.Id;
 
@@ -509,6 +512,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<OfferOrderOverview> constructProductFromOfferOverview(List<OfferOrderOverview> orderOverviews,
             OfferProduct orderProduct, Offer offerObj,
+            ProductUnit defaultUnit,
             decimal exchangeRate,
             CustomerSaleType customerSaleTypeObj,
             IEnumerable<OfferHourPricing> fixedSalePriceItems,
@@ -588,8 +592,11 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 orderOverview.Description = orderProduct.Product_Text;
-                var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                orderOverview.Unit_Id = productUnitId;
+                // var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
+                if (defaultUnit != null)
+                {
+                    orderOverview.Unit_Id = defaultUnit.Id;
+                }
                 orderOverview.Vat = 25;
             }
 

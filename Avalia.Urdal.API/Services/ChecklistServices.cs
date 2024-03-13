@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HseChecklist> _hseChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -62,8 +63,9 @@ namespace Avalia.Urdal.API.Services
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
-                                        IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IConfiguration configuration,
+                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+                                        IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IDBRepository<Translation> translationRepository,
                                         IDBRepository<SystemConfiguration> systemConfigRepository)
         {
@@ -80,6 +82,7 @@ namespace Avalia.Urdal.API.Services
             _checklistFormsRepository = checklistFormsRepository;
             _listConfigurationRepository = listConfigurationRepository;
             _configuration = configuration;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
         }
@@ -190,6 +193,26 @@ namespace Avalia.Urdal.API.Services
                                 internalEquipmentChecklist.Updated_On = DateTime.Now;
                                 internalEquipmentChecklist.Updated_By = UserId;
                                 await _internalEquipmentChecklistRepository.Add(internalEquipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 20:
+                        var allInspectionChecklists = await _inspectionChecklistRepository.GetAll();
+                        var inspectionChecklistsForCopy = allInspectionChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var inspectionChecklist in inspectionChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(inspectionChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                inspectionChecklist.Id = 0;
+                                inspectionChecklist.Checklist_Id = newChecklistObj._id;
+                                inspectionChecklist.Status = null;
+                                inspectionChecklist.Created_On = DateTime.Now;
+                                inspectionChecklist.Created_By = UserId;
+                                inspectionChecklist.Updated_On = DateTime.Now;
+                                inspectionChecklist.Updated_By = UserId;
+                                await _inspectionChecklistRepository.Add(inspectionChecklist);
                             }
                         }
                         copied = true;

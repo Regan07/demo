@@ -67,9 +67,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_checklist/{checklist_id}/{moduleId}")]
-        public async Task<ActionResult<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
+        public async Task<IEnumerable<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
         {
-            return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            //return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            return await _dBRepository.GetMultiple(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
         }
 
         [HttpGet]
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customersRepository,
             [FromServices] IDBRepository<Expertise> expertisesRepository,
             [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
+            [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
@@ -140,6 +142,8 @@ namespace Avalia.Urdal.API.Controllers
                 result.Refrigerant = new Refrigerant();
             }
 
+            result.EquipmentRefrigerant = new List<EquipmentRefrigerantDetailViewModel>();
+
             result.DrainFills = new List<DrainFillViewModel>();
             var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
@@ -173,6 +177,21 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                         result.DrainFills.Add(viewModel);
+                    }
+                }
+
+                var equipmentRefrigerants = await equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == equipment.Id);
+                if (equipmentRefrigerants != null)
+                {
+                    foreach (var equipmentRefrigerant in equipmentRefrigerants)
+                    {
+                        var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
+                        if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
+                        {
+                            var refrigerants = await refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
+                            viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                        }
+                        result.EquipmentRefrigerant.Add(viewModel);
                     }
                 }
             }
@@ -245,26 +264,33 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DrainFill>> Post(DrainFill obj)
         {
-            var existingObj = await _dBRepository.GetSingle(x => x.ChecklistId == obj.ChecklistId);
+            var drainFills = await _dBRepository.GetMultiple(x => x.ChecklistId == obj.ChecklistId);
             obj.UserId = _authServices.GetUserId();
             var userObj = await _userRepository.GetById(obj.UserId);
             if (userObj != null)
             {
                 obj.CertificateNumber = userObj.CertificateNumber;
             }
-            DrainFill newObj = new DrainFill();
-            if (existingObj == null)
+            // Check if any drainFills have the same circleno as obj
+            var found = false;
+            foreach (var drainFill in drainFills)
             {
-                newObj = await _dBRepository.Add(obj);
-            }
-            else
-            {
-                obj.Id = existingObj.Id;
-                newObj = await _dBRepository.Update(obj);
+                if (drainFill.CircleNo == obj.CircleNo)
+                {
+                    // Update obj and set found flag to true
+                    await _dBRepository.Update(obj);
+                    found = true;
+                    break; // No need to continue searching
+                }
             }
 
-            await addHistory(newObj);
-            return newObj;
+            // If no matching circleno found, add obj to drainFills
+            if (!found)
+            {
+                await _dBRepository.Add(obj);
+            }
+            await addHistory(obj);
+            return obj;
         }
 
         [HttpDelete("{id}")]

@@ -123,6 +123,7 @@ namespace Avalia.Urdal.API.Services.Production
                     if (saleOrderObj != null)
                     {
                         productionOrderView.SaleOrderNumber = saleOrderObj.Number != null ? saleOrderObj.Number.ToString() : string.Empty;
+                        productionOrderView.SaleOrderName = saleOrderObj.Name;
                         var customerObj = await _customersRepository.GetSingle(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
                         {
@@ -163,7 +164,9 @@ namespace Avalia.Urdal.API.Services.Production
                         productionItem.Items = new List<ProductionOrderItemViewModel>();
                         productionItem.Id = item.Id;
                         productionItem.Product_Id = product.Id;
-                        productionItem.Product_Name = $"{product.Number} - {product.Name}";
+                        productionItem.Product_Barcode = product.Barcode;
+                        productionItem.Product_Number = product.Number;
+                        productionItem.Product_Name = product.Name;
                         productionItem.BatchRequired = product.BatchRequired;
                         productionItem.Quantity = item.Quantity ?? 0;
                         productionItem.Remaining_Qty = item.Remaining_Qty ?? 0;

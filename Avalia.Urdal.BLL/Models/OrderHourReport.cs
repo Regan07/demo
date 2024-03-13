@@ -71,6 +71,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? Include_Sub_Project { get; set; }
         public List<string> Columns { get; set; }
         public int? ProjectLeadId { get; set; }
+        public int? Standard_Id { get; set; }
     }
 
     public class OrderReportResult

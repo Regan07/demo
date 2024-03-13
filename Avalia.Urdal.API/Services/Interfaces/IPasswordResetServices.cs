@@ -5,6 +5,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IPasswordResetServices
     {
-        Task SendPasswordSetLink(SystemUser user, bool fromPwa);
+        Task SendPasswordSetLink(SystemUser user, bool fromPwa, bool forCustomerPortal = false);
     }
 }

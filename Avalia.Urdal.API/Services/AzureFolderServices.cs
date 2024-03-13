@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IMapper _mapper;
@@ -73,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Lead> leadRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IMapper mapper
@@ -103,6 +105,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
+            _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _tenantsRepository = tenantsRepository;
             _mapper = mapper;
@@ -274,6 +277,16 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.INSPECTION: // Inspection
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInspectionFolder(obj);
+                            await _inspectionRepository.Update(obj);
+                        }
+                    }
+                    break;
                 case (int)ModuleIdConstants.LEAD:
                     {
                         var obj = await _leadRepository.GetById(recordId);
@@ -332,6 +345,32 @@ namespace Avalia.Urdal.API.Services
                 string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
 
                 var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OfferFolder, null);//create order folder inside of customer folder and create current order folder
+                var moduleFolderPath = orderFolder.Path;
+
+                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+
+                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+
+                obj.AzureSharePath = sPFolder.Path;
+            }
+            return obj;
+        }
+
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+            var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
+            if (customerObj != null)
+            {
+                customerObj = await SyncCustomerFolder(customerObj);
+                string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
+
+                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);//create order folder inside of customer folder and create current order folder
                 var moduleFolderPath = orderFolder.Path;
 
                 string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);

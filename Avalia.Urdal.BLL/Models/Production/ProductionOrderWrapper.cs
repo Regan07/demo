@@ -18,6 +18,7 @@ namespace Avalia.Urdal.BLL.Models.Production
 
         public string SaleOrderCustomerName { get; set; }
         public string SaleOrderNumber { get; set; }
+        public string SaleOrderName { get; set; }
         public string SaleOrderSharepointId { get; set; }
         public int? SaleOrderResponsibleId { get; set; }
         public string SaleOrderParticipants { get; set; }
@@ -39,6 +40,8 @@ namespace Avalia.Urdal.BLL.Models.Production
         public int Id { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
+        public string Product_Number { get; set; }
+        public string Product_Barcode { get; set; }
         public string Unit_Name { get; set; }
         public bool BatchRequired { get; set; }
 
@@ -67,6 +70,17 @@ namespace Avalia.Urdal.BLL.Models.Production
         public int ChecklistCount { get; set; }
         public decimal CompletedChecklistPercentage { get; set; }
     }
+
+    public class ProductionProductViewModel : ProductionProduct
+    {
+        public string Product_Name { get; set; }
+        public string Product_Number { get; set; }
+    }
+    public class ProductionProductImportFromText
+    {
+        public string Content { get; set; }
+    }
+
 
     public class ProductionOrderViewByProduct
     {

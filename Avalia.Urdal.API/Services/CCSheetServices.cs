@@ -1131,6 +1131,48 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+
+                // Include the products from Stock table, that are not exists on WarehouseReceivedOrderTable!
+                var productIds = ccSheetAddedProducts.Select(x => x.ProductId).ToList();
+                var stockRecords = await _stockManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && x.OnStock == 0);
+                var productsListWithZeroOnStockTable = stockRecords.Where(x => !productIds.Contains(x.ProductId)).ToList();
+                var zeroStockProducts = productsListWithZeroOnStockTable.Select(x => x.ProductId).Distinct().ToList();
+
+                if (zeroStockProducts.Any())
+                {
+                    var productsList = allProducts.Where(x => zeroStockProducts.Contains(x.Id));
+
+                    foreach (var product in productsList)
+                    {
+                        var stockList = productsListWithZeroOnStockTable.Where(x => x.ProductId == product.Id);
+                        if (stockList.Any())
+                        {
+                            CCSheetItem sheetItem = new CCSheetItem();
+                            sheetItem.CCSheetId = sheet.Id;
+                            sheetItem.ProductId = product.Id;
+                            sheetItem.OnStock = 0;
+                            sheetItem.Counted = null;
+                            sheetItem.Created_By = userId;
+                            sheetItem.Created_On = DateTime.Now;
+
+                            sheetItem.CostPrice = product.CostPrice;
+                            sheetItem.SalesPrice = product.SalesPrice;
+
+                            foreach (var stockObj in stockList)
+                            {
+                                var sameProductWithLocationExistInCCSheet = ccSheetAddedProducts.FirstOrDefault(x => x.ProductId == stockObj.ProductId && x.LocationId == stockObj.LocationId);
+                                if (sameProductWithLocationExistInCCSheet == null)
+                                {
+                                    sheetItem.LocationId = stockObj.LocationId;
+                                    var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+
+                                    allCCSheetItems.Add(newItem);
+                                    ccSheetAddedProducts.Add(newItem);
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             //for (int i = 0; i < allStocks.Count; i++)

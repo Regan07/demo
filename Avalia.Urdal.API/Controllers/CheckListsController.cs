@@ -345,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
             [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
+            [FromServices] IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
+            [FromServices] IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
             int id,
             string module)
@@ -353,49 +355,67 @@ namespace Avalia.Urdal.API.Controllers
             string checklistName = "checklist_export";
             int moduleId = 0;
             int recordId = 0;
-            if (module == "order")
+            switch (module)
             {
-                var obj = await orderChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 1;
-                    recordId = obj.Order_Id;
-                }
+                case "order":
+                    var orderObj = await orderChecklistRepository.GetById(id);
+                    if (orderObj != null)
+                    {
+                        checklistName = orderObj.Name;
+                        checklistTemplateId = orderObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.ORDER;
+                        recordId = orderObj.Order_Id;
+                    }
+                    break;
+                case "equipment":
+                    var equipmentObj = await equipmentChecklistRepository.GetById(id);
+                    if (equipmentObj != null)
+                    {
+                        checklistName = equipmentObj.Name;
+                        checklistTemplateId = equipmentObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.EQUIPMENT;
+                        recordId = equipmentObj.Equipment_Id;
+                    }
+                    break;
+                case "offer":
+                    var offerObj = await offerChecklistRepository.GetById(id);
+                    if (offerObj != null)
+                    {
+                        checklistName = offerObj.Name;
+                        checklistTemplateId = offerObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.OFFER;
+                        recordId = offerObj.Offer_Id;
+                    }
+                    break;
+                case "hse":
+                    var hseObj = await hseChecklistRepository.GetById(id);
+                    if (hseObj != null)
+                    {
+                        checklistName = hseObj.Name;
+                        checklistTemplateId = hseObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.HSE;
+                    }
+                    break;
+                case "productionorder":
+                    var productionOrderObj = await productionOrderChecklistRepository.GetById(id);
+                    if (productionOrderObj != null)
+                    {
+                        checklistName = productionOrderObj.Name;
+                        checklistTemplateId = productionOrderObj.Checklist_Template_Id;
+                        moduleId = (int)ModuleIdConstants.PRODUCTION_ORDER;
+                    }
+                    break;
+                case "internalequipment":
+                    var internalEquipmentObj = await internalEquipmentChecklistRepository.GetById(id);
+                    if (internalEquipmentObj != null)
+                    {
+                        checklistName = internalEquipmentObj.Name;
+                        checklistTemplateId = internalEquipmentObj.Checklist_Template_Id ?? 0;
+                        moduleId = (int)ModuleIdConstants.INTERNAL_EQUIPMENT;
+                    }
+                    break;
             }
-            else if (module == "equipment")
-            {
-                var obj = await equipmentChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 3;
-                    recordId = obj.Equipment_Id;
-                }
-            }
-            else if (module == "offer")
-            {
-                var obj = await offerChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = 4;
-                    recordId = obj.Offer_Id;
-                }
-            }
-            else if (module == "hse")
-            {
-                var obj = await hseChecklistRepository.GetById(id);
-                if (obj != null)
-                {
-                    checklistName = obj.Name;
-                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
-                    moduleId = (int)ModuleIdConstants.HSE;
-                }
-            }
+           
             checklistName = CommonHelper.getSafeName(checklistName);
 
             if (checklistTemplateId > 0)
@@ -584,6 +604,78 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("No Pdf File found, something went wrong!");
             }
             
+        }
+
+        // Machine service checklist pdf report
+        [HttpPost]
+        [Route("generate_pdf_for_multiple_machine_service_checklist")] // Machine servicechecklist Pdf for multiple checklists
+        public ActionResult<string> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
+            [FromServices] IPdfMergerServices pdfMergerServices)
+        {
+            return Path.GetFileName(GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices));
+        }
+
+        private string GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
+        {
+            var fileName = string.Empty;
+            if (pdfGenerateModel != null)
+            {
+                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Count > 0)
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"machine_checklist_{Guid.NewGuid()}/";
+                    if (!Directory.Exists(filesLocation))
+                    {
+                        Directory.CreateDirectory(filesLocation);
+                    }
+
+                    foreach (var htmlContent in pdfGenerateModel.HtmlContents)
+                    {
+                        ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                    }
+                    var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+
+                    if (System.IO.File.Exists(pdfPath))
+                    {
+                        fileName = Path.GetFileName(pdfPath);
+                    }
+                    else
+                    {
+                        throw new Exception("No Pdf File found, something went wrong!");
+                    }
+                }
+            }
+            return fileName;
+        }
+        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        {
+            try
+            {
+                string header = htmlContent.Pdf_Header ?? string.Empty;
+                string footer = htmlContent.Pdf_Footer ?? string.Empty;
+
+                string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+
+                string filePath = Path.Combine(filesLocation, fileName);
+                string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+                var pdfSettings = new PdfConversionSettings
+                {
+                    Content = rawhtmlContent,
+                    OutputPath = filePath,
+                    PdfToolPath = _configuration["WkHtmlExePath"]
+                };
+                if (!string.IsNullOrEmpty(header))
+                {
+                    pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
+                }
+                if (!string.IsNullOrEmpty(footer))
+                {
+                    pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
+                }
+                PdfConvert.Convert(pdfSettings);
+            } catch (Exception) {}
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)

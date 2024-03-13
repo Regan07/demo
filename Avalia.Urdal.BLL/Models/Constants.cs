@@ -149,6 +149,8 @@ namespace Avalia.Urdal.BLL.Models
         // sms settings
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
+        public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";
+
         public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
         public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";
         public const string SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL = "sms_and_email";
@@ -295,6 +297,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
 
         public const string ORDER_INVOICE_FOLDER = "Fakturaer";
+        public const string INSPECTION_HISTORY = "Inspection report history";
 
         //kid templates
         public const int KID_TEMPLATE_DEFAULT = 0;
@@ -388,6 +391,18 @@ namespace Avalia.Urdal.BLL.Models
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
         public const string LEAD_IMPORT_DUPLICATES_FROM_SYSTEM = "duplicates_from_system";
+        public const string EQUIPMENT_INSPECTION_BY_ORDER = "inspection_by_order";
+        public const string EQUIPMENT_DEFAULT_INSPECTION = "default_inspection";
+
+        public const string INSPECTION_STATUS_NOT_CONTROLLED = "not_controlled";
+        public const string INSPECTION_STATUS_NOT_APPROVED = "not_approved";
+        public const string INSPECTION_STATUS_APPROVED = "approved";
+        public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
+        public const string INSPECTION_STATUS_OVERDUE = "overdue";
+
+        // Inspection history type
+        public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";
+        public const string INSPECTION_HISTORY_TYPE_SHARE = "share";
 
         //common background jobs status
         public const int COMMON_BACKGROUND_JOB_STATUS_OPEN = 1;

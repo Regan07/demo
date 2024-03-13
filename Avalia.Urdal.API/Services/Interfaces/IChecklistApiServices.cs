@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 ﻿using Avalia.Urdal.BLL.Models;
 using System.Threading.Tasks;
 
@@ -10,5 +11,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> CopyChecklistsToAnotherTenant(CopyModelFromTenantToTenant model);
         Task<ApiChecklistModel> CopyChecklist(string checklistRecordId);
         Task<AFForm> CopyChecklistsForms(string checklistRecordId);
+        Task<T> CreateChecklists<T>(List<ChecklistAPISaveModel> models);
     }
 }

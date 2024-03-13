@@ -1915,6 +1915,155 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leadName', N'Lead name', N'Lead name', N'Lead name', N'Lead name')
 END;
 
+---------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'inspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'inspections', N'Inspections', N'Inspections', N'Inspections', N'Inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'finalize')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'finalize', N'Finalize', N'Finalize', N'Finalize', N'Finalize')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'unLock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'unLock', N'Unlock', N'Unlock', N'Unlock', N'Unlock')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'approve')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'approve', N'Approve', N'Approve', N'Approve', N'Approve')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'repairAndApprove')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'repairAndApprove', N'Repair & approve', N'Repair & approve', N'Repair & approve', N'Repair & approve')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'checkpointsHasDefectsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'checkpointsHasDefectsMsg',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionStatus', N'Inspection status', N'Inspection status', N'Inspection status', N'Inspection status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'upcomingInspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'upcomingInspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'unhandledDefectsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'unhandledDefectsMsg',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'allowCustomerPortalAccess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'allowCustomerPortalAccess', N'Allow customer portal access', N'Allow customer portal access', N'Allow customer portal access', N'Allow customer portal access')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dueOn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueOn', N'Due on', N'Due on', N'Due on', N'Due on')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'thisMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'thisMonth', N'This month', N'This month', N'This month', N'This month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'nextMonth', N'Next month', N'Next month', N'Next month', N'Next month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next3Month')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'next3Month', N'Next 3 month', N'Next 3 month', N'Next 3 month', N'Next 3 month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next6Month')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'next6Month', N'Next 6 month', N'Next 6 month', N'Next 6 month', N'Next 6 month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dueVisit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueVisit', N'Due Visit', N'Due Visit', N'Due Visit', N'Due Visit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dueFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueFrom', N'Due from', N'Due from', N'Due from', N'Due from')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dueTill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueTill', N'Due to', N'Due to', N'Due to', N'Due to')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'archivingChecklistsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'archivingChecklistsMsg',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'defectsToBeHandledMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'defectsToBeHandledMsg',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'noChecklistFoundForInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'noChecklistFoundForInspection',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'completed', N'Completed', N'Completed', N'Completed', N'Completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'not_completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'not_completed', N'Not completed', N'Not completed', N'Not completed', N'Not completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'checklistsNotCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'checklistsNotCompleted',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.',
+    N'There is/are checklist(s) not completed. Please complete and proceed.')
+END;
+
+---------------
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'includeReservedProducts')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'includeReservedProducts',
@@ -2709,5 +2858,143 @@ BEGIN
     N'Don''t do rounding in invoice',
     N'Don''t do rounding in invoice',
     N'Don''t do rounding in invoice'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryTime')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'deliveryTime',
+    N'Delivery time',
+    N'Delivery time',
+    N'Delivery time',
+    N'Delivery time'
+)
+END;
+
+/* Invoice translations */
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'standardEnglishInvoiceText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'standardEnglishInvoiceText',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text',
+    N'Standard English invoice text'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminder',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE',
+    N'BETALINGSPÅMINNELSE'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'paymentReminderMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'paymentReminderMessage',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.',
+    N'Vi kan ikke se å ha mottatt innbetaling for denne fakturaen. Vi ber om at utestående beløp betales inn omgående. Dersom dere har betalt i løpet av de siste dagene ber vi dere om å se bort i fra denne henvendelsen.'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'avaliaPrintService')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'avaliaPrintService',
+    N'Avalia print service',
+    N'Avalia print service',
+    N'Avalia print service',
+    N'Avalia print service'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUser')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUser',
+    N'Leads call chart per user',
+    N'Leads call chart per user',
+    N'Leads call chart per user',
+    N'Leads call chart per user'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserTitle',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period',
+    N'Number of calls per user per period'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextInspectionOn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'nextInspectionOn', N'Next inspection on', N'Next inspection on', N'Next inspection on', N'Next inspection on')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextInspectionFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'nextInspectionFrom', N'Next inspection from', N'Next inspection from', N'Next inspection from', N'Next inspection from')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextInspectionTill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'nextInspectionTill', N'Next inspection till', N'Next inspection till', N'Next inspection till', N'Next inspection till')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'scheduledDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'scheduledDate', N'Scheduled date', N'Scheduled date', N'Scheduled date', N'Scheduled date')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openInspectionFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openInspectionFound', N'Open inspection found', N'Open inspection found', N'Open inspection found', N'Open inspection found')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openInspectionFoundWithStatusMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openInspectionFoundWithStatusMsg',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.',
+        N'There is an open inspection found with status <strong>{inspectionStatus}</strong>.'
+    )
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'openExisting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'openExisting',
+        N'Open existing',
+        N'Open existing',
+        N'Open existing',
+        N'Open existing'
+    )
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserAndStatus',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status',
+    N'Leads call chart per user and status'
+)
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'leadsCallsChartPerUserAndStatusTitle')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'leadsCallsChartPerUserAndStatusTitle',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status',
+    N'Number of calls per user and status'
 )
 END;

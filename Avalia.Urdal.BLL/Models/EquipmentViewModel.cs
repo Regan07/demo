@@ -15,6 +15,20 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class EquipmentViewWithBuilding : Equipment
+    {
+        public Building Building { get; set; }
+        public User UpdatedByUser { get; set; }
+        public DateTime? Next_Visit { get; set; }
+        public DateTime? Last_Visit { get; set; }
+        public bool IsDailyChecklistCreated { get; set; }
+        public string EquipmentInspectionStatus { get; set; }
+
+        public int EquipmentInspectionId { get; set; }
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
+    }
+
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
     {
         public List<EquipmentSosTrackingOrderViewModel> Orders { get; set; }
@@ -28,14 +42,12 @@ namespace Avalia.Urdal.BLL.Models
         public virtual string Status_Color { get; set; }
         public virtual string Status_Name { get; set; }
     }
-
-    public class EquipmentViewWithBuilding : Equipment
+    public class EquipmentSosTriggeredModel
     {
-        public Building Building { get; set; }
-        public User UpdatedByUser { get; set; }
-        public DateTime? Next_Visit { get; set; }
-        public DateTime? Last_Visit { get; set; }
+        public string Sos_Data { get; set; }
     }
+
+
 
     public class EquipmentViewForRental : Equipment
     {
@@ -77,8 +89,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentChecklistViewModel> Checklists { get; set; }
     }
 
-    public class EquipmentCustomerSendSmsModel : MultipleIntIds
+    public class EquipmentCustomerSendSmsModel : SmsSendModel
     {
+        public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
     }

@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string CustomerName { get; set; }
         public string ProjectLead_Name { get; set; }
+        public string ProjectLead_DepartmentIds { get; set; }
         public string ResponsibleName { get; set; }
         public string Type { get; set; }
         public string Standard { get; set; }
@@ -51,5 +52,15 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
     {
         public bool? IsCompleted { get; set; }
+    }
+
+    public class CustomerOpenOrderViewModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Status { get; set; }
+
     }
 }

@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
         private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<DashboardWidget> dashboardWidgetRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IAllChartsProcedureRepository dBChartsProcedureRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _leadStatusRepository = leadStatusRepository;
             _usersRepository = usersRepository;
             _mailTemplateRepository = mailTemplateRepository;
@@ -92,84 +95,88 @@ namespace Avalia.Urdal.API.Services
             List<DashboardWidgetViewModel> dashboardWidgets = new List<DashboardWidgetViewModel>();
             var activeWidgetActions = allWidgets.Where(x => x.IsEnabled == true).Select(x => x.ActionFor).ToList();
             List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData(activeWidgetActions);
-
-
+            var orderDisabledWidgets = new List<string>() { "totalCustomers", "totalDeviationInThisYear" };
+            var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string[] array = JsonConvert.DeserializeObject<string[]>(systemConfiguration.EnabledModules);
+            var isOrdersEnabled = array.Contains("orders");
             foreach (var widget in allWidgets)
             {
                 var dashboardWidgetObj = JsonConvert.DeserializeObject<DashboardWidgetViewModel>(JsonConvert.SerializeObject(widget));
                 dashboardWidgetObj.Value = 0;
-
-                if (dashboardWidgetObj.IsEnabled == true)
+                if ((isOrdersEnabled ? true : orderDisabledWidgets.Contains(dashboardWidgetObj.ActionFor)))
                 {
-                    switch (dashboardWidgetObj.ActionFor)
+                    if (dashboardWidgetObj.IsEnabled == true)
                     {
-                        case "totalCustomers":
-                            dashboardWidgetObj.Value = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
-                            break;
-                        case "totalOrders":
-                            if (fromPwa)
-                            {
-                                DynamicParameters parameters = new DynamicParameters();
-                                parameters.Add("@user_id", _authServices.GetUserId());
-                                var orders = await _dBProcedureRepository.GetMyOrders(parameters);
-                                dashboardWidgetObj.Value = orders.Count();
-                            }
-                            else
-                            {
-                                dashboardWidgetObj.Value = await _ordersRepository.GetTotalCount();
-                            }
-                            break;
-                        case "totalHours":
-                            {
-                                int _thisMonth = DateTime.Now.Month;
-                                var allHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
-                                dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
-                            }
-                            break;
-                        case "totalAbsenceHours":
-                            {
-                                int _thisMonth = DateTime.Now.Month;
-                                var allAbsenceHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
-                                dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
-                            }
-                            break;
-                        case "totalDeviationInThisYear":
-                            {
-                                int thisYear = DateTime.Now.Year;
-                                dashboardWidgetObj.Value = await _eventRepository.GetTotalCount(x => x.Date != null && x.Date.Value.Year == thisYear);
-                            }
-                            break;
-                        case "thisYearSale":
-                        case "thisMonthSale":
-                        case "offerSumInThisMonth":
-                        case "acceptedOfferSumInThisMonth":
-                        case "offerSumInThisYear":
-                        case "acceptedOfferSumInThisYear":
-                        case "totalOfferThisMonth":
-                        case "totalOfferThisYear":
-                        case "totalOfferValueThisMonth":
-                        case "totalOfferValueThisYear":
-                            {
-                                if (result != null)
+                        switch (dashboardWidgetObj.ActionFor)
+                        {
+                            case "totalCustomers":
+                                dashboardWidgetObj.Value = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
+                                break;
+                            case "totalOrders":
+                                if (fromPwa)
                                 {
-                                    var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
-                                    if (widgetResult != null)
-                                    {
-                                        dashboardWidgetObj.Value = widgetResult.TotalValue;
-                                    }   
+                                    DynamicParameters parameters = new DynamicParameters();
+                                    parameters.Add("@user_id", _authServices.GetUserId());
+                                    var orders = await _dBProcedureRepository.GetMyOrders(parameters);
+                                    dashboardWidgetObj.Value = orders.Count();
                                 }
-                            }
-                            break;
-                        case "rentalAverage":
-                            dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
-                            break;
-                        case "rentedOutAverage":
-                            dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
-                            break;
+                                else
+                                {
+                                    dashboardWidgetObj.Value = await _ordersRepository.GetTotalCount();
+                                }
+                                break;
+                            case "totalHours":
+                                {
+                                    int _thisMonth = DateTime.Now.Month;
+                                    var allHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
+                                    dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
+                                }
+                                break;
+                            case "totalAbsenceHours":
+                                {
+                                    int _thisMonth = DateTime.Now.Month;
+                                    var allAbsenceHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
+                                    dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
+                                }
+                                break;
+                            case "totalDeviationInThisYear":
+                                {
+                                    int thisYear = DateTime.Now.Year;
+                                    dashboardWidgetObj.Value = await _eventRepository.GetTotalCount(x => x.Date != null && x.Date.Value.Year == thisYear);
+                                }
+                                break;
+                            case "thisYearSale":
+                            case "thisMonthSale":
+                            case "offerSumInThisMonth":
+                            case "acceptedOfferSumInThisMonth":
+                            case "offerSumInThisYear":
+                            case "acceptedOfferSumInThisYear":
+                            case "totalOfferThisMonth":
+                            case "totalOfferThisYear":
+                            case "totalOfferValueThisMonth":
+                            case "totalOfferValueThisYear":
+                                {
+                                    if (result != null)
+                                    {
+                                        var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
+                                        if (widgetResult != null)
+                                        {
+                                            dashboardWidgetObj.Value = widgetResult.TotalValue;
+                                        }
+                                    }
+                                }
+                                break;
+                            case "rentalAverage":
+                                dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
+                                break;
+                            case "rentedOutAverage":
+                                dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
+                                break;
+                        }
+                        dashboardWidgets.Add(dashboardWidgetObj);
+
                     }
                 }
-
-                dashboardWidgets.Add(dashboardWidgetObj);
             }
 
             return dashboardWidgets;
@@ -328,7 +335,8 @@ namespace Avalia.Urdal.API.Services
             var allLeadStatuses = await _leadStatusRepository.GetAll();
             var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
 
-            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0) {
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+            {
                 allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
             }
             var listOfStatuses = allLeadStatuses.ToList();
@@ -516,7 +524,7 @@ namespace Avalia.Urdal.API.Services
 
                 var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
                 allUsers = allUsers.OrderBy(x => x.Name).ToList();
-                
+
                 if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
                 {
                     allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
@@ -544,7 +552,8 @@ namespace Avalia.Urdal.API.Services
                     return await Task.Run(() => getLeadsCallHistoryByUserByDay(callHistories, start, end, listOfUsers));
                 }
 
-            } else
+            }
+            else
             {
                 /* Group result by status */
                 var allLeadStatuses = await _leadStatusRepository.GetAll();

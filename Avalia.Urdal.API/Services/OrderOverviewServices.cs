@@ -3937,35 +3937,57 @@ namespace Avalia.Urdal.API.Services
                 //Headers
                 row++;
                 var columnIndex = 0;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountName", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
-                columnIndex += 1;
+                columnIndex++;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
-                columnIndex += 1;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.totalSale", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
                 foreach (var item in items)
                 {
                     row++;
                     columnIndex = 0;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountName;
-                    columnIndex += 1;
+                    columnIndex++;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
-                    columnIndex += 1;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.TotalCost;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.TotalSum;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    columnIndex++;
                 }
 
                 row++;
-                var sumCell = worksheet.Cells[$"A{row}:H{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:D{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+
                 sumCell.Style.Font.Bold = true;
-                worksheet.Cells[$"A{row}"].Value = "Total";
-                worksheet.Cells[$"B{row}"].Value = items.Sum(x => x.TotalSum);
+                worksheet.Cells[$"B{row}"].Value = "Total";
+
+                worksheet.Cells[$"C{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
+                worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"D{row}"].Value = items.Sum(x => x.TotalSum ?? 0);
+                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {

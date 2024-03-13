@@ -13,12 +13,15 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<OwnSmtpConfiguration> _ownSmtpConfigurationRepository;
         public SmtpMailboxServices(
             ISmtpConfiguration smtpConfiguration,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<OwnSmtpConfiguration> ownSmtpConfigurationRepository)
         {
             _smtpConfiguration = smtpConfiguration;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _ownSmtpConfigurationRepository = ownSmtpConfigurationRepository;
         }
 
         public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
@@ -43,10 +46,25 @@ namespace Avalia.Urdal.API.Services
             if (_systemConfigurationRepository != null)
             {
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+                // Commenting this since we handle mail sending with SMTP2GO API!
+
+                //if (systemConfig != null && systemConfig.UseOwnSmtp == true)
+                //{
+                //    var ownConfig = await _ownSmtpConfigurationRepository.GetSingle(x => x.Id != 0);
+                //    if (ownConfig != null)
+                //    {
+                //        var serializedSMTP = JsonConvert.SerializeObject(ownConfig);
+                //        smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serializedSMTP);
+                //    }
+                //}
+                //else
+                //{
                 if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
                 {
                     smtpConfiguration.From = systemConfig.FromEmailAddress;
                 }
+                //}
             }
             return smtpConfiguration;
         }

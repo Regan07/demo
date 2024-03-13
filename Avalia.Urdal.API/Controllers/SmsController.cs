@@ -89,10 +89,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send_sms")]
-        public async Task<ActionResult> SendSms(SmsSendModel model)
+        public async Task<ActionResult> SendSms(
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            SmsSendModel model)
         {
-            var result = await _smsServices.SendMessage(new List<SmsSendModel>() { model });
-            return Ok(result);
+            if (model.RecordId != null && model.RecordId > 0 && model.ModuleId != null && model.ModuleId > 0)
+            {
+                model.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.SmsContent, (int)model.ModuleId, (int)model.RecordId);
+            }
+            await _smsServices.SendMessage(new List<SmsSendModel>() { model });
+            
+            return Ok(true);
         }
     }
 }

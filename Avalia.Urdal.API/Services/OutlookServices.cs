@@ -1134,5 +1134,69 @@ namespace Avalia.Urdal.API.Services
                 await _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync();
             }
         }
+
+        public async Task<List<Microsoft.Graph.Event>> ReadEventsOutlookCalendar(string username, DateTime startDateTime, DateTime endDateTime)
+        {
+            var _graphClient = await initialize(username);
+
+            var events = new List<Microsoft.Graph.Event>();
+            if (_graphClient != null)
+            {
+
+                var options = new List<QueryOption>
+                {
+                    new QueryOption("startDateTime", formatDate(startDateTime)),
+                    new QueryOption("endDateTime", formatDate(endDateTime))
+                };
+
+                var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
+                if (items != null)
+                {
+
+                    events.AddRange(items.CurrentPage.ToList());
+
+                    if (items.NextPageRequest != null)
+                    {
+                        bool isNextPageAvailable = true;
+                        var queryOptions = new List<QueryOption>
+                        {
+                            new QueryOption("startDateTime", formatDate(startDateTime)),
+                            new QueryOption("endDateTime", formatDate(endDateTime))
+                        };
+                        foreach (var query in items.NextPageRequest.QueryOptions)
+                        {
+                            queryOptions.Add(new QueryOption(query.Name, query.Value));
+                        }
+                        while (isNextPageAvailable)
+                        {
+                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
+
+                            
+                            events.AddRange(nextPageItems.CurrentPage.ToList());
+
+                            if (nextPageItems.NextPageRequest == null)
+                            {
+                                isNextPageAvailable = false;
+                            }
+                            else
+                            {
+                                queryOptions = new List<QueryOption>
+                                {
+                                    new QueryOption("startDateTime", formatDate(startDateTime)),
+                                    new QueryOption("endDateTime", formatDate(endDateTime))
+                                };
+                                foreach (var query in items.NextPageRequest.QueryOptions)
+                                {
+                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return events;
+
+        }
     }
 }

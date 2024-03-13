@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
@@ -81,12 +82,15 @@ namespace Avalia.Urdal.BLL
             CreateMap<BudgetViewModel, BudgetViewModelWithAndProjectName>();
             CreateMap<BudgetViewModelWithAndProjectName, BudgetViewModel>();
             CreateMap<Order, OrderWithExtraProps>();
+            CreateMap<PortalUserLogin, SystemUser>();
+            CreateMap<SystemUser, User>();
             CreateMap<Lead, Customer>();
             CreateMap<Product, ProductWithDefaultWarehouseAndLocationId>();
             CreateMap<Lead, LeadPaginationModel>();
             CreateMap<Product, DTO_ProductSimplifiedModelWithPriceAndVat>();
             CreateMap<ProductionOrderItemHistory, ProductionOrderItemHistoryViewModel>();
             CreateMap<User, ActiveUserModel>();
+            CreateMap<EquipmentRefrigerantDetail, EquipmentRefrigerantDetailViewModel>();
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
         }
     }

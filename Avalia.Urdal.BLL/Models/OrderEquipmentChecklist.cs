@@ -76,6 +76,8 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderOverviewProducts { get; set; }
         public int ChecklistModule { get; set; }
 
+        public int? DefectCounts { get; set; }
+        public int? DefectsApproved { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {
@@ -83,7 +85,13 @@ namespace Avalia.Urdal.BLL.Models
         public int Offer_Id { get; set; }
         public string Offer_Name { get; set; }
         public int? Offer_Number { get; set; }
+    }
 
+    public class InspectionChecklistViewModel : OrderEquipmentChecklist
+    {
+        public string Inspection_SharePoint_Id { get; set; }
+        public int Inspection_Id { get; set; }
+        public int? Inspection_ControlNumber { get; set; }
     }
     public class AllModulesChecklists : OfferChecklistViewModel
     {

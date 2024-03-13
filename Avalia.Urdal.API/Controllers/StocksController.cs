@@ -40,17 +40,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productDefaultLocationRepository;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _logger;
 
         public StocksController(IDBRepository<Stock> commonManipulations,
             IDBRepository<WarehouseLocation> warehouseLocationManipulations,
             IDBRepository<OrderOverview> orderMaterialsManipulations,
-             IDBRepository<WarehouseOrder> warehouseOrdersRepository,
+            IDBRepository<WarehouseOrder> warehouseOrdersRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceiveRepository,
             IDBRepository<Product> productsRepository,
+            IDBRepository<ProductWarehouseLocation> productDefaultLocationRepository,
             IStockServices stockServices,
             ILoggerManager logger)
         {
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             _ordersRepository = ordersRepository;
             _warehouseReceiveRepository = warehouseReceiveRepository;
             _productsRepository = productsRepository;
+            _productDefaultLocationRepository = productDefaultLocationRepository;
             _stockServices = stockServices;
             _logger = logger;
         }
@@ -704,6 +707,62 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         productInStock.On_Stock = 0;
                     }
+                    productInStockModel.Add(productInStock);
+                }
+            }
+
+            return productInStockModel;
+        }
+
+        [HttpGet]
+        [Route("get_warehouse_locations_with_stock_and_default_location_pwa")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetWarehouseWithLocations(int product_id, int warehouse_id)
+        {
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+
+            var stockableLocationIds = stockObj.Select(x => x.LocationId).ToList();
+
+            var allLocationsEnumList = await _warehouseLocationManipulations.GetMultiple(x => stockableLocationIds.Contains(x.Id));
+
+            if (stockObj != null)
+            {
+                foreach (var location in allLocationsEnumList)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = location.Id;
+                    productInStock.Location_Name = location.Name;
+                    var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
+                    if (getStock != null)
+                    {
+                        productInStock.On_Stock = getStock.OnStock;
+                    }
+                    else
+                    {
+                        productInStock.On_Stock = 0;
+                    }
+                    productInStockModel.Add(productInStock);
+                }
+            }
+
+            // If no stock is found, then get default location and show!
+            if (productInStockModel.Count == 0)
+            {
+                var defaultLocationForProduct = await _productDefaultLocationRepository.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
+                if (defaultLocationForProduct != null)
+                {
+                    var locationObj = await _warehouseLocationManipulations.GetSingle(x => x.Id == defaultLocationForProduct.LocationId);
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = defaultLocationForProduct.LocationId;
+                    if (locationObj != null)
+                    {
+                        productInStock.Location_Name = locationObj.Name;
+                    }
+                    productInStock.On_Stock = 0;
                     productInStockModel.Add(productInStock);
                 }
             }

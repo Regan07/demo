@@ -1,0 +1,37 @@
+﻿ALTER PROCEDURE [dbo].[P_GetInspectionDetailView]
+	-- Add the parameters for the stored procedure here
+	@id int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	SELECT 
+	Inspection.*,
+	[Customer].Name as CustomerName,
+	[Customer].Custom_Number as Customer_Custom_Number,
+	
+	CreatedBy.Name as CreatedByName,
+	CreatedBy.Initial as CreatedByInitial,
+	ModifiedBy.Name as ModifieddByName,
+	ModifiedBy.Initial as ModifiedByInitial,
+	InspectedBy.Name as InspectedByName,
+	[Equipment].Number as EquipmentNumber,
+	[Equipment].Pnr as EquipmentPnr,
+	[Equipment].Machine as EquipmentName,
+	[Equipment].Serial_Number as EquipmentSerialNumber,
+	[Equipment].Barcode as Barcode,
+	[Equipment].ServiceInterval as ServiceInterval
+	FROM Inspection
+	LEFT JOIN [Customer] On Customer.Id = Inspection.CustomerId
+	LEFT JOIN [User] CreatedBy on CreatedBy.Id = Inspection.CreatedBy
+	LEFT JOIN [User] ModifiedBy on ModifiedBy.Id = Inspection.ModifiedBy
+	LEFT JOIN [User] InspectedBy on InspectedBy.Id = Inspection.InspectedBy
+	LEFT JOIN [Equipment] ON Equipment.Id = Inspection.EquipmentId
+	WHERE Inspection.Id = @id
+
+
+EXEC sp_recompile [P_GetInspectionDetailView]
+END

@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IInvoiceServices _invoiceServices;
+        private readonly IAdminDBRepository<OpenInvoiceLink> _openInvoiceLinkRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
+            IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -80,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _openInvoiceLinkRepository = openInvoiceLinkRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
@@ -229,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
 
             PaginationResponse<InvoicePaginationModel> paginationResult = new PaginationResponse<InvoicePaginationModel>();
 
@@ -254,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
 
             return await _dBProcedureRepository.GetPaginateInvoicesCount(parameters);
         }
@@ -263,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public async Task<IEnumerable<InvoicePaginationModel>> GetReport(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
             return results;
@@ -273,7 +276,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_excel_report")]
         public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+            var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
             return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
@@ -300,7 +303,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var parameters = constructPaginationParams(shareReportModel);
+                var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment = new AttachmentModel();
@@ -315,7 +318,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var parameters = constructPaginationParams(shareReportModel);
+                var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment2 = new AttachmentModel();
@@ -331,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private DynamicParameters constructPaginationParams(InvoicePaginationRequest paginationRequest)
+        private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
@@ -358,6 +361,19 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+
+            int parentInvoiceId = 0;
+            if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)
+            {
+                var orderObj = await _orderRepository.GetById(paginationRequest.OrderId ?? 0);
+                if (orderObj != null && orderObj.Parent_Invoice_Id != null && orderObj.Parent_Invoice_Id > 0)
+                {
+                    parentInvoiceId = orderObj.Parent_Invoice_Id ?? 0;
+                }
+            }
+
+            parameters.Add("@parentInvoiceId", parentInvoiceId);
+
             parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
 
             var orderCustomerIds = string.Empty;
@@ -722,6 +738,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
@@ -801,19 +818,58 @@ namespace Avalia.Urdal.API.Controllers
                     share.Bcc = null;
                 }
 
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                //12.3.2024: doing this for live update 
+                share.Send_Invoice_Link_With_Tracking = false;
+
+                if (actionType == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND && share.Send_Invoice_Link_With_Tracking == true)
+                {
+                    var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OpenInvoiceLinkMailTemplate.txt");
+                    var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+
+                    var newInvoiceLinkObj = new OpenInvoiceLink() { 
+                        Domain = _authServices.GetDomain(),
+                        InvoiceId = invoiceObj.Id,
+                        ShortenUrl = Guid.NewGuid().ToString()
+                    };
+                    newInvoiceLinkObj = await _openInvoiceLinkRepository.Add(newInvoiceLinkObj);
+
+                    string webUrl = _configuration["WebUrl"] + $"openinvoice/{newInvoiceLinkObj.ShortenUrl}";
+
+                    string systemName = string.Empty;
+                    var systemConfig = await commonSettings.GetSingle(x => x.Id != 0);
+                    if (systemConfig != null) systemName = systemConfig.PartyName;
+
+                    string systemEmail = string.Empty;
+                    var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                    if (invoiceConfig != null) systemEmail = invoiceConfig.FromEmailAddress;
+
+                    bodyContent = bodyContent.Replace("{{invoice_link}}", webUrl);
+                    bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
+                    bodyContent = bodyContent.Replace("{{system_name}}", systemName);
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
+
+                    //log the mail sent history
+                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
+
+                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
+
+                }
+                else
+                {
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 
-                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
-                //log the mail sent history
-                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
+                    ////schedule the job to poll the mail status
+                    /// 07.03.24 this is no longer needed
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
-                ////schedule the job to poll the mail status
-                ///
-                /// 07.03.24 this is no longer needed
-                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
-                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
-                //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
+                    //log the mail sent history
+                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
+                }
 
                 actionResult.Status = 200;
             }
@@ -908,8 +964,10 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
-            
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
+
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath =  $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
@@ -984,7 +1042,9 @@ namespace Avalia.Urdal.API.Controllers
 
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -1034,7 +1094,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, htmlContent.FileName, null, htmlContent.Locale);
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, htmlContent.FileName, null, htmlContent.Locale);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
 
             //var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             //var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -1212,11 +1274,13 @@ namespace Avalia.Urdal.API.Controllers
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
         }
 
-        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null)
+        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1224,6 +1288,7 @@ namespace Avalia.Urdal.API.Controllers
             invoiceActivity.Invoice_Id = invoiceObj.Id;
             invoiceActivity.Subject = subject;
             invoiceActivity.Type = type;
+            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
             invoiceActivity.UserId = _authServices.GetUserId();
             if (recipients != null)
             {

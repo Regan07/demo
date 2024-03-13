@@ -21,6 +21,7 @@
         string ProductionFolder { get; set; }
         string ProcessFolder { get; set; }
         string LeadFolder { get; set; }
+        string InspectionFolder { get; set; }
     }
 
     public class SharePointFolderNames : ISharePointFolderNames
@@ -44,6 +45,7 @@
         public string ExpenseFolder { get; set; }
         public string ProductionFolder { get; set; }
         public string ProcessFolder { get; set; }
+        public string InspectionFolder { get; set; }
         public string LeadFolder { get; set; }
     }
 }
