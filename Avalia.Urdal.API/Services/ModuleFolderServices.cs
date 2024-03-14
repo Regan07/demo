@@ -408,7 +408,9 @@ namespace Avalia.Urdal.API.Services
                                             {
                                                 moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
                                                 moduleFieldValues["customerpostalplace"] = defaultAddress.City;
-                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
+                                                
+                                                var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
+                                                moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                             }
                                         }
                                     }
@@ -416,7 +418,8 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         moduleFieldValues["customerzipcode"] = customerObj.PostCode;
                                         moduleFieldValues["customerpostalplace"] = customerObj.City;
-                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
+                                        var cityAndZip = new List<string>() { customerObj.PostCode, customerObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                        moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                     }
                                     moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     moduleFieldValues["customeremail"] = customerObj.Email;
@@ -445,7 +448,10 @@ namespace Avalia.Urdal.API.Services
                                 var deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.DeliveryAddress);
                                 if (deliveryAddressObj != null)
                                 {
-                                    var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, deliveryAddressObj.City, deliveryAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZip = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZipStr = string.Join(" ", cityAndZip);
+
+                                    var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                     customerAddress = string.Join(", ", deliveryAddress);
                                 }
                             }
@@ -457,7 +463,10 @@ namespace Avalia.Urdal.API.Services
                                 var projectAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.ProjectAddressId);
                                 if (projectAddressObj != null)
                                 {
-                                    var projectAddressItems = new List<string>() { projectAddressObj.Address1, projectAddressObj.Address2, projectAddressObj.City, projectAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZip = new List<string>() { projectAddressObj.PostCode, projectAddressObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZipStr = string.Join(" ", cityAndZip);
+
+                                    var projectAddressItems = new List<string>() { projectAddressObj.Address1, projectAddressObj.Address2, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                     projectAddress = string.Join(", ", projectAddressItems);
                                 }
                             }
@@ -792,8 +801,11 @@ namespace Avalia.Urdal.API.Services
                                 var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
                                 if (buildingObj != null)
                                 {
-                                    List<string> buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, buildingObj.City, buildingObj.Zip };
-                                    buildingAddress = string.Join(", ", buildingStrings.Where(x => !string.IsNullOrEmpty(x)));
+                                    var cityAndZip = new List<string>() { buildingObj.Zip, buildingObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZipStr = string.Join(" ", cityAndZip);
+
+                                    var buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
+                                    buildingAddress = string.Join(", ", buildingStrings);
                                 }
                             }
                             moduleFieldValues["building_address"] = buildingAddress;
@@ -829,7 +841,9 @@ namespace Avalia.Urdal.API.Services
                                             {
                                                 moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
                                                 moduleFieldValues["customerpostalplace"] = defaultAddress.City;
-                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
+
+                                                var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
+                                                moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                             }
                                         }
                                     }
@@ -837,7 +851,9 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         moduleFieldValues["customerzipcode"] = customerObj.PostCode;
                                         moduleFieldValues["customerpostalplace"] = customerObj.City;
-                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
+
+                                        var cityAndZip = new List<string>() { customerObj.PostCode, customerObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                        moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                     }
                                     moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     moduleFieldValues["customeremail"] = customerObj.Email;
@@ -860,7 +876,10 @@ namespace Avalia.Urdal.API.Services
                                     var deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.DeliveryAddress);
                                     if (deliveryAddressObj != null)
                                     {
-                                        var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, deliveryAddressObj.City, deliveryAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
+                                        var cityAndZip = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                        var cityAndZipStr = string.Join(" ", cityAndZip);
+
+                                        var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                         customerAddress = string.Join(", ", deliveryAddress);
                                     }
                                 }
@@ -1261,12 +1280,10 @@ namespace Avalia.Urdal.API.Services
                                 var deliveryAddressObj = await _customerAddressRepository.GetById(obj.DeliveryAddress ?? 0);
                                 if (deliveryAddressObj != null)
                                 {
-                                    List<string> deliveryAddressProperties = new List<string>() { 
-                                        deliveryAddressObj.Address1,
-                                        deliveryAddressObj.Address2,
-                                        deliveryAddressObj.PostCode,
-                                        deliveryAddressObj.City,
-                                    };
+                                    var cityAndZip = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZipStr = string.Join(" ", cityAndZip);
+
+                                    var deliveryAddressProperties = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                     var deliveryAddressCombined = string.Join(", ", deliveryAddressProperties.Where(x => !string.IsNullOrEmpty(x)));
                                     moduleFieldValues["DeliveryAddress"] = deliveryAddressCombined;
                                 }
