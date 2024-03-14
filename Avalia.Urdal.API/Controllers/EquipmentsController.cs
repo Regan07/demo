@@ -1730,7 +1730,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_profile/{equipment_id}")]
-        public async Task<ActionResult<string>> ImportExcel([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
+        public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
         {
             var obj = await _dBRepository.GetById(equipment_id);
             if (obj != null)
