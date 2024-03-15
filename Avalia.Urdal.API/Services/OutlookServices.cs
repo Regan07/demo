@@ -81,13 +81,6 @@ namespace Avalia.Urdal.API.Services
             throw new Exception("Could not initialize Graph Api!");
         }
 
-        private string formatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
-        {
-            CultureInfo provider = CultureInfo.InvariantCulture;
-            var dateFormatted = date.ToString(format, provider);
-
-            return dateFormatted;
-        }
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
@@ -260,7 +253,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.StartAt))
                 {
-                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.StartDate.Value, "yyyy-MM-dd")}T{order.StartAt}:00");
+                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(order.StartDate.Value, "yyyy-MM-dd")}T{order.StartAt}:00");
                 }
 
                 if (order.EndDate == null)
@@ -270,7 +263,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(order.EndAt))
                 {
-                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(order.EndDate.Value, "yyyy-MM-dd")}T{order.EndAt}:00");
+                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(order.EndDate.Value, "yyyy-MM-dd")}T{order.EndAt}:00");
                 }
 
                 if ((DateTime)order.StartDate > (DateTime)order.EndDate)
@@ -283,13 +276,13 @@ namespace Avalia.Urdal.API.Services
                 CultureInfo provider = CultureInfo.InvariantCulture;
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = formatDate(order.StartDate.Value),
+                    DateTime = CommonHelper.FormatDate(order.StartDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = formatDate(order.EndDate.Value),
+                    DateTime = CommonHelper.FormatDate(order.EndDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -388,13 +381,13 @@ namespace Avalia.Urdal.API.Services
 
                     occuranceEvent.Start = new DateTimeTimeZone
                     {
-                        DateTime = formatDate(occuranceObj.StartDate.Value),
+                        DateTime = CommonHelper.FormatDate(occuranceObj.StartDate.Value),
                         TimeZone = _headerTimeZone.StandardName
                     };
 
                     occuranceEvent.End = new DateTimeTimeZone
                     {
-                        DateTime = formatDate(occuranceObj.EndDate.Value),
+                        DateTime = CommonHelper.FormatDate(occuranceObj.EndDate.Value),
                         TimeZone = _headerTimeZone.StandardName
                     };
 
@@ -403,8 +396,8 @@ namespace Avalia.Urdal.API.Services
                     if (eventOccuranceObj != null)
                     {
                         var parameters = new Dictionary<string, object>();
-                        parameters.Add("startdate", formatDate(occuranceObj.StartDate.Value));
-                        parameters.Add("enddate", formatDate(occuranceObj.EndDate.Value));
+                        parameters.Add("startdate", CommonHelper.FormatDate(occuranceObj.StartDate.Value));
+                        parameters.Add("enddate", CommonHelper.FormatDate(occuranceObj.EndDate.Value));
                         parameters.Add("name", occuranceObj.Name); 
                         parameters.Add("description", occuranceObj.Description);
                         parameters.Add("status", appointmentObj.Status);
@@ -694,11 +687,11 @@ namespace Avalia.Urdal.API.Services
                         DateTime? eventEnd = null;
 
                         string recurrentUntil = string.Empty;
-                        string inputString1 = formatDate(recurrentEvent, "yyyy-MM-dd");
+                        string inputString1 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
                         {
-                            recurrentUntil = inputString1 + formatDate(parsedTime1, "HH:mm:ss");
+                            recurrentUntil = inputString1 + CommonHelper.FormatDate(parsedTime1, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventStart = parsedDateTime2;
@@ -706,11 +699,11 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         string recurrentUntil1 = string.Empty;
-                        string inputString2 = formatDate(recurrentEvent, "yyyy-MM-dd");
+                        string inputString2 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
 
                         if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
                         {
-                            recurrentUntil1 = inputString2 + formatDate(parsedTime2, "HH:mm:ss");
+                            recurrentUntil1 = inputString2 + CommonHelper.FormatDate(parsedTime2, "HH:mm:ss");
                             if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                             {
                                 eventEnd = parsedDateTime2;
@@ -857,12 +850,12 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(appointment.StartAt))
                 {
-                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(appointment.StartDate.Value, "yyyy-MM-dd")}T{appointment.StartAt}:00");
+                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(appointment.StartDate.Value, "yyyy-MM-dd")}T{appointment.StartAt}:00");
                 }
 
                 if (!string.IsNullOrEmpty(appointment.EndAt))
                 {
-                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{formatDate(endDate, "yyyy-MM-dd")}T{appointment.EndAt}:00");
+                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{appointment.EndAt}:00");
                 }
 
                 if ((DateTime)appointment.StartDate > endDate)
@@ -873,13 +866,13 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = formatDate(appointment.StartDate.Value, "yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = CommonHelper.FormatDate(appointment.StartDate.Value, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = formatDate(endDate, "yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = CommonHelper.FormatDate(endDate, "yyyy-MM-ddTHH:mm:ss"),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -1054,8 +1047,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", formatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", formatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
@@ -1145,8 +1138,8 @@ namespace Avalia.Urdal.API.Services
 
                 var options = new List<QueryOption>
                 {
-                    new QueryOption("startDateTime", formatDate(startDateTime)),
-                    new QueryOption("endDateTime", formatDate(endDateTime))
+                    new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+                    new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
                 };
 
                 var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
@@ -1160,8 +1153,8 @@ namespace Avalia.Urdal.API.Services
                         bool isNextPageAvailable = true;
                         var queryOptions = new List<QueryOption>
                         {
-                            new QueryOption("startDateTime", formatDate(startDateTime)),
-                            new QueryOption("endDateTime", formatDate(endDateTime))
+                            new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+                            new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
                         };
                         foreach (var query in items.NextPageRequest.QueryOptions)
                         {
@@ -1182,8 +1175,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 queryOptions = new List<QueryOption>
                                 {
-                                    new QueryOption("startDateTime", formatDate(startDateTime)),
-                                    new QueryOption("endDateTime", formatDate(endDateTime))
+                                    new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+                                    new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
                                 };
                                 foreach (var query in items.NextPageRequest.QueryOptions)
                                 {

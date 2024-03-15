@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             string outlookEventId = notification.resourceData.id;
                             var outlookEvent = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
                             //  && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower()
-                            if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
+                            if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook then sync it, this is to avoid duplications
                             {
                                 await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, tenantObj, outlookEventRefObj);
                             }
