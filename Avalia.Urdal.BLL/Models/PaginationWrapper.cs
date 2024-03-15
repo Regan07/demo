@@ -224,7 +224,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Status { get; set; }
         public int? OrderId { get; set; }
+        public int? CustomerId { get; set; }
         public int? ProjectId { get; set; }
+        public int ProjectLeadId { get; set; }
+        public List<int> ProjectLead_Department_Ids { get; set; }
         public List<int> InvoiceToIds { get; set; }
         public List<int> OrderCustomerIds { get; set; }
         public DateTime? InvoiceDateFrom { get; set; }
