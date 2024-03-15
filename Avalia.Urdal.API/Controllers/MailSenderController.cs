@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<int>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                                     [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
                                                     [FromServices] IAuthServices _authServices,
+                                                    [FromServices] IDefaultMailContentServices defaultMailContentServices,
                                                     MailSentHistoryWrapper share, [FromServices] ILeadService leadService)
         {
             try
@@ -48,6 +49,13 @@ namespace Avalia.Urdal.API.Controllers
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 int userId = _authServices.GetUserId();
                 var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
+
+                if (share.ModuleId > 0 && share.RecordId > 0)
+                {
+                    share.Body = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Body, share.ModuleId, share.RecordId);
+                    share.Subject = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Subject, share.ModuleId, share.RecordId);
+                }
+
                 if (mailTemplateObj != null)
                 {
                     if (share.ModuleId == (int) ModuleIdConstants.LEAD && mailTemplateObj.Lead_Status_Change_Automatically == true)
