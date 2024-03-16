@@ -77,23 +77,6 @@ namespace Avalia.Urdal.API.Services
             return messages;
         }
 
-        private DateTime UnixTimeStampToDateTime(double unixTimeStamp)
-        {
-            // Unix timestamp is seconds past epoch
-            DateTime dtDateTime = new DateTime(1970, 1, 1, 0, 0, 0, 0, System.DateTimeKind.Utc);
-            dtDateTime = dtDateTime.AddSeconds(unixTimeStamp).ToLocalTime();
-            return dtDateTime;
-        }
-
-        private int DateTimeToUnixTimeStamp(DateTime dateTime)
-        {
-            // Unix timestamp is seconds past epoch
-            DateTimeOffset dto = new DateTimeOffset(dateTime);
-            var unixTime = (int)dto.ToUnixTimeSeconds();
-
-            return unixTime;
-        }
-
         private SmsViewModel mapSmsToView(ClickSendSms item)
         {
             SmsViewModel smsView = new SmsViewModel();
@@ -101,7 +84,7 @@ namespace Avalia.Urdal.API.Services
             double dateTicks = 0;
             if (double.TryParse(item.date, out dateTicks))
             {
-                smsView.DateSent = UnixTimeStampToDateTime(dateTicks);
+                smsView.DateSent = CommonHelper.UnixTimeStampToDateTime(dateTicks);
             }
             smsView.Status = item.status;
             smsView.To = item.to;
@@ -141,14 +124,14 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(sms.ScheduleType))
                     {
                         DateTime? scheduleTime = null;
-                        if (sms.ScheduleType == "specific_time")
+                        if (sms.ScheduleType == Constants.SCHEDULED_NOTIFICATION_BY_SPECiFIC_TIME)
                         {
                             if (sms.SendAtSpecificTime != null)
                             {
                                 scheduleTime = sms.SendAtSpecificTime;
                             }
                         } 
-                        else if (sms.ScheduleType == "after_hours")
+                        else if (sms.ScheduleType == Constants.SCHEDULED_NOTIFICATION_BY_AFTER_HOURS)
                         {
                             if (sms.SendAfterHours != null && sms.SendAfterHours >= 0)
                             {
@@ -158,7 +141,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (scheduleTime != null)
                         {
-                            composeSms.schedule = DateTimeToUnixTimeStamp((DateTime)scheduleTime);
+                            composeSms.schedule = CommonHelper.DateTimeToUnixTimeStamp((DateTime)scheduleTime);
                         }
                     }
 
