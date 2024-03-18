@@ -3733,7 +3733,16 @@ namespace Avalia.Urdal.API.Services
             stock.ProductId = order.Product_Id ?? 0;
             stock.WarehouseId = order.WarehouseId ?? 0;
             stock.LocationId = order.LocationId ?? 0;
-            stock.BatchNumber = order.BatchNumber;
+
+            if (!string.IsNullOrEmpty(order.BatchNumber))
+            {
+                var deserializeItems = JsonConvert.DeserializeObject<List<string>>(order.BatchNumber);
+                if (deserializeItems.Any())
+                {
+                    string batches = string.Join(", ", deserializeItems);
+                    stock.BatchNumber = batches;
+                }
+            }
             stock.Qty = receivedQty;
             stock.Date = DateTime.Now;
             stock.Type = Constants.CUSTOMER;
