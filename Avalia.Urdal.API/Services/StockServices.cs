@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -246,7 +247,17 @@ namespace Avalia.Urdal.API.Services
                                             var getOnStock = getListOfQty.Sum(x => x.ReceivedQty + x.AdjustedQty);
                                             // var getListOnCustomerOrder = getAllOrderMaterials.Where(x => !x.IsApproved && x.ProductId == entry.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && x.BatchNumber == batch.Key);
 
-                                            var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
+                                            var getListOnCustomerOrderPerBatch = getAllOrderMaterials
+                                                                                            .Select(x => new
+                                                                                                {
+                                                                                                    x.Qty,
+                                                                                                    x.Product_Id,
+                                                                                                    x.WarehouseId,
+                                                                                                    x.LocationId,
+                                                                                                    BatchNumbers = !string.IsNullOrEmpty(x.BatchNumber) ? JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList() : new List<string>()
+                                                                                            })
+                                                                                            .Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && x.BatchNumbers.Contains(batch.Key));
+
                                             var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
 
                                             //if (getOnStock > 0)
@@ -2314,14 +2325,14 @@ namespace Avalia.Urdal.API.Services
                 var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                 if (locationChange.MoveAllReservedQty && locationChange.ProductId > 0)
                 {
-                    if (locationChange.Qty < onCustomerQty)
+                    if (locationChange.Qty <= onCustomerQty)
                     {
                         locationChange.Qty = onCustomerQty;
                     }
 
-                    if (locationChange.OnStock < locationChange.Qty)
+                    if (locationChange.Qty <= 0)
                     {
-                        throw new Exception("Not having enough reserved stock to move to the new location!");
+                        throw new Exception("Not having enough reserved stock to move to the new location! Please adjust the qty entered.");
                     }
 
                     var overviewIds = getListOnCustomerOrder.Select(x => x.Id);
@@ -2343,10 +2354,19 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    var remainingQty = locationChange.Qty - onCustomerQty;
-                    if (remainingQty > 0)
+                    var availableStock = locationChange.OnStock + onCustomerQty;
+                    var qtyToBVerified = availableStock - locationChange.Qty;
+                    if (qtyToBVerified >= 0)
                     {
-                        locationChange.Qty = remainingQty;
+                        var remainingQty = availableStock - qtyToBVerified;
+                        if (remainingQty > 0)
+                        {
+                            locationChange.Qty = remainingQty;
+                        }
+                        else
+                        {
+                            throw new Exception("No Qty to move to the new location due to reservation!");
+                        }
                     }
                     else
                     {
@@ -2369,10 +2389,10 @@ namespace Avalia.Urdal.API.Services
             }
             itemSaveModel.PickedQty = locationChange.Qty;
             itemSaveModel.PickedOrders = new List<WarehouseAdjustOrder>() { new WarehouseAdjustOrder() { OrderItemId = orderItemId, LocationId = locationChange.FromLocationId,
-                PickedQty = locationChange.Qty, ProductId = locationChange.ProductId } };
+                PickedQty = locationChange.Qty, ProductId = locationChange.ProductId, BatchNumber = locationChange.BatchNumber } };
             itemSaveModel.AdjustOrder = new WarehouseAdjustOrder() { LocationId = locationChange.FromLocationId, OrderItemId = orderItemId };
             itemSaveModel.ReceivedOrders = new List<WarehouseReceivedOrder>() { new WarehouseReceivedOrder() { ProductId = locationChange.ProductId, ReceivedQty = locationChange.Qty,
-                WarehouseId = locationChange.WarehouseId, LocationId = locationChange.ToLocationId } };
+                WarehouseId = locationChange.WarehouseId, LocationId = locationChange.ToLocationId, BatchNumber = locationChange.BatchNumber} };
             warehouseOrderItems.Add(itemSaveModel);
             foreach (var item in warehouseOrderItems)
             {
