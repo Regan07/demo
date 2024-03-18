@@ -623,19 +623,19 @@ namespace Avalia.Urdal.API.Services
                     }
                     decimal costValue = 0;
                     decimal productStock = 0;
-                    //foreach (var currentReceivedItem in currentReceivedItems)
-                    //{
-                    //    decimal receivedQties = currentReceivedItem.ReceivedQty;
-                    //    decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                    //    var stock = receivedQties + adjustedQties;
-                    //    // if (stock > 0)
-                    //    {
-                    //        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                    //        costValue += costValue + (stock * costPrice);
-                    //        productStock = productStock + stock;
-                    //    }
-                    //}
-                    productStock = item.OnStock;
+                    foreach (var currentReceivedItem in currentReceivedItems)
+                    {
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                        var stock = receivedQties + adjustedQties;
+                        if (stock > 0)
+                        {
+                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            costValue += costValue + (stock * costPrice);
+                            productStock = productStock + stock;
+                        }
+                    }
+                   // productStock = item.OnStock;
                     
                     if (requestModel.ReportDate != null)
                     {

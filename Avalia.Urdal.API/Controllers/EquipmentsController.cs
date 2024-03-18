@@ -728,7 +728,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Equipment_Id = checklistItem.Equipment_Id;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
-                    checklist.ChecklistModule = 3;
+                    checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;
                     // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     checklist.Updated_On = checklistItem.Updated_On;
@@ -1730,7 +1730,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_profile/{equipment_id}")]
-        public async Task<ActionResult<string>> ImportExcel([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
+        public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int equipment_id)
         {
             var obj = await _dBRepository.GetById(equipment_id);
             if (obj != null)
