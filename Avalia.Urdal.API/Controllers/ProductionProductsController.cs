@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                             } 
                             else if (columnIndex == 1)
                             {
-                                model.Product_Name = column;
+                                model.Description = column;
                             }
                             else if (columnIndex == 2)
                             {
@@ -270,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
                             model.Product_Number = cells[$"A{row}"].Text;
                         }
                         {
-                            model.Product_Name = cells[$"B{row}"].Text;
+                            model.Description = cells[$"B{row}"].Text;
                         }
                         {
                             model.Quantity = CommonHelper.ParseStringToDecimal(cells[$"C{row}"].Text);
@@ -308,7 +308,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         productionProduct.Product_Id = productObj.Id;
                         productionProduct.Quantity = item.Quantity;
-                        // productionProduct.Comments = item.Comments;
+                        productionProduct.Description = item.Description;
                         productionProduct.Order_Id = order_id;
 
                         if (productionProduct.Id == 0)
