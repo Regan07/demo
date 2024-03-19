@@ -1,0 +1,5 @@
+-- UPDATE existing translations even if they have norwegian translations. Like corrections
+UPDATE [dbo].[Translation] SET [No_Value] = N'Dagspris eks. MVA' WHERE [SectionKey] = 'rentalReport' AND [Key] = 'dayTotalPrice' AND [No_Value] = 'Totalt dagsleie eks. MVA';
+UPDATE [dbo].[Translation] SET [No_Value] = N'Månedspris eks. MVA' WHERE [SectionKey] = 'rentalReport' AND [Key] = 'monthlyTotalPrice' AND [No_Value] = 'Totalt månedsleie eks. MVA';
+UPDATE [dbo].[Translation] SET [No_Value] = N'Engangspris eks. MVA' WHERE [SectionKey] = 'rentalReport' AND [Key] = 'oneTimeTotalPrice' AND [No_Value] = 'Engangs pris eks. MVA';
+UPDATE [dbo].[Translation] SET [No_Value] = N'Ukespris eks. MVA' WHERE [SectionKey] = 'rentalReport' AND [Key] = 'weeklyTotalPrice' AND [No_Value] = 'Totalt ukesleie eks. MVA';
