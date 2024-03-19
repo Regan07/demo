@@ -212,16 +212,13 @@ namespace Avalia.Urdal.API.Controllers
                 // Splitting lines by newline character
                 string[] lines = content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
-                // Printing column headers
-                string[] headers = lines[0].Split('\t');
-
-                if (headers.Length == 3)
+                // Printing records and columns
+                for (int i = 0; i < lines.Length; i++)
                 {
-                    // Printing records and columns
-                    for (int i = 1; i < lines.Length; i++)
+                    ProductionProductViewModel model = new ProductionProductViewModel();
+                    string[] columns = lines[i].Split('\t');
+                    if (columns.Length == 3)
                     {
-                        ProductionProductViewModel model = new ProductionProductViewModel();
-                        string[] columns = lines[i].Split('\t');
                         var columnIndex = 0;
                         foreach (string column in columns)
                         {
