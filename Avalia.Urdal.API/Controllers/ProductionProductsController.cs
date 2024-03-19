@@ -257,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 1;//start from the 2nd row
+                int row = 0;//start from the 2nd row
 
                 while (read)
                 {
