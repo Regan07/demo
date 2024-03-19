@@ -163,6 +163,7 @@ namespace Avalia.Urdal.API.Services.Production
                         ProductionItem productionItem = new ProductionItem();
                         productionItem.Items = new List<ProductionOrderItemViewModel>();
                         productionItem.Id = item.Id;
+                        productionItem.Description = item.Description;
                         productionItem.Product_Id = product.Id;
                         productionItem.Product_Barcode = product.Barcode;
                         productionItem.Product_Number = product.Number;
