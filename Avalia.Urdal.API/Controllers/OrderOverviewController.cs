@@ -89,6 +89,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_view_for_rental/{order_id}")]
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetViewForRental(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
+
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
+
+            list = list.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
+            return list;
+        }
+
+        [HttpPost]
         [Route("generate_xlsx/{order_id}")]
         public async Task<ActionResult<string>> GenerateXlsxReport(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
