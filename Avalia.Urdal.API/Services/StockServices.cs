@@ -2471,24 +2471,24 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     fromLocationId = sourceObj.LocationId;
                                 }
-                            }
-                            if (recOrder.LocationId != 0)
-                            {
-                                WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
-                                receivedOrder.OrderItemId = item.Id;
-                                receivedOrder.LocationId = recOrder.LocationId;
-                                receivedOrder.ProductId = item.ProductId;
-                                receivedOrder.WarehouseId = locationChange.WarehouseId;
-                                receivedOrder.BatchNumber = recOrder.BatchNumber;
-                                receivedOrder.ReceivedQty = recOrder.ReceivedQty;
-                                receivedOrder.AdjustedQty = 0;
-                                receivedOrder.ReceivedOn = DateTime.Now;
-                                receivedOrder.CostPrice = recOrder.CostPrice;
-                                receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
-                                receivedOrder.Discounted = recOrder.Discounted;
-                                receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
-                                await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
-                                await _receivedOrdersManipulations.Add(receivedOrder);
+
+                                if (recOrder.LocationId != 0 && sourceObj != null)
+                                {
+                                    WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
+                                    receivedOrder = MapModel(sourceObj);
+                                    receivedOrder.Id = 0;
+                                    receivedOrder.OrderItemId = item.Id;
+                                    receivedOrder.LocationId = recOrder.LocationId;
+                                    receivedOrder.ProductId = item.ProductId;
+                                    receivedOrder.WarehouseId = locationChange.WarehouseId;
+                                    receivedOrder.BatchNumber = recOrder.BatchNumber;
+                                    receivedOrder.ReceivedQty = recOrder.ReceivedQty;
+                                    receivedOrder.AdjustedQty = 0;
+                                    receivedOrder.ReceivedOn = DateTime.Now;
+                                    receivedOrder.SupplierId = 0;
+                                    await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
+                                    await _receivedOrdersManipulations.Add(receivedOrder);
+                                }
                             }
                         }
                     }
