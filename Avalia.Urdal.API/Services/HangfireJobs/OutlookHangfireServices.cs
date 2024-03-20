@@ -533,6 +533,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 appointment.Description = eventObj.Body.Content ?? appointment.Description;
             }
 
+            appointment.IsAllDayEvent = eventObj.IsAllDay;
+
             if(eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
             {
                 appointment.MeetingLocation = eventObj.Location.DisplayName;

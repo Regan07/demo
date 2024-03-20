@@ -320,7 +320,13 @@ namespace Avalia.Urdal.API.Services
         {
             var _graphClient = getClient(accessToken);
 
-            var eventObj = await _graphClient.Me.Calendar.Events[id].Request().GetAsync();
+            // Create the request headers with Prefer header set to IdType=ImmutableId
+            var requestHeaders = new List<HeaderOption>
+            {
+                new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+            };
+
+            var eventObj = await _graphClient.Me.Calendar.Events[id].Request(requestHeaders).GetAsync();
             return eventObj;
         }
 
@@ -332,12 +338,18 @@ namespace Avalia.Urdal.API.Services
             if (_graphClient != null)
             {
 
-                var options = new List<QueryOption>{};
+                var options = new List<QueryOption> { };
 
                 // Filter query
                 var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
 
-                var items = await _graphClient.Me.Events.Request().Filter(filterQuery).GetAsync();
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                var items = await _graphClient.Me.Events.Request(requestHeaders).Filter(filterQuery).GetAsync();
                 if (items != null)
                 {
 
@@ -346,7 +358,7 @@ namespace Avalia.Urdal.API.Services
                     if (items.NextPageRequest != null)
                     {
                         bool isNextPageAvailable = true;
-                        var queryOptions = new List<QueryOption>{};
+                        var queryOptions = new List<QueryOption> { };
                         foreach (var query in items.NextPageRequest.QueryOptions)
                         {
                             queryOptions.Add(new QueryOption(query.Name, query.Value));
@@ -364,7 +376,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                queryOptions = new List<QueryOption>{};
+                                queryOptions = new List<QueryOption> { };
                                 foreach (var query in items.NextPageRequest.QueryOptions)
                                 {
                                     queryOptions.Add(new QueryOption(query.Name, query.Value));
@@ -394,7 +406,7 @@ namespace Avalia.Urdal.API.Services
                      new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
                 };
 
-                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).Header("Prefer", "IdType=\"ImmutableId\"").GetAsync();
                 if (result.Count > 0)
                 {
                     eventsList.AddRange(result.ToList());

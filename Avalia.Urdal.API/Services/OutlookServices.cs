@@ -1028,7 +1028,13 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                obj = await _graphClient.Me.Calendar.Events.Request().AddAsync(obj);
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                obj = await _graphClient.Me.Calendar.Events.Request(requestHeaders).AddAsync(obj);
                 return obj;
             }
 
@@ -1098,7 +1104,13 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                var obj = await _graphClient.Me.Calendar.Events[eventId].Request().GetAsync();
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                var obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).GetAsync();
                 return obj;
             }
 
@@ -1111,7 +1123,13 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                obj = await _graphClient.Me.Calendar.Events[eventId].Request().UpdateAsync(obj);
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).UpdateAsync(obj);
                 return obj;
             }
 
@@ -1124,7 +1142,13 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                await _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync();
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).DeleteAsync();
             }
         }
 
