@@ -39,6 +39,7 @@ namespace Avalia.Urdal.BLL.Models.Production
     {
         public int Id { get; set; }
         public int Product_Id { get; set; }
+        public string Description { get; set; }
         public string Product_Name { get; set; }
         public string Product_Number { get; set; }
         public string Product_Barcode { get; set; }
@@ -246,6 +247,7 @@ namespace Avalia.Urdal.BLL.Models.Production
     {
         public string Product_Number { get; set; }
         public string Product_Name { get; set; }
+        public string Product_Description { get; set; }
         public DateTime? Date { get; set; }
         public int Type { get; set; } //1 - normal history , 2 - return production history
         public string History { get; set; }
