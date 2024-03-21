@@ -126,6 +126,14 @@ namespace Avalia.Urdal.BLL.Models
         public bool IsDocument { get; set; }
     }
 
+    public class SharePointItemThumbnail
+    {
+        public string Small { get; set; }
+        public string Medium { get; set; }
+        public string Large { get; set; }
+
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }
@@ -142,6 +150,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool Is_Document { get; set; }
         public DateTime? LastModifiedDateTime { get; set; }
         public string ParentFolderId { get; set; }
+        public SharePointItemThumbnail Thumbnail { get; set; }
     }
 
     public class SharePointDocumentVersion
