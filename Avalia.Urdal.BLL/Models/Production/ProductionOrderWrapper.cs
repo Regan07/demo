@@ -44,6 +44,7 @@ namespace Avalia.Urdal.BLL.Models.Production
     {
         public int Id { get; set; }
         public int Product_Id { get; set; }
+        public int? Workflow_Id { get; set; }
         public string Description { get; set; }
         public string Product_Name { get; set; }
         public string Product_Number { get; set; }
