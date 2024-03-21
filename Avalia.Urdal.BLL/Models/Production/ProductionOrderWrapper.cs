@@ -34,6 +34,11 @@ namespace Avalia.Urdal.BLL.Models.Production
         public List<ProductionOrderItemViewModel> Items { get; set; }
     }
 
+    public class ProductionItemSimplifiedWithWorkFlowId : ProductionItemSimplified
+    {
+        public int? Workflow_Id { get; set; }
+    }
+
 
     public class ProductionItem
     {

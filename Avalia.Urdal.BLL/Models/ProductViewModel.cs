@@ -83,8 +83,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? SaleOrder_Number { get; set; }
         public string SaleOrder_Responsible { get; set; }
         public string SaleOrder_Participant { get; set; }
-        public List<ProductionItemSimplified> Started_Products { get; set; }
-        public List<ProductionItemSimplified> Not_Started_Products { get; set; }
+        public List<ProductionItemSimplifiedWithWorkFlowId> Started_Products { get; set; }
+        public List<ProductionItemSimplifiedWithWorkFlowId> Not_Started_Products { get; set; }
     }
 
     public class ProductionProductForProductionOrderWithSaleOrder
