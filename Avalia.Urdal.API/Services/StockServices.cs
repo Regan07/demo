@@ -631,7 +631,7 @@ namespace Avalia.Urdal.API.Services
                         if (stock > 0)
                         {
                             decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue += costValue + (stock * costPrice);
+                            costValue += stock * costPrice;
                             productStock = productStock + stock;
                         }
                     }
