@@ -1251,7 +1251,8 @@ namespace Avalia.Urdal.API.Services
                 foreach (var receivedOrder in receivedOrders)
                 {
                     var viewModel = _mapper.Map<WarehouseReceivedOrderViewModel>(receivedOrder);
-                    viewModel.ReceivedQty = (decimal)(viewModel.ReceivedQty > 0 ? viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
+
+                    viewModel.ReceivedQty = (decimal)(viewModel.ReceivedQty > 0 ? (viewModel.UnitQty != null && viewModel.UnitQty > 0 ? viewModel.ReceivedQty / viewModel.UnitQty : 0) : 0);
                     var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
                     if (locationObj != null)
                     {
