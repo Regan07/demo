@@ -2471,3 +2471,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'permissions', N'deleteOwn', N'Delete own', N'Delete own', N'Delete own', N'Delete own')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'deleteOthers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'permissions', N'deleteOthers', N'Delete others', N'Delete others', N'Delete others', N'Delete others')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'editOthers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'permissions', N'editOthers', N'Edit others', N'Edit others', N'Edit others', N'Edit others')
+END;

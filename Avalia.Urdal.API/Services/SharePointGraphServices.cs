@@ -587,7 +587,8 @@ namespace Avalia.Urdal.API.Services
 
             var queryOptions = new List<QueryOption>()
             {
-                new QueryOption("expand", "listItem")
+                new QueryOption("expand", "listItem"),
+                new QueryOption("expand", "thumbnails")
             };
 
 
@@ -662,6 +663,27 @@ namespace Avalia.Urdal.API.Services
 
                     //to get thumbnails of the files
                     //var thumbNails = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Thumbnails.Request().GetAsync().Result;
+                }
+
+                if (item.Thumbnails != null && item.Thumbnails.Any())
+                {
+                    var thumbnail = item.Thumbnails.FirstOrDefault();
+                    if (thumbnail != null)
+                    {
+                        sharePointItem.Thumbnail = new SharePointItemThumbnail();
+                        if (thumbnail.Small != null)
+                        {
+                            sharePointItem.Thumbnail.Small = thumbnail.Small.Url;
+                        }
+                        if (thumbnail.Medium != null)
+                        {
+                            sharePointItem.Thumbnail.Medium = thumbnail.Medium.Url;
+                        }
+                        if (thumbnail.Large != null)
+                        {
+                            sharePointItem.Thumbnail.Large = thumbnail.Large.Url;
+                        }
+                    }
                 }
 
                 if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
