@@ -80,6 +80,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Sum_Ex_Vat { get; set; }
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
+
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
     }
 
 }

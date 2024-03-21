@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -401,89 +402,94 @@ namespace Avalia.Urdal.API.Services
                                         equipment.DueDate = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
                                     }
                                 }
-                                var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
+                                //var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
 
-                                var rentalEquipmentOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
-                                if (rentalEquipmentOrderOverviews != null && rentalEquipmentOrderOverviews.Any())
-                                {
-                                    equipment.Total = rentalEquipmentOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 20428, 20668
+                                //var rentalEquipmentOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
+                                //if (rentalEquipmentOrderOverviews != null && rentalEquipmentOrderOverviews.Any())
+                                //{
+                                //    equipment.Total = rentalEquipmentOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 20428, 20668
 
-                                    if (rentalEquipmentProducts != null && rentalEquipmentProducts.Any())
-                                    {
-                                        var rentalEquipmentRecurringProducts = rentalEquipmentProducts.Where(x => x.IsRecurring == true);
+                                //    if (rentalEquipmentProducts != null && rentalEquipmentProducts.Any())
+                                //    {
+                                //        var rentalEquipmentRecurringProducts = rentalEquipmentProducts.Where(x => x.IsRecurring == true);
 
-                                        if (rentalEquipmentRecurringProducts != null && rentalEquipmentRecurringProducts.Any())
-                                        {
-                                            var rentalEquipmentRecurringProductIds = rentalEquipmentRecurringProducts.Select(x => x.Id).ToList();
+                                //        if (rentalEquipmentRecurringProducts != null && rentalEquipmentRecurringProducts.Any())
+                                //        {
+                                //            var rentalEquipmentRecurringProductIds = rentalEquipmentRecurringProducts.Select(x => x.Id).ToList();
 
-                                            var rentalEquipmentRecurringProductOrderOverviews = rentalEquipmentOrderOverviews.Where(x => x.EquipmentRentalProductId != null && rentalEquipmentRecurringProductIds.Contains(x.EquipmentRentalProductId ?? 0));
+                                //            var rentalEquipmentRecurringProductOrderOverviews = rentalEquipmentOrderOverviews.Where(x => x.EquipmentRentalProductId != null && rentalEquipmentRecurringProductIds.Contains(x.EquipmentRentalProductId ?? 0));
 
-                                            if (rentalEquipmentRecurringProductOrderOverviews != null && rentalEquipmentRecurringProductOrderOverviews.Any())
-                                            {
-                                                var firstLineQty = rentalEquipmentRecurringProductOrderOverviews.FirstOrDefault().Qty ?? 0;
-                                                equipment.IsQtyVaries = !rentalEquipmentRecurringProductOrderOverviews.All(x => x.Qty == firstLineQty); // 20668
-                                            }
-                                        }
-                                    }
-                                }
+                                //            if (rentalEquipmentRecurringProductOrderOverviews != null && rentalEquipmentRecurringProductOrderOverviews.Any())
+                                //            {
+                                //                var firstLineQty = rentalEquipmentRecurringProductOrderOverviews.FirstOrDefault().Qty ?? 0;
+                                //                equipment.IsQtyVaries = !rentalEquipmentRecurringProductOrderOverviews.All(x => x.Qty == firstLineQty); // 20668
+                                //            }
+                                //        }
+                                //    }
+                                //}
 
                                 //other order lines that are not from rental
-                                var otherLinesFromOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId && (x.EquipmentRentalId == null || x.EquipmentRentalId == 0) && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
-                                if(otherLinesFromOrderOverviews != null && otherLinesFromOrderOverviews.Any())
+                                var linesFromOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId
+                                                                                                && (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                                                && x.Is_Excluded != true
+                                                                                                && x.Is_Excluded_From_Invoice != true
+                                                                                                && (x.PackageId == null || x.PackageId == 0)
+                                                                                                && (x.MainPackageId == null || x.MainPackageId == 0));
+                                if(linesFromOrderOverviews != null && linesFromOrderOverviews.Any())
                                 {
-                                    equipment.Total = equipment.Total + otherLinesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
+                                    equipment.Total = linesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
                                 }
 
-                                if (rentalEquipmentProducts != null)
-                                {
-                                    var groupByRentalType = rentalEquipmentProducts.OrderBy(x => x.RentalType).GroupBy(x => x.RentalType);
-                                    var getTypesValue = groupByRentalType.Select(x => x.Key).ToList();
-                                    equipment.RentalTypesForOneTime = new List<RentalTypeForOneTime>();
+                                //if (rentalEquipmentProducts != null)
+                                //{
+                                //    var groupByRentalType = rentalEquipmentProducts.OrderBy(x => x.RentalType).GroupBy(x => x.RentalType);
+                                //    var getTypesValue = groupByRentalType.Select(x => x.Key).ToList();
+                                //    equipment.RentalTypesForOneTime = new List<RentalTypeForOneTime>();
 
-                                    foreach (var oneTimeType in allRentalTypesOneTime)
-                                    {
-                                        RentalTypeForOneTime oneTimeObj = new RentalTypeForOneTime();
-                                        oneTimeObj.TypeName = oneTimeType.Name;
-                                        oneTimeObj.Type = oneTimeType.Value;
-                                        oneTimeObj.Amount = 0;
-                                        equipment.RentalTypesForOneTime.Add(oneTimeObj);
-                                    }
+                                //    foreach (var oneTimeType in allRentalTypesOneTime)
+                                //    {
+                                //        RentalTypeForOneTime oneTimeObj = new RentalTypeForOneTime();
+                                //        oneTimeObj.TypeName = oneTimeType.Name;
+                                //        oneTimeObj.Type = oneTimeType.Value;
+                                //        oneTimeObj.Amount = 0;
+                                //        equipment.RentalTypesForOneTime.Add(oneTimeObj);
+                                //    }
 
-                                    foreach (var rentalType in groupByRentalType)
-                                    {
-                                        var getTypeObj = rentalType.FirstOrDefault();
-                                        if (getTypeObj != null)
-                                        {
-                                            if (getTypeObj.IsRecurring == true)
-                                            {
-                                                decimal totalPerDay = 0;
-                                                foreach (var item in rentalType)
-                                                {
-                                                    decimal qty = item.Qty ?? 0;
-                                                    decimal price = item.PriceExVat ?? 0;
-                                                    totalPerDay = totalPerDay + ((decimal)qty * price);
-                                                }
-                                                equipment.PerDay = totalPerDay;
-                                            }
-                                            else
-                                            {
-                                                var updatePriceDataIndex = equipment.RentalTypesForOneTime.FindIndex(x => x.Type == getTypeObj.RentalType);
-                                                if (updatePriceDataIndex != -1)
-                                                {
-                                                    decimal totalPerDay = 0;
-                                                    foreach (var item in rentalType)
-                                                    {
-                                                        decimal qty = item.Qty ?? 0;
-                                                        decimal price = item.PriceExVat ?? 0;
-                                                        totalPerDay = totalPerDay + ((decimal)qty * price);
-                                                    }
-                                                    equipment.RentalTypesForOneTime[updatePriceDataIndex].Amount = totalPerDay;// (decimal)rentalType.Sum(x => x.PriceExVat * x.Qty);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
+                                //    foreach (var rentalType in groupByRentalType)
+                                //    {
+                                //        var getTypeObj = rentalType.FirstOrDefault();
+                                //        if (getTypeObj != null)
+                                //        {
+                                //            if (getTypeObj.IsRecurring == true)
+                                //            {
+                                //                decimal totalPerDay = 0;
+                                //                foreach (var item in rentalType)
+                                //                {
+                                //                    decimal qty = item.Qty ?? 0;
+                                //                    decimal price = item.PriceExVat ?? 0;
+                                //                    totalPerDay = totalPerDay + ((decimal)qty * price);
+                                //                }
+                                //                equipment.PerDay = totalPerDay;
+                                //            }
+                                //            else
+                                //            {
+                                //                var updatePriceDataIndex = equipment.RentalTypesForOneTime.FindIndex(x => x.Type == getTypeObj.RentalType);
+                                //                if (updatePriceDataIndex != -1)
+                                //                {
+                                //                    decimal totalPerDay = 0;
+                                //                    foreach (var item in rentalType)
+                                //                    {
+                                //                        decimal qty = item.Qty ?? 0;
+                                //                        decimal price = item.PriceExVat ?? 0;
+                                //                        totalPerDay = totalPerDay + ((decimal)qty * price);
+                                //                    }
+                                //                    equipment.RentalTypesForOneTime[updatePriceDataIndex].Amount = totalPerDay;// (decimal)rentalType.Sum(x => x.PriceExVat * x.Qty);
+                                //                }
+                                //            }
+                                //        }
+                                //    }
+                                //}
+                                //var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
                                 // equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
                                 
 
