@@ -21,6 +21,7 @@ using Avalia.Urdal.API.Services;
 using Microsoft.Graph;
 using Avalia.Urdal.DTO.Projections;
 using ProcessDrive.Libs.PDOData.Models;
+using Hangfire;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -131,6 +132,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        [AutomaticRetry(Attempts = 0)]
         public async Task SyncEventsBetweenTwoDates(string userName, string domain, DateTime startDateTime, DateTime endDateTime)
         {
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain.ToLower().Trim() == domain.ToLower().Trim());
@@ -144,7 +146,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (outlookEvents != null && outlookEvents.Any())
                     {
-                        foreach(var outlookEvent in outlookEvents)
+                        foreach (var outlookEvent in outlookEvents)
                         {
                             var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(outlookEvent.Id, 0);
                             var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);

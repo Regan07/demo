@@ -326,55 +326,58 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime)
         {
-            var _graphClient = getClient(accessToken);
-
             var events = new List<Microsoft.Graph.Event>();
-            if (_graphClient != null)
+            try
             {
-
-                var options = new List<QueryOption>{};
-
-                // Filter query
-                var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
-
-                var items = await _graphClient.Me.Events.Request().Filter(filterQuery).GetAsync();
-                if (items != null)
+                var _graphClient = getClient(accessToken);
+                if (_graphClient != null)
                 {
+                    // Filter query
+                    var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
 
-                    events.AddRange(items.CurrentPage.ToList());
-
-                    if (items.NextPageRequest != null)
+                    var items = await _graphClient.Me.Events.Request().Filter(filterQuery).GetAsync();
+                    if (items != null)
                     {
-                        bool isNextPageAvailable = true;
-                        var queryOptions = new List<QueryOption>{};
-                        foreach (var query in items.NextPageRequest.QueryOptions)
+
+                        events.AddRange(items.CurrentPage.ToList());
+
+                        if (items.NextPageRequest != null)
                         {
-                            queryOptions.Add(new QueryOption(query.Name, query.Value));
-                        }
-                        while (isNextPageAvailable)
-                        {
-                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).Filter(filterQuery).GetAsync();
-
-
-                            events.AddRange(nextPageItems.CurrentPage.ToList());
-
-                            if (nextPageItems.NextPageRequest == null)
+                            bool isNextPageAvailable = true;
+                            var queryOptions = new List<QueryOption> { };
+                            foreach (var query in items.NextPageRequest.QueryOptions)
                             {
-                                isNextPageAvailable = false;
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
                             }
-                            else
+                            while (isNextPageAvailable)
                             {
-                                queryOptions = new List<QueryOption>{};
-                                foreach (var query in items.NextPageRequest.QueryOptions)
+                                var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
+
+
+                                events.AddRange(nextPageItems.CurrentPage.ToList());
+
+                                if (nextPageItems.NextPageRequest == null)
                                 {
-                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                    isNextPageAvailable = false;
+                                }
+                                else
+                                {
+                                    queryOptions = new List<QueryOption> { };
+                                    foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
+                                    {
+                                        queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            catch
+            {
 
+            }
+            
             return events;
 
         }
