@@ -644,6 +644,7 @@ namespace Avalia.Urdal.API.Services
                 sharePointItem.Id = item.Id;
                 sharePointItem.Name = item.Name;
                 sharePointItem.WebUrl = item.WebUrl;
+                sharePointItem.Size = item.Size;
 
                 if (item.Folder != null)
                 {
