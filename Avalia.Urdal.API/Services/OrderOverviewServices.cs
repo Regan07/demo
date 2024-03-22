@@ -831,7 +831,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.BatchNumber = orderProduct.BatchNumber;
             orderOverview.WarehouseId = orderProduct.WarehouseId;
             orderOverview.LocationId = orderProduct.LocationId;
-
+            
             // set the default warehouse and location, if not set from web
             if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
                     && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
@@ -841,6 +841,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
                     orderOverview.LocationId = defaultWarehouseAndLocation.LocationId;
+                }
+            }
+
+            // #21078 preventing invalid warehouse & location combination saved on order overview
+            if ((orderOverview.LocationId != null && orderOverview.LocationId > 0) 
+                    && (orderOverview.WarehouseId != null && orderOverview.WarehouseId > 0))
+            {
+                var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == orderOverview.LocationId);
+                if (locationObj != null)
+                {
+                    if (locationObj.WarehouseId != orderOverview.WarehouseId)
+                    {
+                        orderOverview.LocationId = 0;
+                    }
                 }
             }
 
@@ -1903,7 +1917,9 @@ namespace Avalia.Urdal.API.Services
             var allStocks = allStocksEnum.ToList();
             foreach (var orderOverview in orderOverviews)
             {
-                if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && orderOverview.WarehouseId != null && orderOverview.LocationId != null && orderOverview.WarehouseId != 0 && orderOverview.LocationId != 0)
+                if ((orderOverview.Product_Id != null && orderOverview.Product_Id != 0) 
+                        && (orderOverview.WarehouseId != null && orderOverview.WarehouseId != 0) 
+                        && (orderOverview.LocationId != null && orderOverview.LocationId != 0))
                 {
                     var stockObj = allStocks.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
                     if (stockObj == null)
