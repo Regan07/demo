@@ -489,15 +489,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{order_id}")]
-        public async Task<ActionResult<List<OrderOverview>>> BulkSave(int order_id,
+        public async Task<ActionResult<List<OrderOverview>>> BulkSave(
+            [FromBody] IDBRepository<WarehouseLocation> warehouseLocationRepo,
+            int order_id,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderObj = await _ordersRepository.GetById(order_id);
-            if (items != null && items.Count > 0)
+            if (items != null && items.Any())
             {
+                var allWarehouseLocations = await warehouseLocationRepo.GetAll();
+
                 int orderIndex = 0;
                 foreach (var orderviewItem in items)
                 {
@@ -506,6 +510,21 @@ namespace Avalia.Urdal.API.Controllers
                     item.Order_Index = orderIndex;
 
                     item.Order_Id = order_id;
+
+                    // #21078 preventing invalid warehouse & location combination saved on order overview
+                    if ((item.LocationId != null && item.LocationId > 0)
+                            && (item.WarehouseId != null && item.WarehouseId > 0))
+                    {
+                        var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                        if (locationObj != null)
+                        {
+                            if (locationObj.WarehouseId != item.WarehouseId)
+                            {
+                                item.LocationId = 0;
+                            }
+                        }
+                    }
+
                     if (item.Id == 0)
                     {
                         item.Created_By = userId;
