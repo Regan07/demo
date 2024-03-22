@@ -1,0 +1,1 @@
+﻿Delete [WebPage] where Path = '/invoice_settings'
