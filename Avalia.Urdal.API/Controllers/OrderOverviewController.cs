@@ -490,8 +490,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save/{order_id}")]
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(
-            [FromBody] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             int order_id,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
