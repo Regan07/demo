@@ -100,6 +100,10 @@ namespace Avalia.Urdal.BLL.Models
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal CostOfUnImportedSupplierInvoices { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MaterialCost { get; set; }
 
 
@@ -125,6 +129,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Db { get; set; }
+
+
 
         //public List<ProductView> Products { get; set; }
 
