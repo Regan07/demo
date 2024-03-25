@@ -108,6 +108,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
+        
+        public static string SCHEDULED_NOTIFICATION_BY_SPECiFIC_TIME = "specific_time";
+        public static string SCHEDULED_NOTIFICATION_BY_AFTER_HOURS = "after_hours";
 
         public const int INVOICE_COMPLETION_TYPE_DRAFT = 1;
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD = 2;

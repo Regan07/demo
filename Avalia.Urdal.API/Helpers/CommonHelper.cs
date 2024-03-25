@@ -46,6 +46,16 @@ namespace Avalia.Urdal.API.Helpers
             return sqlFormattedDate;
         }
 
+        public static int DateTimeToUnixTimeStamp(DateTime dateTime)
+        {
+            // Unix timestamp is seconds past epoch
+            DateTimeOffset dto = new DateTimeOffset(dateTime);
+            var unixTime = (int)dto.ToUnixTimeSeconds();
+
+            return unixTime;
+        }
+
+
         public static int GetIso8601WeekOfYear(DateTime time)
         {
             DayOfWeek day = CultureInfo.InvariantCulture.Calendar.GetDayOfWeek(time);
