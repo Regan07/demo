@@ -376,8 +376,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<MailSentHistory>> Get(int id,
-            [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo)
+        public async Task<ActionResult<MailSentHistory>> Get(int id)
         {
             var obj = await _mailSentHistoryRepo.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -388,6 +387,30 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
+        }
+
+        [HttpPost]
+        [Route("read_history")]
+        public async Task<IEnumerable<MailSentHistory>> ReadHistory(SmsRequestModel obj)
+        {
+            // Return all messages
+            var result = new List<MailSentHistory>();
+            IEnumerable<MailSentHistory> smsSentTracks = null;
+            if (obj != null)
+            {
+                if (obj.ModuleId != null && obj.RecordId != null && obj.ModuleId > 0 && obj.RecordId > 0)
+                {
+                    // read history by module and record
+                    smsSentTracks = await _mailSentHistoryRepo.GetMultiple(x => x.ModuleId == obj.ModuleId && x.RecordId == obj.RecordId);
+                }
+                else
+                {
+                    // read history by phone number
+                    smsSentTracks = await _mailSentHistoryRepo.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
+                }
+
+            }
+            return smsSentTracks;
         }
     }
 }
