@@ -30,7 +30,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual DateTime? End_Date { get; set; }
     }
 
-    public class DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId : DTO_HourSimplifiedModel
+    public class DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId : DTO_HourSimplifiedModelWithDates
     {
         public virtual int? Order_Id { get; set; }
         public virtual int? Work_Id { get; set; }
