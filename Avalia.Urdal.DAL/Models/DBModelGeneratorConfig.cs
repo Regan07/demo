@@ -7038,6 +7038,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TemplateId { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public virtual DateTime? ScheduledAt { get; set; }
+        public virtual bool? MailSent { get; set; }
     }
 
     /// <summary>

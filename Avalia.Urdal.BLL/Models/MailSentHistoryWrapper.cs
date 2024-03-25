@@ -8,6 +8,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> RecordIds { get; set; }
         public int MailTemplateId { get; set; }
         public bool SendSeparateMailEachRecipient { get; set; }
+        public string ScheduleType { get; set; } // specific_time, after_hours
+        public DateTime? SendAtSpecificTime { get; set; }
+        public int? SendAfterHours { get; set; }
     }
 
 }
