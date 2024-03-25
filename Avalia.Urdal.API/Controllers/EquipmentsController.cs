@@ -245,12 +245,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<OrderType> orderTypeRepository,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            //[FromServices] IDBRepository<Order> orderRepository,
+            //[FromServices] IDBRepository<OrderType> orderTypeRepository,
+            //[FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -258,10 +257,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
-                var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                DateTime? Last_Visit = null;
-                DateTime? Next_Visit = null;
+                //var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+                //var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+                //DateTime? Last_Visit = null;
+                //DateTime? Next_Visit = null;
 
                 if (model.Model_Id != 0 && model.Model_Id != null)
                 {
@@ -277,6 +276,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (fabricateObj != null)
                     {
                         model.Fabricate_Name = fabricateObj.Name;
+                    }
+                }
+                if (model.Customer_Id != 0 && model.Customer_Id != null)
+                {
+                    var customerObj = await _customersRepository.GetById(model.Customer_Id ?? 0);
+                    if (customerObj != null)
+                    {
+                        model.CustomerEmail = customerObj.Email;
                     }
                 }
 
@@ -375,41 +382,43 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else // If Inspection by order
                 {
-                    var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
-                    if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
-                    {
-                        var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                        var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                        var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                        foreach (var order in allOrders)
-                        {
-                            var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
-                            if (currentOrderType != null)
-                            {
-                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                                {
-                                    validOrdersForLastVisit.Add(order);
-                                }
+                    // Equipment last visit and next visit were already calculated by triggers
 
-                                if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                                {
-                                    validOrdersForNextVisit.Add(order);
-                                }
-                            }
-                        }
-                    }
+                    //var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
+                    //if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+                    //{
+                    //    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
+                    //    var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
+                    //    var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    //    foreach (var order in allOrders)
+                    //    {
+                    //        var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
+                    //        if (currentOrderType != null)
+                    //        {
+                    //            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
+                    //            {
+                    //                validOrdersForLastVisit.Add(order);
+                    //            }
 
-                    if (validOrdersForLastVisit.Count > 0)
-                    {
-                        validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                        Last_Visit = validOrdersForLastVisit.First().StartDate;
-                    }
+                    //            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
+                    //            {
+                    //                validOrdersForNextVisit.Add(order);
+                    //            }
+                    //        }
+                    //    }
+                    //}
 
-                    if (validOrdersForNextVisit.Count > 0)
-                    {
-                        validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                        Next_Visit = validOrdersForNextVisit.First().StartDate;
-                    }
+                    //if (validOrdersForLastVisit.Count > 0)
+                    //{
+                    //    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                    //    Last_Visit = validOrdersForLastVisit.First().StartDate;
+                    //}
+
+                    //if (validOrdersForNextVisit.Count > 0)
+                    //{
+                    //    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
+                    //    Next_Visit = validOrdersForNextVisit.First().StartDate;
+                    //}
                 }
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
