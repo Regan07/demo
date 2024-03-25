@@ -15,6 +15,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class EquipmentSearchByBarCodeModel
+    {
+        public string Term { get; set; }
+    }
+
+
     public class EquipmentViewWithBuilding : Equipment
     {
         public Building Building { get; set; }

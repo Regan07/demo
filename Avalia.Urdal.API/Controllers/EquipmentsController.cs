@@ -888,16 +888,16 @@ namespace Avalia.Urdal.API.Controllers
             else return null;
         }
 
-        [HttpGet]
-        [Route("get_equipments_by_barcode/{code}")]
-        public async Task<ActionResult<List<EquipmentViewModel>>> GetEquipmentsByBarcode(string code)
+        [HttpPost]
+        [Route("get_equipments_by_barcode")]
+        public async Task<ActionResult<List<EquipmentViewModel>>> GetEquipmentsByBarcode([FromBody] EquipmentSearchByBarCodeModel obj)
         {
             List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            if (!string.IsNullOrEmpty(code))
+            if (obj != null && !string.IsNullOrEmpty(obj.Term))
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => (!string.IsNullOrEmpty(x.Barcode) && x.Barcode.ToLower().Trim() == code) || (!string.IsNullOrEmpty(x.Serial_Number) && x.Serial_Number.ToLower().Trim() == code));
+                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.ToLower().Trim() == obj.Term.ToLower().Trim());
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();
