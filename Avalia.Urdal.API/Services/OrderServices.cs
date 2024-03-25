@@ -2117,50 +2117,35 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
-            if (newObj.Project_Id > 0)
+            if(!wasAddedFromBuilding)
             {
-                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                if(projectObj != null)
+                //quick fix for Blikra's scenario
+                if (newObj.Project_Id > 0)
                 {
-                    if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && projectObj.HasFixedPrice != null && (bool)projectObj.HasFixedPrice)
+                    var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                    if (projectObj != null)
                     {
-
                         newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                        newObj = await _ordersRepository.Update(newObj);
-
-                        // clone the earnings and discounts from project
-                        await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                    }
-
-                    if((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && projectObj.IsHourlyBased != null && (bool)projectObj.IsHourlyBased)
-                    {
                         newObj.IsHourlyBased = projectObj.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
-
-                        await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
+                    // clone the earnings and discounts from project
+                    await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                 }
-            }
-            else if (newObj.CustomerId > 0)
-            {
-                if(customerObj != null)
+                else if (newObj.CustomerId > 0)
                 {
-                    if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && customerObj.HasFixedPrice != null && (bool)customerObj.HasFixedPrice)
+                    if (customerObj != null)
                     {
                         newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj = await _ordersRepository.Update(newObj);
-
-                        await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    }
-
-                    if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && customerObj.IsHourlyBased != null && (bool)customerObj.IsHourlyBased)
-                    {
                         newObj.IsHourlyBased = customerObj.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
-                        await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                 }
             }
+            
             //do auto add products
             if (!isfrompartialcredit)
             {
