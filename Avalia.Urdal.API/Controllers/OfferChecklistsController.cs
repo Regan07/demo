@@ -281,6 +281,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Id = item.Id;
                 checklist.Name = item.Name;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var offerObj = offers.FirstOrDefault(x => x.Id == item.Offer_Id);
                 if (offerObj != null)
                 {
