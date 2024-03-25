@@ -748,32 +748,33 @@ namespace Avalia.Urdal.API.Controllers
                             if (customerObj != null)
                             {
                                 // Address
-                                if (string.IsNullOrEmpty(customerObj.Address))
+                                var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddresses != null && customerAddresses.Any())
                                 {
-                                    var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                    if (customerAddresses != null && customerAddresses.Any())
+                                    var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault == true);
+                                    if (defaultAddress == null)
                                     {
-                                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if (defaultAddress == null)
-                                        {
-                                            defaultAddress = customerAddresses.FirstOrDefault();
-                                        }
-                                        if (defaultAddress != null)
-                                        {
-                                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
-                                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                                            obj.Address = String.Join(", ", addressProps.ToArray());
+                                        defaultAddress = customerAddresses.FirstOrDefault();
+                                    }
+                                    if (defaultAddress != null)
+                                    {
+                                        var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                                        addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                        // obj.Address = String.Join(", ", addressProps.ToArray());
 
-                                            obj.DeliveryAddress = defaultAddress.Id;
-                                        }
+                                        obj.DeliveryAddress = defaultAddress.Id;
+                                        obj.ProjectAddressId = defaultAddress.Id;
                                     }
                                 }
-                                else
-                                {
-                                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
-                                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                                    obj.Address = String.Join(", ", addressProps.ToArray());
-                                }
+                                // we don't have the address field any more
+                                //else
+                                //{
+
+                                //    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                                //    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                //    obj.Address = String.Join(", ", addressProps.ToArray());
+                                //}
+
 
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
