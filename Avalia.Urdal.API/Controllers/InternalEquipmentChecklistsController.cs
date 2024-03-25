@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.InternalEquipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.InternalEquipment_Id);
                 if (equipmentObj != null)
                 {
