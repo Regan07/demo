@@ -394,24 +394,21 @@ namespace Avalia.Urdal.API.Services
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
-                                    if (string.IsNullOrEmpty(customerObj.City))
+                                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                    if (customerAddresses != null && customerAddresses.Any())
                                     {
-                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                        if (customerAddresses != null && customerAddresses.Any())
+                                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        if (defaultAddress == null)
                                         {
-                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                            if (defaultAddress == null)
-                                            {
-                                                defaultAddress = customerAddresses.FirstOrDefault();
-                                            }
-                                            if (defaultAddress != null)
-                                            {
-                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
-                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
-                                                
-                                                var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
-                                                moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
-                                            }
+                                            defaultAddress = customerAddresses.FirstOrDefault();
+                                        }
+                                        if (defaultAddress != null)
+                                        {
+                                            moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
+                                            moduleFieldValues["customerpostalplace"] = defaultAddress.City;
+
+                                            var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
+                                            moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                         }
                                     }
                                     else
@@ -421,6 +418,9 @@ namespace Avalia.Urdal.API.Services
                                         var cityAndZip = new List<string>() { customerObj.PostCode, customerObj.City }.Where(x => !string.IsNullOrEmpty(x));
                                         moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
                                     }
+
+                                    if (string.IsNullOrEmpty(customerObj.Phone_Dialcode)) customerObj.Phone_Dialcode = Constants.DEFAULT_PHONE_DIAL_CODE;
+
                                     moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     moduleFieldValues["customeremail"] = customerObj.Email;
                                     moduleFieldValues["custom_number"] = customerObj.Custom_Number;
@@ -672,6 +672,25 @@ namespace Avalia.Urdal.API.Services
                         if (recordObj != null && recordObj.Any())
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+
+                            var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == recordId);
+                            if (customerAddresses != null && customerAddresses.Any())
+                            {
+                                var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                if (defaultAddress == null)
+                                {
+                                    defaultAddress = customerAddresses.FirstOrDefault();
+                                }
+                                if (defaultAddress != null)
+                                {
+                                    var cityAndZipProps = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    var cityAndZip = string.Join(" ", cityAndZipProps);
+
+                                    var defaultAddressItems = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, cityAndZip }.Where(x => !string.IsNullOrEmpty(x));
+
+                                    moduleFieldValues["Standard_Address"] = string.Join(", ", defaultAddressItems);
+                                }
+                            }
                         }
                     }
                     break;

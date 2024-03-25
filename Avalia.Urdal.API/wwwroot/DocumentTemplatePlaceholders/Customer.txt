@@ -13,6 +13,10 @@
 {"title":"Beskrivelse","name":"Description"},
 {"title":"Kundenavn","name":"Custom_Number"},
 {"title":"Avtalenummer","name":"Agreement_Number"},
+{"title":"Adresse","name":"Address"},
+{"title":"Postnummer","name":"PostCode"},
+{"title":"Poststed","name":"City"},
+{"title":"Standard adresse","name":"Standard_Address"},
 {"title":"Primary responsible name","name":"Responsible_Name"},
 {"title":"Secondary responsible name","name":"SecondaryResponsible_Name"}
 ]
