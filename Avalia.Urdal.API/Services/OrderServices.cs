@@ -72,6 +72,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
@@ -138,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
@@ -198,6 +200,8 @@ namespace Avalia.Urdal.API.Services
             _projectFixedPricingRepository = projectFixedPricingRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
@@ -2079,6 +2083,8 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _ordersRepository.Add(obj);
 
+            bool pricesWereCopiedFromBuilding = false;
+
             if (wasAddedFromBuilding)
             {
                 // clone pricing options
@@ -2100,6 +2106,15 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromBuilding = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromBuilding(newObj.Id, building_id);
+                if(earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromBuilding = true;
                 }
 
                 //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
@@ -2117,7 +2132,7 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
-            if(!wasAddedFromBuilding)
+            if(!pricesWereCopiedFromBuilding)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2826,6 +2841,34 @@ namespace Avalia.Urdal.API.Services
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords);
+        }
+
+        public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
+        {
+            bool pricesCopiedfromBuilding = false;
+            if (buildingId > 0)
+            {
+                var customerEarningAndDiscounts = await _buildingEarningAndDiscountRepository.GetMultiple(x => x.BuildingId == buildingId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromBuilding = true;
+                }
+            }
+            return pricesCopiedfromBuilding;
         }
 
         public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)
