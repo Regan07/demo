@@ -72,6 +72,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
@@ -138,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
@@ -198,6 +200,8 @@ namespace Avalia.Urdal.API.Services
             _projectFixedPricingRepository = projectFixedPricingRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
@@ -2079,6 +2083,8 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _ordersRepository.Add(obj);
 
+            bool pricesWereCopiedFromBuilding = false;
+
             if (wasAddedFromBuilding)
             {
                 // clone pricing options
@@ -2100,6 +2106,15 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromBuilding = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromBuilding(newObj.Id, building_id);
+                if(earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromBuilding = true;
                 }
 
                 //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
@@ -2117,50 +2132,35 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
-            if (newObj.Project_Id > 0)
+            if(!pricesWereCopiedFromBuilding)
             {
-                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                if(projectObj != null)
+                //quick fix for Blikra's scenario
+                if (newObj.Project_Id > 0)
                 {
-                    if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && projectObj.HasFixedPrice != null && (bool)projectObj.HasFixedPrice)
+                    var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                    if (projectObj != null)
                     {
-
                         newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                        newObj = await _ordersRepository.Update(newObj);
-
-                        // clone the earnings and discounts from project
-                        await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                    }
-
-                    if((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && projectObj.IsHourlyBased != null && (bool)projectObj.IsHourlyBased)
-                    {
                         newObj.IsHourlyBased = projectObj.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
-
-                        await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
+                    // clone the earnings and discounts from project
+                    await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                 }
-            }
-            else if (newObj.CustomerId > 0)
-            {
-                if(customerObj != null)
+                else if (newObj.CustomerId > 0)
                 {
-                    if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && customerObj.HasFixedPrice != null && (bool)customerObj.HasFixedPrice)
+                    if (customerObj != null)
                     {
                         newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj = await _ordersRepository.Update(newObj);
-
-                        await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    }
-
-                    if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && customerObj.IsHourlyBased != null && (bool)customerObj.IsHourlyBased)
-                    {
                         newObj.IsHourlyBased = customerObj.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
-                        await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                 }
             }
+            
             //do auto add products
             if (!isfrompartialcredit)
             {
@@ -2841,6 +2841,34 @@ namespace Avalia.Urdal.API.Services
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords);
+        }
+
+        public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
+        {
+            bool pricesCopiedfromBuilding = false;
+            if (buildingId > 0)
+            {
+                var customerEarningAndDiscounts = await _buildingEarningAndDiscountRepository.GetMultiple(x => x.BuildingId == buildingId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromBuilding = true;
+                }
+            }
+            return pricesCopiedfromBuilding;
         }
 
         public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)
