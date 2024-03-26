@@ -351,6 +351,7 @@ namespace Avalia.Urdal.API.Services
                                 equipment.Days = rentalApproval.Days ?? 0;
                                 equipment.PricePeriod = rentalEquipment.RentalPeriod;
                                 equipment.IsQtyVaries = false;
+                                equipment.OrderRentalEquipmentId = rentalApproval.OrderRentalEquipmentId;
 
                                 equipment.EquipmentName = equipmentObj.Machine;
                                 var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
