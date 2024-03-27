@@ -614,21 +614,34 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             string employees = string.Empty;
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (filter.Employees != null && filter.Employees.Any())
             {
-                employees = string.Join(',', filter.Employees);
+                employees = JsonConvert.SerializeObject(filter.Employees);
             }
 
             string customers = string.Empty;
-            if (filter.Customers != null && filter.Customers.Count > 0)
+            if (filter.Customers != null && filter.Customers.Any())
             {
-                customers = string.Join(',', filter.Customers);
+                customers = JsonConvert.SerializeObject(filter.Customers);
+            }
+
+            string status = string.Empty;
+            if (filter.Status != null && filter.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(filter.Status);
+            }
+
+            string workTypes = string.Empty;
+            if (filter.WorkTypes != null && filter.WorkTypes.Any())
+            {
+                workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -639,7 +652,8 @@ namespace Avalia.Urdal.API.Controllers
                 orders = string.Empty;
             }
             parameters.Add("@type", type);
-            parameters.Add("@state", string.Empty);
+            parameters.Add("@state", status);
+            parameters.Add("@workTypes", workTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
             parameters.Add("@orders", orders);
@@ -648,15 +662,15 @@ namespace Avalia.Urdal.API.Controllers
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
-            if (filter.Status != null && filter.Status.Count > 0)
-            {
-                hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
-            }
+            //if (filter.Status != null && filter.Status.Count > 0)
+            //{
+            //    hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
+            //}
 
-            if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
-            {
-                hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
-            }
+            //if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
+            //{
+            //    hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
+            //}
 
             if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
             {

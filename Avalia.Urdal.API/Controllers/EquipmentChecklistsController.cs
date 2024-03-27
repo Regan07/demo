@@ -66,8 +66,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{equipment_Id}")]
         public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.Equipment_Id == equipment_id);
+            return count;
         }
 
         [HttpGet]
@@ -79,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
@@ -86,6 +87,8 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
+
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var orderChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             if (order_id != 0)
@@ -105,6 +108,24 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
+
+                /* Set template obj */
+                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+                if (checklistTemplate != null)
+                {
+                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
+                }
+
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
                 {

@@ -173,6 +173,8 @@ namespace Avalia.Urdal.API.Services.Production
                         productionItem.Remaining_Qty = item.Remaining_Qty ?? 0;
                         productionItem.Started_On = item.Started_On;
 
+                        productionItem.Workflow_Id = product.Workflow_Id;
+
                         var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
                         if (unitObj != null)
                         {

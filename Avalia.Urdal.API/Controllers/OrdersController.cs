@@ -748,32 +748,33 @@ namespace Avalia.Urdal.API.Controllers
                             if (customerObj != null)
                             {
                                 // Address
-                                if (string.IsNullOrEmpty(customerObj.Address))
+                                var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddresses != null && customerAddresses.Any())
                                 {
-                                    var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
-                                    if (customerAddresses != null && customerAddresses.Any())
+                                    var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault == true);
+                                    if (defaultAddress == null)
                                     {
-                                        var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if (defaultAddress == null)
-                                        {
-                                            defaultAddress = customerAddresses.FirstOrDefault();
-                                        }
-                                        if (defaultAddress != null)
-                                        {
-                                            var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
-                                            addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                                            obj.Address = String.Join(", ", addressProps.ToArray());
+                                        defaultAddress = customerAddresses.FirstOrDefault();
+                                    }
+                                    if (defaultAddress != null)
+                                    {
+                                        var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
+                                        addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                        // obj.Address = String.Join(", ", addressProps.ToArray());
 
-                                            obj.DeliveryAddress = defaultAddress.Id;
-                                        }
+                                        obj.DeliveryAddress = defaultAddress.Id;
+                                        obj.ProjectAddressId = defaultAddress.Id;
                                     }
                                 }
-                                else
-                                {
-                                    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
-                                    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
-                                    obj.Address = String.Join(", ", addressProps.ToArray());
-                                }
+                                // we don't have the address field any more
+                                //else
+                                //{
+
+                                //    var addressProps = new List<string>() { customerObj.Address, customerObj.City, customerObj.PostCode };
+                                //    addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
+                                //    obj.Address = String.Join(", ", addressProps.ToArray());
+                                //}
+
 
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
@@ -1304,25 +1305,41 @@ namespace Avalia.Urdal.API.Controllers
                         var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
                         if (projectObj != null)
                         {
-                            newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                            newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                            newObj = await _dBRepository.Update(newObj);
+                            if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && projectObj.HasFixedPrice != null && (bool)projectObj.HasFixedPrice)
+                            {
+                                newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                                newObj = await _dBRepository.Update(newObj);
+                                // clone the earnings and discounts from project
+                                await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                            }
+
+                            if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && projectObj.IsHourlyBased != null && (bool)projectObj.IsHourlyBased)
+                            {
+                                newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj = await _dBRepository.Update(newObj);
+                                await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
+                            }
                         }
-                        // clone the earnings and discounts from project
-                        await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                        await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
                         var customerObj = await _customerRepository.GetById(newObj.CustomerId);
                         if (customerObj != null)
                         {
-                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                            newObj = await _dBRepository.Update(newObj);
+                            if ((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && customerObj.HasFixedPrice != null && (bool)customerObj.HasFixedPrice)
+                            {
+                                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                                newObj = await _dBRepository.Update(newObj);
+                                await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                            }
+
+                            if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && customerObj.IsHourlyBased != null && (bool)customerObj.IsHourlyBased)
+                            {
+                                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                newObj = await _dBRepository.Update(newObj);
+                                await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                            }
                         }
-                        await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
