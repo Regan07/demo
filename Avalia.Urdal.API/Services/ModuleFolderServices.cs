@@ -726,13 +726,12 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_EquipmentWithPlacholders>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
-                           
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                             var obj = recordObj.FirstOrDefault();
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                             // responsible
                             string responsibleName = string.Empty;
                             if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
@@ -786,18 +785,24 @@ namespace Avalia.Urdal.API.Services
                                     customerPhone = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     customerEmail = customerObj.Email;
 
-                                    var customerContact = await _contactRepository.GetSingle(x => x.Customer_Id == customerObj.Id);
-                                    if (customerContact != null)
+                                    var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                    if (customerContacts != null && customerContacts.Any()) 
                                     {
-                                        List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
-                                        contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
-                                        contactEmail = customerContact.Email;
+                                        var customerContact = customerContacts.FirstOrDefault(x => x.IsMain == true);
+                                        if (customerContact == null) customerContact = customerContacts.FirstOrDefault();
+                                        if (customerContact != null)
+                                        {
+                                            List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
+                                            contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
+                                            contactEmail = customerContact.Email;
+                                        }
                                     }
                                 }
                             }
                             moduleFieldValues["customer_name"] = customerName;
                             moduleFieldValues["customer_phone"] = customerPhone;
                             moduleFieldValues["customer_email"] = customerEmail;
+
                             moduleFieldValues["contact_name"] = contactName;
                             moduleFieldValues["contact_email"] = contactEmail;
 
