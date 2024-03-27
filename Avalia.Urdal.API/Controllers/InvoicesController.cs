@@ -450,7 +450,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.InvoiceDate);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, ids.InvoiceDate);//27.3.204 0 removing passing orderline ids, because we have made things to invoice all the lines
 
             if (invoice != null)
             {
