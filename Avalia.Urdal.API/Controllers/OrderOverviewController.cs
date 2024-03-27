@@ -21,6 +21,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -70,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _stockServices = stockServices;
+            _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -82,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, OrderOverviewGetViewFilter filter)
         {
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
-            
+
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
             return list;
@@ -90,19 +94,52 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_view_for_rental/{order_id}")]
-        public async Task<IEnumerable<OrderOverviewViewModel>> GetViewForRental(
+        public async Task<IEnumerable<OrderOverviewViewModelForRentalApprovalPage>> GetViewForRental(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<RentalType> rentalTypesRepository,
+            [FromServices] IMapper mapper,
             int order_id, OrderOverviewGetViewFilter filter)
         {
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
-            list = list.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0));
 
+            List<OrderOverviewViewModelForRentalApprovalPage> resultView = new List<OrderOverviewViewModelForRentalApprovalPage>();
 
+            IEnumerable<OrderRentalEquipmentProduct> allRentalProducts = new List<OrderRentalEquipmentProduct>();
+            var listOfRentalEquipmentProducts = list.Where(x => x.EquipmentRentalProductId != null).Select(x => x.EquipmentRentalProductId);
+            if (listOfRentalEquipmentProducts != null && listOfRentalEquipmentProducts.Any())
+            {
+                allRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => listOfRentalEquipmentProducts.Contains(x.Id));
+            }
 
-            return list;
+            var allRentalTypes = await rentalTypesRepository.GetAll();
+
+            foreach (var item in list)
+            {
+                var viewModel = mapper.Map<OrderOverviewViewModelForRentalApprovalPage>(item);
+
+                if(item.EquipmentRentalProductId != null && item.EquipmentRentalProductId != 0)
+                {
+                    //this record is from rental product
+                    var rentalProduct = allRentalProducts.FirstOrDefault(x =>x.Id == item.EquipmentRentalProductId);
+                    if(rentalProduct != null)
+                    {
+                        viewModel.OrderRentalProductType = rentalProduct.RentalType;
+
+                        var rentalType = allRentalTypes.FirstOrDefault(x => x.Value ==  rentalProduct.RentalType);
+                        if(rentalType != null)
+                        {
+                            viewModel.RentalTypeTranslationKey = rentalType.TranslationKey;
+                        }
+                    }
+                }
+                resultView.Add(viewModel);
+            }
+
+            return resultView;
         }
 
         [HttpPost]
@@ -372,7 +409,8 @@ namespace Avalia.Urdal.API.Controllers
                             if (orderOverview.IsPackage == true)
                             {
                                 await copyNestedItemToo(overviewPackageContents, orderOverview, 0, targetOrderObj.Id, userId, orderIndexObj);
-                            } else
+                            }
+                            else
                             {
                                 var newOrderlineObj = CommonHelper.Clone(orderOverview);
                                 newOrderlineObj.Order_Id = targetOrderObj.Id;
@@ -451,7 +489,7 @@ namespace Avalia.Urdal.API.Controllers
                     await copyNestedItemToo(overviewPackageContents, childItemObj, addedRow.Id, targetOrderId, userId, orderIndexObj);
                 }
                 else
-                {   
+                {
                     childItemObj.Order_Id = targetOrderId;
                     childItemObj.Modified_By = userId;
                     childItemObj.Modified_On = DateTime.Now;
@@ -858,8 +896,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return listOfBatches;
-        } 
-        
+        }
+
         private async Task<List<OverviewNestedPackageView>> getEarningAndDiscountValue(int orderid, List<OverviewNestedPackageView> OverviewNestedPackageViews)
         {
             if (orderid > 0)
@@ -1287,7 +1325,7 @@ namespace Avalia.Urdal.API.Controllers
             if (orderOverviews != null && orderOverviews.Any())
             {
                 var supplierOrderItemIds = orderOverviews.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0).Select(x => x.SupplierOrderItemIdRef).ToList();
-               
+
                 if (supplierOrderItemIds != null && supplierOrderItemIds.Any())
                 {
                     var supplierOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
@@ -1344,7 +1382,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var parameters = FilterSaleReport(shareReportModel);
@@ -1355,7 +1393,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;

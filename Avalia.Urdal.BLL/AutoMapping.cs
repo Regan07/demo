@@ -92,6 +92,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<User, ActiveUserModel>();
             CreateMap<EquipmentRefrigerantDetail, EquipmentRefrigerantDetailViewModel>();
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
+            CreateMap<OrderOverviewViewModel, OrderOverviewViewModelForRentalApprovalPage>();
         }
     }
 }
