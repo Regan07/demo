@@ -63,10 +63,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_rent_approval_attachmentFile")]
-        public async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(int orderRentalApprovalId)
+        public async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            int order_id)
         {
             List<InvoiceAttachments> rentalApprovalAttachments = new List<InvoiceAttachments>();
-            var _datas = await _attachmentRepository.GetMultiple(x => x.RentalApproval_Id == orderRentalApprovalId);
+
+            List<int> approvalIds = new List<int>();
+            var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == order_id);
+            if (rentalEquipments != null && rentalEquipments.Any())
+            {
+                var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
+                var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                approvalIds = allOrderRentalApprovals.Select(x => x.Id).ToList();
+            }
+
+            var _datas = await _attachmentRepository.GetMultiple(x => x.RentalApproval_Id != null && approvalIds.Contains(x.RentalApproval_Id ?? 0));
             var _data = _datas.OrderBy(x => x.Position);
             foreach (var item in _data)
             {
