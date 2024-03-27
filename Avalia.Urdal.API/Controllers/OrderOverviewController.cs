@@ -104,7 +104,11 @@ namespace Avalia.Urdal.API.Controllers
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
-            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0));
+            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                    && x.Is_Excluded != true
+                                    && x.Is_Excluded_From_Invoice != true
+                                    && (x.PackageId == null || x.PackageId == 0)
+                                    && (x.MainPackageId == null || x.MainPackageId == 0));
 
             List<OrderOverviewViewModelForRentalApprovalPage> resultView = new List<OrderOverviewViewModelForRentalApprovalPage>();
 
