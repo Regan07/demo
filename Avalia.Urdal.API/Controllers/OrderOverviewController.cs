@@ -100,6 +100,8 @@ namespace Avalia.Urdal.API.Controllers
 
             list = list.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
 
+
+
             return list;
         }
 

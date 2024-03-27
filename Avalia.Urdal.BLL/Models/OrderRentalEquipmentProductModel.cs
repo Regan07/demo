@@ -22,17 +22,17 @@ namespace Avalia.Urdal.BLL.Models
     public class OrderRentalApprovalList
     {
         public DateTime Date { get; set; }
-        public List<RentalApprovalEquipment> EquipmentsList { get; set; }
+        public List<RentalApprovalOrder> OrderList { get; set; }
     }
 
-    public class RentalApprovalEquipment
+    public class RentalApprovalOrder
     {
-        public int Id { get; set; }
-        public string EquipmentNumber { get; set; }
-        public int EquipmentId { get; set; }
-        public string EquipmentName { get; set; }
-        public int FabricateId { get; set; }
-        public string FabricateName { get; set; }
+      //  public int Id { get; set; }
+        //public string EquipmentNumber { get; set; }
+       // public int EquipmentId { get; set; }
+      //  public string EquipmentName { get; set; }
+      //  public int FabricateId { get; set; }
+     //   public string FabricateName { get; set; }
         public int OrderId { get; set; }
         public string OrderName { get; set; }
         public int? OrderNumber { get; set; }
