@@ -628,11 +628,13 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportEquipments(string filePath)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
-            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
-            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine);
-            await importEquipments(equipments, equipmenntAsMachine);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+            bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
+
+            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine, hasFacilityAddress);
+            await importEquipments(equipments, equipmenntAsMachine, hasFacilityAddress);
         }
-        private async Task<List<Equipment>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine)
+        private async Task<List<Equipment>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine, bool hasFacilityAddress)
         {
 
             List<Equipment> models = new List<Equipment>();
@@ -696,14 +698,28 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // D
-                    // Number
+                    // customerPhone
                     var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
                     // E
-                    // Number
+                    // customerEmail
                     var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
+
+                    if (hasFacilityAddress)
+                    {
+                        var buildingId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        if (buildingId > 0)
+                        {
+                            model.Building_Id = buildingId;
+                        }
+                        columnIndex++;
+
+                        // F
+                        var builidingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
 
                     // F
                     // Number
@@ -944,7 +960,7 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importEquipments(List<Equipment> equipments, bool equipmenntAsMachine)
+        private async Task importEquipments(List<Equipment> equipments, bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
             foreach (var item in equipments)
@@ -1007,7 +1023,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
-            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+            bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
             var translations = await _translationRepository.GetAll();
             var equipmentIds = list.Select(x => x.Id).ToList();
             var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
@@ -1046,13 +1063,23 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                // columnIndex++;
+                if (hasFacilityAddress)
+                {
+                    // F
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations) + " Id"; // building_id
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    // G
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
 
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.checklist", lang, translations); // checklist_id
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 //columnIndex++;
+
                 // F
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, translations); // number
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -1089,6 +1116,7 @@ namespace Avalia.Urdal.API.Services
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastInspected", lang, translations); // last_visit
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 // columnIndex++;
+
                 // N
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -1228,10 +1256,22 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Email ?? String.Empty;
                         columnIndex++;
 
+                        if (hasFacilityAddress)
+                        {
+                            // F
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
+                            columnIndex++;
+
+                            // G
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Name;
+                            columnIndex++;
+                        }
+
                         //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
                         // columnIndex++;
                         // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.checklist_id;
                         //columnIndex++;
+
                         // F
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Number ?? String.Empty;
                         columnIndex++;
