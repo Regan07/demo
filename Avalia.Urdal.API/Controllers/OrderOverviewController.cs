@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _stockServices = stockServices;
+            _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -89,16 +92,30 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_view_for_rental/{order_id}")]
+        [Route("get_view_for_rental/{order_id}/{rentalEquipmentId}")]
         public async Task<IEnumerable<OrderOverviewViewModel>> GetViewForRental(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int order_id, OrderOverviewGetViewFilter filter)
+            int order_id, int rentalEquipmentId, OrderOverviewGetViewFilter filter)
         {
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
-            list = list.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0) && x.EquipmentRentalId == rentalEquipmentId);
+
+            var listOfRentalEquipmentProducts = list.Select(x => x.EquipmentRentalProductId);
+            if (listOfRentalEquipmentProducts != null && listOfRentalEquipmentProducts.Any())
+            {
+                var allRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => listOfRentalEquipmentProducts.Contains(x.ProductId));
+                foreach (var overviewProduct in list)
+                {
+                    var rentalProduct = allRentalProducts.FirstOrDefault(x => x.Id == overviewProduct.EquipmentRentalProductId);
+                    if (rentalProduct != null)
+                    {
+                        overviewProduct.OrderRentalProductType = rentalProduct.RentalType;
+                    }
+                }
+            }
 
             return list;
         }
