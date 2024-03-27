@@ -59,8 +59,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{offer_id}")]
         public async Task<ActionResult<int>> GetCount(int offer_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.Offer_Id == offer_id);
+            return count;
         }
 
         [HttpGet]
@@ -133,6 +133,7 @@ namespace Avalia.Urdal.API.Controllers
                     // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; - confirm this
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -245,6 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                            checklist.Checklist_Template_Id = checklistTemplate.Id;
                             // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; --
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
