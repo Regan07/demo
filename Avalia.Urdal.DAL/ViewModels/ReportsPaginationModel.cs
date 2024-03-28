@@ -67,7 +67,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int SaleAccountId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? TotalSum { get; set; }
+        public decimal? Total_Sum_Ex_Vat { get; set; }
+        public decimal? Total_Sum_Incl_vat { get; set; }
         public decimal? TotalCost { get; set; }
         public string SaleAccountName { get; set; }
         public string SaleAccountNumber { get; set; }

@@ -3975,7 +3975,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.totalSale", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.totalExVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.totalInclVat", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -3994,13 +3998,17 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.TotalSum;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Total_Sum_Ex_Vat;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Total_Sum_Incl_vat;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                     columnIndex++;
                 }
 
                 row++;
-                var sumCell = worksheet.Cells[$"A{row}:D{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:E{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
@@ -4011,8 +4019,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"C{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
                 worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"D{row}"].Value = items.Sum(x => x.TotalSum ?? 0);
+                worksheet.Cells[$"D{row}"].Value = items.Sum(x => x.Total_Sum_Ex_Vat ?? 0);
                 worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"E{row}"].Value = items.Sum(x => x.Total_Sum_Incl_vat ?? 0);
+                worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
