@@ -597,7 +597,17 @@ namespace Avalia.Urdal.API.Controllers
                 await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
 
                 // delete its child rows as well
-                await _commonManipulations.DeleteMultiple(x => x.ParentId == obj.Id);
+                var childrenRecords = await _commonManipulations.GetMultiple(x => x.ParentId != null && x.ParentId == obj.Id);
+                await _commonManipulations.DeleteMultiple(x => x.ParentId != null && x.ParentId == obj.Id);
+
+                //do the deletion for insurance rows, which are usually the child records
+                if (childrenRecords != null && childrenRecords.Any())
+                {
+                    foreach (var child in childrenRecords)
+                    {
+                        await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(child);
+                    }
+                }
 
                 return true;
             }
@@ -621,9 +631,19 @@ namespace Avalia.Urdal.API.Controllers
                     await _commonManipulations.Delete(obj);
 
                     // delete its child rows as well
-                    await _commonManipulations.DeleteMultiple(x => x.ParentId == obj.Id);
+                    var childrenRecords = await _commonManipulations.GetMultiple(x => x.ParentId != null && x.ParentId == obj.Id);
+                    await _commonManipulations.DeleteMultiple(x => x.ParentId != null && x.ParentId == obj.Id);
 
                     await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
+
+                    //do the deletion for insurance rows, which are usually the child records
+                    if (childrenRecords != null && childrenRecords.Any())
+                    {
+                        foreach (var child in childrenRecords)
+                        {
+                            await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(child);
+                        }
+                    }
                 }
                 return true;
             }
