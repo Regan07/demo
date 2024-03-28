@@ -18,8 +18,10 @@ namespace Avalia.Urdal.API.Controllers
     public class RentalApprovalsController : ControllerBase
     {
         private readonly IDBRepository<OrderRentalApproval> _dBRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderEquipmentRentalRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _attachmentRepository;
         public RentalApprovalsController(IDBRepository<OrderRentalApproval> dBRepository,
+            IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepository,
             IDBRepository<RentalApprovalAttachment_File> attachmentRepository)
         {
             _dBRepository = dBRepository;
@@ -100,7 +102,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (request.RentalApprovalAttachments != null)
                 {
-                    await SaveRentalAttachments(request.RentalApprovalAttachments, request.RentalApprovalId);
+                    await SaveRentalAttachments(request.RentalApprovalAttachments, request.OrderId);
                 }
 
                 return true;
@@ -111,8 +113,18 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
         }
-        private async Task SaveRentalAttachments(List<InvoiceAttachments> invoiceAttachments, int rentalApprovalId)
+        private async Task SaveRentalAttachments(List<InvoiceAttachments> invoiceAttachments, int orderId)
         {
+            List<int> approvalIds = new List<int>();
+            var rentalEquipments = await _orderEquipmentRentalRepository.GetMultiple(x => x.OrderId == orderId);
+            if (rentalEquipments != null && rentalEquipments.Any())
+            {
+                var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
+                var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                approvalIds = allOrderRentalApprovals.Select(x => x.Id).ToList();
+            }
+            var rentalApprovalId = approvalIds.FirstOrDefault();//setting this to the very first approval
+
             await _attachmentRepository.DeleteMultiple(x => x.RentalApproval_Id == rentalApprovalId);
             int _position = 0;
             foreach (var item in invoiceAttachments)
