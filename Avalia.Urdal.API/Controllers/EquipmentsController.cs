@@ -898,7 +898,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.ToLower().Trim() == obj.Term.ToLower().Trim());
+                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => 
+                                                                                        (!string.IsNullOrEmpty(x.Barcode) && x.Barcode.ToLower().Trim() == obj.Term.ToLower().Trim())
+                                                                                        || (!string.IsNullOrEmpty(x.Serial_Number) && x.Serial_Number.ToLower().Trim() == obj.Term.ToLower().Trim()));
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();
