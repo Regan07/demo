@@ -38,6 +38,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderNumber { get; set; }
         public string OrderSharepointId { get; set; }
         public int? OrderResponsibleId { get; set; }
+        public int? OrderRentalEquipmentId { get; set; }
         public string OrderParticipants { get; set; }
         public int? OrderProjectLeadId { get; set; }
         public int? OrderStatus { get; set; }
