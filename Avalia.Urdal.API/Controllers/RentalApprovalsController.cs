@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _attachmentRepository = attachmentRepository;
+            _orderEquipmentRentalRepository = orderEquipmentRentalRepository;
         }
 
         [HttpPost]
@@ -67,12 +68,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_rent_approval_attachmentFile")]
         public async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
-            int order_id)
+            int orderId)
         {
             List<InvoiceAttachments> rentalApprovalAttachments = new List<InvoiceAttachments>();
 
             List<int> approvalIds = new List<int>();
-            var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == order_id);
+            var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == orderId);
             if (rentalEquipments != null && rentalEquipments.Any())
             {
                 var equipmentRentalIds = rentalEquipments.Select(x => x.Id);

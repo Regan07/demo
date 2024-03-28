@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
-            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -92,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             return list;
         }
 
+
         [HttpPost]
         [Route("get_view_for_rental/{order_id}")]
         public async Task<IEnumerable<OrderOverviewViewModelForRentalApprovalPage>> GetViewForRental(
@@ -125,16 +126,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var viewModel = mapper.Map<OrderOverviewViewModelForRentalApprovalPage>(item);
 
-                if(item.EquipmentRentalProductId != null && item.EquipmentRentalProductId != 0)
+                if (item.EquipmentRentalProductId != null && item.EquipmentRentalProductId != 0)
                 {
                     //this record is from rental product
-                    var rentalProduct = allRentalProducts.FirstOrDefault(x =>x.Id == item.EquipmentRentalProductId);
-                    if(rentalProduct != null)
+                    var rentalProduct = allRentalProducts.FirstOrDefault(x => x.Id == item.EquipmentRentalProductId);
+                    if (rentalProduct != null)
                     {
                         viewModel.OrderRentalProductType = rentalProduct.RentalType;
 
-                        var rentalType = allRentalTypes.FirstOrDefault(x => x.Value ==  rentalProduct.RentalType);
-                        if(rentalType != null)
+                        var rentalType = allRentalTypes.FirstOrDefault(x => x.Value == rentalProduct.RentalType);
+                        if (rentalType != null)
                         {
                             viewModel.RentalTypeTranslationKey = rentalType.TranslationKey;
                         }
@@ -145,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
 
             return resultView;
         }
+
 
         [HttpPost]
         [Route("generate_xlsx/{order_id}")]

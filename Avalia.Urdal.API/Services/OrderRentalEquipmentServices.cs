@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(approvalList.Any())
+            if (approvalList.Any())
             {
                 approvalList = approvalList.OrderByDescending(x => x.Date).ToList();
             }

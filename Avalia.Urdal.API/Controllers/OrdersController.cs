@@ -1305,41 +1305,25 @@ namespace Avalia.Urdal.API.Controllers
                         var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
                         if (projectObj != null)
                         {
-                            if((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && projectObj.HasFixedPrice != null && (bool)projectObj.HasFixedPrice)
-                            {
-                                newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                                newObj = await _dBRepository.Update(newObj);
-                                // clone the earnings and discounts from project
-                                await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                            }
-
-                            if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && projectObj.IsHourlyBased != null && (bool)projectObj.IsHourlyBased)
-                            {
-                                newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                                newObj = await _dBRepository.Update(newObj);
-                                await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
-                            }
+                            newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                            newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
                         }
+                        // clone the earnings and discounts from project
+                        await _orderServices.CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                        await _orderServices.CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
                         var customerObj = await _customerRepository.GetById(newObj.CustomerId);
                         if (customerObj != null)
                         {
-                            if ((newObj.HasFixedPrice == null || newObj.HasFixedPrice == false) && customerObj.HasFixedPrice != null && (bool)customerObj.HasFixedPrice)
-                            {
-                                newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                                newObj = await _dBRepository.Update(newObj);
-                                await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                            }
-
-                            if ((newObj.IsHourlyBased == null || newObj.IsHourlyBased == false) && customerObj.IsHourlyBased != null && (bool)customerObj.IsHourlyBased)
-                            {
-                                newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                                newObj = await _dBRepository.Update(newObj);
-                                await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                            }
+                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                            newObj = await _dBRepository.Update(newObj);
                         }
+                        await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
