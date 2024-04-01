@@ -60,8 +60,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{equipment_Id}")]
         public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.Equipment_Id == equipment_id);
+            return count;
         }
 
         [HttpPost]

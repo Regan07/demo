@@ -116,6 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
