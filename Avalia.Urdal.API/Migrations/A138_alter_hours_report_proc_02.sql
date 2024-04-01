@@ -92,6 +92,8 @@ BEGIN
 	Records.Responsible_Id,
 	Records.Participant, 
 	Records.ProjectLead_Id,
+	Records.CustomerId,
+	Records.CustomerName,
 	Records.Status,
     WorkType.Name AS WorkTypeName,
 	WorkType.Number as WorkTypeNumber,

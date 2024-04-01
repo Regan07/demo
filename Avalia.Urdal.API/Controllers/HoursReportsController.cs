@@ -440,10 +440,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
-            if (filter.Orders == null || filter.Orders.Count == 0)
-            {
-                filter.Orders = orders.Select(x => x.Id).ToList();
-            }
+            //if (filter.Orders == null || filter.Orders.Count == 0)
+            //{
+            //    filter.Orders = orders.Select(x => x.Id).ToList();
+            //}
             var hours = await FilterHours(filter);
 
             var groupedByOrder = hours.GroupBy(x => x.Work_Id);
