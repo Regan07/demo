@@ -102,7 +102,8 @@ namespace Avalia.Urdal.DTO
 
     public class RentalApprovalAttachmentsRequest
     {
-        public int RentalApprovalId { get; set; }
+        //public int RentalApprovalId { get; set; }
+        public int OrderId { get; set; }
         public List<InvoiceAttachments> RentalApprovalAttachments { get; set; }
     }
     public class InvoiceAttachments

@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.InvoiceDate);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, ids.InvoiceDate);//27.3.2024 removing passing orderline ids, because we have made things to invoice all the lines
 
             if (invoice != null)
             {
@@ -1001,19 +1001,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_invoice_preview_for_rental/{order_id}/{rental_approval_id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForRental(int order_id, int rental_approval_id,
+        [Route("get_invoice_preview_for_rental/{order_id}/{invoice_date}")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForRental(int order_id, DateTime invoice_date,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IAuthServices authServices, string locale)
         {
             var allRentalApprovals = await orderRentalApprovalRepository.GetAll();
-            var rentalApprovalObj = allRentalApprovals.FirstOrDefault(x => x.Id == rental_approval_id);
-            if (rentalApprovalObj == null)
-            {
-                return NotFound();
-            }
+            //var rentalApprovalObj = allRentalApprovals.FirstOrDefault(x => x.Id == rental_approval_id);
+            //if (rentalApprovalObj == null)
+            //{
+            //    return NotFound();
+            //}
             List<int> orderRentalEquipmentIds = new List<int>();
             var orderRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == order_id && (x.IsInvoiced == null || (bool)x.IsInvoiced));
             foreach (var orderRentalEquipment in orderRentalEquipments)
@@ -1038,7 +1037,7 @@ namespace Avalia.Urdal.API.Controllers
             //    throw new Exception("No orderline is found!");
             //}
 
-            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, null, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, null, invoice_date);
             if (invoiceAndInvoiceItems != null)
             {
                 var listOfApprovals = allRentalApprovals.Where(x => orderRentalEquipmentIds.Contains(x.OrderRentalEquipmentId)).ToList();
