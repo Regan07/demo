@@ -47,4 +47,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ProductCostPrice { get; set; }
     }
+
+    public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel
+    {
+        public virtual string OrderRentalProductType { get; set; }
+        public virtual string RentalTypeTranslationKey { get; set; }
+    }
 }

@@ -156,6 +156,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -267,6 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -388,6 +390,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -503,6 +506,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                            checklist.Checklist_Template_Id = checklistTemplate.Id;
                         }
 
                         checklists.Add(checklist);

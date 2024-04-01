@@ -12,9 +12,11 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? ProjectId { get; set; }
         public virtual int? OrderId { get; set; }
+        public virtual bool IsImported { get; set; }
         public virtual string InvoiceDate { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AmountExVatFromERP { get; set; }
+
     }
 }

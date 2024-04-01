@@ -62,8 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{equipment_Id}")]
         public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.InternalEquipment_Id == equipment_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.InternalEquipment_Id == equipment_id);
+            return count;
         }
 
         [HttpGet]
@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.InternalEquipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.InternalEquipment_Id);
                 if (equipmentObj != null)
                 {

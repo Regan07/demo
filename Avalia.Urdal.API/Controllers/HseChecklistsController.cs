@@ -91,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -115,6 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)

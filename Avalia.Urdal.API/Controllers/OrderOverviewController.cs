@@ -21,6 +21,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
+             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -70,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _stockServices = stockServices;
+            _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -86,6 +90,60 @@ namespace Avalia.Urdal.API.Controllers
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
             return list;
+        }
+
+        [HttpPost]
+        [Route("get_view_for_rental/{order_id}")]
+        public async Task<IEnumerable<OrderOverviewViewModelForRentalApprovalPage>> GetViewForRental(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<RentalType> rentalTypesRepository,
+            [FromServices] IMapper mapper,
+            int order_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
+
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
+
+            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                    && x.Is_Excluded != true
+                                    && x.Is_Excluded_From_Invoice != true
+                                    && (x.PackageId == null || x.PackageId == 0)
+                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+
+            List<OrderOverviewViewModelForRentalApprovalPage> resultView = new List<OrderOverviewViewModelForRentalApprovalPage>();
+
+            IEnumerable<OrderRentalEquipmentProduct> allRentalProducts = new List<OrderRentalEquipmentProduct>();
+            var listOfRentalEquipmentProducts = list.Where(x => x.EquipmentRentalProductId != null).Select(x => x.EquipmentRentalProductId);
+            if (listOfRentalEquipmentProducts != null && listOfRentalEquipmentProducts.Any())
+            {
+                allRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => listOfRentalEquipmentProducts.Contains(x.Id));
+            }
+
+            var allRentalTypes = await rentalTypesRepository.GetAll();
+
+            foreach (var item in list)
+            {
+                var viewModel = mapper.Map<OrderOverviewViewModelForRentalApprovalPage>(item);
+
+                if (item.EquipmentRentalProductId != null && item.EquipmentRentalProductId != 0)
+                {
+                    //this record is from rental product
+                    var rentalProduct = allRentalProducts.FirstOrDefault(x => x.Id == item.EquipmentRentalProductId);
+                    if (rentalProduct != null)
+                    {
+                        viewModel.OrderRentalProductType = rentalProduct.RentalType;
+
+                        var rentalType = allRentalTypes.FirstOrDefault(x => x.Value == rentalProduct.RentalType);
+                        if (rentalType != null)
+                        {
+                            viewModel.RentalTypeTranslationKey = rentalType.TranslationKey;
+                        }
+                    }
+                }
+                resultView.Add(viewModel);
+            }
+
+            return resultView;
         }
 
         [HttpPost]

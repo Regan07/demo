@@ -72,9 +72,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICurrencyServices _currencyServices;
@@ -137,8 +139,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<SmsSetting> smsSettingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -196,9 +200,13 @@ namespace Avalia.Urdal.API.Services
             _projectFixedPricingRepository = projectFixedPricingRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
+
+            _hourCostMatrixRepository = hourCostMatrixRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -270,6 +278,7 @@ namespace Avalia.Urdal.API.Services
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
+                var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
 
 
                 var projectIds = allProjects.Select(x => x.Id).ToList();
@@ -317,7 +326,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var order in currentOrders)
                     {
                         var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee,
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true, request);
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, hourCostMatrices, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -430,6 +439,7 @@ namespace Avalia.Urdal.API.Services
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
+                var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
 
                 foreach (var order in getAllOrders)
                 {
@@ -464,7 +474,7 @@ namespace Avalia.Urdal.API.Services
                     reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours,
                                                             getHourCostFromEmployee, allUsers, workTypes,
                                                             allSupplierInvoices, allInvoices,
-                                                            allOrderBalances, false, request);
+                                                            allOrderBalances, hourCostMatrices, false, request);
 
                     results.Add(reportItem);
                 }
@@ -482,7 +492,7 @@ namespace Avalia.Urdal.API.Services
                                                             IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
                                                             bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
                                                             IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
-                                                            IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
+                                                            IEnumerable<OrderBalance> allOrderBalances, IEnumerable<HourCostMatrix> hourCostMatrices, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
             decimal unInvoicedExcludingVat = 0;
@@ -492,15 +502,15 @@ namespace Avalia.Urdal.API.Services
 
             if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom && x.Created_On <= request.OrderItemCreatedTo);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
             }
             else if (request.OrderItemCreatedFrom != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
             }
             else if (request.OrderItemCreatedTo != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On <= request.OrderItemCreatedTo);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
             }
 
             //total invoiced
@@ -563,7 +573,23 @@ namespace Avalia.Urdal.API.Services
             reportItem.TotalHours = 0;
 
             List<int> overviewHoursIds = new List<int>();
-            var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+            var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+
+
+
+            if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedFrom != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+            }
+
             if (getOverviewOrderHours != null)
             {
                 foreach (var hour in getOverviewOrderHours)
@@ -581,7 +607,22 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+
+            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id));
+
+            if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date >= request.OrderItemCreatedFrom && x.Start_Date.Value.Date <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedFrom != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date <= request.OrderItemCreatedTo);
+            }
+
             if (getOrderHours != null)
             {
                 foreach (var hour in getOrderHours)
@@ -590,28 +631,10 @@ namespace Avalia.Urdal.API.Services
                     reportItem.TotalHours += getHours;
 
                     decimal workTypeCost = 0;
-                    if (order.IsHourlyBased == true)
+                    var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
+                    if (hourCostMartix != null)
                     {
-                        // workTypeCost = order.HourCostPrice ?? 0;
-                    }
-                    else
-                    {
-                        if (getHourCostFromEmployee)
-                        {
-                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == (hour.User_Id ?? 0));
-                            if (hourUserObj != null && hourUserObj.Cost_Per_Hour != null)
-                            {
-                                workTypeCost = hourUserObj.Cost_Per_Hour ?? 0;
-                            }
-                        }
-                        else
-                        {
-                            var workTypeObj = workTypes.FirstOrDefault(x => x.Id == (hour.Work_Id ?? 0));
-                            if (workTypeObj != null && workTypeObj.Price != null)
-                            {
-                                workTypeCost = workTypeObj.Price ?? 0;
-                            }
-                        }
+                        workTypeCost = hourCostMartix.CostPrice ?? 0;
                     }
 
                     reportItem.HoursCost += getHours * workTypeCost;
@@ -623,6 +646,7 @@ namespace Avalia.Urdal.API.Services
 
             //calcualte from supplier invoice
             decimal sumOfSupplierInvoices = 0;
+            decimal sumOfUnImportedSupplierInvoices = 0;
             if (!isFromProjectAndDontCalculateSupplierInvCost)
             {
                 var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId != null && x.OrderId == order.Id);
@@ -658,7 +682,12 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+                    var importedSupplierInvoices = supplierInvoices.Where(x => x.IsImported);
+
+                    sumOfSupplierInvoices = importedSupplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+
+                    var unImportedSupplierInvoices = supplierInvoices.Where(x => x.IsImported == false);
+                    sumOfUnImportedSupplierInvoices = unImportedSupplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
                     // orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
                 }
             }
@@ -693,6 +722,7 @@ namespace Avalia.Urdal.API.Services
             actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
             reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
 
+            reportItem.CostOfUnImportedSupplierInvoices = sumOfUnImportedSupplierInvoices;
 
             foreach (var invoice in invoices)
             {
@@ -2053,6 +2083,8 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _ordersRepository.Add(obj);
 
+            bool pricesWereCopiedFromBuilding = false;
+
             if (wasAddedFromBuilding)
             {
                 // clone pricing options
@@ -2074,6 +2106,15 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromBuilding = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromBuilding(newObj.Id, building_id);
+                if(earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromBuilding = true;
                 }
 
                 //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
@@ -2091,30 +2132,35 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
-            if (newObj.Project_Id > 0)
+            if(!pricesWereCopiedFromBuilding)
             {
-                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                if(projectObj != null)
+                //quick fix for Blikra's scenario
+                if (newObj.Project_Id > 0)
                 {
-                    newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                    newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                    newObj = await _ordersRepository.Update(newObj);
+                    var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                    if (projectObj != null)
+                    {
+                        newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                        newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                        newObj = await _ordersRepository.Update(newObj);
+                    }
+                    // clone the earnings and discounts from project
+                    await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                 }
-                // clone the earnings and discounts from project
-                await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
-            }
-            else if (newObj.CustomerId > 0)
-            {
-                if(customerObj != null)
+                else if (newObj.CustomerId > 0)
                 {
-                    newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                    newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                    newObj = await _ordersRepository.Update(newObj);
+                    if (customerObj != null)
+                    {
+                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                        newObj = await _ordersRepository.Update(newObj);
+                    }
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                 }
-                await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
             }
+            
             //do auto add products
             if (!isfrompartialcredit)
             {
@@ -2795,6 +2841,34 @@ namespace Avalia.Urdal.API.Services
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords);
+        }
+
+        public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
+        {
+            bool pricesCopiedfromBuilding = false;
+            if (buildingId > 0)
+            {
+                var customerEarningAndDiscounts = await _buildingEarningAndDiscountRepository.GetMultiple(x => x.BuildingId == buildingId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromBuilding = true;
+                }
+            }
+            return pricesCopiedfromBuilding;
         }
 
         public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)

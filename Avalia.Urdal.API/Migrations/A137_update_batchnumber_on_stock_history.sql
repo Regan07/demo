@@ -1,0 +1,1 @@
+UPDATE [ProductStockHistory] SET BatchNumber = (SELECT STRING_AGG(value, ',') FROM OPENJSON(BatchNumber)) where BatchNumber LIKE '%"%'
