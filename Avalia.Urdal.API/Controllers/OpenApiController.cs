@@ -52,19 +52,26 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, tenant.DBName);
                 var equipment = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower() == model.Barcode.ToLower()));
                 if (equipment == null) equipment = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower() == model.Barcode.ToLower()));
 
+
                 if (equipment != null)
                 {
+                    IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, tenant.DBName);
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, tenant.DBName);
+                    
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", equipment.Id);
                     var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
                     var equipmentObj = record.FirstOrDefault();
+                    
                     if (equipmentObj != null)
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
@@ -137,12 +144,40 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
+                        // If Inspection By Order
+                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
+                        {
+                            // Get Equipment inspection status
+                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
+                            if (allInspections != null && allInspections.Count() > 0)
+                            {
+                                var inspectionForStatus = new Inspection();
+
+                                var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                                if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
+                                else
+                                {
+                                    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                                    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
+                                    else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                                    {
+                                        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                                    }
+                                }
+                                if (inspectionForStatus != null)
+                                {
+                                    result.EquipmentInspectionStatus = inspectionForStatus.Status;
+                                    result.EquipmentInspectionId = inspectionForStatus.Id;
+                                }
+                            }
+                        }
+
                     }
                 }
             }
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
-            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+           
             if (systemConfig != null)
             {
                 result.Domain_Logo = systemConfig.Logo;
