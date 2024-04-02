@@ -65,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var notification = notificationResponse.value.First();
                             string notificationId = notification.resourceData.id;
+                            _logger.LogInfo($"NotificationId: {notificationId}");
                             lock (_lockObj)
                             {
 
