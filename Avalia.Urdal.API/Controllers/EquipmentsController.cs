@@ -445,7 +445,10 @@ namespace Avalia.Urdal.API.Controllers
                 if (model != null && model.Daily_Checklist_Id != null && model.Daily_Checklist_Id != 0)
                 {
                     var userId = _authServices.GetUserId();
-                    var userDailyChecklist = await _equipmentChecklistProductRepository.GetSingle(x => x.Equipment_Id == model.Id && x.Checklist_Template_Id == model.Daily_Checklist_Id && x.Created_By == userId);
+                    var userDailyChecklist = await _equipmentChecklistProductRepository.GetSingle(x => x.Equipment_Id == model.Id 
+                                                                                                        && x.Checklist_Template_Id == model.Daily_Checklist_Id 
+                                                                                                        && x.Created_By == userId 
+                                                                                                        && (x.Created_On != null && x.Created_On.Value.Date == DateTime.Now.Date));
                     if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
                 }
                 return model;
