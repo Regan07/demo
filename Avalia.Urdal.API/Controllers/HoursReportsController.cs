@@ -653,24 +653,16 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@type", type);
             parameters.Add("@state", status);
+
             parameters.Add("@workTypes", workTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
+            
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
-
-            //if (filter.Status != null && filter.Status.Count > 0)
-            //{
-            //    hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
-            //}
-
-            //if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
-            //{
-            //    hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
-            //}
 
             if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
             {

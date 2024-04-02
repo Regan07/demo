@@ -208,25 +208,34 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<HourDetailModel>> Filter(HoursFilter filter, bool splitAbsenceHours)
         {
             var parameters = new DynamicParameters();
+
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+
+            var status = string.Empty;
+            if (!string.IsNullOrEmpty(filter.State))
+            {
+                status = JsonConvert.SerializeObject(new List<string>() { filter.State });
+            }
+            parameters.Add("@state", status);
 
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
-            if (filter.Users != null && filter.Users.Count > 0)
+            if (filter.Users != null && filter.Users.Any())
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+
+            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -339,28 +348,36 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter_timer")]
-        public async Task<IEnumerable<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
+        public async Task<IEnumerable<HourDetailModel>> Filte_Timer(HoursFilter filter)
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+
+            var status = string.Empty;
+            if (!string.IsNullOrEmpty(filter.State))
+            {
+                status = JsonConvert.SerializeObject(new List<string>() { filter.State });
+            }
+            parameters.Add("@state", status);
 
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
-            if (filter.Users != null && filter.Users.Count > 0)
+            if (filter.Users != null && filter.Users.Any())
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+
+            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
