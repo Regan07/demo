@@ -13,4 +13,10 @@ namespace Avalia.Urdal.BLL.Models
         public int? SendAfterHours { get; set; }
     }
 
+    public class ModuleReceordAndRecepients
+    {
+        public int RecordId { get; set; }
+        public List<string> Emails { get; set;}
+    }
+
 }
