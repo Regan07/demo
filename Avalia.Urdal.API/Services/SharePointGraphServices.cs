@@ -1259,22 +1259,22 @@ namespace Avalia.Urdal.API.Services
             return folder;
         }
 
-        public async Task<string> DownloadFile(string id, string downloadPath = null, string fileNamePrefix = null)
+        public async Task<string> DownloadFile(string id, string downloadDir = null, string fileNamePrefix = null)
         {
             var init = await initialize();
             var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
             var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
             if (item == null) return null;
-            if (string.IsNullOrEmpty(downloadPath))
+            if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadPath = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath();
             }
-            if (!System.IO.Directory.Exists(downloadPath))
+            if (!System.IO.Directory.Exists(downloadDir))
             {
-                System.IO.Directory.CreateDirectory(downloadPath);
+                System.IO.Directory.CreateDirectory(downloadDir);
             }
             var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
-            string dskFilePath = Path.Combine(downloadPath, fileName);
+            string dskFilePath = Path.Combine(downloadDir, fileName);
             using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
             {
                 var Sp_Stream = itemContent;
