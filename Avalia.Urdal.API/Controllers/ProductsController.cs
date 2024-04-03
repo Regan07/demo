@@ -1184,18 +1184,24 @@ namespace Avalia.Urdal.API.Controllers
 
                                     var prodctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
                                     
-                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionItemSimplified>();
-                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionItemSimplified>();
+                                    productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionItemSimplifiedWithWorkFlowId>();
+                                    productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionItemSimplifiedWithWorkFlowId>();
                                     
                                     foreach (var prodctionProdcut in prodctionProdcuts)
                                     {
                                         // started products
-                                        var prodctionProdcutViewModel = new ProductionItemSimplified() {
+                                        var prodctionProdcutViewModel = new ProductionItemSimplifiedWithWorkFlowId() {
                                             Id = prodctionProdcut.Id,
                                             Quantity = prodctionProdcut.Quantity,
                                             Product_Id = prodctionProdcut.Product_Id,
                                             Items = new List<ProductionOrderItemViewModel>()
                                         };
+
+                                        var actualProductObj = productsHavingWorkflows.First(x => x.Id == prodctionProdcut.Product_Id);
+                                        if (actualProductObj != null)
+                                        {
+                                            prodctionProdcutViewModel.Workflow_Id = actualProductObj.Workflow_Id;
+                                        }
 
                                         var orderItems = productionOrderItems.Where(x => x.ProductionItemId == prodctionProdcut.Id);
 

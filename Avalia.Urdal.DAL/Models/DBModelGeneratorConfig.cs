@@ -4119,6 +4119,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Remaining_Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
+        public virtual string Description { get; set; }
     }
 
     /// <summary>

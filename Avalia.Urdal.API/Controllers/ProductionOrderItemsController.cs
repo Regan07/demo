@@ -98,65 +98,104 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productPackageManipulations,
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ReturnProductionHistory> returnProductionHistory,
+            [FromServices] IDBRepository<ProductionProduct> productionProductRep,
             [FromServices] IDBRepository<ProductionOrderItem> productOrderItemsManipulations,
             [FromServices] IDBRepository<User> usersManipulations,
             [FromServices] IMapper mapper,
             int id)//Order item id
         {
-            var allUsers = await usersManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
-
-            var productionHistories = await productionHistory.GetMultiple(x => x.ProductionOrderItem_Id == id);
-            IEnumerable<ProductionOrderItemHistoryViewModel> productionHistoriesList = mapper.Map<List<ProductionOrderItemHistoryViewModel>>(productionHistories);
-            foreach (var item in productionHistoriesList)
+            
+            var productionOrderItemObj = await productOrderItemsManipulations.GetById(id);
+            if (productionOrderItemObj != null)
             {
-                ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();
-                historyWrapper.Type = 1;
-                historyWrapper.Date = item.Date_On;
-                if(item.User_Id != null && item.User_Id != 0)
-                {
-                    var userObj = allUsers.FirstOrDefault(x => x.Id == item.User_Id);
-                    if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) item.User_Name = userObj.Name;
-                }
-                historyWrapper.History = JsonConvert.SerializeObject(item);
-                historyWrapper.Created_On = item.Created_On;
-                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                var allUsers = await usersManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
+                var productionProdctDescription = string.Empty;
+                var productionProductObj = await productionProductRep.GetById(productionOrderItemObj.ProductionItemId ?? 0);
+                if (productionProductObj != null)
+                {
+                    productionProdctDescription = productionProductObj.Description;
+                }
+
+                var productNumber = string.Empty;
+                var productName = string.Empty;
+
+                var productObj = await productPackageManipulations.GetById(productionOrderItemObj.Product_Id);
                 if (productObj != null)
                 {
-                    historyWrapper.Product_Number = productObj.Number;
-                    historyWrapper.Product_Name = productObj.Name;
+                    productName = productObj.Name;
+                    productNumber = productObj.Number;
                 }
-                productinOrderItemHistoryWrapper.Add(historyWrapper);
-            }
 
-            var returnHistories = await returnProductionHistory.GetMultiple(x => x.Product_Production_Id == id);
-            var allProductionOrderItems = await productOrderItemsManipulations.GetAll();
-            if (returnHistories != null)
-            {
-                foreach (var item in returnHistories)
+                var productionHistories = await productionHistory.GetMultiple(x => x.ProductionOrderItem_Id == id);
+                IEnumerable<ProductionOrderItemHistoryViewModel> productionHistoriesList = mapper.Map<List<ProductionOrderItemHistoryViewModel>>(productionHistories);
+                foreach (var item in productionHistoriesList)
                 {
                     ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();
-                    historyWrapper.Type = 2;
+                    historyWrapper.Type = 1;
                     historyWrapper.Date = item.Date_On;
+                    if(item.User_Id != null && item.User_Id != 0)
+                    {
+                        var userObj = allUsers.FirstOrDefault(x => x.Id == item.User_Id);
+                        if (userObj != null && !string.IsNullOrEmpty(userObj.Name)) item.User_Name = userObj.Name;
+                    }
                     historyWrapper.History = JsonConvert.SerializeObject(item);
                     historyWrapper.Created_On = item.Created_On;
-                    var orderItemObj = allProductionOrderItems.FirstOrDefault(x => x.Id == item.Product_Production_Id);
-                    if (orderItemObj != null)
-                    {
-                        var productObj = allProducts.FirstOrDefault(x => x.Id == orderItemObj.Product_Id);
+                    //var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
 
-                        if (productObj != null)
-                        {
-                            historyWrapper.Product_Number = productObj.Number;
-                            historyWrapper.Product_Name = productObj.Name;
-                        }
-                    }
+                    //if (productObj != null)
+                    //{
+                    //    historyWrapper.Product_Number = productObj.Number;
+                    //    historyWrapper.Product_Name = productObj.Name;
+                    //}
+
+                    historyWrapper.Product_Number = productNumber;
+                    historyWrapper.Product_Name = productName;
+                
+                    historyWrapper.Product_Description = productionProdctDescription;
 
                     productinOrderItemHistoryWrapper.Add(historyWrapper);
                 }
+
+                var returnHistories = await returnProductionHistory.GetMultiple(x => x.Product_Production_Id == id);
+                // var allProductionOrderItems = await productOrderItemsManipulations.GetAll();
+                if (returnHistories != null)
+                {
+                    foreach (var item in returnHistories)
+                    {
+                        ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();
+                        historyWrapper.Type = 2;
+                        historyWrapper.Date = item.Date_On;
+                        historyWrapper.History = JsonConvert.SerializeObject(item);
+                        historyWrapper.Created_On = item.Created_On;
+
+                        //var orderItemObj = allProductionOrderItems.FirstOrDefault(x => x.Id == item.Product_Production_Id);
+                        //if (orderItemObj != null)
+                        //{
+                        //    var productObj = allProducts.FirstOrDefault(x => x.Id == orderItemObj.Product_Id);
+
+                        //    if (productObj != null)
+                        //    {
+                        //        historyWrapper.Product_Number = productObj.Number;
+                        //        historyWrapper.Product_Name = productObj.Name;
+                        //    }
+                        //}
+
+                        historyWrapper.Product_Number = productNumber;
+                        historyWrapper.Product_Name = productName;
+
+                        historyWrapper.Product_Description = productionProdctDescription;
+
+                        productinOrderItemHistoryWrapper.Add(historyWrapper);
+                    }
+                }
+            } 
+            else
+            {
+                return NotFound();
             }
+
 
             return productinOrderItemHistoryWrapper.OrderByDescending(x => x.Created_On).ToList();
         }
