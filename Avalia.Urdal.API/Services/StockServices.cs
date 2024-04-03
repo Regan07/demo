@@ -900,8 +900,8 @@ namespace Avalia.Urdal.API.Services
             worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
             worksheet.Cells[$"C{row}"].Value = "Total Inventory";
             worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-            worksheet.Cells[$"D{row}"].Value = "Difference";
-            worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+            //worksheet.Cells[$"D{row}"].Value = "Difference";
+            //worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
 
             foreach (var item in inventory.InventoryRecords)
             {
@@ -918,10 +918,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"C{row}"].Value = inventoryTotalValue;
                 worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
-                var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"D{row}"].Value = inventoryDifferenceValue;
-                worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                //decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                //var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
+                //worksheet.Cells[$"D{row}"].Value = inventoryDifferenceValue;
+                //worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
             }
             return worksheet;
         }
@@ -946,8 +946,8 @@ namespace Avalia.Urdal.API.Services
             worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
             worksheet.Cells[$"I{row}"].Value = "Total Inventory";
             worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-            worksheet.Cells[$"J{row}"].Value = "Difference";
-            worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+            //worksheet.Cells[$"J{row}"].Value = "Difference";
+            //worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
 
             foreach (var item in inventory.InventoryRecords)
             {
@@ -970,10 +970,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
                 worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
-                var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"J{row}"].Value = inventoryDifferenceValue;
-                worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                //decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                //var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
+                //worksheet.Cells[$"J{row}"].Value = inventoryDifferenceValue;
+                //worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
             }
 
             return worksheet;
