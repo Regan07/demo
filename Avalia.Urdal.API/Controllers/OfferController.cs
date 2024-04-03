@@ -881,11 +881,14 @@ namespace Avalia.Urdal.API.Controllers
                 var _attachmentFiles = await GetInvoiceAttachmentFile(model.OfferId);
                 if (_attachmentFiles != null && _attachmentFiles.Any())
                 {
+                    var tempPath = CommonHelper.GetTempFolderPath();
                     foreach (var item in _attachmentFiles)
                     {
                         if (!string.IsNullOrEmpty(item.FileId))
                         {
-                            var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                            var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
                             if (System.IO.File.Exists(filePath))
                             {
                                 AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };

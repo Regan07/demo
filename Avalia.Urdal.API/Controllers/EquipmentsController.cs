@@ -1665,8 +1665,8 @@ namespace Avalia.Urdal.API.Controllers
                                 var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
                                 smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
-                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
-                                smsModel.RecordId = customerObj.Id;
+                                smsModel.ModuleId = (int)ModuleIdConstants.EQUIPMENT;
+                                smsModel.RecordId = obj.Id;
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
