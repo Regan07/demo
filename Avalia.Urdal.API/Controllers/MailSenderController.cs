@@ -15,11 +15,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services;
-using Microsoft.SharePoint.Client.RecordsRepository;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly ISendMailHangfireServices _sendMailHangfireServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IAuthServices _authServices;
         private readonly ILeadService _leadService;
@@ -46,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             ISendMailHangfireServices sendMailHangfireServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
             IAuthServices authServices,
             ILeadService leadService)
@@ -57,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentRepository = equipmentRepository;
             _mailSentHistoryRepo = mailSentHistoryRepo;
             _sendMailHangfireServices = sendMailHangfireServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
             _authServices = authServices;
             _leadService = leadService;
@@ -253,15 +253,86 @@ namespace Avalia.Urdal.API.Controllers
             share.TemplateId = share.MailTemplateId;
             MailSentHistory mailSentHistory = null;
 
+            string body = string.Empty;
+            string getBody = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+                getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+            }
+
+            string fromAddress = share.FromAddress;
+            if (string.IsNullOrEmpty(fromAddress)) fromAddress = _smtpConfiguration.From;
+
+            List<string> toAddress = new List<string>();
+            List<string> cc = new List<string>();
+            List<string> bcc = new List<string>();
+            if (!string.IsNullOrEmpty(share.To))
+            {
+                toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
+            }
+            if (!string.IsNullOrEmpty(share.Cc))
+            {
+                cc = JsonConvert.DeserializeObject<List<string>>(share.Cc);
+            }
+            if (!string.IsNullOrEmpty(share.Bcc))
+            {
+                bcc = JsonConvert.DeserializeObject<List<string>>(share.Bcc);
+            }
+
+
             if (share.ScheduledAt != null && share.ScheduledAt > DateTime.Now)
             {
-                mailSentHistory = await _mailSentHistoryRepo.Add(share);
-                Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share, dbName, mailSentHistory.Id), share.ScheduledAt.Value);
+                if (share.SendSeparateMailEachRecipient)
+                {
+                    foreach (string address in toAddress)
+                    {
+                        MailSentHistory mailSentHistoryClone = CommonHelper.Clone(share);
+
+                        var to = new List<string>() { address };
+
+                        mailSentHistoryClone.To = JsonConvert.SerializeObject(to);
+
+                        mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
+
+                        Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, dbName, mailSentHistory.Id), share.ScheduledAt.Value);
+                    }
+                }
+                else
+                {
+                    MailSentHistory mailSentHistoryClone = CommonHelper.Clone(share);
+
+                    mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
+
+                    Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, dbName, mailSentHistory.Id), share.ScheduledAt.Value);
+                }
             }
             else
             {
-                await _sendMailHangfireServices.SendMail(_smtpConfiguration, share);
-                mailSentHistory = await _mailSentHistoryRepo.Add(share);
+
+                if (share.SendSeparateMailEachRecipient)
+                {
+                    foreach (string address in toAddress)
+                    {
+                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, null);
+
+                        if (share.ModuleId > 0 && share.RecordId > 0)
+                        {
+                            //log the mail sent history
+                            await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, mailId, 0);
+                        }
+                    }
+                }
+                else
+                {
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, null);
+
+                    if (share.ModuleId > 0 && share.RecordId > 0)
+                    {
+                        //log the mail sent history
+                        await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, mailId, 0);
+                    }
+                }
             }
 
 
