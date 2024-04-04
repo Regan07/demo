@@ -364,14 +364,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             var setting = await getSetting();
-            var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
-            if (customerObj != null)
+            var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
+            if (equipmentObj != null)
             {
-                customerObj = await SyncCustomerFolder(customerObj);
+                equipmentObj = await SyncEquipmentFolder(equipmentObj);
                 string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
 
-                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);//create order folder inside of customer folder and create current order folder
-                var moduleFolderPath = orderFolder.Path;
+                var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
+                var moduleFolderPath = moduleFolder.Path;
 
                 string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
