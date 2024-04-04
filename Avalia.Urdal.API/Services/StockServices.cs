@@ -1267,8 +1267,8 @@ namespace Avalia.Urdal.API.Services
                                 else if (orderOverviewObj.Invoice_Id == null || orderOverviewObj.Invoice_Id == 0)
                                 {
                                     //the order must have been deleted, so just delete this orderline and add new
-                                    await _orderMaterialManipulations.Delete(orderOverviewObj);
-                                    addNew = true;
+                                   // await _orderMaterialManipulations.Delete(orderOverviewObj);
+                                    //addNew = true;
                                 }
 
                             }
