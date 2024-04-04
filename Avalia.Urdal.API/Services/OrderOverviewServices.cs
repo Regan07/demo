@@ -652,6 +652,10 @@ namespace Avalia.Urdal.API.Services
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
             orderOverview.SupplierId = orderProduct.Supplier_Id;
+
+            orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
+            orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
+
             if (orderOverview.KickBack == null)
             {
                 orderOverview.KickBack = 0;
@@ -856,6 +860,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Is_Excluded = true;
                 }
+
+                //check and add the line under fixed price row
+                await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(orderObj, orderOverview);
 
                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
@@ -1069,6 +1076,9 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Is_Excluded = true;
                         }
 
+                        //check and add the line under fixed price row
+                        await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(orderObj, orderOverview);
+
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                         //set order
@@ -1219,6 +1229,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview.Is_Excluded = true;
                     }
+
+                    //check and add the line under fixed price row
+                    await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(orderObj, orderOverview);
 
                     await _orderOverviewRepository.Add(orderOverview);
                 }
@@ -1787,6 +1800,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Is_Excluded = true;
                         }
+
+                        //check and add the line under fixed price row
+                        await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(orderObj, orderOverview);
 
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
@@ -2457,6 +2473,9 @@ namespace Avalia.Urdal.API.Services
                                     orderOverview.Is_Excluded = true;
                                 }
 
+                                //check and add the line under fixed price row
+                                await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(order, orderOverview);
+
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
                                 //set order
@@ -3070,6 +3089,19 @@ namespace Avalia.Urdal.API.Services
             return includeSelectedAndExcludeNewOrderlines;
         }
 
+        private async Task<OrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Order orderObj, OrderOverview orderOverview)
+        {
+            if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
+            {
+                var fixedPriceRow = await _orderOverviewRepository.GetSingle(x => x.Order_Id == orderObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
+                if (fixedPriceRow != null)
+                {
+                    orderOverview.Parent_Row = fixedPriceRow.Id;
+                }
+            }
+            return orderOverview;
+        }
+
         #region PackingList
 
         public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models)
@@ -3225,6 +3257,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             newOrderLine.Is_Excluded = true;
                         }
+
+                        //check and add the line under fixed price row
+                        await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(newOrder, newOrderLine);
 
                         await _orderOverviewRepository.Add(newOrderLine);
                     }
