@@ -604,7 +604,6 @@ namespace Avalia.Urdal.API.Controllers
                                 ModuleId = (int)ModuleIdConstants.EMPLOYEE,
                                 RecordId = user.Id
                             };
-                            // smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }
                     }

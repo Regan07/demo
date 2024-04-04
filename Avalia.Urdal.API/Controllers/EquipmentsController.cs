@@ -1648,12 +1648,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.ids != null && model.ids.Any())
             {
                 var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
-                if (objs != null && objs.Count() > 0)
+                if (objs != null && objs.Any())
                 {
-                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
+                    var customerIds = objs.Select(x =>  x.Customer_Id).ToList();
+                    var allCustomers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
                     var smsList = new List<SmsSendModel>();
                     foreach (var obj in objs)
                     {
@@ -1670,7 +1671,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
-                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id); // SmsContent.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id);
                                 smsList.Add(smsModel);
                             }
                         }
