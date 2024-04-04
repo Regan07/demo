@@ -110,8 +110,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         var mailSentHistory = await sendMail(mailTemplateObj, share, _smtpConfiguration);
-
-                        historyPairs.Add(mailSentHistory.Id, recordId);
                     }
                 }
                 return historyPairs;
