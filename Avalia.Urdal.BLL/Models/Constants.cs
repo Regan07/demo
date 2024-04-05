@@ -402,6 +402,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string INSPECTION_STATUS_APPROVED = "approved";
         public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
         public const string INSPECTION_STATUS_OVERDUE = "overdue";
+        public const string INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS = "repaired_approved_with_remarks";
 
         // Inspection history type
         public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";

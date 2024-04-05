@@ -7308,9 +7308,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
-        public virtual int? DefectCounts { get; set; }
-        public virtual int? DefectsApproved { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? Defect1TotalCount { get; set; }
+        public virtual int? Defect2TotalCount { get; set; }
+        public virtual int? DefectCounts { get; set; } // Defects3TotalCount
+        public virtual int? DefectsApproved { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.
@@ -7332,5 +7334,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Receipients { get; set; }
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
+        public virtual string DefectsCount { get; set; }
     }
 }

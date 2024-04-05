@@ -2501,3 +2501,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notif
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'sentOrScheduledMailHistory', N'sent or scheduled mail history', N'sent or scheduled mail history', N'sent or scheduled mail history', N'sent or scheduled mail history')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'repairedApprovedWithRemarks')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'repairedApprovedWithRemarks', N'Repaired with remarks', N'Godkjent med unntak', N'Repaired with remarks', N'Repaired with remarks')
+END;
