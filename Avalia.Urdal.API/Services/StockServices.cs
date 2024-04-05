@@ -1231,6 +1231,8 @@ namespace Avalia.Urdal.API.Services
             if (order.Status == Constants.ORDER_STATE_ORDERED || order.Status == Constants.ORDER_STATE_READY)
             {
                 var saleOrderLineIds = orderItems.Where(x => x.SaleOrderId != null && x.SaleOrderId != 0).Select(x => x.SaleOrderId ?? 0).ToList();
+                saleOrderLineIds = saleOrderLineIds.Distinct().ToList();
+                var saleOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithCurrencyId>(x => saleOrderLineIds.Contains(x.Id));
                 var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Id));
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
@@ -1256,8 +1258,10 @@ namespace Avalia.Urdal.API.Services
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
                                         if (productObj != null)
                                         {
-                                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
-                                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                                            decimal newCostPrice = calculateAvgCostPriceNOK(orderOverviewObj, item, warehouseReceivedOrders.ToList(), productObj);
+
+                                            var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == orderOverviewObj.Order_Id);
+                                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(saleOrderObj, newCostPrice);
                                         }
                                     }
                                     orderOverviewObj.Discount = item.Discount;
@@ -1296,7 +1300,9 @@ namespace Avalia.Urdal.API.Services
                                 orderProduct.ProductId = productObj.Id;
                                 orderProduct.ProductNumber = productObj.Number;
                                 orderProduct.Product_Text = productObj.Name;
-                                orderProduct.Price = productObj.SalesPrice;
+
+                                var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == orderProduct.OrderId);
+                                orderProduct.Price = await GetCurrencyConvertedCostPrice(saleOrderObj, productObj.SalesPrice ?? 0);
                             }
                             orderProduct = await _orderProductsRepository.Add(orderProduct);
                             var orderLines = await _orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
@@ -1312,7 +1318,6 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-
                 }
             }
         }
@@ -1601,6 +1606,9 @@ namespace Avalia.Urdal.API.Services
             if (orderItemCostUpdated)
             {
                 var supplierOrderItemsList = await _orderItemsManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
+                var saleOrderIds = supplierOrderItemsList.Where(x => x.SaleOrderId != null && x.SaleOrderId != 0).Select(x => x.SaleOrderId);
+                saleOrderIds = saleOrderIds.Distinct();
+                var saleOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithCurrencyId>(x => saleOrderIds.Contains(x.Id));
                 var allOrderOverviewsFromSupplierOrder = await _orderMaterialManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.SupplierOrderItemIdRef ?? 0));
                 var allOrderItemIdsOnCurrentOrder = orderItems.Select(x => x.Id);
                 if (allOrderItemIdsOnCurrentOrder == null) allOrderItemIdsOnCurrentOrder = new List<int>();
@@ -1614,8 +1622,9 @@ namespace Avalia.Urdal.API.Services
                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
                         if (productObj != null)
                         {
-                            decimal newCostPrice = calculateAvgCostPrice(orderOverviewObj, item.Id, warehouseReceivedOrders.ToList(), productObj);
-                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(orderOverviewObj.Order_Id, newCostPrice);
+                            decimal newCostPriceNok = calculateAvgCostPriceNOK(orderOverviewObj, item, warehouseReceivedOrders.ToList(), productObj);
+                            var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == orderOverviewObj.Order_Id);
+                            orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(saleOrderObj, newCostPriceNok);
                             orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                             await _orderMaterialManipulations.Update(orderOverviewObj);
                         }
@@ -3330,32 +3339,43 @@ namespace Avalia.Urdal.API.Services
             return warehouseReceivedOrder;
         }
 
-        private decimal calculateAvgCostPrice(OrderOverview orderOverviewObj, int orderItemId, List<WarehouseReceivedOrder> receivedOrders, DTO_ProductSimplifiedModelWithPriceAndVat productObj)
+        private decimal calculateAvgCostPriceNOK(OrderOverview orderOverviewObj, WarehouseOrderItem warehouseOrderItem, List<WarehouseReceivedOrder> receivedOrders, DTO_ProductSimplifiedModelWithPriceAndVat productObj)
         {
             decimal newAvgCostPrice = orderOverviewObj != null ? orderOverviewObj.Net_Price ?? 0 : 0;
-            var currentReceivedOrders = receivedOrders.Where(x => x.OrderItemId == orderItemId && (x.ReceivedQty + x.AdjustedQty) > 0).OrderBy(x => x.ReceivedOn);
-            if (currentReceivedOrders != null && currentReceivedOrders.Any())
-            {
-                decimal remainingQty = orderOverviewObj.Qty ?? 0;
-                decimal totalUnitCost = 0;
-                decimal totalQty = 0;
-                foreach (var receivedItem in currentReceivedOrders)
-                {
-                    var availableQty = receivedItem.ReceivedQty + receivedItem.AdjustedQty;
-                    totalQty += availableQty ?? 0;
-                    totalUnitCost += (decimal)(availableQty * receivedItem.DiscountedNOK);
-                    remainingQty -= availableQty ?? 0;
-                }
-                if (remainingQty > 0)
-                {
-                    totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
-                }
 
-                if (totalQty > 0)
+            if(receivedOrders != null && receivedOrders.Count > 0)
+            {
+                //if receiving is happening, then calculate the price from received orders
+                var currentReceivedOrders = receivedOrders.Where(x => x.OrderItemId == warehouseOrderItem.Id && (x.ReceivedQty + x.AdjustedQty) > 0).OrderBy(x => x.ReceivedOn);
+                if (currentReceivedOrders != null && currentReceivedOrders.Any())
                 {
-                    newAvgCostPrice = Math.Round((totalUnitCost / totalQty), 2, MidpointRounding.AwayFromZero);
+                    decimal remainingQty = orderOverviewObj.Qty ?? 0;
+                    decimal totalUnitCost = 0;
+                    decimal totalQty = 0;
+                    foreach (var receivedItem in currentReceivedOrders)
+                    {
+                        var availableQty = receivedItem.ReceivedQty + receivedItem.AdjustedQty;
+                        totalQty += availableQty ?? 0;
+                        totalUnitCost += (decimal)(availableQty * receivedItem.DiscountedNOK);
+                        remainingQty -= availableQty ?? 0;
+                    }
+                    if (remainingQty > 0)
+                    {
+                        totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
+                    }
+
+                    if (totalQty > 0)
+                    {
+                        newAvgCostPrice = Math.Round((totalUnitCost / totalQty), 2, MidpointRounding.AwayFromZero);
+                    }
                 }
             }
+            else
+            {
+                //if receiving is not started, we can simply take the price of the warehouse orderitem
+                newAvgCostPrice = warehouseOrderItem.CostPriceNOK ?? 0;
+            }
+            
 
             return newAvgCostPrice;
         }
@@ -3400,12 +3420,11 @@ namespace Avalia.Urdal.API.Services
             return orderLineCostPrice;
         }
 
-        private async Task<decimal> GetCurrencyConvertedCostPrice(int saleOrderId, decimal costPrice)
+        private async Task<decimal> GetCurrencyConvertedCostPrice(DTO_OrderSimplifiedModelWithCurrencyId saleOrderObj, decimal costPrice)
         {
-            var orderObj = await _customerOrderManipulations.GetSingle(x => x.Id == saleOrderId);
-            if (orderObj != null && orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+            if (saleOrderObj != null && saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId > 0)
             {
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
                 if (currencyExchangeRate != null)
