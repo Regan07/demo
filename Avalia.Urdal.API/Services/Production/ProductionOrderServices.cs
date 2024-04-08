@@ -289,7 +289,14 @@ namespace Avalia.Urdal.API.Services.Production
 
                                 if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
                                 {
-                                    productionOrderItemViewModel.ProductBatchNumberFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
+                                    if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
+                                    {
+                                        productionOrderItemViewModel.ProductBatchNumberFormat = item.ImportedBatchNumber;
+                                    }
+                                    else
+                                    {
+                                        productionOrderItemViewModel.ProductBatchNumberFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
+                                    }
                                 }
 
                                 productionItem.Items.Add(productionOrderItemViewModel);
@@ -302,7 +309,14 @@ namespace Avalia.Urdal.API.Services.Production
                         {
                             if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
                             {
-                                productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, notStartedCount);
+                                if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
+                                {
+                                    productionItem.ProductWorkflowBatchFormat = item.ImportedBatchNumber;
+                                }
+                                else
+                                {
+                                    productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, notStartedCount);
+                                }
                             }
                             productionOrderView.Not_Started_Products.Add(productionItem);
                             notStartedCount++;
