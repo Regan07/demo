@@ -155,6 +155,8 @@ namespace Avalia.Urdal.API.Services.Production
                 var allProductPackages = await _packageItemsManipulations.GetAll();
                 var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
+                int notStartedCount = 1;
+                int count = 1;
                 foreach (var item in allProductionProducts)
                 {
                     var product = products.FirstOrDefault(x => x.Id == item.Product_Id);
@@ -201,6 +203,7 @@ namespace Avalia.Urdal.API.Services.Production
                         {
                             productionItem.States = productWorkFlow.States;
                             productionItem.Is_Generate_WIN = productWorkFlow.Is_Generate_WIN ?? false;
+                            productionItem.ProductWorkflowBatchFormat = productWorkFlow.BatchNumberFormat;
                         }
 
                         //get possible warehouse
@@ -214,7 +217,7 @@ namespace Avalia.Urdal.API.Services.Production
                             }
                         }
                         var currentProductItems = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderObj.Id
-                        && x.Product_Id == item.Product_Id).OrderByDescending(x => x.Date_On).ToList();
+                        && x.Product_Id == item.Product_Id).ToList();
 
                         if (currentProductItems != null && currentProductItems.Any())
                         {
@@ -282,20 +285,48 @@ namespace Avalia.Urdal.API.Services.Production
                                 {
                                     productionOrderItemViewModel.Having_Return_Production = true;
                                 }
+
+                                if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                                {
+                                    productionOrderItemViewModel.ProductBatchNumberFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
+                                }
+
                                 productionItem.Items.Add(productionOrderItemViewModel);
+                                count++;
                             }
 
                             productionOrderView.Started_Products.Add(productionItem);
                         }
                         else
                         {
+                            if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                            {
+                                productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, notStartedCount);
+                            }
                             productionOrderView.Not_Started_Products.Add(productionItem);
+                            notStartedCount++;
                         }
                     }
                 }
             }
 
             return productionOrderView;
+        }
+
+        private string generateBatchNumberForProduction(ProductionItem productionItem, string orderNumber,  int count)
+        {
+            // set product batch format!
+            string productName = productionItem.Product_Name;
+            if (productName.Length > 10)
+            {
+                productName = productName.Substring(0, 10);
+            }
+            string rowNumber = count.ToString().PadLeft(3, '0');
+            string batchPlaceHolders = productionItem.ProductWorkflowBatchFormat.Replace("{prod_order_number}", orderNumber);
+            batchPlaceHolders = batchPlaceHolders.Replace("{production_row_number}", rowNumber);
+            batchPlaceHolders = batchPlaceHolders.Replace("{description}", productName);
+
+            return batchPlaceHolders;
         }
 
         public async Task<List<ProductionOrderViewByProduct>> GetProductionOrderViewByProducts()

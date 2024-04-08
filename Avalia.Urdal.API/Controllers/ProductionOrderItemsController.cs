@@ -364,6 +364,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 model.WarehouseId = getDefaultWarehouseAndLocation.WarehouseId;
                                 model.LocationId = getDefaultWarehouseAndLocation.LocationId;
+                                // batch number will be sent in the payload itself!
                             }
                         }
 
@@ -436,7 +437,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                             result.Add(newItem);
 
-                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, model.BatchNumber ?? string.Empty);
                                         }
                                     }
                                 }
