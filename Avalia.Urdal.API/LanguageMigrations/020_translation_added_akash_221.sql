@@ -2486,3 +2486,10 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'reports', N'costOfUnImportedSupplierInvoices', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv')
 END;
+
+-----------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'taskDueDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'taskDueDate', N'Task due date', N'Task due date', N'Task due date', N'Task due date')
+END;
