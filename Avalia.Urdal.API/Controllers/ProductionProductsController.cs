@@ -91,8 +91,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                var newObj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
-                return newObj;
+                var getObj = await _commonManipulations.GetById(obj.Id);
+                if (getObj != null)
+                {
+                    obj.ImportedBatchNumber = getObj.ImportedBatchNumber;
+                    var newObj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                    return newObj;
+                }
+                return null;
             }
 
         }
@@ -217,25 +223,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ProductionProductViewModel model = new ProductionProductViewModel();
                     string[] columns = lines[i].Split('\t');
-                    if (columns.Length == 3)
+                    if (columns.Length >= 3 && columns.Length <= 4)
                     {
-                        var columnIndex = 0;
-                        foreach (string column in columns)
-                        {
-                            if (columnIndex == 0)
-                            {
-                                model.Product_Number = column;
-                            } 
-                            else if (columnIndex == 1)
-                            {
-                                model.Description = column;
-                            }
-                            else if (columnIndex == 2)
-                            {
-                                model.Quantity = CommonHelper.ParseStringToDecimal(column);
-                            }
-                            columnIndex++;
-                        }
+                        model.Product_Number = columns[0];
+                        model.Description = columns[1];
+                        model.Quantity = columns.Length >= 3 ? CommonHelper.ParseStringToDecimal(columns[2]) : 0;
+                        model.ImportedBatchNumber = columns.Length == 4 ? columns[3] : null;
                         models.Add(model);
                     }
                 }
@@ -272,6 +265,9 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.Quantity = CommonHelper.ParseStringToDecimal(cells[$"C{row}"].Text);
                         }
+                        {
+                            model.ImportedBatchNumber = cells[$"D{row}"].Text;
+                        }
 
                         models.Add(model);
                     }
@@ -307,6 +303,7 @@ namespace Avalia.Urdal.API.Controllers
                         productionProduct.Quantity = item.Quantity;
                         productionProduct.Description = item.Description;
                         productionProduct.Order_Id = order_id;
+                        productionProduct.ImportedBatchNumber = item.ImportedBatchNumber;
 
                         if (productionProduct.Id == 0)
                         {
