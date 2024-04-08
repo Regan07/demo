@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Services.Production
 {
@@ -316,7 +317,7 @@ namespace Avalia.Urdal.API.Services.Production
         private string generateBatchNumberForProduction(ProductionItem productionItem, string orderNumber,  int count)
         {
             // set product batch format!
-            string productName = productionItem.Product_Name;
+            string productName = !string.IsNullOrEmpty(productionItem.Product_Name) ? Regex.Replace(productionItem.Product_Name.Trim(), @"[\[\]]", "") : string.Empty;
             if (productName.Length > 10)
             {
                 productName = productName.Substring(0, 10);
