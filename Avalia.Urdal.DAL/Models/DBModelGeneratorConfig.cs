@@ -4121,6 +4121,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
         public virtual string Description { get; set; }
+        public virtual string ImportedBatchNumber { get; set; }
     }
 
     /// <summary>
