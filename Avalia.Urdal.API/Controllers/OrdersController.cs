@@ -987,6 +987,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("is_fixedprice_order/{id}")]
+        public async Task<ActionResult<bool>> IsFixedPriceOrder(int id)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                return orderObj.IsFixedPriceOrder == true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpGet]
         [Route("get_related_equipment_description/{id}")]
         public async Task<ActionResult<string>> EquipmentDescription([FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
              [FromServices] IDBRepository<Equipment> equipmentRepository,
