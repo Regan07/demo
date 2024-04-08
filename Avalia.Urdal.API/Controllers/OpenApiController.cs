@@ -61,7 +61,6 @@ namespace Avalia.Urdal.API.Controllers
                 var equipment = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower() == model.Barcode.ToLower()));
                 if (equipment == null) equipment = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower() == model.Barcode.ToLower()));
 
-
                 if (equipment != null)
                 {
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, tenant.DBName);
@@ -76,59 +75,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
-                        // next visit and last visit calculation logic, later try to move in service
-                        var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                        var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                        IDBRepository<OrderEquipment> orderEquipmentRepository = new DBRepository<OrderEquipment>(configuration, tenant.DBName);
-                        var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipmentObj.Id);
-                        if (allOrderEquipments != null && allOrderEquipments.Any())
+                        result.CalculatedLastVisitDate = result.CalculatedLastVisitDate == null ? result.LastService : result.CalculatedLastVisitDate;
+                        if (result.CalculatedNextVisitDate == null && result.CalculatedLastVisitDate != null)
                         {
-                            var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                            IDBRepository<OrderType> orderTypeRepository = new DBRepository<OrderType>(configuration, tenant.DBName);
-                            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, tenant.DBName);
-                            var serviceOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true);
-                            var serviceOrderTypeIds = serviceOrderTypes.Select(x => x.Id);
-                            var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                            foreach (var order in allOrders)
-                            {
-                                if (serviceOrderTypeIds.Contains(order.Type_Id ?? 0))
-                                {
-                                    if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                                    {
-                                        validOrdersForLastVisit.Add(order);
-                                    }
-
-                                    if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                                    {
-                                        validOrdersForNextVisit.Add(order);
-                                    }
-                                }
-                            }
+                            result.CalculatedNextVisitDate = result.CalculatedLastVisitDate.Value.AddMonths(result.ServiceInterval ?? 0);
                         }
 
-                        DateTime? Last_Visit = null;
-                        DateTime? Next_Visit = null;
-                        if (validOrdersForLastVisit.Count > 0)
-                        {
-                            validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                            Last_Visit = validOrdersForLastVisit.First().StartDate;
-                        }
-
-                        if (validOrdersForNextVisit.Count > 0)
-                        {
-                            validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                            Next_Visit = validOrdersForNextVisit.First().StartDate;
-                        }
-
-                        result.Last_Visit = Last_Visit == null ? result.LastService : Last_Visit;
-                        if (Next_Visit == null)
-                        {
-                            result.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(result.ServiceInterval ?? 0);
-                        }
-                        else
-                        {
-                            result.Next_Visit = Next_Visit;
-                        }
+                        result.Next_Visit = result.CalculatedNextVisitDate;
+                        result.Last_Visit = result.CalculatedLastVisitDate;
 
                         // checklist is approved flag logics
                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, tenant.DBName);
@@ -144,32 +98,59 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
+
                         // If Inspection By Order
                         if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
                         {
+                            // Check if Equipment next inspection date is in past days, then set status to overdue
+                            if (result.CalculatedNextVisitDate != null && result.CalculatedNextVisitDate < DateTime.Today)
+                            {
+                                result.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
+                                result.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
+                            }
+
                             // Get Equipment inspection status
                             var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
-                            if (allInspections != null && allInspections.Count() > 0)
+                            if (allInspections != null && allInspections.Any())
                             {
-                                var inspectionForStatus = new Inspection();
 
-                                var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                                if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                                else
+                                if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
                                 {
-                                    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                                    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                                    else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                                    // check with inspections checklists
+                                    IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, tenant.DBName);
+                                    var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
+                                    if (inspectionChecklists != null && inspectionChecklists.Any())
                                     {
-                                        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                                        var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
+                                        IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, tenant.DBName);
+                                        var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                                        if (checklistObj != null)
+                                        {
+                                            result.Is_Approved = true;
+                                        }
                                     }
                                 }
-                                if (inspectionForStatus != null)
-                                {
-                                    result.EquipmentInspectionStatus = inspectionForStatus.Status;
-                                    result.EquipmentInspectionId = inspectionForStatus.Id;
-                                }
+
+                                // now this will returned from the proc
+                                //var inspectionForStatus = new Inspection();
+
+                                //var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                                //if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
+                                //else
+                                //{
+                                //    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                                //    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
+                                //    else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                                //    {
+                                //        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                //        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                                //    }
+                                //}
+                                //if (inspectionForStatus != null)
+                                //{
+                                //    result.EquipmentInspectionStatus = inspectionForStatus.Status;
+                                //    result.EquipmentInspectionId = inspectionForStatus.Id;
+                                //}
                             }
                         }
 
@@ -441,24 +422,6 @@ namespace Avalia.Urdal.API.Controllers
             //result.Items = await _azureStorageServices.GetItems(current_folder_path);
             return result;
         }
-
-        //[HttpPost]
-        //[Route("create_invoice_from_order/{order_id}")]
-        //public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, List<int> listOfOverviewIds,
-        //    [FromServices] IInvoiceServices _invoiceServices)
-        //{
-        //    var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, listOfOverviewIds);
-        //    return invoice;
-        //}
-
-        //[HttpPost]
-        //[Route("bulk_update_invoice_items/{id}")]
-        //public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
-        //    [FromServices] IInvoiceServices invoiceServices,
-        //    int id, InvoiceItemBulkSave items)
-        //{
-        //    return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
-        //}
 
         [HttpPost]
         [Route("data_from_gps_test")]

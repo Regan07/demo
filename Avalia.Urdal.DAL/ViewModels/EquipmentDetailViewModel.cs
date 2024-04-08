@@ -15,6 +15,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CategoryName { get; set; }
         public string UpdatedByName { get; set; }
         public bool? Is_Approved { get; set; }
+        public string EquipmentInspectionStatus { get; set; }
+        public int EquipmentInspectionId { get; set; }
 
     }
 }
