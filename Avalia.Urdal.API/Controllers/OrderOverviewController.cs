@@ -608,6 +608,10 @@ namespace Avalia.Urdal.API.Controllers
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                await _orderOverviewServices.AddAllRowsToFixedPriceRow(result);
+            }
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
         }
