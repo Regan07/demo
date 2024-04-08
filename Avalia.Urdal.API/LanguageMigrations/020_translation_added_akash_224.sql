@@ -2519,3 +2519,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionDue', N'Valid until', N'Kontrollfrist', N'Valid until', N'Valid until')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'replaceBarcodeConfirm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'replaceBarcodeConfirm', N'Would you like to replace the code?', N'Vil du erstatte QRkode?', N'Would you like to replace the code?', N'Would you like to replace the code?')
+END;
