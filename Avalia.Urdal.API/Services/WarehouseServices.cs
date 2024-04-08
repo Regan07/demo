@@ -1576,7 +1576,6 @@ namespace Avalia.Urdal.API.Services
                                             saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
                                         }
                                     }
-                                    
 
                                     if (saleOrderExchangeRate != 0)
                                     {
@@ -1596,6 +1595,11 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
                                         }
+                                    }
+
+                                    if (supplierOrderExchangeRate == 0)
+                                    {
+                                        supplierOrderExchangeRate = 1;
                                     }
 
                                     netPrice /= supplierOrderExchangeRate;
