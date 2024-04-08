@@ -161,7 +161,8 @@ BEGIN
 							'
 
 	SET @SqlQuery = N'
-			Select *, 
+			Select  
+			OrderRecords_3.*, 
 			UpcomoingTask.Id as UpcomoingTaskId,
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
 			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Ex_Vat,
