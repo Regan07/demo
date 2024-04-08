@@ -1579,3 +1579,53 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'financialData', N'Financial data', N'Økonomi', N'Financial data', N'Financial data')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'package')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'package', N'Package', N'Pakke', N'Package', N'Package')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packagePerGroup')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packagePerGroup', N'Package per group', N'Pakke per gruppe', N'Package per group', N'Package per group')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'fixedPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'fixedPrice', N'Fixed price', N'Fastpris', N'Fixed price', N'Fixed price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packageInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packageInfo', N'Package info', N'Pakke info', N'Package info', N'Package info')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packagePerGroupInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packagePerGroupInfo', N'Package per group info', N'Pakke per gruppe info', N'Package per group info', N'Package per group info')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'fixedPriceInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'fixedPriceInfo', N'Fixed price info', N'Fastpris info', N'Fixed price info', N'Fixed price info')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'includeToFixedPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'includeToFixedPrice', N'Include to fixed price', N'Include to fixed price', N'Include to fixed price', N'Include to fixed price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'includeToFixedPriceInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'includeToFixedPriceInfo', N'Include to fixed price info', N'Include to fixed price info', N'Include to fixed price info', N'Include to fixed price info')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'excludeFromFixedPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'excludeFromFixedPrice', N'Exclude from fixed price (Addon)', N'Exclude from fixed price (Addon)', N'Exclude from fixed price (Addon)', N'Exclude from fixed price (Addon)')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'excludeFromFixedPriceInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'excludeFromFixedPriceInfo', N'Exclude from fixed price info', N'Exclude from fixed price info', N'Exclude from fixed price info', N'Exclude from fixed price info')
+END;

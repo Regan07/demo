@@ -325,6 +325,9 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+
+                // Move all the products to fixedprice row!
+                await AddAllRowsToFixedPriceRow(orderOverviews.ToList());
             }
 
             //make sure the products exists in stock
@@ -333,6 +336,44 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+        private async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
+        {
+            var fixedPriceRow = allOrderOverviews.Find(x => x.IsFixedPriceRow == true);
+            if (fixedPriceRow != null)
+            {
+                if (allOrderOverviews.Any())
+                {
+                    allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
+                    int indexCount = 1;
+                    foreach (var item in allOrderOverviews)
+                    {
+                        if (item.IsFixedPriceRow == true)
+                        {
+                            item.Order_Index = indexCount;
+                        }
+                        else if (item.AddToFixedPriceRow == true)
+                        {
+                            item.PackageId = fixedPriceRow.Id;
+                            item.PaddingIndex = 1;
+                            item.AddToFixedPriceRow = true;
+                            item.Order_Index = indexCount;
+                        }
+                        else
+                        {
+                            item.Order_Index = indexCount;
+                        }
+                        indexCount++;
+                        await _orderOverviewRepository.Update(item);
+                    }
+                }
+            }
+        }
+
+        private decimal? calculateTotalCostPrice(List<OrderOverview> allOrderOverviews, int fixedRowId)
+        {
+            decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && x.PackageId == fixedRowId).Sum(x => x.Base_Price);
+            return totalCost;
+        }
         private void allChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
@@ -1102,6 +1143,9 @@ namespace Avalia.Urdal.API.Services
                     // SetOrderIndex(orderOverviews);
                 }
             }
+
+            await AddAllRowsToFixedPriceRow(results);
+
             //make sure the products exists in stock
             await MakeSureTheProductExistsInStock(results);
         }
@@ -1813,6 +1857,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
+
+                    var allOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                    await AddAllRowsToFixedPriceRow(allOverviews.ToList());
                 }
             }
         }
@@ -2501,6 +2548,10 @@ namespace Avalia.Urdal.API.Services
                                 await _orderOverviewRepository.Update(orderOverview);
                             }
                         }
+
+
+                        var allOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == hour.Order_Id);
+                        await AddAllRowsToFixedPriceRow(allOverviews.ToList());
                     }
                     //set order index
                     //SetOrderIndex(orderOverviews);
@@ -3096,7 +3147,7 @@ namespace Avalia.Urdal.API.Services
                 var fixedPriceRow = await _orderOverviewRepository.GetSingle(x => x.Order_Id == orderObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
                 if (fixedPriceRow != null)
                 {
-                    orderOverview.Parent_Row = fixedPriceRow.Id;
+                    orderOverview.PackageId = fixedPriceRow.Id;
                 }
             }
             return orderOverview;
@@ -3264,6 +3315,9 @@ namespace Avalia.Urdal.API.Services
                         await _orderOverviewRepository.Add(newOrderLine);
                     }
                 }
+
+                var allOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newOrder.Id);
+                await AddAllRowsToFixedPriceRow(allOverviews.ToList());
             }
             return true;
         }

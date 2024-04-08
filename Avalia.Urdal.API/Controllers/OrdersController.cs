@@ -964,6 +964,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 orderObj.IsFixedPriceOrder = is_fixed_price;
                 await _dBRepository.Update(orderObj);
+
+                if (is_fixed_price == true)
+                {
+                    // mark all the products to be included in the package!
+                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    if (allOrderOverview.Any())
+                    {
+                        foreach (var item in allOrderOverview)
+                        {
+                            item.AddToFixedPriceRow = true;
+                            await _orderOverviewRepository.Update(item);
+                        }
+                    }
+                }
                 return true;
             }
             else
