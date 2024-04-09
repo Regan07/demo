@@ -156,7 +156,6 @@ namespace Avalia.Urdal.API.Services.Production
                 var allProductPackages = await _packageItemsManipulations.GetAll();
                 var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
-                int notStartedCount = 1;
                 int count = 1;
                 foreach (var item in allProductionProducts)
                 {
@@ -315,11 +314,11 @@ namespace Avalia.Urdal.API.Services.Production
                                 }
                                 else
                                 {
-                                    productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, notStartedCount);
+                                    productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
                                 }
                             }
                             productionOrderView.Not_Started_Products.Add(productionItem);
-                            notStartedCount++;
+                            count++;
                         }
                     }
                 }
@@ -860,6 +859,8 @@ namespace Avalia.Urdal.API.Services.Production
                             item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                             item.WarehouseId = warehouseId;
                             item.LocationId = locationId;
+                            item.BatchNumber = batchNumber;
+                            item.WIN_Number = batchNumber;
                             //add product to stock
                             await AddProductToStockAsync(item, allProducts.ToList(), allWareHouse.ToList(), allStocks.ToList(), allWareHouseLocations.ToList(), warehouseId, locationId, batchNumber);
                         }
@@ -895,6 +896,8 @@ namespace Avalia.Urdal.API.Services.Production
                         item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                         item.WarehouseId = warehouseId;
                         item.LocationId = locationId;
+                        item.BatchNumber = batchNumber;
+                        item.WIN_Number = batchNumber;
                         //add product to stock
                         await AddProductToStockAsync(item, allProducts.ToList(), allWareHouse.ToList(), allStocks.ToList(), allWareHouseLocations.ToList(), warehouseId, locationId, batchNumber);
                     }
@@ -915,6 +918,8 @@ namespace Avalia.Urdal.API.Services.Production
                     matchingExistingObj.User_Id = item.User_Id;
                     matchingExistingObj.Comments = item.Comments;
                     matchingExistingObj.Production_State = item.Production_State;
+                    matchingExistingObj.BatchNumber = item.BatchNumber;
+                    matchingExistingObj.WIN_Number = item.BatchNumber;
                     var updatedObj = await _orderItemsManipulations.Update(matchingExistingObj, new Dictionary<string, object>());
 
                     resultItems.Add(updatedObj);
