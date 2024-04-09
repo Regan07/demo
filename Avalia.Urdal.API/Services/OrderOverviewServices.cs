@@ -342,7 +342,7 @@ namespace Avalia.Urdal.API.Services
         public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
         {
             var listOfRows = new List<OrderOverview>();
-            var fixedPriceRow = allOrderOverviews.Find(x => x.IsFixedPriceRow == true);
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
             if (fixedPriceRow != null)
             {
                 if (allOrderOverviews.Any())
@@ -385,6 +385,7 @@ namespace Avalia.Urdal.API.Services
                 if (totalCost != null)
                 {
                     fixedRowObj.Net_Price = totalCost;
+                    fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
                     await _orderOverviewRepository.Update(fixedRowObj);
                 }
             }
