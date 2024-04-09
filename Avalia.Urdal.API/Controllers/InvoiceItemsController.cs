@@ -268,6 +268,18 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var obj in invoiceItems)
                     {
                         await _dBRepository.Delete(obj);
+
+
+                        //check if this was created from akonto, if yes, then release that as well
+                        if (obj.AkontoInvoiceItemId != null && obj.AkontoInvoiceItemId != 0)
+                        {
+                            var akontoLine = await _dBRepository.GetById((int)obj.AkontoInvoiceItemId);
+                            if (akontoLine != null)
+                            {
+                                akontoLine.IsAddedToStandardInvoice = false;
+                                await _dBRepository.Update(akontoLine);
+                            }
+                        }
                     }
                 }
 
