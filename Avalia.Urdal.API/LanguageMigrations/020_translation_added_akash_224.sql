@@ -2524,3 +2524,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'replaceBarcodeConfirm', N'Would you like to replace the code?', N'Vil du erstatte QRkode?', N'Would you like to replace the code?', N'Would you like to replace the code?')
 END;
+
+----------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'standard')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'standard', N'Standard', N'Standard', N'Standard', N'Standard')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'departmentForprojectLeader')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'departmentForprojectLeader', N'Department for project leader', N'Avdeling til prosjekt leder', N'Department for project leader', N'Department for project leader')
+END;
