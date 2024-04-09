@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -49,6 +50,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string ProjectName { get; set; }
         public int ProjectNumber { get; set; }
+        public int? UpcomoingTaskId { get; set; }
+        public DateTime? UpcomoingTaskDueDate { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

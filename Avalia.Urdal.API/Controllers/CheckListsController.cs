@@ -634,7 +634,13 @@ namespace Avalia.Urdal.API.Controllers
                         ConvertHtmlContentToPDF(htmlContent, filesLocation);
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
-                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+                    if (string.IsNullOrEmpty(checklistName)) 
+                    {
+                        checklistName = "Inspection checklists report";
+                    }
+                    checklistName = $"{checklistName}_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm")}.pdf";
+
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName);
                     pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
 
                     if (System.IO.File.Exists(pdfPath))
