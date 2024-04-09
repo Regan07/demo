@@ -338,8 +338,20 @@ namespace Avalia.Urdal.API.Controllers
             var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
+            var items = await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
             result.Fields = await secondarySharePointGraphServices.GetSelectedFields(accessToken, sharePointSetting);
+
+            if (items != null && items.Any())
+            {
+                var sharepointIds = items.Select(x => x.Id).ToList();
+                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, tenant.DBName);
+                var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+                var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+
+                items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+            }
+
+            result.Items = items;
             return result;
         }
 
@@ -370,7 +382,19 @@ namespace Avalia.Urdal.API.Controllers
 
             var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
-            return await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
+            var items = await secondarySharePointGraphServices.GetFolderItems(id, accessToken, sharePointSetting);
+
+            if (items != null && items.Any())
+            {
+                var sharepointIds = items.Select(x => x.Id).ToList();
+                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, tenant.DBName);
+                var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+                var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+
+                items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+            }
+
+            return items;
         }
 
         private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
