@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -31,9 +33,29 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OpenDocument>> Post(OpenDocument model)
         {
+            var record = await updateOpenDocument(model);
+            return record;
+        }
+
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<OpenDocument> list)
+        {
+            if (list != null && list.Any())
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var record = await updateOpenDocument(list[i]);
+                }
+            }
+            return true;
+        }
+
+        private async Task<OpenDocument> updateOpenDocument(OpenDocument model)
+        {
             if (!string.IsNullOrEmpty(model.AzurePath) || !string.IsNullOrEmpty(model.SharePointId))
             {
-                var record = await _dBRepository.GetSingle(x => model.AzurePath == x.AzurePath 
+                var record = await _dBRepository.GetSingle(x => model.AzurePath == x.AzurePath
                                                                 || model.SharePointId == x.SharePointId);
                 if (record != null)
                 {
@@ -45,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 return record;
-            } 
+            }
             else
             {
                 throw new Exception("Sharepoint or AzurePath should be there...");
