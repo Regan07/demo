@@ -907,13 +907,28 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 var deleted = await _dBRepository.Delete(obj);
-                await _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+                var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
+                foreach (var item in invoiceItems)
+                {
+                    await _invoiceItemRepository.Delete(item);
+
+                    //check if this was created from akonto, if yes, then release that as well
+                    if (item.AkontoInvoiceItemId != null && item.AkontoInvoiceItemId != 0)
+                    {
+                        var akontoLine = await _invoiceItemRepository.GetById((int)item.AkontoInvoiceItemId);
+                        if (akontoLine != null)
+                        {
+                            akontoLine.IsAddedToStandardInvoice = false;
+                            await _invoiceItemRepository.Update(akontoLine);
+                        }
+                    }
+                }
 
                 // Delete From power office
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj.Id);
+                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
 
                 //if it is credit note, release invoice
                 await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
@@ -942,11 +957,26 @@ namespace Avalia.Urdal.API.Controllers
 
 
                     var deleted = await _dBRepository.Delete(obj);
-                    await _invoiceItemRepository.DeleteMultiple(x => x.Invoice_Id == obj.Id);
+                    var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == obj.Id);
+                    foreach (var item in invoiceItems)
+                    {
+                        await _invoiceItemRepository.Delete(item);
+
+                        //check if this was created from akonto, if yes, then release that as well
+                        if (item.AkontoInvoiceItemId != null && item.AkontoInvoiceItemId != 0)
+                        {
+                            var akontoLine = await _invoiceItemRepository.GetById((int)item.AkontoInvoiceItemId);
+                            if (akontoLine != null)
+                            {
+                                akontoLine.IsAddedToStandardInvoice = false;
+                                await _invoiceItemRepository.Update(akontoLine);
+                            }
+                        }
+                    }
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj.Id);
+                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
 
                     //if it is credit note, release invoice
                     await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
