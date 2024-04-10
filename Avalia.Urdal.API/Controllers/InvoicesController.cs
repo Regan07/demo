@@ -361,6 +361,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+            parameters.Add("@customerId ", paginationRequest.CustomerId ?? 0);
 
             int parentInvoiceId = 0;
             if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)
@@ -375,6 +376,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@parentInvoiceId", parentInvoiceId);
 
             parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+
+            string projectLeadDepartmentIds = string.Empty;
+            if (paginationRequest.ProjectLead_Department_Ids != null && paginationRequest.ProjectLead_Department_Ids.Any())
+            {
+                projectLeadDepartmentIds = JsonConvert.SerializeObject(paginationRequest.ProjectLead_Department_Ids);
+            }
+            parameters.Add("@projectLeadDepartmentIds", projectLeadDepartmentIds);
 
             var orderCustomerIds = string.Empty;
             if (paginationRequest.OrderCustomerIds != null && paginationRequest.OrderCustomerIds.Count > 0)
