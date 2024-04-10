@@ -330,7 +330,7 @@ namespace Avalia.Urdal.API.Services.Production
         private string generateBatchNumberForProduction(ProductionItem productionItem, string orderNumber,  int count)
         {
             // set product batch format!
-            string productName = !string.IsNullOrEmpty(productionItem.Product_Name) ? Regex.Replace(productionItem.Product_Name.Trim(), @"[\[\]]", "") : string.Empty;
+            string productName = !string.IsNullOrEmpty(productionItem.Product_Name) ? Regex.Replace(productionItem.Product_Name.Trim(), @"\[\]|\s+", "") : string.Empty;
             if (productName.Length > 10)
             {
                 productName = productName.Substring(0, 10);
