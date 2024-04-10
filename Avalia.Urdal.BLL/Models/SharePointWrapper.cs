@@ -118,6 +118,8 @@ namespace Avalia.Urdal.BLL.Models
         public string Mimetype { get; set; }
         public int? Header_Footer_Id { get; set; }
         public List<SharePointProperty> Properties { get; set; }
+        public bool? ShowInCustomerPortal { get; set; }
+        public bool? ShowInPublic { get; set; }
     }
 
     public class SharePointCopyFolderAndDocModel
@@ -152,6 +154,8 @@ namespace Avalia.Urdal.BLL.Models
         public string ParentFolderId { get; set; }
         public long? Size { get; set; }
         public SharePointItemThumbnail Thumbnail { get; set; }
+        public bool? ShowInCustomerPortal { get; set; }
+        public bool? ShowInPublic { get; set; }
     }
 
     public class SharePointDocumentVersion

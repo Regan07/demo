@@ -13,22 +13,27 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
+using Microsoft.Graph;
 
 namespace Avalia.Urdal.API.Services
 {
     public class AzureStorageServices : IAzureStorageServices
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
+        private readonly IDBRepository<OpenDocument> _openDocumentRepository;
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
 
-        public AzureStorageServices(IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
+        public AzureStorageServices(
+            IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
+            IDBRepository<OpenDocument> openDocumentRepository,
             IAuthServices authServices,
             IMapper mapper,
             ILoggerManager logger)
         {
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
+            _openDocumentRepository = openDocumentRepository;
             _authServices = authServices;
             _mapper = mapper;
             _logger = logger;
@@ -88,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             return azureStorageFolder;
         }
 
-        public async Task<Pageable<ShareFileItem>> GetItems(string path)
+        public async Task<List<AzureStorageShareFileItem>> GetItems(string path)
         {
 
             var setting = await getSetting();
@@ -100,7 +105,39 @@ namespace Avalia.Urdal.API.Services
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             var items = shareDirectoryClient.GetFilesAndDirectories();
-            return items;
+            var folderItems = new List<AzureStorageShareFileItem>();
+            if (items != null && items.Any())
+            {
+                var sharepointIds = items.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
+                foreach (var item in items)
+                {
+                    var fullPath = Path.Combine(path, item.Name);
+
+                    var folderItem = new AzureStorageShareFileItem() 
+                    {
+                        IsDirectory = item.IsDirectory,
+                        Name = item.Name,
+                        Id = item.Id,
+                        Properties = item.Properties,
+                        FileAttributes = item.FileAttributes,
+                        PermissionKey = item.PermissionKey
+                    };
+                    
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                    if (openDocumentObj != null)
+                    {
+                        folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                        folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                    }
+
+                    folderItems.Add(folderItem);
+                }
+            }
+
+
+            return folderItems;
         }
 
         public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)
@@ -215,7 +252,7 @@ namespace Avalia.Urdal.API.Services
                 // Get a reference to a file and upload it
                 string fileName = Path.GetFileName(filePath);
                 ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                using (FileStream stream = File.OpenRead(filePath))
+                using (FileStream stream = System.IO.File.OpenRead(filePath))
                 {
                     file.Create(stream.Length);
                     file.UploadRange(
@@ -241,7 +278,7 @@ namespace Avalia.Urdal.API.Services
             string fileName = Path.GetFileName(filePath);
             var file = shareDirectoryClient.GetFileClient(fileName);
 
-            using (FileStream stream = File.OpenRead(filePath))
+            using (FileStream stream = System.IO.File.OpenRead(filePath))
             {
                 file.Create(stream.Length);
                 int blockSize = 1 * 1024;
@@ -326,7 +363,7 @@ namespace Avalia.Urdal.API.Services
             string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
             // Download the file
             ShareFileDownloadInfo download = file.Download();
-            using (FileStream stream = File.OpenWrite(localFilePath))
+            using (FileStream stream = System.IO.File.OpenWrite(localFilePath))
             {
                 download.Content.CopyTo(stream);
             }
@@ -343,15 +380,15 @@ namespace Avalia.Urdal.API.Services
                 downloadDir = CommonHelper.GetTempFolderPath();
             }
 
-            if (!Directory.Exists(downloadDir))
+            if (!System.IO.Directory.Exists(downloadDir))
             {
-                Directory.CreateDirectory(downloadDir);
+                System.IO.Directory.CreateDirectory(downloadDir);
             }
 
             string localFilePath = Path.Combine(downloadDir, Path.GetFileName(filePath));
             // Download the file
             ShareFileDownloadInfo download = file.Download();
-            using (FileStream stream = File.OpenWrite(localFilePath))
+            using (FileStream stream = System.IO.File.OpenWrite(localFilePath))
             {
                 download.Content.CopyTo(stream);
             }

@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly IDBRepository<OpenDocument> _openDocumentsRepository;
 
 
         private string _field_Name = "FileLeafRef";
@@ -32,7 +33,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IGraphAPIConfiguration graphAPIConfiguration,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
-            IDBRepository<SharePointSetting> sharePointSettingRepository
+            IDBRepository<SharePointSetting> sharePointSettingRepository,
+            IDBRepository<OpenDocument> openDocumentsRepository
             )
         {
             _logger = logger;
@@ -40,6 +42,7 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
+            _openDocumentsRepository = openDocumentsRepository;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -412,11 +415,15 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
             var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
-            var items = result.Where(x => x.File != null);
-            if (items != null)
+            var sharePointItems = result.Where(x => x.File != null);
+            if (sharePointItems != null)
             {
-                foreach (var item in items)
+                var sharepointIds = sharePointDocuments.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+                foreach (var item in sharePointItems)
                 {
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.SharePointId) && x.SharePointId == item.Id);
+
                     if (item.File != null)
                     {
                         SharePointDocument document = new SharePointDocument();
@@ -430,10 +437,18 @@ namespace Avalia.Urdal.API.Services
                         document.Path = item.WebUrl;
                         document.WebUrl = item.WebUrl;
                         document.Properties = new List<SharePointProperty>();
+
+                        if (openDocumentObj != null)
+                        {
+                            document.ShowInPublic = openDocumentObj.ShowInPublic;
+                            document.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        }
+
                         sharePointDocuments.Add(document);
                     }
                 }
             }
+            
             return sharePointDocuments;
         }
 
@@ -443,6 +458,9 @@ namespace Avalia.Urdal.API.Services
             var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parentId].Children.Request().GetAsync();
             if (items != null)
             {
+                var sharepointIds = sharePointDocuments.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
                 foreach (var item in items)
                 {
 
@@ -632,6 +650,24 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
+
+            if (sharePointItems != null && sharePointItems.Any())
+            {
+                var sharepointIds = sharePointItems.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
+                foreach (var sharePointItem in sharePointItems)
+                {
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.SharePointId) && x.SharePointId == sharePointItem.Id);
+                    if (openDocumentObj != null)
+                    {
+                        sharePointItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                        sharePointItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                    }
+                }
+            }
+
             return sharePointItems;
         }
 
