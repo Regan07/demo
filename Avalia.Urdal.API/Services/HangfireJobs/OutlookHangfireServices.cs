@@ -223,8 +223,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if(userObjOfCurrentWebhook != null && outlookEvent.Organizer != null && outlookEvent.Organizer.EmailAddress != null 
                         && !string.IsNullOrEmpty(outlookEvent.Organizer.EmailAddress.Address) && userObjOfCurrentWebhook.UserName.ToLower() != outlookEvent.Organizer.EmailAddress.Address.ToLower())
                     {
+                        string customerDomainFromEmail = outlookEvent.Organizer.EmailAddress.Address.Split("@")[1];
                         //if the user is found and is not the orgnizer of the event, then skip it
-                        return;
+                        if (!string.IsNullOrEmpty(customerDomainFromEmail) && tenant.CustomerDomain.ToLower() == customerDomainFromEmail.ToLower())
+                        {
+                            return;
+                        }
                     }
 
 
