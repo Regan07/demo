@@ -959,46 +959,54 @@ namespace Avalia.Urdal.API.Controllers
         [Route("set_order_as_fixed_price/{id}")]
         public async Task<ActionResult<bool>> SetOrderAsFixedPrice(int id, bool is_fixed_price)
         {
-            var orderObj = await _dBRepository.GetById(id);
-            if(orderObj != null)
+            if (_orderOverviewServices.IsEnabledTenantForFixedPriceOrder())
             {
-                orderObj.IsFixedPriceOrder = is_fixed_price;
-                await _dBRepository.Update(orderObj);
-
-                if (is_fixed_price == true)
+                var orderObj = await _dBRepository.GetById(id);
+                if (orderObj != null)
                 {
-                    // mark all the products to be included in the package!
-                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                    if (allOrderOverview.Any())
+                    orderObj.IsFixedPriceOrder = is_fixed_price;
+                    await _dBRepository.Update(orderObj);
+
+                    if (is_fixed_price == true)
                     {
-                        foreach (var item in allOrderOverview)
+                        // mark all the products to be included in the package!
+                        var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                        if (allOrderOverview.Any())
                         {
-                            item.AddToFixedPriceRow = true;
-                            await _orderOverviewRepository.Update(item);
+                            foreach (var item in allOrderOverview)
+                            {
+                                item.AddToFixedPriceRow = true;
+                                await _orderOverviewRepository.Update(item);
+                            }
                         }
                     }
+                    return true;
                 }
-                return true;
+                else
+                {
+                    return NotFound();
+                }
             }
-            else
-            {
-                return NotFound();
-            }
+            else return false;
         }
 
         [HttpGet]
         [Route("is_fixedprice_order/{id}")]
         public async Task<ActionResult<bool>> IsFixedPriceOrder(int id)
         {
-            var orderObj = await _dBRepository.GetById(id);
-            if (orderObj != null)
+            if (_orderOverviewServices.IsEnabledTenantForFixedPriceOrder())
             {
-                return orderObj.IsFixedPriceOrder == true;
+                var orderObj = await _dBRepository.GetById(id);
+                if (orderObj != null)
+                {
+                    return orderObj.IsFixedPriceOrder == true;
+                }
+                else
+                {
+                    return false;
+                }
             }
-            else
-            {
-                return false;
-            }
+            else return false;
         }
 
         [HttpGet]

@@ -1130,7 +1130,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
 
-                if (obj.IsPackage == true && !(obj.IsFixedPriceRow == true))
+                bool enabledDelete = _orderOverviewServices.IsEnabledTenantForFixedPriceOrder();
+
+                if (obj.IsPackage == true && enabledDelete ? !(obj.IsFixedPriceRow == true) : false)
                 {
                     await deleteRelatedPackageItems(obj);
                     var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
@@ -1165,7 +1167,9 @@ namespace Avalia.Urdal.API.Controllers
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
 
-                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content))
+                    bool enabledDelete = _orderOverviewServices.IsEnabledTenantForFixedPriceOrder();
+
+                    if (obj.IsPackage == true && enabledDelete ? (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content) : false)
                     {
                         await deleteRelatedPackageItems(obj);
                         var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
