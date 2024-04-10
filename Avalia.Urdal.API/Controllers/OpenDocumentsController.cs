@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
                 
                 if (record != null)
                 {
+                    model.Id = record.Id;
                     record = await _dBRepository.Update(model);
                 }
                 else
