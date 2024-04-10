@@ -721,7 +721,7 @@ namespace Avalia.Urdal.API.Services
                 if (tripletexObj.physicalAddress != null)
                 {
                     var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                    if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine2))
+                    if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine1))
                     {
                         var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
                         CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
