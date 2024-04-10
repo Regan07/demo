@@ -108,12 +108,12 @@ namespace Avalia.Urdal.API.Services
             var folderItems = new List<AzureStorageShareFileItem>();
             if (items != null && items.Any())
             {
-                var sharepointIds = items.Select(x => x.Id).ToList();
-                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && sharepointIds.Contains(x.AzurePath));
+                var azurePaths = items.Select(x => $"{path}/{x.Name}").ToList();
+                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
 
                 foreach (var item in items)
                 {
-                    var fullPath = Path.Combine(path, item.Name);
+                    var fullPath = $"{path}/{item.Name}";
                     var folderItem = new AzureStorageShareFileItem() 
                     {
                         IsDirectory = item.IsDirectory,
