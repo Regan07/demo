@@ -916,7 +916,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ICalUId { get; set; }
         public virtual int? SeriesId { get; set; }
         public virtual string ExcludedDates { get; set; }
-
+        public virtual bool? IsAllDayEvent { get; set; }
     }
 
     /// <summary>
@@ -1890,6 +1890,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual string States { get; set; }
+        public virtual string BatchNumberFormat { get; set; }
         public virtual bool? Is_Generate_WIN { get; set; }
     }
 
@@ -4120,6 +4121,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
         public virtual string Description { get; set; }
+        public virtual string ImportedBatchNumber { get; set; }
     }
 
     /// <summary>
