@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     if (notification.changeType == "deleted")
                     {
-                        await deleteEvent(tenantObj, notification, outlookEventRefObj);
+                        await deleteEvent(userName, tenantObj, notification, outlookEventRefObj);
                     }
                     else
                     {
@@ -156,13 +156,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task deleteEvent(Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
+        private async Task deleteEvent(string userName, Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
         {
             string dbName = tenant.DBName;
             IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
             var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
-            if (refObj != null)
+
+            if (refObj != null && !string.IsNullOrEmpty(refObj.Organizer) && !string.IsNullOrEmpty(userName) && refObj.Organizer.ToLower() == userName.ToLower() )
             {
+                //if only the webhook is triggered for the same organizer of the event, then do the deletion
+
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
                     //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
@@ -192,13 +195,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
                 }
+
+
+                //Delete from admin outlook event reference table
+                if (adminOutlookRef != null)
+                {
+                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+                }
             }
 
-            //Delete from admin outlook event reference table
-            if (adminOutlookRef != null)
-            {
-                await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
-            }
         }
 
         private async Task createOrUpdateEvent(string userName, Microsoft.Graph.Event outlookEvent, SharePointCredential sharePointCredential, Tenant tenant, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
@@ -207,16 +212,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                 {
+
                     string dbName = tenant.DBName;
                     _logger.LogInfo($"Outlook event Obj: {JsonConvert.SerializeObject(outlookEvent)}");
+
+                    IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
+                    var users = await usersRepository.GetAllWithProjection<DTO_UserSimpliedModelWithUserNameAndOutlookEmail>();
+
+                    var userObjOfCurrentWebhook = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
+                    if(userObjOfCurrentWebhook != null && outlookEvent.Organizer != null && outlookEvent.Organizer.EmailAddress != null 
+                        && !string.IsNullOrEmpty(outlookEvent.Organizer.EmailAddress.Address) && userObjOfCurrentWebhook.UserName.ToLower() != outlookEvent.Organizer.EmailAddress.Address.ToLower())
+                    {
+                        //if the user is found and is not the orgnizer of the event, then skip it
+                        return;
+                    }
+
 
                     IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
 
                     IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
                     var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
-                    IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
-                    var users = await usersRepository.GetAllWithProjection<DTO_UserSimpliedModelWithUserNameAndOutlookEmail>();
 
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
