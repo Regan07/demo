@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<int> getDMSType()
+        public async Task<int> getDMSType()
         {
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             if (tenantObj == null)

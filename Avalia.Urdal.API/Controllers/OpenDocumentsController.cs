@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -8,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -19,9 +22,11 @@ namespace Avalia.Urdal.API.Controllers
     public class OpenDocumentsController : ControllerBase
     {
         private readonly IDBRepository<OpenDocument> _dBRepository;
-        public OpenDocumentsController(IDBRepository<OpenDocument> dBRepository)
+        private readonly IDocumentManagementServices _documentManagementServices;
+        public OpenDocumentsController(IDBRepository<OpenDocument> dBRepository, IDocumentManagementServices documentManagementServices)
         {
             _dBRepository = dBRepository;
+            _documentManagementServices = documentManagementServices;
         }
 
         [HttpGet]
@@ -55,8 +60,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.AzurePath) || !string.IsNullOrEmpty(model.SharePointId))
             {
-                var record = await _dBRepository.GetSingle(x => model.AzurePath == x.AzurePath
-                                                                || model.SharePointId == x.SharePointId);
+                OpenDocument record = null;
+                var dmsType = await _documentManagementServices.getDMSType();
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                {
+                    record = await _dBRepository.GetSingle(x => model.SharePointId == x.SharePointId);
+                } 
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    record = await _dBRepository.GetSingle(x => model.AzurePath == x.AzurePath);
+                }
+                
                 if (record != null)
                 {
                     record = await _dBRepository.Update(model);
