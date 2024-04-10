@@ -252,6 +252,10 @@ namespace Avalia.Urdal.API.Services
                             if (parentRow != null)
                             {
                                 int paddingIndex = (parentRow.PaddingIndex ?? 0) + 1;
+                                if (paddingIndex == 1 && orderObj.IsFixedPriceOrder == true)
+                                {
+                                    paddingIndex++; // by default all the content will be included inside the fixedpricerow!
+                                }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
                                 orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                                 orderIndexObj.order_index++;
@@ -348,30 +352,57 @@ namespace Avalia.Urdal.API.Services
                 if (allOrderOverviews.Any())
                 {
                     allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
-                    int indexCount = 1;
+                    OrderIndexReference count = new OrderIndexReference() { order_index = 1};
                     foreach (var item in allOrderOverviews)
                     {
                         if (item.IsFixedPriceRow == true)
                         {
-                            item.Order_Index = indexCount;
+                            item.Order_Index = count.order_index;
                         }
                         else if (item.AddToFixedPriceRow == true)
                         {
                             item.PackageId = fixedPriceRow.Id;
                             item.PaddingIndex = 1;
                             item.AddToFixedPriceRow = true;
-                            item.Order_Index = indexCount;
+                            item.Order_Index = count.order_index;
+                            count.order_index++;
+                            await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count);
                         }
                         else
                         {
-                            item.Order_Index = indexCount;
+                            if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
+                            {
+                                item.Order_Index = count.order_index;
+                            }
                         }
-                        indexCount++;
+                        count.order_index++;
                         await _orderOverviewRepository.Update(item);
                         listOfRows.Add(item);
                     }
 
                     await calculateTotalCostPriceAsync(listOfRows, fixedPriceRow.Id);
+                }
+            }
+        }
+
+        private async Task updateOrderIndexToActualPackageAndContentAsync(List<OrderOverview> allOrderOverviews, int packageId, OrderIndexReference count)
+        {
+            var getContents = new List<OrderOverview>();
+            if (packageId > 0)
+            {
+                getContents = allOrderOverviews.Where(x => (x.MainPackageId > 0 && x.MainPackageId == packageId) || x.PackageId == packageId).ToList();
+                foreach (var item in getContents)
+                {
+                    item.Order_Index = count.order_index;
+
+                    await _orderOverviewRepository.Update(item);
+
+                    count.order_index++;
+
+                    if (item.MainPackageId > 0)
+                    {
+                        await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.MainPackageId ?? 0, count);
+                    }
                 }
             }
         }
