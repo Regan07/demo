@@ -63,6 +63,11 @@ namespace Avalia.Urdal.API.Controllers
                 OpenDocument record = null;
                 var dmsType = await _documentManagementServices.getDMSType();
 
+                if (!string.IsNullOrEmpty(model.AzurePath) && !model.AzurePath.StartsWith("/"))
+                {
+                    model.AzurePath = $"/{model.AzurePath}";
+                }
+
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
                     record = await _dBRepository.GetSingle(x => model.SharePointId == x.SharePointId);

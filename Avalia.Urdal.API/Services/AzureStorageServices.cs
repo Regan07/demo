@@ -114,6 +114,10 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in items)
                 {
                     var fullPath = $"{path}/{item.Name}";
+                    if (!fullPath.StartsWith("/"))
+                    {
+                        fullPath =  $"/{fullPath}";
+                    }
                     var folderItem = new AzureStorageShareFileItem() 
                     {
                         IsDirectory = item.IsDirectory,
