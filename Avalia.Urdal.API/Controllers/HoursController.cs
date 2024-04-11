@@ -495,6 +495,12 @@ namespace Avalia.Urdal.API.Controllers
                 obj.To_Invoice = 0;
             }
 
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+            {
+                obj.State = Constants.HOUR_STATE_APPROVED;
+            }
+
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
@@ -523,7 +529,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-
                 var userId = _authServices.GetUserId();
                 decimal? oldToInvoice = obj.To_Invoice;
 
@@ -553,6 +558,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj = await getTotalWorkingHours_After_Holidays(newObj);
                     newObj.To_Invoice = 0;
+                }
+
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                {
+                    obj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
                 newObj = await _dBRepository.Update(newObj);
@@ -662,6 +673,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<Hour>();
             var userId = _authServices.GetUserId();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
             foreach (var hour in hours)
             {
                 var obj = CommonHelper.Clone(hour);
@@ -694,6 +707,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj = await getTotalWorkingHours_After_Holidays(obj);
                     obj.To_Invoice = 0;
+                }
+
+                if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                {
+                    obj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
                 var newObj = await _dBRepository.Add(obj);
@@ -734,6 +752,7 @@ namespace Avalia.Urdal.API.Controllers
             List<Hour> result = new List<Hour>();
             var parameters = bulkUpdate.parameters;
             var ids = bulkUpdate.ids;
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
             {
 
@@ -753,6 +772,12 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Updated_By = userId;
                     decimal? oldToInvoice = obj.To_Invoice;
                     string oldStaus = obj.State;
+
+                    if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                    {
+                        obj.State = Constants.HOUR_STATE_APPROVED;
+                    }
+
                     var newObj = await _dBRepository.Update(obj, parameters);
 
                     if (oldToInvoice != newObj.To_Invoice)
