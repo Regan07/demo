@@ -1557,6 +1557,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EnabledModules { get; set; }
         public virtual string InspectionBy { get; set; }
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
+        public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
     }
 
     /// <summary>
