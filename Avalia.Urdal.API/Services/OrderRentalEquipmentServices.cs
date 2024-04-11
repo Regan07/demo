@@ -298,7 +298,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync()
+        public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync(string searchTerm)
         {
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimpliedModelWithPaymentTerm>();
             var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef>();
@@ -439,15 +439,28 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var groupedByDateList = allOrderList.GroupBy(x => x.InvoiceDate).ToList();
-                foreach (var groupBy in groupedByDateList)
+                if (allOrderList != null && allOrderList.Any() && !string.IsNullOrEmpty(searchTerm))
                 {
-                    OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
-                    newApprovalList.Date = groupBy.Key.Value;
-                    // same date orders, sorted by order number
-                    newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
+                    //Do search
+                    searchTerm = searchTerm.ToLower();
+                    allOrderList = allOrderList.Where(x => (!string.IsNullOrEmpty(x.CustomerName) && x.CustomerName.ToLower().Contains(searchTerm))
+                                                            || (x.OrderNumber != null && x.OrderNumber.Value.ToString().Contains(searchTerm))
+                                                            || (!string.IsNullOrEmpty(x.InvoiceReference) && x.InvoiceReference.Contains(searchTerm))
+                                                            ).ToList();
+                }
 
-                    approvalList.Add(newApprovalList);
+                if(allOrderList != null && allOrderList.Any())
+                {
+                    var groupedByDateList = allOrderList.GroupBy(x => x.InvoiceDate).ToList();
+                    foreach (var groupBy in groupedByDateList)
+                    {
+                        OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
+                        newApprovalList.Date = groupBy.Key.Value;
+                        // same date orders, sorted by order number
+                        newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
+
+                        approvalList.Add(newApprovalList);
+                    }
                 }
             }
 
