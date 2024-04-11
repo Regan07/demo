@@ -2541,3 +2541,10 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'allDay', N'All day', N'All day', N'All day', N'All day')
 END;
+
+--------------------------------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'autoApproveHoursAddBilling')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'autoApproveHoursAddBilling', N'Auto approve hours and add to billing', N'Automatisk godkjenn leverte timer og legg til grunnlaget', N'Auto approve hours and add to billing', N'Auto approve hours and add to billing')
+END;
