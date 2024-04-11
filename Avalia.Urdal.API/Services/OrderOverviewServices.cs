@@ -23,7 +23,6 @@ using System.Threading.Tasks;
 using System.Xml;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -253,10 +252,7 @@ namespace Avalia.Urdal.API.Services
                             if (parentRow != null)
                             {
                                 int paddingIndex = (parentRow.PaddingIndex ?? 0) + 1;
-
-                                bool enableFixedOrder = IsEnabledTenantForFixedPriceOrder();
-
-                                if (paddingIndex == 1 && enableFixedOrder ? orderObj.IsFixedPriceOrder == true : false)
+                                if (paddingIndex == 1 && orderObj.IsFixedPriceOrder == true)
                                 {
                                     paddingIndex++; // by default all the content will be included inside the fixedpricerow!
                                 }
@@ -347,55 +343,44 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        public bool IsEnabledTenantForFixedPriceOrder()
-        {
-            string dbName = _authServices.GetDbName();
-            var _enabledTenants = _configuration.GetSection("EnableFixedPriceOrder").Get<List<string>>();
-            return _enabledTenants != null && _enabledTenants.Contains(dbName);
-        }
-
         public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
         {
-            bool enableFixedOrder = IsEnabledTenantForFixedPriceOrder();
-            if (enableFixedOrder)
+            var listOfRows = new List<OrderOverview>();
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+            if (fixedPriceRow != null)
             {
-                var listOfRows = new List<OrderOverview>();
-                var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
-                if (fixedPriceRow != null)
+                if (allOrderOverviews.Any())
                 {
-                    if (allOrderOverviews.Any())
+                    allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
+                    OrderIndexReference count = new OrderIndexReference() { order_index = 1};
+                    foreach (var item in allOrderOverviews)
                     {
-                        allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
-                        OrderIndexReference count = new OrderIndexReference() { order_index = 1};
-                        foreach (var item in allOrderOverviews)
+                        if (item.IsFixedPriceRow == true)
                         {
-                            if (item.IsFixedPriceRow == true)
-                            {
-                                item.Order_Index = count.order_index;
-                            }
-                            else if (item.AddToFixedPriceRow == true)
-                            {
-                                item.PackageId = fixedPriceRow.Id;
-                                item.PaddingIndex = 1;
-                                item.AddToFixedPriceRow = true;
-                                item.Order_Index = count.order_index;
-                                count.order_index++;
-                                await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count);
-                            }
-                            else
-                            {
-                                if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
-                                {
-                                    item.Order_Index = count.order_index;
-                                }
-                            }
-                            count.order_index++;
-                            await _orderOverviewRepository.Update(item);
-                            listOfRows.Add(item);
+                            item.Order_Index = count.order_index;
                         }
-
-                        await calculateTotalCostPriceAsync(listOfRows, fixedPriceRow.Id);
+                        else if (item.AddToFixedPriceRow == true)
+                        {
+                            item.PackageId = fixedPriceRow.Id;
+                            item.PaddingIndex = 1;
+                            item.AddToFixedPriceRow = true;
+                            item.Order_Index = count.order_index;
+                            count.order_index++;
+                            await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count);
+                        }
+                        else
+                        {
+                            if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
+                            {
+                                item.Order_Index = count.order_index;
+                            }
+                        }
+                        count.order_index++;
+                        await _orderOverviewRepository.Update(item);
+                        listOfRows.Add(item);
                     }
+
+                    await calculateTotalCostPriceAsync(listOfRows, fixedPriceRow.Id);
                 }
             }
         }
@@ -3262,16 +3247,12 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<OrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Order orderObj, OrderOverview orderOverview)
         {
-            bool enableFixedOrder = IsEnabledTenantForFixedPriceOrder();
-            if (enableFixedOrder)
+            if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
             {
-                if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
+                var fixedPriceRow = await _orderOverviewRepository.GetSingle(x => x.Order_Id == orderObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
+                if (fixedPriceRow != null)
                 {
-                    var fixedPriceRow = await _orderOverviewRepository.GetSingle(x => x.Order_Id == orderObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
-                    if (fixedPriceRow != null)
-                    {
-                        orderOverview.PackageId = fixedPriceRow.Id;
-                    }
+                    orderOverview.PackageId = fixedPriceRow.Id;
                 }
             }
             return orderOverview;
