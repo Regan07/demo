@@ -1189,7 +1189,11 @@ namespace Avalia.Urdal.API.Services
                 await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                if (obj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+                if (obj.Invoice_Ref != null)
+                {
+                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)obj.Invoice_Ref);
+                    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
+                }
 
             }
 
@@ -1320,7 +1324,11 @@ namespace Avalia.Urdal.API.Services
                 await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                if (newObj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null)
+                {
+                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)newObj.Invoice_Ref);
+                    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
+                }
             }
 
             return newObj;
@@ -1405,12 +1413,12 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task ReleaseInvoicedHoursAndOrderlines(int invoiceId)
+        public async Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj)
         {
-            await releaseOverviewRecords(invoiceId);
-            await releaseHours(invoiceId);
-            await releaseProducts(invoiceId);
-            await releaseAkontoRows(invoiceId);
+            await releaseOverviewRecords(invoiceObj);
+            await releaseHours(invoiceObj);
+            await releaseProducts(invoiceObj);
+            await releaseAkontoRows(invoiceObj);
         }
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
@@ -1489,9 +1497,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task releaseOverviewRecords(int invoiceId)
+        private async Task releaseOverviewRecords(Invoice invoiceObj)
         {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
             foreach (var item in records)
             {
                 item.Invoice_Id = null;
@@ -1516,11 +1524,11 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task releaseAkontoRows(int invoiceId)
+        private async Task releaseAkontoRows(Invoice invoiceObj)
         {
-            var invoiceObj = await _invoiceRepository.GetById(invoiceId);
-            if (invoiceObj != null)
-            {
+            //var invoiceObj = await _invoiceRepository.GetById(invoiceId);
+            //if (invoiceObj != null)
+            //{
                 var orderId = invoiceObj.Order_Id;
                 var orderInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == orderId);
 
@@ -1529,7 +1537,7 @@ namespace Avalia.Urdal.API.Services
                     var orderInvoiceIds = orderInvoices.Select(x => x.Id).ToList();
                     var akontoRows = await _invoiceItemRepository.GetMultiple(x => orderInvoiceIds.Contains(x.Invoice_Id) && x.Is_Akonto == true);
 
-                    var currentInvoiceAkontoRows = akontoRows.Where(x => x.Invoice_Id == invoiceId);
+                    var currentInvoiceAkontoRows = akontoRows.Where(x => x.Invoice_Id == invoiceObj.Id);
                     if (currentInvoiceAkontoRows != null && currentInvoiceAkontoRows.Any())
                     {
                         if (currentInvoiceAkontoRows.Any(x => x.AkontoInvoiceItemId != null && x.AkontoInvoiceItemId > 0))
@@ -1558,12 +1566,12 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-            }
+           // }
         }
 
-        private async Task releaseHours(int invoiceId)
+        private async Task releaseHours(Invoice invoiceObj)
         {
-            var hours = await _hoursRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
+            var hours = await _hoursRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceObj.Id);
             foreach (var item in hours)
             {
                 item.Invoice_Id = null;
@@ -1571,9 +1579,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task releaseProducts(int invoiceId)
+        private async Task releaseProducts(Invoice invoiceObj)
         {
-            var orderProducts = await _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceId);
+            var orderProducts = await _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceObj.Id);
             foreach (var item in orderProducts)
             {
                 item.Invoice_Id = null;

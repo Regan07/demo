@@ -384,64 +384,73 @@ namespace Avalia.Urdal.API.Services
         {
             var _graphClient = getClient(accessToken);
 
-            var eventObj = await _graphClient.Me.Calendar.Events[id].Request().GetAsync();
+            // Create the request headers with Prefer header set to IdType=ImmutableId
+            var requestHeaders = new List<HeaderOption>
+            {
+                new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+            };
+
+            var eventObj = await _graphClient.Me.Calendar.Events[id].Request(requestHeaders).GetAsync();
             return eventObj;
         }
 
         public async Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime)
         {
+            var _graphClient = getClient(accessToken);
+
             var events = new List<Microsoft.Graph.Event>();
-            try
+            if (_graphClient != null)
             {
-                var _graphClient = getClient(accessToken);
-                if (_graphClient != null)
+
+                var options = new List<QueryOption> { };
+
+                // Filter query
+                var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
+
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
                 {
-                    // Filter query
-                    var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
 
-                    var items = await _graphClient.Me.Events.Request().Filter(filterQuery).GetAsync();
-                    if (items != null)
+                var items = await _graphClient.Me.Events.Request(requestHeaders).Filter(filterQuery).GetAsync();
+                if (items != null)
+                {
+
+                    events.AddRange(items.CurrentPage.ToList());
+
+                    if (items.NextPageRequest != null)
                     {
-
-                        events.AddRange(items.CurrentPage.ToList());
-
-                        if (items.NextPageRequest != null)
+                        bool isNextPageAvailable = true;
+                        var queryOptions = new List<QueryOption> { };
+                        foreach (var query in items.NextPageRequest.QueryOptions)
                         {
-                            bool isNextPageAvailable = true;
-                            var queryOptions = new List<QueryOption> { };
-                            foreach (var query in items.NextPageRequest.QueryOptions)
+                            queryOptions.Add(new QueryOption(query.Name, query.Value));
+                        }
+                        while (isNextPageAvailable)
+                        {
+                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).Filter(filterQuery).GetAsync();
+
+
+                            events.AddRange(nextPageItems.CurrentPage.ToList());
+
+                            if (nextPageItems.NextPageRequest == null)
                             {
-                                queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                isNextPageAvailable = false;
                             }
-                            while (isNextPageAvailable)
+                            else
                             {
-                                var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
-
-
-                                events.AddRange(nextPageItems.CurrentPage.ToList());
-
-                                if (nextPageItems.NextPageRequest == null)
+                                queryOptions = new List<QueryOption> { };
+                                foreach (var query in items.NextPageRequest.QueryOptions)
                                 {
-                                    isNextPageAvailable = false;
-                                }
-                                else
-                                {
-                                    queryOptions = new List<QueryOption> { };
-                                    foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
-                                    {
-                                        queryOptions.Add(new QueryOption(query.Name, query.Value));
-                                    }
+                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
                                 }
                             }
                         }
                     }
                 }
             }
-            catch
-            {
 
-            }
-            
             return events;
 
         }
@@ -461,7 +470,7 @@ namespace Avalia.Urdal.API.Services
                      new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
                 };
 
-                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).Header("Prefer", "IdType=\"ImmutableId\"").GetAsync();
                 if (result.Count > 0)
                 {
                     eventsList.AddRange(result.ToList());
