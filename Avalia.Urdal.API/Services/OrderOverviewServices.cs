@@ -3923,7 +3923,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> items)
+        public async Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> items)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Orderoverview_Sale_Account_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -3954,7 +3954,21 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                
+
+                if (request.GroupByDepartment == true)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.integration.powerOfficeDepartment", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (request.SplitByInvoice == true)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoice", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -3973,6 +3987,22 @@ namespace Avalia.Urdal.API.Services
                     
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
                     columnIndex++;
+
+                    if (request.GroupByDepartment == true)
+                    {
+                        var powerOfficeDepartmentTextProps = new List<string>() { item.PowerOfficeDepartment_Code, item.PowerOfficeDepartment_Name }.Where(x => !string.IsNullOrEmpty(x));
+
+                        var powerOfficeDepartmentText = string.Join(" - ", powerOfficeDepartmentTextProps);
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = powerOfficeDepartmentText;
+                        columnIndex++;
+                    }
+
+                    if (request.SplitByInvoice == true)
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.InvoiceNumber;
+                        columnIndex++;
+                    }
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.TotalCost;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";

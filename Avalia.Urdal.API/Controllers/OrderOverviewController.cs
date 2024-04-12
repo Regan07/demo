@@ -1362,7 +1362,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = constructProcedureParamsForSaleAccountReport(request);
             var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
-            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(request, list));
             return resultFileName;
         }
 
@@ -1390,7 +1390,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var parameters = constructProcedureParamsForSaleAccountReport(shareReportModel);
                 var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
-                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
+                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(shareReportModel, list));
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
