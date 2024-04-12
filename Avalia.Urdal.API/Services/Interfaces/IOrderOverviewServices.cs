@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
+        Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews);
 
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);

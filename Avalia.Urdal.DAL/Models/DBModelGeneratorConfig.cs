@@ -2150,9 +2150,6 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? CostEarning_Percentage { get; set; }
-
         public virtual bool? Is_Excluded_From_Invoice { get; set; }
         public virtual bool? StockAdjusted { get; set; }
         public virtual bool? IsFreight { get; set; }
@@ -2198,6 +2195,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaddingIndex { get; set; }
         public virtual int? AlignIndex { get; set; }
         public virtual string ZoneValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostEarning_Percentage { get; set; }
+        public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
 
     }
 
@@ -2334,6 +2336,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+
+        public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -2704,6 +2709,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
+        public virtual bool? IsFixedPriceOffer { get; set; }
     }
 
     /// <summary>
@@ -3136,6 +3142,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+        public virtual bool? IsFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -3274,6 +3281,8 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+
+        public virtual bool? IsFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -5137,6 +5146,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Cordel_Id { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -5837,6 +5848,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTerm { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
         public virtual int? Parent_Invoice_Id { get; set; }
+        public virtual bool? IsFixedPriceOrder { get; set; }
     }
 
     /// <summary>

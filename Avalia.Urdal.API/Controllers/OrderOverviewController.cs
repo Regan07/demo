@@ -611,6 +611,10 @@ namespace Avalia.Urdal.API.Controllers
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                await _orderOverviewServices.AddAllRowsToFixedPriceRow(result);
+            }
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
         }
@@ -1129,7 +1133,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
 
-                if (obj.IsPackage == true)
+                if (obj.IsPackage == true && !(obj.IsFixedPriceRow == true))
                 {
                     await deleteRelatedPackageItems(obj);
                     var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
@@ -1164,7 +1168,7 @@ namespace Avalia.Urdal.API.Controllers
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
 
-                    if (obj.IsPackage == true)
+                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content))
                     {
                         await deleteRelatedPackageItems(obj);
                         var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
