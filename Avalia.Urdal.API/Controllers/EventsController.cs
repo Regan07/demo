@@ -28,6 +28,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Hangfire;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -44,11 +46,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EventCategory> _eventCategoryRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
         private readonly IDeviationServices _deviationServices;
+        private readonly IDeviationBackgroundJob _deviationBackgroundServices;
+        private readonly IBackgroundJobClient _backgroundJobClient;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ISmtpConfiguration _smtpConfig;
+        private readonly IAuthServices _authServices;
+
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventStatusList> eventStatusListRepository,
             IDBRepository<EventType> eventTypeRepository,
@@ -56,11 +66,18 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IConfiguration configuration,
             IDBRepository<EventLocation> eventLocationRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
-            IDeviationServices deviationServices)
+            IBackgroundJobClient backgroundJobClient,
+            IDeviationServices deviationServices,
+            IWebHostEnvironment hostingEnvironment,
+            ISmtpMailboxServices smtpMailboxServices,
+            IAuthServices authServices,
+            IDeviationBackgroundJob deviationBackgroundServices,
+            ISmtpConfiguration smtpConfig)
         {
             _configuration = configuration;
             _eventStatusListRepository = eventStatusListRepository;
@@ -69,11 +86,18 @@ namespace Avalia.Urdal.API.Controllers
             _eventCategoryRepository = eventCategoryRepository;
             _orderRepository = orderRepository;
             _notificationSettingRepository = notificationSettingRepository;
+            _userRepository = userRepository;
             _dBRepository = dBRepository;
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewServices = orderOverviewServices;
             _deviationServices = deviationServices;
+            _backgroundJobClient = backgroundJobClient;
+            _hostingEnvironment = hostingEnvironment;
+            _smtpMailboxServices = smtpMailboxServices;
+            _authServices = authServices;
+            _smtpConfig = smtpConfig;
+            _deviationBackgroundServices = deviationBackgroundServices;
         }
 
         [HttpGet]
@@ -449,11 +473,9 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
-                                        [FromServices] IDBRepository<User> userRepository,
+        public async Task<ActionResult<Event>> Post(
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
-                                        [FromServices] IWebHostEnvironment hostingEnvironment,
                                         Event obj)
         {
             //set auto-incre number
@@ -469,7 +491,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncEventsFolder(obj);
             obj.ModifiedAt = DateTime.Now;
@@ -478,65 +500,27 @@ namespace Avalia.Urdal.API.Controllers
 
             //add deviation cost to orderoverview
             await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
-            
+
             // Construct mail content
-            var mailBodyFilePath = Path.Combine(hostingEnvironment.WebRootPath, "MailTemplates", "eventReportingMailTemplate.html");
-            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
-            bodyContent = bodyContent.Replace("{{Number}}", newObj.AutoNumber != null ? newObj.AutoNumber.ToString() : string.Empty);
-            bodyContent = bodyContent.Replace("{{Title}}", newObj.Title);
-            bodyContent = bodyContent.Replace("{{Date}}", newObj.Date != null ? newObj.Date.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
-            bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Deadline != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
-
-            // Location
-            var locationName = string.Empty;
-            if (newObj.LocationId != null)
+            string typeName = string.Empty;
+            EventType eventTypeObj = null;
+            if (obj.Type != null)
             {
-                var eventLocation = await _eventLocationRepository.GetSingle(x => x.Id == newObj.LocationId);
-                if (eventLocation != null) locationName = eventLocation.Name;
+                eventTypeObj = await _eventTypeRepository.GetSingle(x => x.Id == obj.Type);
             }
-            bodyContent = bodyContent.Replace("{{LocationName}}", locationName);
 
-            // Type
-            var typeName = string.Empty;
-            if (newObj.Type != null)
+            EventLocation eventLocationObj = null;
+            if (obj.LocationId != null)
             {
-                var eventType = await _eventTypeRepository.GetSingle(x => x.Id == newObj.Type);
-                if (eventType != null) typeName = eventType.Name;
+                eventLocationObj = await _eventLocationRepository.GetSingle(x => x.Id == obj.LocationId);
             }
-            bodyContent = bodyContent.Replace("{{TypeName}}", typeName);
 
-            // Severity
-            var severityName = string.Empty;
-            if (newObj.Severity != null)
+            User reportedUser = null;
+            if (obj.ReportedById != null)
             {
-                switch (newObj.Severity)
-                {
-                    case 1:
-                        severityName = "Low";
-                        break;
-                    case 2:
-                        severityName = "Medium";
-                        break;
-                    case 3:
-                        severityName = "High";
-                        break;
-                }
+                reportedUser = await _userRepository.GetById(obj.ReportedById ?? 0);
             }
-            bodyContent = bodyContent.Replace("{{SeverityName}}", severityName);
-
-            // ReportedBy
-            var reportedByName = string.Empty;
-            if (newObj.ReportedById != null)
-            {
-                var reportedByObj = await userRepository.GetById(newObj.ReportedById ?? 0);
-                if (reportedByObj != null) reportedByName = reportedByObj.Name;
-            }
-            bodyContent = bodyContent.Replace("{{ReportedByName}}", reportedByName);
-
-            // Replace redirect link
-            string webUrl = _configuration["WebUrl"];
-            string eventReportEditUrl = $"{webUrl}event_report/actions/{newObj.Id}";
-            bodyContent = bodyContent.Replace("{{redirect_link}}", eventReportEditUrl);
+            string bodyContent = _deviationBackgroundServices.constructMailContent(newObj, eventTypeObj, eventLocationObj, reportedUser);
 
             var subject = $"New Event Registered: {newObj.AutoNumber} - {newObj.Title}";
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
@@ -544,7 +528,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                 {
-                    var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
+                    var userObj = await _userRepository.GetById(newObj.Responsible ?? 0);
                     if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
                         /*var subject = "New Event Registered";
@@ -559,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
                     var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                     if (to != null && to.Count > 0)
                     {
-                        var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
+                        var users = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                         if (users != null && users.Count() > 0)
                         {
                             /*var subject = "New Event Registered";
@@ -570,6 +554,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
+            // make sure we have a reminder setup!
+            sendDeviationReminder(newObj);
             return newObj;
         }
 
@@ -582,13 +569,25 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-
+                var mappedSavedModel = CommonHelper.Clone(obj);
                 string oldTitle = obj.Title;
                 var newObj = await _dBRepository.Update(obj, parameters);
                 if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
                 {
                     newObj.ModifiedAt = DateTime.Now;
                     newObj = await _dBRepository.Update(newObj);
+                }
+
+                bool isReminderDateChanged = isReminderDateUpdated(mappedSavedModel, newObj);
+                if (isReminderDateChanged)
+                {
+                    // remove the reminder and add again!
+                    if (!string.IsNullOrEmpty(newObj.ReminderHangfireJobId))
+                    {
+                        _backgroundJobClient.Delete(newObj.ReminderHangfireJobId);
+                    }
+
+                    sendDeviationReminder(newObj);
                 }
 
                 newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
@@ -607,6 +606,70 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        private void sendDeviationReminder(Event newObj)
+        {
+            if (newObj.ReminderOn == true && newObj.ReminderDate != null)
+            {
+                bool sendNotification = newObj.ReminderDate.Value > newObj.Date.Value.AddDays(1);
+                if (sendNotification)
+                {
+                    // Create a job for Reminder
+                    DateTime? reminderDateTime = (DateTime)CommonHelper.ParseStringToDate($"{newObj.ReminderDate.Value.ToString("dd.MM.yyyy")}");
+                    TimeSpan timeElapsed = (DateTime)reminderDateTime - DateTime.Now;
+                    double totalHoursElapsed = timeElapsed.TotalHours;
+                    if (totalHoursElapsed > 0)
+                    {
+                        IDeviationBackgroundJob _bakgroundDeviationServices = new DeviationBackgroundJob(_configuration, _smtpConfig, _hostingEnvironment);
+                        string jobId = _backgroundJobClient.Schedule(() => _bakgroundDeviationServices.SendReminderFromHangFireAsync(_authServices.GetDbName(), newObj.Id), TimeSpan.FromHours(totalHoursElapsed));
+                        newObj.ReminderHangfireJobId = jobId;
+                        _dBRepository.Update(newObj);
+                    }
+                }
+            }
+            else if (!string.IsNullOrEmpty(newObj.ReminderHangfireJobId))
+            {
+                // remove the reminder and add again!
+                _backgroundJobClient.Delete(newObj.ReminderHangfireJobId);
+            }
+        }
+
+        private static bool isReminderDateUpdated<T>(T model1, T model2)
+        {
+            if (model1 == null || model2 == null)
+            {
+                return false;
+            }
+
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                if (property.Name == "ReminderDate" || property.Name == "Date")
+                {
+                    Event savedModel = (Event)(object)model1;
+                    Event toBeUpdated = (Event)(object)model2;
+
+                    // check if the ReminderDate changed, if yes set IsReminderSent to false!
+                    if (savedModel.ReminderDate != null && toBeUpdated.ReminderDate != null)
+                    {
+                        string savedReminderDate = savedModel.ReminderDate.Value.Date.ToString("dd-MM-yyyy");
+                        string toBeSavedReminderDate = toBeUpdated.ReminderDate.Value.Date.ToString("dd-MM-yyyy");
+
+                        string savedDate = savedModel.Date.Value.Date.ToString("dd-MM-yyyy");
+                        string toBeSavedDate = toBeUpdated.Date.Value.Date.ToString("dd-MM-yyyy");
+
+                        if ((savedDate != toBeSavedDate) || (savedReminderDate != toBeSavedReminderDate))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
