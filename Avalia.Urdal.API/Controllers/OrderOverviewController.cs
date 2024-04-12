@@ -1428,9 +1428,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@saleAccountIds", saleAccountIds);
 
             var powerofficeDepartmentIds = string.Empty;
-            if (request.DepartmentIds != null && request.DepartmentIds.Any())
+            if (request.PowerOfficeDepartmentCodeIds != null && request.PowerOfficeDepartmentCodeIds.Any())
             {
-                powerofficeDepartmentIds = JsonConvert.SerializeObject(request.DepartmentIds);
+                powerofficeDepartmentIds = JsonConvert.SerializeObject(request.PowerOfficeDepartmentCodeIds);
             }
             parameters.Add("@powerofficeDepartmentCodeIds", powerofficeDepartmentIds);
 
