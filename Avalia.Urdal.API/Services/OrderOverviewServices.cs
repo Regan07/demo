@@ -4014,7 +4014,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 row++;
-                var sumCell = worksheet.Cells[$"A{row}:D{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
@@ -4022,17 +4022,26 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Total";
 
-                worksheet.Cells[$"C{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
-                worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                var totalCostColumnIndex = 2;
+                if (request.GroupByDepartment == true)
+                {
+                    totalCostColumnIndex += 1;
+                }
+                if (request.SplitByInvoice == true)
+                {
+                    totalCostColumnIndex += 1;
+                }
 
-                worksheet.Cells[$"D{row}"].Value = items.Sum(x => x.TotalSum ?? 0);
-                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex]}{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 1]}{row}"].Value = items.Sum(x => x.TotalSum ?? 0);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 1]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
-
 
                 package.Save(); //Save the workbook.
             }
