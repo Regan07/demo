@@ -1355,7 +1355,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
            [FromServices] IDBProcedureRepository dBProcedureRepository)
         {
-            var parameters = FilterSaleReport(request);
+            var parameters = constructProcedureParamsForSaleAccountReport(request);
 
             var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
 
@@ -1367,7 +1367,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateSaleXlsxReport(OrderOverviewSaleReportShareModel request,
             [FromServices] IDBProcedureRepository dBProcedureRepository)
         {
-            var parameters = FilterSaleReport(request);
+            var parameters = constructProcedureParamsForSaleAccountReport(request);
             var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
             var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
             return resultFileName;
@@ -1395,7 +1395,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
-                var parameters = FilterSaleReport(shareReportModel);
+                var parameters = constructProcedureParamsForSaleAccountReport(shareReportModel);
                 var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
                 string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(list));
                 AttachmentModel attachment = new AttachmentModel();
@@ -1413,7 +1413,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private DynamicParameters FilterSaleReport(OrderOverviewSaleReportShareModel request)
+        private DynamicParameters constructProcedureParamsForSaleAccountReport(OrderOverviewSaleReportShareModel request)
         {
             DynamicParameters parameters = new DynamicParameters();
 
@@ -1426,6 +1426,16 @@ namespace Avalia.Urdal.API.Controllers
                 saleAccountIds = JsonConvert.SerializeObject(request.SaleAccountIds);
             }
             parameters.Add("@saleAccountIds", saleAccountIds);
+
+            var powerofficeDepartmentIds = string.Empty;
+            if (request.DepartmentIds != null && request.DepartmentIds.Any())
+            {
+                powerofficeDepartmentIds = JsonConvert.SerializeObject(request.DepartmentIds);
+            }
+            parameters.Add("@powerofficeDepartmentCodeIds", powerofficeDepartmentIds);
+
+            parameters.Add("@groupByDepartment", request.GroupByDepartment == true ? 1 : 0);
+            parameters.Add("@splitByInvoice", request.SplitByInvoice == true ? 1 : 0);
 
             return parameters;
         }
