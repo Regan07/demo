@@ -66,6 +66,16 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
+        public bool IsCustomerUser()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_CUSTOMER_USER)?.Value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                return Convert.ToBoolean(value);
+            }
+            return false;
+        }
+
         public int GetUserId()
         {
             int userId = 0;

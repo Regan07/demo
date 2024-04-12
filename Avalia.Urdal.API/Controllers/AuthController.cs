@@ -1107,7 +1107,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         user.IsAdmin = isAdmin;
                         user.Password = null;
-                        if (user.IsAdmin != null && (bool)user.IsAdmin)
+                        if (user.IsAdmin == true)
                         {
                             user.Role_Id = 1;
                         }
@@ -1160,17 +1160,20 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 bool isExternalEmployee = user.IsExternalEmployee ?? false;
+                bool isCustomerUser = user.IsCustomerUser ?? false;
+                bool isAdminUser = user.IsAdmin ?? false;
 
                 var claims = new[]
                 {
                     new Claim(Constants.USERNAME, user.UserName),
                     new Claim(Constants.ID, user.Id.ToString()),
-                    new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
+                    new Claim(Constants.IS_ADMIN, isAdminUser.ToString()),
                     new Claim(Constants.USER_ROLE, roleid),
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                    new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
