@@ -4139,7 +4139,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> items)
+        public async Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> items)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Orderoverview_Sale_Account_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -4170,7 +4170,21 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                
+
+                if (request.GroupByDepartment == true)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.integration.powerOfficeDepartment", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (request.SplitByInvoice == true)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoice", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -4194,6 +4208,22 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
                     columnIndex++;
 
+                    if (request.GroupByDepartment == true)
+                    {
+                        var powerOfficeDepartmentTextProps = new List<string>() { item.PowerOfficeDepartment_Code, item.PowerOfficeDepartment_Name }.Where(x => !string.IsNullOrEmpty(x));
+
+                        var powerOfficeDepartmentText = string.Join(" - ", powerOfficeDepartmentTextProps);
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = powerOfficeDepartmentText;
+                        columnIndex++;
+                    }
+
+                    if (request.SplitByInvoice == true)
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.InvoiceNumber;
+                        columnIndex++;
+                    }
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.TotalCost;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                     columnIndex++;
@@ -4208,7 +4238,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 row++;
-                var sumCell = worksheet.Cells[$"A{row}:E{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
@@ -4216,20 +4246,29 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Total";
 
-                worksheet.Cells[$"C{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
-                worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                var totalCostColumnIndex = 2;
+                if (request.GroupByDepartment == true)
+                {
+                    totalCostColumnIndex += 1;
+                }
+                if (request.SplitByInvoice == true)
+                {
+                    totalCostColumnIndex += 1;
+                }
 
-                worksheet.Cells[$"D{row}"].Value = items.Sum(x => x.Total_Sum_Ex_Vat ?? 0);
-                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex]}{row}"].Value = items.Sum(x => x.TotalCost ?? 0);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"E{row}"].Value = items.Sum(x => x.Total_Sum_Incl_vat ?? 0);
-                worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 1]}{row}"].Value = items.Sum(x => x.Total_Sum_Ex_Vat ?? 0);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 1]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 2]}{row}"].Value = items.Sum(x => x.Total_Sum_Incl_vat ?? 0);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[totalCostColumnIndex + 2]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
-
 
                 package.Save(); //Save the workbook.
             }

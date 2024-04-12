@@ -48,6 +48,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
-        Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> list);
+        Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
     }
 }
