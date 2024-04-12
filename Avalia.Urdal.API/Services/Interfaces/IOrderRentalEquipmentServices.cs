@@ -12,7 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ReCalculateOrderRentalEquipmentPrice(int rentalId);
         Task<bool> DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(OrderRentalEquipmentProduct orderRentalEquipmentProduct);
         Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval);
-        Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync();
+        Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync(string searchTerm);
         Task<IEnumerable<OrderRentalEquipmentReportResult>> GetReport(OrderRentalEquipmentReportFilter filter);
     }
 }

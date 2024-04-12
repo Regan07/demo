@@ -30,10 +30,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("rental_approval_products_list")]
         public async Task<List<OrderRentalApprovalList>> RentalApprovalProductsList(
-            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices
+            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
+            string search_term
             )
         {
-            return await orderRentalEquipmentServices.OverviewProductsListForRentalApprovalAsync();
+            return await orderRentalEquipmentServices.OverviewProductsListForRentalApprovalAsync(search_term);
         }
 
         [HttpPost]

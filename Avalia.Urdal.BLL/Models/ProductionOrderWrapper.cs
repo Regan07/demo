@@ -25,6 +25,7 @@ namespace Avalia.Urdal.BLL.Models
         //
         public int? WarehouseId { get; set; }
         public int? LocationId { get; set; }
+        public string BatchNumber { get; set; }
     }
 
     public class ProductionProductUsageViewModel : ProductionProductUsage

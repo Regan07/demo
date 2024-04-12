@@ -962,6 +962,52 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
+        [HttpPost]
+        [Route("set_order_as_fixed_price/{id}")]
+        public async Task<ActionResult<bool>> SetOrderAsFixedPrice(int id, bool is_fixed_price)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if(orderObj != null)
+            {
+                orderObj.IsFixedPriceOrder = is_fixed_price;
+                await _dBRepository.Update(orderObj);
+
+                if (is_fixed_price == true)
+                {
+                    // mark all the products to be included in the package!
+                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    if (allOrderOverview.Any())
+                    {
+                        foreach (var item in allOrderOverview)
+                        {
+                            item.AddToFixedPriceRow = true;
+                            await _orderOverviewRepository.Update(item);
+                        }
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("is_fixedprice_order/{id}")]
+        public async Task<ActionResult<bool>> IsFixedPriceOrder(int id)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                return orderObj.IsFixedPriceOrder == true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         [HttpGet]
         [Route("get_related_equipment_description/{id}")]
         public async Task<ActionResult<string>> EquipmentDescription([FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,

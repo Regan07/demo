@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
+        Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews);
 
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
@@ -47,6 +48,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
-        Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> list);
+        Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
     }
 }

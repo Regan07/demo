@@ -341,6 +341,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
              [FromServices] IDBRepository<Product> productRepo,
              [FromServices] IDBRepository<ProductionOrder> productionOrdRepo,
+             [FromServices] IDBRepository<ProductWarehouseLocation> defaultProductWarehouseRepository,
              int order_id,
              [FromBody] ProductionOrderItemsChangeStateModel model)
         {
@@ -356,6 +357,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
                     {
+                        if (model.WarehouseId == null || model.WarehouseId == 0)
+                        {
+                            var getDefaultWarehouseAndLocation = await defaultProductWarehouseRepository.GetSingle(x => x.ProductId == productObj.Id);
+                            if (getDefaultWarehouseAndLocation != null)
+                            {
+                                model.WarehouseId = getDefaultWarehouseAndLocation.WarehouseId;
+                                model.LocationId = getDefaultWarehouseAndLocation.LocationId;
+                                // batch number will be sent in the payload itself!
+                            }
+                        }
+
                         var workFlowObj = await productWorkflowsRepo.GetById(productObj.Workflow_Id ?? 0);
 
                         if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
@@ -425,7 +437,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                             result.Add(newItem);
 
-                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, null);
+                                            await productionOrderServices.UpdateOrderItemsAndAdjustStock(orderObj.Id, new List<ProductionOrderItem>() { newItem }, model.WarehouseId ?? 0, model.LocationId ?? 0, model.BatchNumber ?? string.Empty);
                                         }
                                     }
                                 }

@@ -26,7 +26,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class AzureItemsAndCurrentPath
     {
-        public Pageable<ShareFileItem> Items { get; set; }
+        public List<AzureStorageShareFileItem> Items { get; set; }
         public string CurrentPath { get; set; }
     }
 
@@ -53,5 +53,17 @@ namespace Avalia.Urdal.BLL.Models
         public string Name { get; set; }
         public string Path { get; set; }
         public int ChildCount { get; set; }
+    }
+
+    public class AzureStorageShareFileItem
+    {
+        public bool IsDirectory { get; set; }
+        public string Name { get; set; }
+        public string Id { get; set; }
+        public ShareFileItemProperties Properties { get; set; }
+        public NtfsFileAttributes? FileAttributes { get; set; }
+        public string PermissionKey { get; set; }
+        public bool? ShowInCustomerPortal { get; set; }
+        public bool? ShowInPublic { get; set; }
     }
 }

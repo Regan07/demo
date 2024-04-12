@@ -1273,5 +1273,13 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static string FormatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
+        {
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            var dateFormatted = date.ToString(format, provider);
+
+            return dateFormatted;
+        }
+
     }
 }

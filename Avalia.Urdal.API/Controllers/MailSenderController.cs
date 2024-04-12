@@ -101,15 +101,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var recordId in share.RecordIds)
                     {
-                        share.RecordId = recordId;
+                        var shareCloneObj = CommonHelper.Clone(share);
 
-                        var recepient = recepients.FirstOrDefault(x => x.RecordId == recordId);
+                        shareCloneObj.RecordId = recordId;
+
+                        var recepient = recepients.FirstOrDefault(x => x.RecordId == shareCloneObj.RecordId);
                         if (recepient != null && recepient.Emails.Any())
                         {
-                            share.To = JsonConvert.SerializeObject(recepient.Emails);
+                            shareCloneObj.To = JsonConvert.SerializeObject(recepient.Emails);
                         }
 
-                        var mailSentHistory = await sendMail(mailTemplateObj, share, _smtpConfiguration);
+                        var mailSentHistory = await sendMail(mailTemplateObj, shareCloneObj, _smtpConfiguration);
                     }
                 }
                 return historyPairs;

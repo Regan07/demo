@@ -7,6 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IDocumentManagementServices
     {
+        Task<int> getDMSType();
         Task<bool> RenameFolder(string sharePointId, string azurePath, string oldName, string newName);
         Task<string> FindOrCreateFolder(string sharePointId, string azurePath, string name);
         Task<SharePointIdAndAzurePath> UploadFile(string path, string filePath, Dictionary<string, object> properties);

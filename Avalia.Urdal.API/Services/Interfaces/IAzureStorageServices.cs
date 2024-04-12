@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task MakeSureShare();
         Task<AzureStorageFolder> GetFolder(string path);
-        Task<Pageable<ShareFileItem>> GetItems(string path);
+        Task<List<AzureStorageShareFileItem>> GetItems(string path);
         Task<List<ShareFileItem>> GetChildrenDocuments(string path);
         Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename);
         Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName);

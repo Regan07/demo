@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePOSTMethod(Invoice obj);
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
-        Task ReleaseInvoicedHoursAndOrderlines(int invoiceId);
+        Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj);
         Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
 
         bool TestFunc(string num);

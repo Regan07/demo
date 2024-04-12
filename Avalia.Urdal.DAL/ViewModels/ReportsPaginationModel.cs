@@ -72,6 +72,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? TotalCost { get; set; }
         public string SaleAccountName { get; set; }
         public string SaleAccountNumber { get; set; }
+        public int? InvoiceId { get; set; }
+        public int? InvoiceNumber { get; set; }
+        public string PowerOfficeDepartment_Name { get; set; }
+        public string PowerOfficeDepartment_Code { get; set; }
+        public int? Order_PowerOfficeDepartmentCodeId { get; set; }
 
     }
     public class EquipmentKickbackReportRequest
