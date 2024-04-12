@@ -561,9 +561,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-                if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                 {
-                    obj.State = Constants.HOUR_STATE_APPROVED;
+                    newObj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
                 newObj = await _dBRepository.Update(newObj);
@@ -773,12 +773,13 @@ namespace Avalia.Urdal.API.Controllers
                     decimal? oldToInvoice = obj.To_Invoice;
                     string oldStaus = obj.State;
 
-                    if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
-                    {
-                        obj.State = Constants.HOUR_STATE_APPROVED;
-                    }
 
                     var newObj = await _dBRepository.Update(obj, parameters);
+
+                    if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                    {
+                        newObj.State = Constants.HOUR_STATE_APPROVED;
+                    }
 
                     if (oldToInvoice != newObj.To_Invoice)
                     {
