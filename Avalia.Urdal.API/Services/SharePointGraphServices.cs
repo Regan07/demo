@@ -14,6 +14,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -665,6 +666,11 @@ namespace Avalia.Urdal.API.Services
                         sharePointItem.ShowInPublic = openDocumentObj.ShowInPublic;
                         sharePointItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
                     }
+                }
+
+                if (_authServices.IsCustomerUser())
+                {
+                    sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
                 }
             }
 

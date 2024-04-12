@@ -143,6 +143,13 @@ namespace Avalia.Urdal.API.Services
 
                     folderItems.Add(folderItem);
                 }
+
+
+                if (_authServices.IsCustomerUser())
+                {
+                    folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                }
+
             }
 
 
