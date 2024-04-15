@@ -618,6 +618,12 @@ namespace Avalia.Urdal.API.Controllers
                 customers = string.Join(',', filter.Customers);
             }
 
+            string departmentIds = string.Empty;
+            if (filter.DepartmentIds != null && filter.DepartmentIds.Count > 0)
+            {
+                departmentIds = string.Join(',', filter.DepartmentIds);
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             string type = Constants.HOUR_TYPE_WORKING;
             if (includeNonWorking)
@@ -632,6 +638,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
+            parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
