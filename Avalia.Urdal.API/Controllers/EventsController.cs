@@ -665,6 +665,10 @@ namespace Avalia.Urdal.API.Controllers
                             return true;
                         }
                     }
+                    else if ((savedModel == null || (savedModel != null && savedModel.ReminderDate == null)) && toBeUpdated.ReminderDate != null)
+                    {
+                        return true;
+                    }
                 }
             }
             return false;

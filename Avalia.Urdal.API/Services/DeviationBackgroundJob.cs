@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Services
             if (deviation.Responsible != null)
             {
                 var responsibleUser = await userRepo.GetSingle(x => x.Id == deviation.Responsible);
-                if (responsibleUser != null)
+                if (responsibleUser != null && !string.IsNullOrEmpty(responsibleUser.Email))
                 {
                     var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
