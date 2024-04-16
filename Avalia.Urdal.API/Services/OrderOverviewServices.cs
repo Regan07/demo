@@ -511,7 +511,7 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
-                                // contentProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
+                                contentProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
 
                                 contentProduct = await getProductEarningAndDiscount(contentProduct);
 
