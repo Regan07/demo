@@ -499,6 +499,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
             {
                 obj.State = Constants.HOUR_STATE_APPROVED;
+                obj.IsAddedToOverview = true;
             }
 
             var newObj = await _dBRepository.Add(obj);
@@ -563,6 +564,7 @@ namespace Avalia.Urdal.API.Controllers
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                 if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                 {
+                    newObj.IsAddedToOverview = true;
                     newObj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
@@ -711,6 +713,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                 {
+                    obj.IsAddedToOverview = true;
                     obj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
@@ -779,6 +782,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                     {
                         newObj.State = Constants.HOUR_STATE_APPROVED;
+                        newObj.IsAddedToOverview = true;
                     }
 
                     if (oldToInvoice != newObj.To_Invoice)
