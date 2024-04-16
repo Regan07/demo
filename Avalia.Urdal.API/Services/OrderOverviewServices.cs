@@ -508,6 +508,7 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+                                contentProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
 
                                 contentProduct = await getProductEarningAndDiscount(contentProduct);
 
@@ -2748,7 +2749,8 @@ namespace Avalia.Urdal.API.Services
 
                             if (orderObj != null)
                             {
-                                orderOverview.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
+                                // if it is Aknoto then add as normal product!
+                                orderOverview.AddToFixedPriceRow = false; // orderObj.IsFixedPriceOrder;
                             }
 
                             orderOverview.Vat = item.Vat;
