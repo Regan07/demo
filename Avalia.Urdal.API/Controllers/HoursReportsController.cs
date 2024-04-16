@@ -647,7 +647,7 @@ namespace Avalia.Urdal.API.Controllers
             string departmentIds = string.Empty;
             if (filter.DepartmentIds != null && filter.DepartmentIds.Count > 0)
             {
-                departmentIds = string.Join(',', filter.DepartmentIds);
+                departmentIds = JsonConvert.SerializeObject(filter.DepartmentIds);
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -666,6 +666,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
             parameters.Add("@departmentIds", departmentIds);
+            parameters.Add("@workTypes", string.Empty);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 

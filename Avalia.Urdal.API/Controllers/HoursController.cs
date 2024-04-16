@@ -217,16 +217,17 @@ namespace Avalia.Urdal.API.Controllers
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
             if (filter.Users != null && filter.Users.Count > 0)
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -351,16 +352,18 @@ namespace Avalia.Urdal.API.Controllers
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders); // string.Join(',', );
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
             if (filter.Users != null && filter.Users.Count > 0)
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+
+            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 

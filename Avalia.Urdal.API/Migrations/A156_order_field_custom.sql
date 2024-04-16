@@ -696,11 +696,12 @@ GO
 ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersForReport]
     -- Add the parameters for the stored procedure here
     @type varchar(15),
-    @state varchar(20),
+    @state varchar(MAX),
     @fromdate varchar(50),
     @tilldate varchar(50),
     @orders varchar(MAX),
 	@customers varchar(MAX),
+	@workTypes varchar(MAX),
     @employees varchar(MAX),
 	@departmentIds varchar(MAX)
 AS
@@ -739,20 +740,23 @@ BEGIN
 		[Order].Participant, 
 		[Order].ProjectLead_Id,
 		[Order].Status,
+		Customer.Name AS CustomerName,
+		Customer.Id AS CustomerId,
 		DATEPART(WK, Hour.Start_Date) AS StartDateWeekNr,
 		Hour.Updated_By,
-		Hour.CreatedBy,
-        IIF(@type = '', @type, Hour.Type) AS TypeFilter,
-        IIF(@state = '', @state, Hour.State) AS StateFilter,
-        IIF(@orders = '', 0, Hour.Order_Id) AS OrderFilter,
-        IIF(@employees = '', 0, Hour.User_Id) AS EmployeeFilter,
-		IIF(@customers = '', 0, [Order].CustomerId) AS CustomerFilter,
-		IIF(@departmentIds = '', 0, [Order].DepartmentId) AS DepartmentFilter
+		Hour.CreatedBy
         FROM Hour
 		LEFT JOIN [Order] ON Hour.Order_Id = [Order].Id
 		LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
         WHERE
-        (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
+		(@type = '' OR @type = Hour.Type) 
+		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
+		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
+		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
+		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
+		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
+        AND (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
         AND Hour.End_Date <= CONVERT(DATETIME, @tilldate, 102))
     )
 
@@ -791,8 +795,6 @@ BEGIN
 	WorkType.IsOvertime,
     AbsenceType.Name AS AbsenceTypeName,
     [dbo].[User].Name AS EmployeeName,
-	Customer.Name AS CustomerName,
-    Customer.Id AS CustomerId,
 	Records.InvoiceSetAt,
 	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
@@ -817,14 +819,6 @@ BEGIN
 	LEFT JOIN [User] InvoiceUser ON Records.InvoiceSetBy = InvoiceUser.Id
 	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id
-    WHERE
-        
-    TypeFilter = @type
-    AND StateFilter = @state
-    AND (EmployeeFilter IN (SELECT * FROM [dbo].SplitString(@employees, ','))) 
-	AND (OrderFilter IN (SELECT * FROM [dbo].SplitString(@orders, ','))) 
-	AND (CustomerFilter IN (SELECT * FROM [dbo].SplitString(@customers, ','))) 
-	AND (DepartmentFilter IN (SELECT * FROM [dbo].SplitString(@departmentIds, ','))) 
 	Order by Records.Start_Date
 END
 
