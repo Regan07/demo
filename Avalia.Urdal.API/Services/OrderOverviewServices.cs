@@ -373,6 +373,9 @@ namespace Avalia.Urdal.API.Services
                             if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
                             {
                                 item.Order_Index = count.order_index;
+                            } else
+                            {
+                                item.PaddingIndex += 1;
                             }
                         }
                         count.order_index++;
@@ -508,7 +511,7 @@ namespace Avalia.Urdal.API.Services
                                 contentProduct.Cost = content.UnitCost;
                                 contentProduct.Price = content.SalesPrice;
                                 contentProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
-                                contentProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
+                                // contentProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
 
                                 contentProduct = await getProductEarningAndDiscount(contentProduct);
 
