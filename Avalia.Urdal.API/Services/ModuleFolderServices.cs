@@ -1540,7 +1540,7 @@ namespace Avalia.Urdal.API.Services
             return statusText;
         }
 
-        private async Task<int> getDMSType()
+        public async Task<int> GetDMSType()
         {
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             if (tenantObj == null)
@@ -1558,7 +1558,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> SyncOrderFolder(Order obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
                 obj = await _sharePointFolderServices.SyncOrderFolder(obj);
@@ -1572,7 +1572,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Offer> SyncOfferFolder(Offer obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1589,7 +1589,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Inspection> SyncInspectionFolder(Inspection obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1607,7 +1607,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Order> SyncOrderCoBuilderFolder(Order obj)
         {
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1625,7 +1625,7 @@ namespace Avalia.Urdal.API.Services
 
         //public async Task<Order> SyncOrderImagesFolder(Order obj)
         //{
-        //    int dmsType = await getDMSType();
+        //    int dmsType = await GetDMSType();
 
         //    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
         //    {
@@ -1646,7 +1646,7 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1667,7 +1667,7 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1688,7 +1688,7 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1709,7 +1709,7 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1732,7 +1732,7 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1748,7 +1748,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> FindHseBaseFolderId()
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1763,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> SyncDocumentTemplateFolder()
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1779,7 +1779,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Event> SyncEventsFolder(Event obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1796,7 +1796,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1812,7 +1812,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Expertise> SyncExpertiseFolder(Expertise obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1827,7 +1827,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1842,7 +1842,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1857,7 +1857,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> SyncProductFolder(Product obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1872,7 +1872,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1888,7 +1888,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1903,7 +1903,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Building> SyncBuildingFolder(Building obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
                 obj = await _sharePointFolderServices.SyncBuildingFolder(obj);
@@ -1917,7 +1917,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1935,7 +1935,7 @@ namespace Avalia.Urdal.API.Services
             if (objs != null && objs.Count > 0)
             {
 
-                int dmsType = await getDMSType();
+                int dmsType = await GetDMSType();
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
@@ -1952,7 +1952,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (objs != null && objs.Count > 0)
             {
-                int dmsType = await getDMSType();
+                int dmsType = await GetDMSType();
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
@@ -1967,7 +1967,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1983,7 +1983,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task MoveLeadToCustomerBaseFolder(Lead lead, Customer customer)
         {
-            int dmsType = await getDMSType();
+            int dmsType = await GetDMSType();
 
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
@@ -1999,7 +1999,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(folderId))
             {
-                int dmsType = await getDMSType();
+                int dmsType = await GetDMSType();
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
