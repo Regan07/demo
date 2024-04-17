@@ -21,21 +21,25 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly ILoggerManager _loggerManager;
         private readonly IAuthServices _authServices;
         private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
                             IDBRepository<SmsSentTrack> smsSentTrackRepository,
+                            ILoggerManager loggerManager,
                             IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
+            _loggerManager = loggerManager;
             _authServices = authServices;
 
             _userId = _authServices.GetUserId();
         }
 
-        public SmsServices(IConfiguration configuration, string dbName)
+        public SmsServices(IConfiguration configuration, ILoggerManager loggerManager, string dbName)
         {
+            _loggerManager = loggerManager;
             _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
             _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
         }
@@ -97,6 +101,13 @@ namespace Avalia.Urdal.API.Services
         {
             if (smsList.Any())
             {
+                string userName = string.Empty;
+                if(_authServices != null)
+                {
+                    userName = _authServices.GetUserName();
+                }
+                _loggerManager.LogInfo($"SMS sent by {userName}: {JsonConvert.SerializeObject(smsList)}");
+
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
                 var authTokenAndSender = await getAuthToken();
@@ -169,6 +180,7 @@ namespace Avalia.Urdal.API.Services
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
                 if (!string.IsNullOrEmpty(response))
                 {
+                    _loggerManager.LogInfo($"SMS sent response: " +  response);
                     var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
                     if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                     {
@@ -201,7 +213,8 @@ namespace Avalia.Urdal.API.Services
                             smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                             await _smsSentTrackRepository.Add(smsSentTrack);
                         }
-                    } else
+                    } 
+                    else
                     {
                         return false;
                     }
@@ -250,7 +263,16 @@ namespace Avalia.Urdal.API.Services
                         await httpClient.DeleteAsync(url);
                         break;
                 }
-                return await response.Content.ReadAsStringAsync();
+
+                var responseString = await response.Content.ReadAsStringAsync();
+                if (response.StatusCode == HttpStatusCode.OK)
+                {
+                    return responseString;
+                }
+                else
+                {
+                    throw new Exception($"Api status code = {response.StatusCode}, response: {responseString}");
+                }
             }
             catch (WebException ex)
             {

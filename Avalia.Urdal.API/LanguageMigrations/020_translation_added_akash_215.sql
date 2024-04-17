@@ -2486,3 +2486,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'reports', N'costOfUnImportedSupplierInvoices', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv', N'Cost of unimported supp.Inv')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'sentOrScheduledSmsHistory')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'sentOrScheduledSmsHistory', N'sent or scheduled sms history', N'sent or scheduled sms history', N'sent or scheduled sms history', N'sent or scheduled sms history')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'scheduled')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'scheduled', N'Scheduled', N'Scheduled', N'Scheduled', N'Scheduled')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'sentOrScheduledMailHistory')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'sentOrScheduledMailHistory', N'sent or scheduled mail history', N'sent or scheduled mail history', N'sent or scheduled mail history', N'sent or scheduled mail history')
+END;

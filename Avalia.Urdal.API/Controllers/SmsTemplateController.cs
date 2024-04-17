@@ -86,9 +86,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<SmsTemplate> mailTemplates = new List<SmsTemplate>() { obj };
                 mailTemplates = await ReplacePlaceholderWithValues(mailTemplates);
                 obj = mailTemplates[0];
-
-                //  smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(obj.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id); // SmsContent.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
-
+                
                 return obj;
             }
             else
