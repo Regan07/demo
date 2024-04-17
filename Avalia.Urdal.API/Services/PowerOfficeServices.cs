@@ -1331,7 +1331,7 @@ namespace Avalia.Urdal.API.Services
                 lines.Add(invoiceItem);
             }
 
-            outgoingInvoice.Lines = lines;
+            outgoingInvoice.Lines = lines;//outgoingInvoice.ExternalImportReference = 
             var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
