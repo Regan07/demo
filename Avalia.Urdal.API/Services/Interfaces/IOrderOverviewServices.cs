@@ -49,5 +49,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
         Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
+        decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
     }
 }

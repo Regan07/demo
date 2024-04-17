@@ -1278,6 +1278,10 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     orderOverviewObj.Discount = item.Discount;
+
+                                    //calculate the cost earning since new net price was set
+                                    orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
+
                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                 }
@@ -1480,6 +1484,9 @@ namespace Avalia.Urdal.API.Services
                                             }
 
 
+                                            //calculate the cost earning since new net price was set
+                                            orderOverViewWithLocation.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverViewWithLocation);
+
                                             orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
@@ -1503,6 +1510,10 @@ namespace Avalia.Urdal.API.Services
                                                 {
                                                     // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
                                                     //orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
+
+                                                    //calculate the cost earning since new net price was set
+                                                    orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
+
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
@@ -1558,6 +1569,10 @@ namespace Avalia.Urdal.API.Services
                                                     orderOverviewObj.Qty = receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
+
+                                                    //calculate the cost earning since new net price was set
+                                                    orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
+
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, exchangeRate);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
@@ -1570,6 +1585,11 @@ namespace Avalia.Urdal.API.Services
                                                         newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
+
+
+                                                        //calculate the cost earning since new net price was set
+                                                        newOrderlineObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(newOrderlineObj);
+
                                                         newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, exchangeRate);
                                                         newOrderlineObj = await _orderMaterialManipulations.Add(newOrderlineObj);
                                                         await _orderOverviewServices.SetOrderIndexForNewRows(newOrderlineObj);
@@ -1638,6 +1658,10 @@ namespace Avalia.Urdal.API.Services
                             decimal newCostPriceNok = calculateAvgCostPriceNOK(orderOverviewObj, item, warehouseReceivedOrders.ToList(), productObj);
                             var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == orderOverviewObj.Order_Id);
                             orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(saleOrderObj, newCostPriceNok);
+
+                            //calculate the cost earning since new net price was set
+                            orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
+
                             orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                             await _orderMaterialManipulations.Update(orderOverviewObj);
                         }

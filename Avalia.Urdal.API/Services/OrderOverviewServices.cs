@@ -370,12 +370,25 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
+                            if (item.IsPackage == true)
                             {
                                 item.Order_Index = count.order_index;
-                            } else
+                                count.order_index++;
+                                await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count);
+                            }
+                            else
                             {
-                                item.PaddingIndex += 1;
+                                if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
+                                {
+                                    item.Order_Index = count.order_index;
+                                } else
+                                {
+                                    var getParentPackage = allOrderOverviews.Find(x => x.Id == item.PackageId && x.AddToFixedPriceRow == true);
+                                    if (getParentPackage != null)
+                                    {
+                                        item.PaddingIndex = getParentPackage.PaddingIndex + 1;
+                                    }
+                                }
                             }
                         }
                         count.order_index++;
@@ -393,10 +406,15 @@ namespace Avalia.Urdal.API.Services
             var getContents = new List<OrderOverview>();
             if (packageId > 0)
             {
+                var parentPackage = allOrderOverviews.Find(x => x.Id == packageId);
                 getContents = allOrderOverviews.Where(x => (x.MainPackageId > 0 && x.MainPackageId == packageId) || x.PackageId == packageId).ToList();
                 foreach (var item in getContents)
                 {
                     item.Order_Index = count.order_index;
+                    if (parentPackage != null)
+                    {
+                        item.PaddingIndex = parentPackage.PaddingIndex + 1;
+                    }
 
                     await _orderOverviewRepository.Update(item);
 
