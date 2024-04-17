@@ -369,20 +369,33 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<string> DownloadFile(string path, string fileName)
+        public async Task<string> DownloadFile(string path, string fileName, string downloadDir = null, string fileNamePrefix = null)
         {
             var setting = await getSetting();
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             shareDirectoryClient.CreateIfNotExists();
             ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
 
-            string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+            if (string.IsNullOrEmpty(downloadDir))
+            {
+                downloadDir = CommonHelper.GetTempFolderPath();
+            }
+
+            if (!System.IO.Directory.Exists(downloadDir))
+            {
+                System.IO.Directory.CreateDirectory(downloadDir);
+            }
+
+            var newFileName = string.IsNullOrEmpty(fileNamePrefix) ? fileName : $"{fileNamePrefix}{fileName}";
+
+            string localFilePath = Path.Combine(downloadDir, newFileName);
             // Download the file
             ShareFileDownloadInfo download = file.Download();
             using (FileStream stream = System.IO.File.OpenWrite(localFilePath))
             {
                 download.Content.CopyTo(stream);
             }
+
             return localFilePath;
         }
 
