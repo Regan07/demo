@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -23,63 +24,105 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepository;
         private readonly IAdminDBRepository<MailSentReference> _mailSentReferencesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
-
         private readonly IConfiguration _configuration;
 
-        private readonly ILoggerManager _logger;
+        private readonly string _dbName = string.Empty;
+        private readonly int _userId = -1;
 
         public MailHistoryTrackingServices(IAuthServices authServices,
             IDBRepository<MailSentHistory> mailSentHistoryRepository,
             IAdminDBRepository<MailSentReference> mailSentReferenceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
-            IConfiguration configuration,
-            ILoggerManager logger)
+            IConfiguration configuration)
         {
             _authServices = authServices;
             _mailSentHistoryRepository = mailSentHistoryRepository;
 
             _mailSentReferencesRepository = mailSentReferenceRepository;
             _tenantsRepository = tenantsRepository;
-
             _configuration = configuration;
-            _logger = logger;
+
+            _dbName = _authServices.GetDbName();
+            _userId = _authServices.GetUserId();
         }
 
-        public MailHistoryTrackingServices()
+        public MailHistoryTrackingServices(IConfiguration configuration, string dbName)
         {
-
+            _dbName = dbName;
+            _configuration = configuration;
+            _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
+            _mailSentReferencesRepository = new AdminDBRepository<MailSentReference>(configuration);
+            _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, dbName);
         }
 
-        public async Task LogTracking(int moduleId, int recordId, string fromAddress, List<string> to, List<string> cc, List<string> bcc, string subject, string body, string mailId, int templateId)
+        public async Task LogTracking(int moduleId, int recordId, string fromAddress, List<string> to, List<string> cc, List<string> bcc, string subject, string body, string mailId, int templateId, DateTime? scheduledAt = null, int mailSentHistoryId = 0)
         {
-            //add the log in admin db
-            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-            if (tenantObj != null && !string.IsNullOrEmpty(mailId))
+            MailSentHistory mailSentHistory = null;
+
+            if (mailSentHistoryId > 0)
             {
-                MailSentReference mailSentReference = new MailSentReference();
-                mailSentReference.TenantId = tenantObj.Id;
-                mailSentReference.MailId = mailId;
-                await _mailSentReferencesRepository.Add(mailSentReference);
+                mailSentHistory = await _mailSentHistoryRepository.GetById(mailSentHistoryId);
             }
 
-            MailSentHistory mailSentHistory = new MailSentHistory();
-            mailSentHistory.ModuleId = moduleId;
-            mailSentHistory.RecordId = recordId;
-            mailSentHistory.FromAddress = fromAddress;
-            mailSentHistory.To = JsonConvert.SerializeObject(to);
-            mailSentHistory.Cc = JsonConvert.SerializeObject(cc);
-            mailSentHistory.Bcc = JsonConvert.SerializeObject(bcc);
-            mailSentHistory.Subject = subject;
-            mailSentHistory.Body = body;
+            if (mailSentHistory == null)
+            {
+                if (!string.IsNullOrEmpty(mailId))
+                {
+                    mailSentHistory = await _mailSentHistoryRepository.GetSingle(x => x.MailId == mailId);
+                }
+            }
+
+            if (mailSentHistory == null)
+            {
+                mailSentHistory = new MailSentHistory();
+                mailSentHistory.SentOn = DateTime.Now;
+                mailSentHistory.ModuleId = moduleId;
+                mailSentHistory.RecordId = recordId;
+                mailSentHistory.FromAddress = fromAddress;
+                mailSentHistory.To = JsonConvert.SerializeObject(to);
+                mailSentHistory.Cc = JsonConvert.SerializeObject(cc);
+                mailSentHistory.Bcc = JsonConvert.SerializeObject(bcc);
+                mailSentHistory.Subject = subject;
+                mailSentHistory.Body = body;
+                mailSentHistory.SentBy = _userId;
+                mailSentHistory.ScheduledAt = scheduledAt;
+                mailSentHistory.TemplateId = templateId;
+            }
 
             mailSentHistory.MailId = mailId;
-            mailSentHistory.SentOn = DateTime.Now;
-            mailSentHistory.SentBy = _authServices.GetUserId();
 
-            mailSentHistory.TemplateId = templateId;
+            if (mailSentHistory.Id > 0)
+            {
+                mailSentHistory = await _mailSentHistoryRepository.Update(mailSentHistory);
+            }
+            else
+            {
+                mailSentHistory = await _mailSentHistoryRepository.Add(mailSentHistory);
+            }
 
-            await _mailSentHistoryRepository.Add(mailSentHistory);
+            //add the log in admin db
+            if (!string.IsNullOrEmpty(mailSentHistory.MailId))
+            {
+                var tenantObj = await _tenantsRepository.GetSingle(x => x.DBName == _dbName);
+                if (tenantObj != null && !string.IsNullOrEmpty(mailId))
+                {
+                    MailSentReference mailSentReference = await _mailSentReferencesRepository.GetSingle(x => x.MailId == mailSentHistory.MailId);
+                    if (mailSentReference == null)
+                    {
+                        mailSentReference = new MailSentReference();
+                    }
+
+                    mailSentReference.TenantId = tenantObj.Id;
+                    mailSentReference.MailId = mailSentHistory.MailId;
+                    if (mailSentReference.Id > 0)
+                    {
+                        await _mailSentReferencesRepository.Update(mailSentReference);
+                    } else
+                    {
+                        await _mailSentReferencesRepository.Add(mailSentReference);
+                    }
+                }
+            }
         }
-
     }
 }

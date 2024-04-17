@@ -10,7 +10,13 @@ namespace Avalia.Urdal.BLL.Models
         public bool SendSeparateMailEachRecipient { get; set; }
         public string ScheduleType { get; set; } // specific_time, after_hours
         public DateTime? SendAtSpecificTime { get; set; }
-        public int? SendAfterHours { get; set; }
+        public decimal? SendAfterHours { get; set; }
+    }
+
+    public class ModuleReceordAndRecepients
+    {
+        public int RecordId { get; set; }
+        public List<string> Emails { get; set;}
     }
 
 }

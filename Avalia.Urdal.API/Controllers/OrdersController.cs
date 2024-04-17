@@ -2569,7 +2569,8 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
                 if (objs != null && objs.Count() > 0)
                 {
-                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
+                    var customerIds = objs.Select(x => x.CustomerId);
+                    var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
                     var smsList = new List<SmsSendModel>();
                     foreach (var obj in objs)
                     {

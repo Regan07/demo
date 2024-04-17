@@ -21,12 +21,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     {
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ILoggerManager _loggerManager;
 
         public AppointmentBackgroundServices(IConfiguration configuration,
-                                            ISmtpConfiguration smtpConfiguration)
+                                            ISmtpConfiguration smtpConfiguration,
+                                            ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
+            _loggerManager = loggerManager;
         }
 
         public string EnqueueBackgroundJob(AppointmentNotificationView reminderView, string dbName)
@@ -79,7 +82,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(appointmentObj.NotificationType);
                 if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
-                    ISmsServices _smsServices = new SmsServices(_configuration, dbName);
+                    ISmsServices _smsServices = new SmsServices(_configuration, _loggerManager, dbName);
                     ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
                     
                     foreach (var type in typesToSendNotification)

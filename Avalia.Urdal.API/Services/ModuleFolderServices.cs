@@ -705,6 +705,18 @@ namespace Avalia.Urdal.API.Services
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                             var obj = recordObj.FirstOrDefault();
+
+                            obj.CalculatedLastVisitDate = obj.CalculatedLastVisitDate == null ? obj.LastService : obj.CalculatedLastVisitDate;
+                            if (obj.CalculatedNextVisitDate == null && obj.CalculatedLastVisitDate != null)
+                            {
+                                obj.CalculatedNextVisitDate = obj.CalculatedLastVisitDate.Value.AddMonths(obj.ServiceInterval ?? 0);
+                            }
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            moduleFieldValues["Next_Visit"] = obj.CalculatedNextVisitDate;
+                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;
+
                             // responsible
                             string responsibleName = string.Empty;
                             if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
