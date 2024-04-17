@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
                 var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
 
                 Dictionary<int, int> historyPairs = new Dictionary<int, int>();
-                
+
                 if (share.RecordIds != null && share.RecordIds.Any())
                 {
                     var recepients = await readRecepients(share.ModuleId, share.RecordIds);
@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
-        } 
+        }
 
         private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds)
         {
@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             if (moduleId == (int)ModuleIdConstants.CUSTOMER)
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
-                foreach(var record in records)
+                foreach (var record in records)
                 {
                     var recpient = new ModuleReceordAndRecepients()
                     {
