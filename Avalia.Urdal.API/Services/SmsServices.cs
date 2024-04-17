@@ -21,21 +21,25 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly ILoggerManager _loggerManager;
         private readonly IAuthServices _authServices;
         private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
                             IDBRepository<SmsSentTrack> smsSentTrackRepository,
+                            ILoggerManager loggerManager,
                             IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
+            _loggerManager = loggerManager;
             _authServices = authServices;
 
             _userId = _authServices.GetUserId();
         }
 
-        public SmsServices(IConfiguration configuration, string dbName)
+        public SmsServices(IConfiguration configuration, ILoggerManager loggerManager, string dbName)
         {
+            _loggerManager = loggerManager;
             _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
             _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
         }
@@ -97,6 +101,13 @@ namespace Avalia.Urdal.API.Services
         {
             if (smsList.Any())
             {
+                string userName = string.Empty;
+                if(_authServices != null)
+                {
+                    userName = _authServices.GetUserName();
+                }
+                _loggerManager.LogInfo($"SMS sent by {userName}: {JsonConvert.SerializeObject(smsList)}");
+
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
                 var authTokenAndSender = await getAuthToken();
