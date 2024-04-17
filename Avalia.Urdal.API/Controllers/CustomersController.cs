@@ -498,17 +498,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            if (paginationRequest.ContactTypes != null && paginationRequest.ContactTypes.Count > 0)
+            var customerTypes = string.Empty;
+
+            if (paginationRequest.ContactTypes != null && paginationRequest.ContactTypes.Any())
             {
-                parameters.Add("@iscustomer", paginationRequest.ContactTypes.Contains(1));
-                parameters.Add("@isprivatecustomer", paginationRequest.ContactTypes.Contains(3));
-                parameters.Add("@issupplier", paginationRequest.ContactTypes.Contains(2));
-            } else
-            {
-                parameters.Add("@iscustomer", 1);
-                parameters.Add("@isprivatecustomer", 1);
-                parameters.Add("@issupplier", 1);
+                customerTypes = JsonConvert.SerializeObject(paginationRequest.ContactTypes);
             }
+            parameters.Add("@customerTypes", customerTypes);
+
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
@@ -520,7 +517,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
             var responsibleIds = string.Empty;
-            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
             {
                 responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
             }
