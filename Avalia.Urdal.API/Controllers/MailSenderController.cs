@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var mailSentHistory = await sendMail(mailTemplateObj, share, _smtpConfiguration);
 
-                return mailSentHistory.Id;
+                return mailSentHistory?.Id;
             }
             catch
             {
