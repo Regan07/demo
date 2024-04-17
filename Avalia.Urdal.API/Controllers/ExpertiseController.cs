@@ -20,6 +20,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,22 +33,28 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IAuthServices _authServices;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IModuleFolderServices sharePointFolderServices,
-            IDocumentManagementServices documentManagementServices)
+            IDocumentManagementServices documentManagementServices,
+            IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
             _dBProcedureRepository = dBProcedureRepository;
+            _translationRepository = translationRepository;
             _dBRepository = dBRepository;
             _expertiseTypeRepository = expertiseTypeRepository;
             _userRepository = userRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -272,7 +279,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> ExportXlsx(ExpertisePaginationRequest paginationRequest)
         {
             var expertises = await PaginateExpertise(paginationRequest);
-            var filePath = ConstructXlsx(expertises.items);
+            var filePath = await ConstructXlsx(expertises.items);
             return Path.GetFileName(filePath);
         }
 
@@ -298,9 +305,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private string ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
+        private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
             string filePath = tempDir + "Expertise_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -311,15 +322,15 @@ namespace Avalia.Urdal.API.Controllers
                 int row = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Title";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations); // "Title";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Employee";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);  // "Employee";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Expertise Type";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);  // "Expertise Type";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Expires";
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);  // "Expires";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Description";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);  // "Description";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
 

@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
         private readonly IDBRepository<InternalEquipmentApprovalHistory> _approvalHistoryRepository;
         private readonly IDBRepository<User> _userDBRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingsRepository,
             IDBRepository<InternalEquipmentApprovalHistory> approvalHistoryRepository,
              IDBRepository<User> userDBRepository,
+             IDBRepository<Translation> translationRepository,
             IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _approvalHistoryRepository = approvalHistoryRepository;
             _userDBRepository = userDBRepository;
+            _translationRepository = translationRepository;
             _commonSettingsRepository = commonSettingsRepository;
         }
 
@@ -308,6 +311,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
         {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
             var internalApprovalList = await _approvalHistoryRepository.GetAll();
             var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var commonSettings = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
@@ -319,43 +325,45 @@ namespace Avalia.Urdal.API.Controllers
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Internal Equipments");
                 int row = 1;
-                worksheet.Cells[$"A{row}"].Value = "Company";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.company", lang, translations); // "Company";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = commonSettings.PartyName;
-                worksheet.Cells[$"C{row}"].Value = "Certificate category";
+
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.certificateCategory", lang, translations); // "Certificate category";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"D{row}"].Value = commonSettings.CertificateCategory;
-                worksheet.Cells[$"E{row}"].Value = "Certificatenr";
+
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.certificateNr", lang, translations); // "Certificatenr";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = commonSettings.CertificateNumber;
                 row++;
 
-                worksheet.Cells[$"A{row}"].Value = "Companynr";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.companyNr", lang, translations); // "Companynr";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = commonSettings.OrganizationNumber;
-                worksheet.Cells[$"E{row}"].Value = "Responsible";
+
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations);  // "Responsible";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = commonSettings.Responsible;
 
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Company address";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.companyAddress", lang, translations); // "Company address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"A{row}"].AutoFitColumns();
                 worksheet.Cells[$"B{row}"].Value = commonSettings.Post_Address;
 
                 //Headers
                 row += 4;
-                worksheet.Cells[$"A{row}"].Value = "Serial Number";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serialNumber", lang, translations); // "Serial Number";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Equipment Name";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentName", lang, translations); // "Equipment Name";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Equipment Type";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentType", lang, translations); // "Equipment Type";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Approved";
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.ApprovedAt", lang, translations); // "Approved";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Approved by";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.ApprovedBy", lang, translations);  // "Approved by";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
 
