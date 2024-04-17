@@ -180,6 +180,7 @@ namespace Avalia.Urdal.API.Services
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
                 if (!string.IsNullOrEmpty(response))
                 {
+                    _loggerManager.LogInfo($"SMS sent response: " +  response);
                     var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
                     if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
                     {
@@ -212,7 +213,8 @@ namespace Avalia.Urdal.API.Services
                             smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                             await _smsSentTrackRepository.Add(smsSentTrack);
                         }
-                    } else
+                    } 
+                    else
                     {
                         return false;
                     }
