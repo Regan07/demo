@@ -2600,3 +2600,11 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'companyAddress', N'Company address', N'Company address', N'Company address', N'Company address')
 END;
+
+-----------------------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dontOpenInEdge')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'dontOpenInEdge', N'Don''t open in Edge', N'Don''t open in Edge', N'Don''t open in Edge', N'Don''t open in Edge')
+END;
