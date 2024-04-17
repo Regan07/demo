@@ -373,6 +373,9 @@ namespace Avalia.Urdal.API.Services
                             if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
                             {
                                 item.Order_Index = count.order_index;
+                            } else
+                            {
+                                item.PaddingIndex += 1;
                             }
                         }
                         count.order_index++;

@@ -6241,6 +6241,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
         public virtual int? OfferId { get; set; }
+
+        public string ReminderHangfireJobId { get; set; }
+        public bool? IsReminderSent { get; set; }
     }
 
     /// <summary>
