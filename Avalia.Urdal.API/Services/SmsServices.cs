@@ -261,7 +261,16 @@ namespace Avalia.Urdal.API.Services
                         await httpClient.DeleteAsync(url);
                         break;
                 }
-                return await response.Content.ReadAsStringAsync();
+
+                var responseString = await response.Content.ReadAsStringAsync();
+                if (response.StatusCode == HttpStatusCode.OK)
+                {
+                    return responseString;
+                }
+                else
+                {
+                    throw new Exception($"Api status code = {response.StatusCode}, response: {responseString}");
+                }
             }
             catch (WebException ex)
             {
