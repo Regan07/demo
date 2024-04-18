@@ -9,7 +9,7 @@ on:
 jobs:
   build:
 
-    runs-on: azure-vm
+    runs-on: azure-runner
 
     steps:
     - uses: actions/checkout@v2
