@@ -2562,3 +2562,49 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'autoApproveHoursAddBilling', N'Auto approve hours and add to billing', N'Automatisk godkjenn leverte timer og legg til grunnlaget', N'Auto approve hours and add to billing', N'Auto approve hours and add to billing')
 END;
+
+-----------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'groupByDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'groupByDepartment', N'Group by department', N'Group by department', N'Group by department', N'Group by department')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'splitByInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'splitByInvoice', N'Split by invoice', N'Split by invoice', N'Split by invoice', N'Split by invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'company')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'company', N'Company', N'Company', N'Company', N'Company')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'certificateCategory')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'certificateCategory', N'Certificate category', N'Certificate category', N'Certificate category', N'Certificate category')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'certificateNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'certificateNr', N'Certificate Nr.', N'Certificate Nr.', N'Certificate Nr.', N'Certificate Nr.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'companyNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'companyNr', N'Company Nr.', N'Company Nr.', N'Company Nr.', N'Company Nr.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'companyAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'companyAddress', N'Company address', N'Company address', N'Company address', N'Company address')
+END;
+
+-----------------------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dontOpenInEdge')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'dontOpenInEdge', N'Don''t open in Edge', N'Don''t open in Edge', N'Don''t open in Edge', N'Don''t open in Edge')
+END;

@@ -976,6 +976,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     // mark all the products to be included in the package!
                     var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    allOrderOverview = allOrderOverview.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
                     if (allOrderOverview.Any())
                     {
                         foreach (var item in allOrderOverview)
@@ -2108,7 +2109,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (orderOverViewIds != null && orderOverViewIds.Any())
                 {
-                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                                                                                            && (x.Invoice_Id == null || x.Invoice_Id == 0));
                     if (orderOverviews != null && orderOverviews.Any())
                     {
                         order.IncludeSelectedAndExcludeNewOrderlines = true;

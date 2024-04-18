@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //if the supplier currency id is still empty, then take from the supplier
                     var supplierObj = await customerRepository.GetById(supplierid);
-                    if(supplierObj != null && supplierObj.CurrencyId != 0)
+                    if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
                     {
                         supplierCurrencyId = (int)supplierObj.CurrencyId;
                     }

@@ -199,6 +199,7 @@ namespace Avalia.Urdal.API.Services
             string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             CommonSetting commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
+            var currencyList = await _currencyListManipulations.GetAll();
 
             Customer customerObj = order.DeliverTo != null && order.DeliverTo > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.DeliverTo) : null;
             CustomerAddress deliveryAddressObj = null;
@@ -338,13 +339,17 @@ namespace Avalia.Urdal.API.Services
 
 
                 var orderItems = await GetWarehouseOrderItemsForReportByOrderId(order.Id);
-                string currencyName = "";
+                var orderCurrency = currencyList.FirstOrDefault(x => x.Id == order.CurrencyId);
+                if (orderCurrency == null)
+                {
+                    orderCurrency = new CurrencyList() { Name = "NOK" };
+                }
+                string currencyName = orderCurrency.Name;
                 for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
                     for (int j = 0; j < headers.Count; j++)
                     {
-                        if (!string.IsNullOrEmpty(orderItems[i].Currency)) currencyName = orderItems[i].Currency;
                         switch (headers[j])
                         {
                             case "Number":

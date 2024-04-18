@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -181,17 +182,29 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IAzureStorageServices azureStorageServices,
             [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
             [FromBody] DocumentQuickReportRequestModel model)
         {
-
+            int dmsType = await moduleFolderServices.GetDMSType();
             string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-            if (model.Documents.Count > 0)
+            if (model.Documents.Any())
             {
                 for (int i = 0; i < model.Documents.Count; i++)
                 {
                     var filePrefix = GenerateFilePrefix(i);
-                    await sharePointGraphServices.DownloadFile(model.Documents[i], filePath, filePrefix);
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                    {
+                        await sharePointGraphServices.DownloadFile(model.Documents[i], filePath, filePrefix);
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+                        var fileFullPath = model.Documents[i];
+                        var fileName = Path.GetFileName(fileFullPath);
+                        var fileDirectory = fileFullPath.Replace(fileName, "");
+
+                        await azureStorageServices.DownloadFile(fileDirectory, fileName, filePath, filePrefix);
+                    }
                 }
             }
             // merge two pdfs
@@ -208,12 +221,12 @@ namespace Avalia.Urdal.API.Controllers
                 if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                 {
                     firstPageTemplate.HtmlContent = @"<html>
-                                                        <head>
-                                                            <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
-                                                        </head>
-                                                        <body>" + firstPageTemplate.HtmlContent +
+                                                    <head>
+                                                        <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
+                                                    </head>
+                                                    <body>" + firstPageTemplate.HtmlContent +
                                                     @"</body>
-                                                    </html>";
+                                                </html>";
                     pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
                 }
             }
@@ -224,9 +237,22 @@ namespace Avalia.Urdal.API.Controllers
 
             if (System.IO.File.Exists(pdfPath))
             {
-                if (model.UploadToDms && !string.IsNullOrEmpty(model.SharepointId))
+                if (model.UploadToDms)
                 {
-                    await sharePointGraphServices.UploadFile(model.SharepointId, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                    {
+                        if (!string.IsNullOrEmpty(model.SharepointId))
+                        {
+                            await sharePointGraphServices.UploadFile(model.SharepointId, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                        }
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+                        if (!string.IsNullOrEmpty(model.AzurePath))
+                        {
+                            await azureStorageServices.UploadFile(model.AzurePath, pdfPath, new Dictionary<string, string>());
+                        }
+                    }
                 }
 
                 return Path.GetFileName(pdfPath);
