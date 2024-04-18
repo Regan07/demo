@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IAppointmentBackgroundServices _appointmentReminderServices;
+        private readonly ILoggerManager _loggerManager;
         public AppointmentsController(IDBRepository<Appointment> commonManipulations,
                                        IDBRepository<AppointmentOccurrence> appointmentOccuranceRepo,
                                        IDBRepository<Order> ordersRepository,
@@ -57,7 +58,8 @@ namespace Avalia.Urdal.API.Controllers
                                        ISmtpMailboxServices smtpMailboxServices,
                                        IConfiguration configuration,
                                        IAuthServices authServices,
-                                       IAppointmentBackgroundServices appointmentReminderServices)
+                                       IAppointmentBackgroundServices appointmentReminderServices,
+                                       ILoggerManager loggerManager)
         {
             _commonManipulations = commonManipulations;
             _appointmentOccuranceRepo = appointmentOccuranceRepo;
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _authServices = authServices;
             _appointmentReminderServices = appointmentReminderServices;
+            _loggerManager = loggerManager;
         }
 
         [HttpGet]
@@ -202,7 +205,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
+                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration,  _smtpConfiguration, _loggerManager);
                     var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
                     if (noticationView != null)
                     {
@@ -249,7 +252,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration);
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _smtpConfiguration, _loggerManager);
 
                         var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
 
