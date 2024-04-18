@@ -282,12 +282,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", status);
 
-            string standard = string.Empty;
-            if (paginationRequest.Standard != null && paginationRequest.Standard.Any())
-            {
-                standard = JsonConvert.SerializeObject(paginationRequest.Standard);
-            }
-            parameters.Add("@standardIds", standard);
+            //string standard = string.Empty;
+            //if (paginationRequest.Standard != null && paginationRequest.Standard.Any())
+            //{
+            //    standard = JsonConvert.SerializeObject(paginationRequest.Standard);
+            //}
+            //parameters.Add("@standardIds", standard);
 
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
