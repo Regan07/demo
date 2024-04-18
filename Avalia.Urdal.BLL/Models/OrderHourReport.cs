@@ -55,6 +55,7 @@ namespace Avalia.Urdal.BLL.Models
     public class OrderReportRequestModel
     {
         public List<int> Customers { get; set; }
+        public List<int> DepartmentIds { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public DateTime? OrderItemCreatedFrom { get; set; }
@@ -150,6 +151,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> ProductTypes { get; set; }
         public int Customer { get; set; }
         public int Order { get; set; }
+        public List<int> DepartmentIds { get; set; }
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
         public List<string> SelectedColumns { get; set; }

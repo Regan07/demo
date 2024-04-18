@@ -1,9 +1,10 @@
 ﻿ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersForReport]
     -- Add the parameters for the stored procedure here
     @type varchar(15),
-    @state varchar(20),
+    @state varchar(MAX),
     @fromdate varchar(50),
     @tilldate varchar(50),
+    @workTypes varchar(MAX),
     @orders varchar(MAX),
 	@customers varchar(MAX),
     @employees varchar(MAX)
@@ -43,19 +44,22 @@ BEGIN
 		[Order].Participant, 
 		[Order].ProjectLead_Id,
 		[Order].Status,
+		Customer.Name AS CustomerName,
+		Customer.Id AS CustomerId,
 		DATEPART(WK, Hour.Start_Date) AS StartDateWeekNr,
 		Hour.Updated_By,
-		Hour.CreatedBy,
-        IIF(@type = '', @type, Hour.Type) AS TypeFilter,
-        IIF(@state = '', @state, Hour.State) AS StateFilter,
-        IIF(@orders = '', 0, Hour.Order_Id) AS OrderFilter,
-        IIF(@employees = '', 0, Hour.User_Id) AS EmployeeFilter,
-		IIF(@customers = '', 0, [Order].CustomerId) AS CustomerFilter
+		Hour.CreatedBy
         FROM Hour
 		LEFT JOIN [Order] ON Hour.Order_Id = [Order].Id
 		LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
         WHERE
-        (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
+        (@type = '' OR @type = Hour.Type) 
+		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
+		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
+		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
+		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
+        AND (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
         AND Hour.End_Date <= CONVERT(DATETIME, @tilldate, 102))
     )
 
@@ -97,8 +101,6 @@ BEGIN
     [dbo].[User].Name AS EmployeeName,
     [dbo].[User].Employee_Number AS Employee_Number,
     [dbo].[User].DepartmentIds AS Employee_DepartmentIds,
-	Customer.Name AS CustomerName,
-    Customer.Id AS CustomerId,
 	Records.InvoiceSetAt,
 	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
@@ -115,20 +117,11 @@ BEGIN
     END AS State_Name
     From
     Records
-    LEFT JOIN [Order] ON Records.Order_Id = [Order].Id
-	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
     LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id
     LEFT JOIN WorkType ON Records.Work_Id = WorkType.Id
     LEFT JOIN [dbo].[User] ON Records.User_Id = [dbo].[User].Id
 	LEFT JOIN [User] InvoiceUser ON Records.InvoiceSetBy = InvoiceUser.Id
 	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id
-    WHERE
-        
-    TypeFilter = @type
-    AND StateFilter = @state
-    AND (EmployeeFilter IN (SELECT * FROM [dbo].SplitString(@employees, ','))) 
-	AND (OrderFilter IN (SELECT * FROM [dbo].SplitString(@orders, ','))) 
-	AND (CustomerFilter IN (SELECT * FROM [dbo].SplitString(@customers, ','))) 
 	Order by Records.Start_Date
 END

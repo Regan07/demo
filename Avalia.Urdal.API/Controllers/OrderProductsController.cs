@@ -716,6 +716,13 @@ namespace Avalia.Urdal.API.Controllers
                     orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Order_Id)).ToList();
                 }
 
+                if (request.DepartmentIds != null && request.DepartmentIds.Count > 0)
+                {
+                    var departmentOrders = getAllOrders.Where(x => request.DepartmentIds.Contains(x.DepartmentId ?? 0));
+                    var orderIds = departmentOrders.Select(x => x.Id);
+                    orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Order_Id)).ToList();
+                }
+
                 if (request.Start != null)
                 {
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
