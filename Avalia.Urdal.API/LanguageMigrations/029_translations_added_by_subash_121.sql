@@ -1584,3 +1584,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'batchNumberFormat', N'Batch number format', N'Batch number format', N'Batch number format', N'Batch number format')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'refrigerant' AND [Key] = 'LDS')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'refrigerant', N'LDS', N'LDS', N'LDS', N'LDS', N'LDS')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'refrigerant' AND [Key] = 'HLS')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'refrigerant', N'HLS', N'HLS', N'HLS', N'HLS', N'HLS')
+END;

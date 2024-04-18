@@ -7210,6 +7210,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Leak_Check { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
     }
 
     /// <summary>
