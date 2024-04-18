@@ -6061,6 +6061,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Created_By { get; set; }
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
