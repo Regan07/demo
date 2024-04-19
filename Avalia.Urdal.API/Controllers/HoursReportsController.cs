@@ -812,23 +812,29 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null && (!string.IsNullOrEmpty(orderObj.SharePoint_Id) || !string.IsNullOrEmpty(orderObj.AzureSharePath)))
             {
                 string tempStoragePath = CommonHelper.GetTempFolderPath();
-                string sharePointId = orderObj?.SharePoint_Id ?? "";
-                if (string.IsNullOrEmpty(sharePointId))
+                var dmsType = await _documentManagementServices.getDMSType();
+                var sharepointIdOrAzurePath = string.Empty;
+                
+                if(dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
-                    sharePointId = orderObj?.AzureSharePath ?? "";
+                    sharepointIdOrAzurePath = orderObj?.SharePoint_Id ?? "";
                 }
-                if (!string.IsNullOrEmpty(sharePointId))
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    sharepointIdOrAzurePath = orderObj?.AzureSharePath ?? "";
+                }
+
+                if (!string.IsNullOrEmpty(sharepointIdOrAzurePath))
                 {
                     string tempFilePath = Path.Combine(tempStoragePath, fileName);
-                    /*if (!Directory.Exists(tempStoragePath + "/upload")) Directory.CreateDirectory(tempStoragePath + "/upload");
-                    string fileClonePath = Path.Combine(tempStoragePath + "/upload", fileName);*/
+                    
                     if (System.IO.File.Exists(tempFilePath))
                     {
-                        // System.IO.File.Copy(tempFilePath, fileClonePath, true);
-                        var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                        await _documentManagementServices.UploadFile(sharepointIdOrAzurePath, tempFilePath, new Dictionary<string, object>());
                         isUploaded = true;
                     }
                 }
+
             }
             return isUploaded;
         }
