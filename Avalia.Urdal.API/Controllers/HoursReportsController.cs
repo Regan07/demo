@@ -107,6 +107,39 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_report/{type}")]
+        public async Task<ActionResult<string>> GenerateReport(ShareReportModel model, string type)
+        {
+            var reportFilePath = string.Empty;
+            if (type == "pdf")
+            {
+                string fileName = $"Rapport_Timeføring_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss")}";
+                reportFilePath = GeneratePdfReport(model.Content, fileName);
+
+            } else
+            {
+                var hourAdditionsList = await _hourAdditionsRepository.GetAll();
+                var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
+                var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule == true;
+
+                reportFilePath = await GenerateXlsxStandardReport(model, hourAdditionsList.ToList(), havingProjectModule);
+            }
+
+            var resultFileName = string.Empty;
+            if (!string.IsNullOrEmpty(reportFilePath) && System.IO.File.Exists(reportFilePath))
+            {
+                resultFileName = Path.GetFileName(reportFilePath);
+
+                if (model.SaveReport && model.Orders != null && model.Orders.Any())
+                {
+                    await uploadReportToStorage(resultFileName, model.Orders[0]);
+                };
+            }
+
+            return resultFileName;
+        }
+
+        [HttpPost]
         [Route("generate_xlsx")]
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderHourReportFilter filter)
         {
