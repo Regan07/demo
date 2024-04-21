@@ -20,6 +20,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using AutoMapper;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,12 +35,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IAuthServices _authServices;
 
         // report header order must be same as web
 
@@ -45,10 +52,14 @@ namespace Avalia.Urdal.API.Controllers
            IDBProcedureRepository dBProcedureRepository,
            IDBRepository<Project> projectRepository,
            IDBRepository<User> userRepository,
+           IDBRepository<Department> departmentRepository,
            IDBRepository<HourAddition> hourAdditionsRepository,
            IDBRepository<SystemConfiguration> systemConfigRepo,
            IDBRepository<CommonSetting> commonSettingRepo,
+           IDBRepository<Translation> translationRepo,
            IConfiguration configuration,
+           IMapper mapper,
+           IAuthServices authServices,
            IDocumentManagementServices documentManagementServices)
         {
             _systemConfigRepo = systemConfigRepo;
@@ -57,8 +68,12 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
+            _departmentRepository = departmentRepository;
             _commonSettingRepo = commonSettingRepo;
+            _translationRepo = translationRepo;
             _configuration = configuration;
+            _mapper = mapper;
+            _authServices = authServices;
             _documentManagementServices = documentManagementServices;
         }
 
@@ -97,9 +112,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             var hourAdditionsList = await _hourAdditionsRepository.GetAll();
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
-            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule == true;
             var resultFileName = Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
-            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
+            if (filter.SaveReport && filter.Orders != null && filter.Orders.Any())
+            {
+                await uploadReportToStorage(resultFileName, filter.Orders[0]);
+            };
             return resultFileName;
         }
 
@@ -110,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             ShareReportModel shareReportModel)
         {
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
-            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule == true;
 
             var hourAdditionsList = await _hourAdditionsRepository.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -124,7 +142,8 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = "Rapport_Timeføring_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss");
-            if (shareReportModel.FileSendType == 1)//pdf only
+            
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
@@ -132,7 +151,8 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
                 AttachmentModel attachment = new AttachmentModel();
@@ -140,19 +160,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
@@ -501,26 +509,31 @@ namespace Avalia.Urdal.API.Controllers
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
+
+            var translations = await _translationRepo.GetAll();
+
+            var lang = _authServices.GetSystemLang();
+
             if (filter.Type == 0)// Per Project
             {
-                file = await GenerateReportPerProject(filter, hourAdditions, reportLogoUrl);
+                file = await GenerateReportPerProject(filter, hourAdditions, reportLogoUrl, translations, lang);
             }
             else if (filter.Type == 1)// Per Order
             {
-                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule, reportLogoUrl);
+                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule, reportLogoUrl, translations, lang);
             }
             else if (filter.Type == 2)// Per Employee
             {
-                file = await GenerateReportPerEmployee(filter, reportLogoUrl);
+                file = await GenerateReportPerEmployee(filter, reportLogoUrl, translations, lang);
             }
             else if (filter.Type == 3)// Per Customer
             {
-                file = await GenerateReportPerCustomer(filter, reportLogoUrl);
+                file = await GenerateReportPerCustomer(filter, reportLogoUrl, translations, lang);
             }
             return file;
 
         }
-        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule, string reportLogoUrl)
+        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = await GetStandardReportResultPerOrder(filter);
@@ -532,11 +545,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
         }
-        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl)
+        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
             var records = await GetStandardReportResultPerEmployee(filter);
@@ -559,11 +572,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
         }
-        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter, string reportLogoUrl)
+        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
             var records = await GetStandardReportResultPerCustomer(filter);
@@ -575,12 +588,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
         }
 
-        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions, string reportLogoUrl)
+        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
             var records = await GetStandardReportResultPerProject(filter);
@@ -592,7 +605,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
         }
@@ -601,21 +614,40 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             string employees = string.Empty;
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (filter.Employees != null && filter.Employees.Any())
             {
-                employees = string.Join(',', filter.Employees);
+                employees = JsonConvert.SerializeObject(filter.Employees);
             }
 
             string customers = string.Empty;
-            if (filter.Customers != null && filter.Customers.Count > 0)
+            if (filter.Customers != null && filter.Customers.Any())
             {
-                customers = string.Join(',', filter.Customers);
+                customers = JsonConvert.SerializeObject(filter.Customers);
+            }
+
+            string status = string.Empty;
+            if (filter.Status != null && filter.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(filter.Status);
+            }
+
+            string workTypes = string.Empty;
+            if (filter.WorkTypes != null && filter.WorkTypes.Any())
+            {
+                workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
+            }
+
+            string departmentIds = string.Empty;
+            if (filter.DepartmentIds != null && filter.DepartmentIds.Count > 0)
+            {
+                departmentIds = JsonConvert.SerializeObject(filter.DepartmentIds);
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -626,24 +658,26 @@ namespace Avalia.Urdal.API.Controllers
                 orders = string.Empty;
             }
             parameters.Add("@type", type);
-            parameters.Add("@state", string.Empty);
+            parameters.Add("@state", status);
+            parameters.Add("@workTypes", workTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
+            parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
-            if (filter.Status != null && filter.Status.Count > 0)
-            {
-                hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
-            }
+            //if (filter.Status != null && filter.Status.Count > 0)
+            //{
+            //    hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
+            //}
 
-            if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
-            {
-                hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
-            }
+            //if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
+            //{
+            //    hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
+            //}
 
             if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
             {
@@ -670,6 +704,50 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            if (hours != null && hours.Any())
+            {
+                List<EmployeeViewModel> allUserViews = new List<EmployeeViewModel>();
+                var employeesEnumList = await _userRepository.GetAll();
+                var allDepartments = await _departmentRepository.GetAll();
+                foreach (var employee in employeesEnumList)
+                {
+                    EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
+
+                    if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                    {
+                        var userDepartmentIds = new List<int>();
+                        try
+                        {
+                            userDepartmentIds = JsonConvert.DeserializeObject<List<int>>(employeeView.DepartmentIds);
+                        }
+                        catch
+                        {
+                            userDepartmentIds = new List<int>();
+                        }
+
+                        if (userDepartmentIds != null && userDepartmentIds.Any())
+                        {
+                            var userDepartments = allDepartments.Where(x => userDepartmentIds.Contains(x.Id));
+
+                            if (userDepartments != null && userDepartments.Any())
+                            {
+                                employeeView.Department_Name = string.Join(",", userDepartments.Select(x => x.Name));
+                            }
+                        }
+                    }
+
+                    allUserViews.Add(employeeView);
+                }
+
+                foreach(var hour in hours)
+                {
+                    var userObj = allUserViews.FirstOrDefault(x => x.Id == hour.User_Id);
+                    if (userObj != null)
+                    {
+                        hour.Employee_Department_Name = userObj.Department_Name;
+                    }
+                }
+            }
 
             return hours;
         }

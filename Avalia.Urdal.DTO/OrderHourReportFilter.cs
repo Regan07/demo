@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DTO
         public List<int> Orders { get; set; }
         public List<int> Projects { get; set; }
         public List<int> Customers { get; set; }
+        public List<int> DepartmentIds { get; set; }
         public bool ShowOnlySum { get; set; }
         public bool ShowOnlySumWithoutOrders { get; set; }
         public List<int> Employees { get; set; }

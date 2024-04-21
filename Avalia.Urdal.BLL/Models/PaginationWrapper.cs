@@ -49,7 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
         public List<int> ProjectIds { get; set; }
-        public List<int> ProjectLead_Department_Ids { get; set; }
+        public List<int> Department_Ids { get; set; }
         public List<int> Status { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
@@ -227,7 +227,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? CustomerId { get; set; }
         public int? ProjectId { get; set; }
         public int ProjectLeadId { get; set; }
-        public List<int> ProjectLead_Department_Ids { get; set; }
+        public List<int> Department_Ids { get; set; }
         public List<int> InvoiceToIds { get; set; }
         public List<int> OrderCustomerIds { get; set; }
         public DateTime? InvoiceDateFrom { get; set; }
