@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
+using RtfPipe.Tokens;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -125,7 +126,7 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -179,6 +180,27 @@ namespace Avalia.Urdal.API.HoursReport
 
                     decimal additionSum = 0;
 
+                    var created_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateCreated", lang, translations);
+                    var start_date_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateOfWork", lang, translations);
+                    var startdateweeknr_transText = TranslationHelper.GetTextByTranslationKey("message.common.week", lang, translations);
+                    
+                    var employee_number_transText = TranslationHelper.GetTextByTranslationKey("message.unimicro.employeeNumber", lang, translations);
+                    var employeename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
+                    var employee_department_name_transText = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                    
+                    var worktypename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.workType", lang, translations);
+                    var worktype_ext_salary_code_transText = TranslationHelper.GetTextByTranslationKey("message.worktype.extSalaryCode", lang, translations);
+
+                    var amount_transText = TranslationHelper.GetTextByTranslationKey("message.order.hours", lang, translations);
+                    var ordernumber_transText = TranslationHelper.GetTextByTranslationKey("message.invoice.order", lang, translations);
+                    var to_invoice_transText = TranslationHelper.GetTextByTranslationKey("message.reports.invoice", lang, translations);
+                    var state_name_transText = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                    var houradditions_transText = TranslationHelper.GetTextByTranslationKey("message.timer.additions", lang, translations);
+
+                    var comments_transText = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations);
+                    var updatedbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.updated", lang, translations);
+                    var invoicesetbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.devInv", lang, translations);
+
                     row++;
                     excelColumnIndex = 0;
                     for (int i = 0; i < columns.Count; i++)
@@ -187,40 +209,52 @@ namespace Avalia.Urdal.API.HoursReport
                         switch (columns[i])
                         {
                             case "worktypename":
-                                title = "Arbeidstype";
+                                title = worktypename_transText;
+                                break;
+                            case "worktype_ext_salary_code":
+                                title = worktype_ext_salary_code_transText;
+                                break;
+                            case "employee_number":
+                                title = employee_number_transText;
                                 break;
                             case "employeename":
-                                title = "Ansatt";
+                                title = employeename_transText;
+                                break;
+                            case "employee_department_name":
+                                title = employee_department_name_transText;
                                 break;
                             case "start_date":
-                                title = "Dato arbeidet";
+                                title = start_date_transText;
                                 break;
                             case "created_at":
-                                title = "Dato opprettet";
+                                title = created_at_transText;
                                 break;
                             case "startdateweeknr":
-                                title = "Uke";
+                                title = startdateweeknr_transText;
                                 break;
                             case "amount":
-                                title = "Timer";
+                                title = amount_transText;
                                 break;
                             case "to_invoice":
-                                title = "Faktura";
+                                title = to_invoice_transText;
                                 break;
                             case "state_name":
-                                title = "Status";
+                                title = state_name_transText;
                                 break;
                             case "houradditions":
-                                title = "Tillegg";
+                                title = houradditions_transText;
                                 break;
                             case "comments":
-                                title = "Kommentarer";
+                                title = comments_transText;
                                 break;
                             case "updatedbyinitial":
-                                title = "Oppdatert";
+                                title = updatedbyinitial_transText;
                                 break;
                             case "invoicesetbyinitial":
-                                title = "Avvik faktura";
+                                title = invoicesetbyinitial_transText;
+                                break;
+                            case "ordernumber":
+                                title = ordernumber_transText;
                                 break;
                         }
 
@@ -243,6 +277,15 @@ namespace Avalia.Urdal.API.HoursReport
                             {
                                 case "worktypename":
                                     value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
+                                    break;
+                                case "worktype_ext_salary_code":
+                                    value = string.IsNullOrEmpty(hour.WorkType_Ext_Salary_Code) ? string.Empty : hour.WorkType_Ext_Salary_Code;
+                                    break;
+                                case "employee_number":
+                                    value = string.IsNullOrEmpty(hour.Employee_Number) ? string.Empty : hour.Employee_Number;
+                                    break;
+                                case "employee_department_name":
+                                    value = string.IsNullOrEmpty(hour.Employee_Department_Name) ? string.Empty : hour.Employee_Department_Name;
                                     break;
                                 case "employeename":
                                     value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;

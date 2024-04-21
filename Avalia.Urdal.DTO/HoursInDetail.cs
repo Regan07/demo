@@ -45,7 +45,7 @@ namespace Avalia.Urdal.DTO
         public string EmployeeName { get; set; }
         public string Employee_Number { get; set; }
         public string Employee_DepartmentIds { get; set; }
-        public string Employee_Department { get; set; }
+        public string Employee_Department_Name { get; set; }
         public string AbsenceTypeName { get; set; }
         public string State_Name { get; set; }
 

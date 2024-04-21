@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Responsible_Id { get; set; }
         public virtual string Participant { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual int? DepartmentId { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithNameAndResponsible : DTO_OrderSimplifiedModelWithName
@@ -91,6 +92,7 @@ namespace Avalia.Urdal.DTO.Projections
         // public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual int? Standard_Id { get; set; }
+        public virtual int? DepartmentId { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }
