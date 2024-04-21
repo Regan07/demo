@@ -425,6 +425,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Standard_Id != null && x.Standard_Id == request.Standard_Id).ToList();
                 }
+
+                if (request.DepartmentIds != null && request.DepartmentIds.Count > 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => request.DepartmentIds.Contains(x.DepartmentId ?? 0));
+                }
             }
 
             if (getAllOrders != null)

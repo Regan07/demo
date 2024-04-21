@@ -67,6 +67,8 @@ namespace Avalia.Urdal.API.ReportServices
             parameters.Add("@state", string.Empty);
             parameters.Add("@orders", string.Empty);
             parameters.Add("@customers", string.Empty);
+            parameters.Add("@departmentIds", string.Empty);
+            parameters.Add("@workTypes", string.Empty);
 
             var nonBillableWorkTypes = await _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
             var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();

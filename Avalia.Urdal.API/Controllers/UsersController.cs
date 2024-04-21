@@ -215,23 +215,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
                 {
-                    var userDepartmentIds = new List<int>();
-                    try
+                    
+                    if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
                     {
-                        userDepartmentIds = JsonConvert.DeserializeObject<List<int>>(employeeView.DepartmentIds);
-                    }
-                    catch
-                    {
-                        userDepartmentIds = new List<int>();
-                    }
+                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
 
-                    if (userDepartmentIds != null && userDepartmentIds.Any())
-                    {
-                        var userDepartments = allDepartments.Where(x => userDepartmentIds.Contains(x.Id));
-
-                        if (userDepartments != null && userDepartments.Any())
+                        if (userDepartment != null)
                         {
-                            employeeView.Department_Name = string.Join(",", userDepartments.Select(x => x.Name));
+                            employeeView.Department_Name = userDepartment.Name;
                         }
                     }
                 }
