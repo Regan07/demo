@@ -227,7 +227,6 @@ namespace Avalia.Urdal.API.Controllers
                 employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
-            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -362,8 +361,6 @@ namespace Avalia.Urdal.API.Controllers
                 employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
-
-            parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
