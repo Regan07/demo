@@ -209,7 +209,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+            var status = string.Empty;
+            if (!string.IsNullOrEmpty(filter.State))
+            {
+                status = JsonConvert.SerializeObject(new List<string>() { filter.State });
+            }
+            parameters.Add("@state", status);
 
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
@@ -227,6 +232,8 @@ namespace Avalia.Urdal.API.Controllers
                 employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+
+            //parameters.Add("@workTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
