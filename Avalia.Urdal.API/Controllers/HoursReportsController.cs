@@ -666,7 +666,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
             parameters.Add("@departmentIds", departmentIds);
-            parameters.Add("@workTypes", string.Empty);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
