@@ -929,6 +929,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.WIN_Prefix = product.WIN_Prefix;
                     existingObj.ProdDisplayWorkColumn = product.ProdDisplayWorkColumn;
                     existingObj.Operation_Type = product.Operation_Type;
+                    existingObj.SyncToOpencart = product.SyncToOpencart;
+                    existingObj.SyncToShopbox= product.SyncToShopbox;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
