@@ -17,6 +17,97 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
+        public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployee> records, string fileName, string reportLogoUrl)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "År";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"B{row}"].Value = "Måned";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"C{row}"].Value = "Ansattnr";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"D{row}"].Value = "Lønnsartnummer";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"E{row}"].Value = "Kommentar";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"F{row}"].Value = "Antall";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"G{row}"].Value = "Sats";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"H{row}"].Value = "Prosjektnummer";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"I{row}"].Value = "Avdelingsnummer";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    foreach (var order in item.Orders)
+                    {
+                        foreach (var hour in order.Hours)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = hour.Start_Date != null ? hour.Start_Date.Value.Year : string.Empty;
+
+                            worksheet.Cells[$"B{row}"].Value = hour.Start_Date != null ? hour.Start_Date.Value.Month : string.Empty;
+
+                            worksheet.Cells[$"C{row}"].Value = item.Employee_Number;
+                            
+                            worksheet.Cells[$"D{row}"].Value = order.WorkType_Ext_Salary_Code;
+                            
+                            worksheet.Cells[$"E{row}"].Value = hour.Comments;
+                            
+                            worksheet.Cells[$"F{row}"].Value = hour.To_Invoice ?? 0;
+
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         public async Task<string> GenerateWithOnlySum(List<HourReportsByEmployee> records, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
