@@ -28,4 +28,9 @@ namespace Avalia.Urdal.BLL.Models
         public int Invoiced_Orders { get; set; }
         public int To_Be_Assigned_Orders { get; set; }
     }
+
+    public class UserWithSignature : User
+    {
+        public string UserSignature { get; set; }
+    }
 }

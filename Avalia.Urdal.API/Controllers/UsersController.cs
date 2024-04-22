@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository,
+            IDBRepository<UserSignature> userSignatureRepository,
             IUserServices userServices
             )
         {
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
+            _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
         }
 
@@ -280,14 +283,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
-        public async Task<ActionResult<User>> Get(int id)
+        public async Task<ActionResult<UserWithSignature>> Get(
+            [FromServices] IDBRepository<UserSignature> userSignatureRepository,
+            int id)
         {
             var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
-                return obj;
+
+                UserWithSignature userWithSignature = JsonConvert.DeserializeObject<UserWithSignature>(JsonConvert.SerializeObject(obj));
+
+                var userSignature = await userSignatureRepository.GetSingle(x => x.UserId == obj.Id);
+
+                if (userSignature != null)
+                {
+                    userWithSignature.UserSignature = userSignature.Signature;
+                }
+
+                return userWithSignature;
             }
             else
             {
@@ -486,6 +501,29 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task<UserSignature> SyncUserSignature(User user, string signature)
+        {
+            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
+
+            if (userSignature != null)
+            {
+                userSignature.Signature = signature;
+
+                userSignature = await _userSignatureRepository.Add(userSignature);
+
+            } else
+            {
+                if (!string.IsNullOrEmpty(signature))
+                {
+                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature };
+
+                    userSignature = await _userSignatureRepository.Add(userSignature);
+                }
+            }
+
+            return userSignature;
+        }
+
         private async Task<User> SyncEmployeeFolder(User userObj)
         {
             if (string.IsNullOrEmpty(userObj.SharePoint_Id))
@@ -509,6 +547,26 @@ namespace Avalia.Urdal.API.Controllers
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost("save_signature/{userid}")]
+        public async Task<ActionResult<UserSignature>> SaveSign(int userid, [FromBody] UserSignature model)
+        {
+            var obj = await _userServices.GetById(userid);
+            if (obj != null)
+            {
+                var signature = model.Signature;
+                model.UserId = obj.Id;
+
+                var userSignature = await SyncUserSignature(obj, signature);
+
+                return userSignature;
             }
             else
             {

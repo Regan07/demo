@@ -867,8 +867,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Ordrestyring_Id { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
         public virtual int? Employee_DepartmentId { get; set; }
-        public virtual string UserSignature { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the UserSignature table.
+    /// </summary>
+    [Table("UserSignature", Schema = "dbo")]
+    public partial class UserSignature
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Signature { get; set; }
+    }
+
 
     /// <summary>
     /// A class which represents the Appointment table.
