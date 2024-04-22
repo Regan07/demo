@@ -1558,6 +1558,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UseOwnSmtp { get; set; }
         public virtual string EnabledModules { get; set; }
         public virtual string InspectionBy { get; set; }
+        public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
     }
 
     /// <summary>

@@ -1156,6 +1156,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+
+                    if(shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                    {
+                        shouldSetOrderToInvoiced = false;
+                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        if(!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
+                        {
+                            shouldSetOrderToInvoiced = true;
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
