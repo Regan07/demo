@@ -509,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 userSignature.Signature = signature;
 
-                userSignature = await _userSignatureRepository.Add(userSignature);
+                userSignature = await _userSignatureRepository.Update(userSignature);
 
             } else
             {
