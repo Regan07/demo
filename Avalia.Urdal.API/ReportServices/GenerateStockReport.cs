@@ -47,11 +47,11 @@ namespace Avalia.Urdal.API.ReportServices
                     //Hours
                     foreach (var record in item.StocksPerLocation)
                     {
-                        row++;
                         if (record.ReceivedOrderWithBatches != null && record.ReceivedOrderWithBatches.Count > 0)
                         {
                             foreach (var recordWithbatch in record.ReceivedOrderWithBatches)
                             {
+                                row++;
                                 //product_number
                                 worksheet.Cells[$"A{row}"].Value = item.ProductNumber;
                                 worksheet.Column(1).Width = 15;
@@ -90,6 +90,7 @@ namespace Avalia.Urdal.API.ReportServices
                         }
                         else
                         {
+                            row++;
                             //product_number
                             worksheet.Cells[$"A{row}"].Value = item.ProductNumber;
                             worksheet.Column(1).Width = 15;
