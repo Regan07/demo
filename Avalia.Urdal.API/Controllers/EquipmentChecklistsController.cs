@@ -373,60 +373,65 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     userObj = new User();
                                 }
-                             // Drain and fill!
-                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                            decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                                // Drain and fill!
+                                var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
 
-                            var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
-                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
-                        }
-
-                        if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
-                        {
-                            if (userObj != null)
-                            {
-                                filename = filename + "-" + userObj.Initial ?? string.Empty;
-                            }
-                            filename = filename + "-" + obj.Name;
-                            filename = CommonHelper.getSafeNameForSharepoint(filename);
-                            filename = filename + ".pdf";
-                            string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
-
-                            if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
-                            {
-                                pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
-                            }
-                            else
-                            {
-                                pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                                await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
                             }
 
-                            if (System.IO.File.Exists(pdfFile))
+                            if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                             {
-                                equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
-                                var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-                                if (!string.IsNullOrEmpty(checklistFolderPath))
+                                if (userObj != null)
                                 {
-                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                    if (uploadedFile != null)
+                                    filename = filename + "-" + userObj.Initial ?? string.Empty;
+                                }
+                                filename = filename + "-" + obj.Name;
+                                filename = CommonHelper.getSafeNameForSharepoint(filename);
+                                filename = filename + ".pdf";
+                                string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
+
+                                if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
+                                {
+                                    pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                                }
+                                else
+                                {
+                                    pdfFile = await checklistApiServices.DownloadFile(checklistSaveModel.ReportFileName, pdfFile);
+                                }
+
+                                if (System.IO.File.Exists(pdfFile))
+                                {
+                                    equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
+                                    string subFolderName = "Checklists";
+                                    var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
+                                    if (!string.IsNullOrEmpty(checklistFolderPath))
                                     {
-                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                        newObj.AzureSharePath = uploadedFile.AzurePath;
-                                        await _dBRepository.Update(newObj);
+                                        var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                        if (uploadedFile != null)
+                                        {
+                                            newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                            newObj.AzureSharePath = uploadedFile.AzurePath;
+                                            await _dBRepository.Update(newObj);
+                                        }
                                     }
                                 }
+                                else
+                                {
+                                    throw new Exception("No report file is found!");
+                                }
                             }
-                            else
-                            {
-                                throw new Exception("No report file is found!");
-                            }
+
                         }
-
                     }
-                }
 
-                return newObj;
+                    return newObj;
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {
