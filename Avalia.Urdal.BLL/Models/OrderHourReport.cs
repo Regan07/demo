@@ -143,6 +143,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal UnInvoiced_Excl_Vat { get; set; }
+        public string OrderTypeName { get; set; }
+        public string OrderEquipmentsNumber { get; set; }
     }
 
     public class OrderProductRequest
