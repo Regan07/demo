@@ -177,6 +177,11 @@ namespace Avalia.Urdal.API.Services
 
                 }
 
+                if(messages == null || messages.messages == null || messages.messages.Count == 0)
+                {
+                    return false;
+                }
+
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
                 if (!string.IsNullOrEmpty(response))
                 {
