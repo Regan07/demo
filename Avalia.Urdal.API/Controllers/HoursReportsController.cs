@@ -253,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
                 includeNonWorking = false;
             }
             var hours = await FilterHours(filter, includeNonWorking);
-            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithNumber>();
             var groupedByEmployeeList = hours.GroupBy(x => x.User_Id);
             foreach (var groupedByEmployee in groupedByEmployeeList)
             {
@@ -263,6 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                     HourReportsByEmployee resultPerEmployee = new HourReportsByEmployee();
                     resultPerEmployee.EmployeeId = userObj.Id;
                     resultPerEmployee.EmployeeName = userObj.Name;
+                    resultPerEmployee.Employee_Number = userObj.Employee_Number;
                     resultPerEmployee.Orders = new List<HourReportsByWorkType>();
 
                     {//prepare working records
@@ -276,6 +277,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 //hourRecord.WorkTypeId = orderObj.Work_Id;
                                 hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                                hourRecord.WorkType_Ext_Salary_Code = orderObj.WorkType_Ext_Salary_Code;
                                 if (orderObj.Order_Id != null)
                                 {
                                     hourRecord.OrderId = orderObj.Order_Id ?? 0;
@@ -588,27 +590,35 @@ namespace Avalia.Urdal.API.Controllers
             var records = await GetStandardReportResultPerEmployee(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
-            if (filter.ShowOnlySum)
+            if (filter.ShowOnlySumForTripletex)
             {
-                if (filter.ShowOnlySumWithoutOrders)
+                reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl);
+            } 
+            else
+            {
+                if (filter.ShowOnlySum)
+                {
+                    if (filter.ShowOnlySumWithoutOrders)
+                    {
+                        reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
+                    }
+                    else
+                    {
+                        reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
+                    }
+                }
+                else if (filter.ShowOnlySumWithoutOrders)
                 {
                     reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
                 }
                 else
                 {
-                    reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
+                    reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
                 }
-            }
-            else if (filter.ShowOnlySumWithoutOrders)
-            {
-                reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
-            }
-            else
-            {
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
         }
+
         private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();

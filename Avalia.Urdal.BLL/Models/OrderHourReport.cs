@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
     public class HourReportsByWorkType : OrderHourReport
     {
         public string WorkTypeName { get; set; }
+        public string WorkType_Ext_Salary_Code { get; set; }
         public List<HoursInDetail> Hours { get; set; }
     }
 
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int EmployeeId { get; set; }
         public string EmployeeName { get; set; }
+        public string Employee_Number { get; set; }
         public List<HourReportsByWorkType> Orders { get; set; }
     }
 
