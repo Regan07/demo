@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (!string.IsNullOrEmpty(composeSms.body))
+                    if (!string.IsNullOrEmpty(composeSms.body) && !string.IsNullOrWhiteSpace(composeSms.body))
                     {
                         if (sms.PhoneNumbers != null && sms.PhoneNumbers.Any())
                         {
