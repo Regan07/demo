@@ -13,6 +13,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ResponsibleName { get; set; }
         public string Type { get; set; }
         public string Standard { get; set; }
+        public string DepartmentName { get; set; }
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public string Status_IsInternal { get; set; }

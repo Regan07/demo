@@ -1612,6 +1612,27 @@ namespace Avalia.Urdal.API.Services
 
                                     netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
                                 }
+                                else if(saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
+                                {
+                                    //if the sale order's currency is not the default currency then do the NOK calculation
+                                    decimal saleOrderExchangeRate = 1;
+                                    {
+                                        var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
+                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                        var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                        if (currencyExchangeRate != null)
+                                        {
+                                            saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                                        }
+                                    }
+
+                                    if (saleOrderExchangeRate != 0)
+                                    {
+                                        netPriceNOK *= saleOrderExchangeRate;
+
+                                        netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                                    }
+                                }
 
                                 decimal costPrice = Math.Round(netPrice / unitQty, 2, MidpointRounding.AwayFromZero);
                                 decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);

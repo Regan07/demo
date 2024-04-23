@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
+        private readonly IDBRepository<ProductionOrderItem> _productionOrderItemRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OfferType> _offerTypeRepository;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CalendarMeetingType> calendarTypeRepository,
             IDBRepository<CalendarMeetingState> calendarStateRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
+            IDBRepository<ProductionOrderItem> productionOrderItemRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OfferType> offerTypeRepository,
@@ -152,6 +154,7 @@ namespace Avalia.Urdal.API.Services
             _calendarTypeRepository = calendarTypeRepository;
             _calendarStateRepository = calendarStateRepository;
             _productionOrderRepository = productionOrderRepository;
+            _productionOrderItemRepository = productionOrderItemRepository;
             _inspectionRepository = inspectionRepository;
             _orderTypeRepository = orderTypeRepository;
             _offerTypeRepository = offerTypeRepository;
@@ -1328,7 +1331,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-            case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
@@ -1466,6 +1469,60 @@ namespace Avalia.Urdal.API.Services
                     {
                         var obj = await _inspectionRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
+                    {
+                        var obj = await _productionOrderItemRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            string orderNumber = string.Empty;
+                            string saleOrderName = string.Empty;
+                            string saleOrderNumber = string.Empty;
+                            var productName = string.Empty;
+                            var productNumber = string.Empty;
+
+                            if (obj.Order_Id > 0)
+                            {
+                                var productionOrderObj = await _productionOrderRepository.GetSingle(x => x.Id == obj.Order_Id);
+                                if (productionOrderObj != null)
+                                {
+                                    orderNumber = productionOrderObj.Number;
+
+                                    var saleOrderObj = await _ordersRepository.GetSingle(x => x.Id == productionOrderObj.SaleOrderId);
+                                    if (saleOrderObj != null)
+                                    {
+                                        saleOrderName = saleOrderObj.Name;
+                                        if (saleOrderObj.Number != null && saleOrderObj.Number > 0)
+                                        {
+                                            saleOrderNumber = saleOrderObj.Number.Value.ToString();
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (obj.Product_Id > 0)
+                            {
+                                var productObj = await _productsRepository.GetSingle(x => x.Id == obj.Product_Id);
+                                if (productObj != null)
+                                {
+                                    productName = productObj.Name;
+                                    productNumber = productObj.Number;
+                                }
+                            }
+
+                            moduleFieldValues["Production_Order_Number"] = orderNumber;
+                            moduleFieldValues["Sale_Order_Number"] = saleOrderNumber;
+                            moduleFieldValues["Sale_Order_Name"] = saleOrderName;
+
+                            moduleFieldValues["Product_Number"] = productNumber;
+                            moduleFieldValues["Product_Name"] = productName;
+
+                            moduleFieldValues["Product_Batch"] = obj.BatchNumber;
+                            moduleFieldValues["Product_Qty"] = obj.In_Production ?? 0;
+                        }
                     }
                     break;
             }
@@ -2072,6 +2129,12 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.LEAD:
                     moduleName = nameof(Lead);
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER:
+                    moduleName = nameof(ProductionOrderItem);
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
+                    moduleName = nameof(ProductionOrderItem);
                     break;
             }
 
