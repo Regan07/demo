@@ -553,18 +553,31 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["projectresponsible"] = projectResponsibleName;
 
                                     // Project Leader
-                                    string projectLeaderName = string.Empty;
-                                    if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    {
-                                        var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                        if (leadObj != null)
-                                        {
-                                            projectLeaderName = leadObj.Name;
-                                        }
-                                    }
-                                    moduleFieldValues["projectleader"] = projectLeaderName;
+                                    //string projectLeaderName = string.Empty;
+                                    //if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
+                                    //{
+                                    //    var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
+                                    //    if (leadObj != null)
+                                    //    {
+                                    //        projectLeaderName = leadObj.Name;
+                                    //    }
+                                    //}
+                                    //moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
+
+                            // Project Leader
+                            string projectLeaderName = string.Empty;
+                            if (obj.ProjectLead_Id != null && obj.ProjectLead_Id > 0)
+                            {
+                                var projectLeadUserObj = allUsers.FirstOrDefault(x => x.Id == obj.ProjectLead_Id);
+                                if (projectLeadUserObj != null)
+                                {
+                                    projectLeaderName = projectLeadUserObj.Name;
+                                }
+                            }
+                            moduleFieldValues["projectleader"] = projectLeaderName;
+
                             // equipment
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
@@ -945,21 +958,23 @@ namespace Avalia.Urdal.API.Services
                                                 projectResponsibleName = responsibleObj.Name;
                                             }
                                         }
-                                        moduleFieldValues["projectresponsible"] = projectResponsibleName;
 
-                                        // Project Leader
-                                        string projectLeaderName = string.Empty;
-                                        if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                        {
-                                            var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                            if (leadObj != null)
-                                            {
-                                                projectLeaderName = leadObj.Name;
-                                            }
-                                        }
-                                        moduleFieldValues["projectleader"] = projectLeaderName;
+                                        moduleFieldValues["projectresponsible"] = projectResponsibleName;
                                     }
                                 }
+
+                                // Project Leader
+                                string projectLeaderName = string.Empty;
+                                if (obj.ProjectLead_Id != null && obj.ProjectLead_Id > 0)
+                                {
+                                    var projectLeadUserObj = allUsers.FirstOrDefault(x => x.Id == obj.ProjectLead_Id);
+                                    if (projectLeadUserObj != null)
+                                    {
+                                        projectLeaderName = projectLeadUserObj.Name;
+                                    }
+                                }
+                                moduleFieldValues["projectleader"] = projectLeaderName;
+
                                 // equipment
                                 var offerEquipmentObj = await _offerEquipmentRepository.GetSingle(x => x.Offer_Id == obj.Id);
                                 if (offerEquipmentObj != null)
