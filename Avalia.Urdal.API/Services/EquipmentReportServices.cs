@@ -1050,14 +1050,14 @@ namespace Avalia.Urdal.API.Services
                             var newRefrigerentDetail = new EquipmentRefrigerantDetail()
                             {
                                 EquipmentId = existingObj.Id,
-                                Refrigerant_Id = item.Refrigerant_Id,
-                                Refrigerant_Volume = item.Refrigerant_Volume,
-                                Cooling_Performance = item.Cooling_Performance,
-                                Heat_Performance = item.Heat_Performance,
-                                CO2 = item.CO2,
-                                GWP = item.GWP,
-                                LDS = item.LDS,
-                                HLS = item.HLS,
+                                Refrigerant_Id = equipmentRow.Refrigerant_Id,
+                                Refrigerant_Volume = equipmentRow.Refrigerant_Volume,
+                                Cooling_Performance = equipmentRow.Cooling_Performance,
+                                Heat_Performance = equipmentRow.Heat_Performance,
+                                CO2 = equipmentRow.CO2,
+                                GWP = equipmentRow.GWP,
+                                LDS = equipmentRow.LDS,
+                                HLS = equipmentRow.HLS,
                                 CircleNo = circleNo
                             };
 
