@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
                                     stockPerLocation.WarehouseId = warehouseObj.Id;
                                     stockPerLocation.WarehouseName = warehouseObj.Name;
                                     // Add batch number onstock details
-                                    var groupedByBatch = listOfBatches.GroupBy(x => x.BatchNumber).ToList();
+                                    var groupedByBatch = listOfBatches.Where(x => x.WarehouseId == warehouseObj.Id && x.LocationId == locationObj.Id).GroupBy(x => x.BatchNumber).ToList();
                                     foreach (var batch in groupedByBatch)
                                     {
                                         if (!string.IsNullOrEmpty(batch.Key))
