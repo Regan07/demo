@@ -102,9 +102,13 @@ BEGIN
 	  ProductSupplier.SupplierPrice,
 	  ProductSupplier.Id as ProductSupplierId,
 	  SalesAccount.AccountNumber as SalesAccountNumber,
-	  SalesAccount.Name as SalesAccountName
+	  SalesAccount.Name as SalesAccountName,
+	  Product.CostAccountId,
+	  CostAccount.AccountNumber as CostAccountNumber,
+	  CostAccount.Name as CostAccountName
 	  FROM Product
 	  LEFT JOIN SalesAccount on SalesAccount.Id = Product.SalesAccountId
+	  LEFT JOIN CostAccount on CostAccount.Id = Product.CostAccountId
 	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
 	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
 	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id

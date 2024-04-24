@@ -110,6 +110,7 @@ BEGIN
 	OrderOverview.PaddingIndex,
 	OrderOverview.ZoneValue,
 	OrderOverview.CostEarning_Percentage,
+	OrderOverview.CostAccountId,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
