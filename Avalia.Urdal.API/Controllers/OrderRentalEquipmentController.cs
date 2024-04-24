@@ -353,16 +353,23 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await _orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(orderRentalEquipment, true);
 
-                        var orderEquipments = allEquipments.Where(x => x.Equipment_Id == orderRentalEquipment.EquipmentId && x.Order_Id == orderRentalEquipment.OrderId);
-                        if (orderEquipments != null)
+                        await _commonManipulations.Delete(orderRentalEquipment);
+
+                        //check if there is same equipment on the rental of this order, if yes, then dont delete the relation
+                        var otherRentalRecordsForSameEquipment = await _commonManipulations.GetMultiple(x => x.OrderId == orderRentalEquipment.OrderId && x.EquipmentId == orderRentalEquipment.EquipmentId);
+                        if (otherRentalRecordsForSameEquipment == null || otherRentalRecordsForSameEquipment.Count() == 0)
                         {
-                            var orderEquipmentIds = orderEquipments.Select(x => x.Id).ToList();
-                            if (orderEquipmentIds == null) orderEquipmentIds = new List<int>();
-                            await _orderEquipmentManipulations.DeleteMultiple(x => orderEquipmentIds.Contains(x.Id));
+                            var orderEquipments = allEquipments.Where(x => x.Equipment_Id == orderRentalEquipment.EquipmentId && x.Order_Id == orderRentalEquipment.OrderId);
+                            if (orderEquipments != null)
+                            {
+                                var orderEquipmentIds = orderEquipments.Select(x => x.Id).ToList();
+                                if (orderEquipmentIds == null) orderEquipmentIds = new List<int>();
+                                await _orderEquipmentManipulations.DeleteMultiple(x => orderEquipmentIds.Contains(x.Id));
+                            }
                         }
                     }
                 }
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return true;
             }
             else
             {

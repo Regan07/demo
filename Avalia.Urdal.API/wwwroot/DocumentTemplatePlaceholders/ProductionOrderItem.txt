@@ -1,0 +1,9 @@
+﻿[
+{"title":"Product Number","name":"Product_Number"},
+{"title":"Product Name","name":"Product_Name"},
+{"title":"Product Batch","name":"Product_Batch"},
+{"title":"Product Qty","name":"Product_Qty"},
+{"title":"Production Order Number","name":"Production_Order_Number"},
+{"title":"Production order's sale order number","name":"Sale_Order_Number"},
+{"title":"Production order's sale order name","name":"Sale_Order_Name"}
+]

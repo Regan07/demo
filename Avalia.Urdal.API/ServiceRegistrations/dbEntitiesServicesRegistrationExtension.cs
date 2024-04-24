@@ -54,6 +54,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
 
+            services.AddScoped<IDBRepository<UserSignature>, DBRepository<UserSignature>>();
+            services.AddScoped<IPDOData<UserSignature>, PDOData<UserSignature>>();
+
             services.AddScoped<IDBRepository<ProductionProductUsage>, DBRepository<ProductionProductUsage>>();
             services.AddScoped<IPDOData<ProductionProductUsage>, PDOData<ProductionProductUsage>>();
 

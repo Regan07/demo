@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
                                     stockPerLocation.WarehouseId = warehouseObj.Id;
                                     stockPerLocation.WarehouseName = warehouseObj.Name;
                                     // Add batch number onstock details
-                                    var groupedByBatch = listOfBatches.GroupBy(x => x.BatchNumber).ToList();
+                                    var groupedByBatch = listOfBatches.Where(x => x.WarehouseId == warehouseObj.Id && x.LocationId == locationObj.Id).GroupBy(x => x.BatchNumber).ToList();
                                     foreach (var batch in groupedByBatch)
                                     {
                                         if (!string.IsNullOrEmpty(batch.Key))
@@ -1246,7 +1246,7 @@ namespace Avalia.Urdal.API.Services
                 var saleOrderLineIds = orderItems.Where(x => x.SaleOrderId != null && x.SaleOrderId != 0).Select(x => x.SaleOrderId ?? 0).ToList();
                 saleOrderLineIds = saleOrderLineIds.Distinct().ToList();
                 var saleOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithCurrencyId>(x => saleOrderLineIds.Contains(x.Id));
-                var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Id));
+                var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Order_Id));
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                 var allOrderItemIdsOnCurrentOrder = orderItems.Select(x => x.Id);
@@ -3389,7 +3389,7 @@ namespace Avalia.Urdal.API.Services
         {
             decimal newAvgCostPrice = orderOverviewObj != null ? orderOverviewObj.Net_Price ?? 0 : 0;
 
-            if(receivedOrders != null && receivedOrders.Count > 0)
+            if (receivedOrders != null && receivedOrders.Count > 0)
             {
                 //if receiving is happening, then calculate the price from received orders
                 var currentReceivedOrders = receivedOrders.Where(x => x.OrderItemId == warehouseOrderItem.Id && (x.ReceivedQty + x.AdjustedQty) > 0).OrderBy(x => x.ReceivedOn);
@@ -3408,6 +3408,8 @@ namespace Avalia.Urdal.API.Services
                     if (remainingQty > 0)
                     {
                         totalUnitCost += remainingQty * productObj.CostPrice ?? 0;
+
+                        totalQty = totalQty + remainingQty;//add this to find correct average of the price
                     }
 
                     if (totalQty > 0)
@@ -3419,9 +3421,9 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 //if receiving is not started, we can simply take the price of the warehouse orderitem
-                newAvgCostPrice = warehouseOrderItem.CostPriceNOK ?? 0;
+                newAvgCostPrice = warehouseOrderItem.DiscountedNOK ?? 0;
             }
-            
+
 
             return newAvgCostPrice;
         }

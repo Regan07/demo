@@ -870,6 +870,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the UserSignature table.
+    /// </summary>
+    [Table("UserSignature", Schema = "dbo")]
+    public partial class UserSignature
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Signature { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the Appointment table.
     /// </summary>
     [Table("Appointment", Schema = "dbo")]
@@ -6064,6 +6078,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Created_By { get; set; }
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -6999,6 +7014,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowAsIframe { get; set; }
         public virtual bool? DontOpenInEdge { get; set; }
         public virtual int? ModuleId { get; set; }
+        public virtual bool? ShowOnSeperateTab { get; set; }
     }
 
     /// <summary>

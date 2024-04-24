@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
@@ -124,6 +125,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderBalance> orderBalanceRepository,
             IDBRepository<OrderImage> orderImageRepo,
             IDBRepository<OrderBuilding> orderBuildingsRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
@@ -182,6 +184,7 @@ namespace Avalia.Urdal.API.Services
             _orderStatusRepo = orderStatusRepo;
             _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderBalanceRepository = orderBalanceRepository;
@@ -432,7 +435,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (getAllOrders != null)
+            if (getAllOrders != null && getAllOrders.Any())
             {
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
@@ -445,6 +448,15 @@ namespace Avalia.Urdal.API.Services
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+
+                var orderTypes = await _orderTypesRepository.GetAll();
+
+
+                var orderIds = getAllOrders.Select(x => x.Id).ToList();
+                var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+
+                var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id).ToList();
+                var allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
 
                 foreach (var order in getAllOrders)
                 {
@@ -480,6 +492,29 @@ namespace Avalia.Urdal.API.Services
                                                             getHourCostFromEmployee, allUsers, workTypes,
                                                             allSupplierInvoices, allInvoices,
                                                             allOrderBalances, hourCostMatrices, false, request);
+
+                    if (order.Type_Id != null && order.Type_Id > 0)
+                    {
+                        var orderTypeObj = orderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
+                        if (orderTypeObj != null)
+                        {
+                            reportItem.OrderTypeName = orderTypeObj.Name;
+                        }
+                    }
+
+                    var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == order.Id);
+                    if (orderEquipments.Any())
+                    {
+                        var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                        var equipments = allEquipments.Where(x => orderEquipmentIds.Contains(x.Id));
+
+                        if (equipments != null && equipments.Any())
+                        {
+                            var equipmentNumbers = equipments.Where(x => !string.IsNullOrEmpty(x.Number)).Select(x => x.Number);
+
+                            reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentNumbers);
+                        }
+                    }
 
                     results.Add(reportItem);
                 }
@@ -778,6 +813,12 @@ namespace Avalia.Urdal.API.Services
                             case "status":
                                 title = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                                 break;
+                            case "ordertypename":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                                break;
+                            case "orderequipmentsnumber":
+                                title = TranslationHelper.GetTextByTranslationKey("message.layout.equipments", lang, translations);
+                                break;
                             case "totalhours":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.hoursLogged", lang, translations);
                                 break;
@@ -847,6 +888,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "status":
                                     value = CommonHelper.GetOrderStatus(item.Status ?? 0, orderStatusList);
+                                    break;
+                                case "ordertypename":
+                                    value = item.OrderTypeName;
+                                    break;
+                                case "orderequipmentsnumber":
+                                    value = item.OrderEquipmentsNumber;
                                     break;
                                 case "totalhours":
                                     {
