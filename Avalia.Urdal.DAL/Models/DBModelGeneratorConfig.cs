@@ -7337,4 +7337,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("CostAccount", Schema = "dbo")]
+    public partial class CostAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AccountNumber { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
+        public virtual string RelatedVatCodes { get; set; }
+    }
 }
