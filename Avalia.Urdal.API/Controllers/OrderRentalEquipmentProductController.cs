@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
                 insuranceRow.InsuranceValue = obj.InsuranceProduct_Value; // need to confirm
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
-                
+
                 insuranceRow.ProductName = string.Empty;
                 insuranceRow.ProductNumber = string.Empty;
 
@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (insuranceRow.InsuranceCostType == Constants.INSURANCE_COST_TYPE_PRICE)
                 {
                     insuranceRow.PriceExVat = insuranceRow.InsuranceValue;
-                } 
+                }
                 else
                 {
                     insuranceRow.PriceExVat = ((newObj.PriceExVat ?? 0) * (insuranceRow.InsuranceValue ?? 0)) / 100;
@@ -205,14 +205,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(
-             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
-             [FromServices] IOrderOverviewServices orderOverviewServices,
-             [FromServices] IDBRepository<Product> productsRepository,
-             [FromServices] IDBRepository<Warehouse> warehouseRepository,
-             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
-             [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
-             [FromServices] IDBRepository<Holiday> holidaysRepository,
-             OrderRentalEquipmentProductWithInsurance obj)
+          [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
+          [FromServices] IOrderOverviewServices orderOverviewServices,
+          [FromServices] IDBRepository<Product> productsRepository,
+          [FromServices] IDBRepository<Warehouse> warehouseRepository,
+          [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+          [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
+          [FromServices] IDBRepository<Holiday> holidaysRepository,
+          OrderRentalEquipmentProductWithInsurance obj)
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
 
@@ -228,11 +228,16 @@ namespace Avalia.Urdal.API.Controllers
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
-            OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
+            var allUnapprovedEntries = await _orderRentalApprovalRepository.GetMultiple(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
+            OrderRentalApproval rentalApproval = null;
+            if (allUnapprovedEntries != null && allUnapprovedEntries.Any())
+            {
+                rentalApproval = allUnapprovedEntries.OrderByDescending(x => x.EndDate).FirstOrDefault();
+            }
 
             if (rentalApproval != null && rentalApproval.StartDate != null && rentalApproval.EndDate != null)
             {
-                foreach (var item in newRentalProducts) 
+                foreach (var item in newRentalProducts)
                 {
                     var productObj = await productsRepository.GetSingle(x => x.Id == item.ProductId);
                     var rentalEquipment = await _orderRentalEquipmentRepository.GetById(item.RentalId);
@@ -261,13 +266,13 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsRecurring == true)
                         {
-                       
+
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(item);
                             DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
                             DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
 
                             if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
-                            { 
+                            {
                                 //if recurring then set values from days qty
                                 int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
 
@@ -344,7 +349,7 @@ namespace Avalia.Urdal.API.Controllers
                                 actualStartDate = rentalApproval.StartDate.Value.Date;
                                 actualEndDate = rentalApproval.EndDate.Value.Date;
                             }
-                            else if(item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                            else if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                             {
                                 decimal actualQty = item.Qty ?? 0;
                                 decimal price = item.PriceExVat ?? 0;
@@ -374,13 +379,15 @@ namespace Avalia.Urdal.API.Controllers
                             //then set values from days qty
                             orderProduct.Qty = item.Qty ?? 0;
                         }
+                        if (orderProduct.Qty > 0)
+                        {
+                            orderProduct.DateUsed = DateTime.Now;
 
-                        orderProduct.DateUsed = DateTime.Now;
+                            orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
-                        orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                        orderProduct = await _orderProductRepository.Add(orderProduct);
-                        await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                            orderProduct = await _orderProductRepository.Add(orderProduct);
+                            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                        }
                     }
                 }
             }
@@ -488,7 +495,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
                             DateTime endDate = DateTime.Now;
-                            if(rentalApproval.EndDate != null)
+                            if (rentalApproval.EndDate != null)
                             {
                                 endDate = rentalApproval.EndDate.Value;
                             }
