@@ -2199,6 +2199,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AlignIndex { get; set; }
         public virtual string ZoneValue { get; set; }
 
+        public virtual int? CostAccountId { get; set; }
+
     }
 
     /// <summary>
@@ -5468,6 +5470,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderOverviewId { get; set; }
         public virtual bool? IsAddedToStandardInvoice { get; set; }
         public virtual int? AkontoInvoiceItemId { get; set; }
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -6532,6 +6535,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AdditionalTaxRateProductId { get; set; }
         public virtual string StandardOfferText { get; set; }
         public virtual bool? IsEquipmentCreated { get; set; }
+
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
