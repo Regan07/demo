@@ -713,26 +713,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                    if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                    if (employeeView.Employee_DepartmentId != null && employeeView.Employee_DepartmentId != 0)
                     {
-                        var userDepartmentIds = new List<int>();
-                        try
-                        {
-                            userDepartmentIds = JsonConvert.DeserializeObject<List<int>>(employeeView.DepartmentIds);
-                        }
-                        catch
-                        {
-                            userDepartmentIds = new List<int>();
-                        }
+                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employeeView.Employee_DepartmentId);
 
-                        if (userDepartmentIds != null && userDepartmentIds.Any())
+                        if (userDepartment != null)
                         {
-                            var userDepartments = allDepartments.Where(x => userDepartmentIds.Contains(x.Id));
-
-                            if (userDepartments != null && userDepartments.Any())
-                            {
-                                employeeView.Department_Name = string.Join(",", userDepartments.Select(x => x.Name));
-                            }
+                            employeeView.Department_Name = userDepartment.Name;
                         }
                     }
 
