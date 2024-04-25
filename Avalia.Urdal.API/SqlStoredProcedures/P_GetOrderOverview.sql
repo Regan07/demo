@@ -139,6 +139,7 @@ BEGIN
     IIF(Stock.OnStock is not null, Stock.OnStock, Product.Available) as Product_OnStock,
 	Product.AkontoValue as Product_Akonto,
     SalesAccount.AccountNumber as SaleAccountNumber,
+	CostAccount.AccountNumber as CostAccountNumber,
     Product.StockItem as StockItem,
 	Product.OpenStructure as IsOpenStructure,
 	Product.CostPrice as ProductCostPrice,
@@ -179,6 +180,7 @@ BEGIN
     LEFT JOIN Expense ON Expense.Id  = OrderOverview.ExpenseId
     -- LEFT JOIN ProductSupplier ON ProductSupplier.ProductId  = OrderOverview.Product_Id AND ProductSupplier.SupplierId  = OrderOverview.SupplierId
     LEFT JOIN SalesAccount ON SalesAccount.Id = OrderOverview.SaleAccountId
+	LEFT JOIN CostAccount ON CostAccount.Id = OrderOverview.CostAccountId
     LEFT JOIN ProductWorkFlow ON ProductWorkFlow.Id = Product.Workflow_Id
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
