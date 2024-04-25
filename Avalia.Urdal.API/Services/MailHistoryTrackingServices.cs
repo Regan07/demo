@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services
             _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, dbName);
         }
 
-        public async Task LogTracking(int moduleId, int recordId, string fromAddress, List<string> to, List<string> cc, List<string> bcc, string subject, string body, string mailId, int templateId, DateTime? scheduledAt = null, int mailSentHistoryId = 0)
+        public async Task<MailSentHistory> LogTracking(int moduleId, int recordId, string fromAddress, List<string> to, List<string> cc, List<string> bcc, string subject, string body, string mailId, int templateId, DateTime? scheduledAt = null, int mailSentHistoryId = 0)
         {
             MailSentHistory mailSentHistory = null;
 
@@ -123,6 +123,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
+            return mailSentHistory;
         }
     }
 }
