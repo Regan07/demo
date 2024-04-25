@@ -4617,6 +4617,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? CircleCount { get; set; }
     }
 
     /// <summary>
