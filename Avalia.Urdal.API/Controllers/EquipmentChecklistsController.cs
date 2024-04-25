@@ -28,18 +28,21 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentChecklistsController : ControllerBase
     {
         private readonly IDBRepository<EquipmentChecklist> _dBRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerantRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
             _logger = logger;
+            _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
         }
 
         [HttpGet]
@@ -306,10 +309,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             EquipmentChecklist obj)
         {
+            var equipmentRefrigerants = await _equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == obj.Equipment_Id);
+            int circleNo = 0;
+            if (equipmentRefrigerants != null)
+            {
+                circleNo = equipmentRefrigerants.Max(x => x.CircleNo);
+            }
             obj.Created_On = DateTime.Now;
             obj.Created_By = authServices.GetUserId();
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
+            obj.CircleCount = circleNo;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -403,6 +413,7 @@ namespace Avalia.Urdal.API.Controllers
                                 await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
                             }
                         }
+
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                         {
                             if (userObj != null)
@@ -444,11 +455,14 @@ namespace Avalia.Urdal.API.Controllers
                                 throw new Exception("No report file is found!");
                             }
                         }
-
                     }
-                }
 
-                return newObj;
+                    return newObj;
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {
