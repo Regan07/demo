@@ -1948,7 +1948,7 @@ namespace Avalia.Urdal.API.Controllers
             string ids = string.Empty;
             if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
             {
-                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
             }
             parameters.Add("@ids", ids);
 
