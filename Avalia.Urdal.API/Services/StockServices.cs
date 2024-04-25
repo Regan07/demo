@@ -2386,6 +2386,17 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+
+                    var stockObj = await _stockManipulations.GetSingle(x => x.ProductId ==  locationChange.ProductId && x.WarehouseId == locationChange.WarehouseId && x.LocationId == locationChange.ToLocationId);
+                    if (stockObj == null)
+                    {
+                        stockObj = new Stock();
+                        stockObj.ProductId = locationChange.ProductId;
+                        stockObj.WarehouseId = locationChange.WarehouseId;
+                        stockObj.LocationId = locationChange.ToLocationId;
+                        stockObj.OnStock = 0;
+                        stockObj = await _stockManipulations.Add(stockObj);
+                    }
                 }
                 else
                 {
@@ -2410,125 +2421,129 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
-            WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
-            itemSaveModel.ProductId = locationChange.ProductId;
-            itemSaveModel.Qty = locationChange.Qty;
-            var orderItemId = 0;
-            if (itemSaveModel.ProductId != 0)
+            if (!locationChange.MoveAllReservedQty)
             {
-                itemSaveModel.OrderId = order.Id;
-                var newObj = await _orderItemsManipulations.Add(itemSaveModel);
-                itemSaveModel.Id = newObj.Id;
-                orderItemId = itemSaveModel.Id;
-            }
-            itemSaveModel.PickedQty = locationChange.Qty;
-            itemSaveModel.PickedOrders = new List<WarehouseAdjustOrder>() { new WarehouseAdjustOrder() { OrderItemId = orderItemId, LocationId = locationChange.FromLocationId,
-                PickedQty = locationChange.Qty, ProductId = locationChange.ProductId, BatchNumber = locationChange.BatchNumber } };
-            itemSaveModel.AdjustOrder = new WarehouseAdjustOrder() { LocationId = locationChange.FromLocationId, OrderItemId = orderItemId };
-            itemSaveModel.ReceivedOrders = new List<WarehouseReceivedOrder>() { new WarehouseReceivedOrder() { ProductId = locationChange.ProductId, ReceivedQty = locationChange.Qty,
-                WarehouseId = locationChange.WarehouseId, LocationId = locationChange.ToLocationId, BatchNumber = locationChange.BatchNumber} };
-            warehouseOrderItems.Add(itemSaveModel);
-            foreach (var item in warehouseOrderItems)
-            {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (item.PickedQty != null)
+                List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
+                itemSaveModel.ProductId = locationChange.ProductId;
+                itemSaveModel.Qty = locationChange.Qty;
+                var orderItemId = 0;
+                if (itemSaveModel.ProductId != 0)
                 {
-                    //add picked order
-                    foreach (var pickOrder in item.PickedOrders)
-                    {
-                        WarehouseAdjustOrder pickedOrder = new WarehouseAdjustOrder();
-                        pickedOrder.OrderItemId = item.Id;
-                        pickedOrder.LocationId = pickOrder.LocationId;
-                        pickedOrder.ProductId = item.ProductId;
-                        pickedOrder.BatchNumber = pickOrder.BatchNumber;
-                        pickedOrder.PickedQty = item.PickedQty ?? 0;
-                        pickedOrder.AdjustedOn = DateTime.Now;
-                        pickedOrder.Id = pickOrder.Id;
-                        if (pickedOrder.Id == 0)
-                        {
-                            pickedOrder = await _adjustOrdersManipulations.Add(pickedOrder);
-                            //need to add logic to adjust the stock while picking
-                            WarehouseReceivedOrder sourceObj;
-                            if (productObj.BatchRequired)
-                            {
-                                sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == pickedOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
-                            }
-                            else
-                            {
-                                sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
-                            }
-                            if (sourceObj != null)
-                            {
-                                //sourceObj.AdjustedQty = sourceObj.AdjustedQty - pickedOrder.PickedQty;
-                                // _receivedOrdersManipulations.Update(sourceObj);
-                                decimal qtyToAdjust = -pickedOrder.PickedQty;
-                                await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, qtyToAdjust, pickedOrder, true);
-                                WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
-                                warehouseReceivedOrder = MapModel(sourceObj);
-                                warehouseReceivedOrder.Id = 0;
-                                warehouseReceivedOrder.ReceivedQty = -pickedOrder.PickedQty;
-                                await updateTransferOnStock(order, item.ProductId, warehouseReceivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList());
-                            }
-                        }
-                    }
+                    itemSaveModel.OrderId = order.Id;
+                    var newObj = await _orderItemsManipulations.Add(itemSaveModel);
+                    itemSaveModel.Id = newObj.Id;
+                    orderItemId = itemSaveModel.Id;
                 }
-                if (item.ReceivedOrders != null && item.ReceivedOrders.Count > 0)
+                itemSaveModel.PickedQty = locationChange.Qty;
+                itemSaveModel.PickedOrders = new List<WarehouseAdjustOrder>() { new WarehouseAdjustOrder() { OrderItemId = orderItemId, LocationId = locationChange.FromLocationId,
+                    PickedQty = locationChange.Qty, ProductId = locationChange.ProductId, BatchNumber = locationChange.BatchNumber } };
+                itemSaveModel.AdjustOrder = new WarehouseAdjustOrder() { LocationId = locationChange.FromLocationId, OrderItemId = orderItemId };
+                itemSaveModel.ReceivedOrders = new List<WarehouseReceivedOrder>() { new WarehouseReceivedOrder() { ProductId = locationChange.ProductId, ReceivedQty = locationChange.Qty,
+                    WarehouseId = locationChange.WarehouseId, LocationId = locationChange.ToLocationId, BatchNumber = locationChange.BatchNumber} };
+                warehouseOrderItems.Add(itemSaveModel);
+                foreach (var item in warehouseOrderItems)
                 {
-                    allPickedOrders = await _adjustOrdersManipulations.GetAll();
-                    //add received order
-                    foreach (var recOrder in item.ReceivedOrders)
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                    if (item.PickedQty != null)
                     {
-                        if (recOrder.Id == 0)
+                        //add picked order
+                        foreach (var pickOrder in item.PickedOrders)
                         {
-                            int? fromLocationId = null;
-                            WarehouseAdjustOrder forDestinationObj;
-                            if (productObj.BatchRequired)
+                            WarehouseAdjustOrder pickedOrder = new WarehouseAdjustOrder();
+                            pickedOrder.OrderItemId = item.Id;
+                            pickedOrder.LocationId = pickOrder.LocationId;
+                            pickedOrder.ProductId = item.ProductId;
+                            pickedOrder.BatchNumber = pickOrder.BatchNumber;
+                            pickedOrder.PickedQty = item.PickedQty ?? 0;
+                            pickedOrder.AdjustedOn = DateTime.Now;
+                            pickedOrder.Id = pickOrder.Id;
+                            if (pickedOrder.Id == 0)
                             {
-                                forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId);
-                            }
-                            else
-                            {
-                                forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.ProductId == item.ProductId);
-                            }
-                            if (forDestinationObj != null)
-                            {
+                                pickedOrder = await _adjustOrdersManipulations.Add(pickedOrder);
+                                //need to add logic to adjust the stock while picking
                                 WarehouseReceivedOrder sourceObj;
                                 if (productObj.BatchRequired)
                                 {
-                                    sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
+                                    sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == pickedOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
                                 }
                                 else
                                 {
-                                    sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
+                                    sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
                                 }
                                 if (sourceObj != null)
                                 {
-                                    fromLocationId = sourceObj.LocationId;
+                                    //sourceObj.AdjustedQty = sourceObj.AdjustedQty - pickedOrder.PickedQty;
+                                    // _receivedOrdersManipulations.Update(sourceObj);
+                                    decimal qtyToAdjust = -pickedOrder.PickedQty;
+                                    await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, qtyToAdjust, pickedOrder, true);
+                                    WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
+                                    warehouseReceivedOrder = MapModel(sourceObj);
+                                    warehouseReceivedOrder.Id = 0;
+                                    warehouseReceivedOrder.ReceivedQty = -pickedOrder.PickedQty;
+                                    await updateTransferOnStock(order, item.ProductId, warehouseReceivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList());
                                 }
-
-                                if (recOrder.LocationId != 0 && sourceObj != null)
+                            }
+                        }
+                    }
+                    if (item.ReceivedOrders != null && item.ReceivedOrders.Count > 0)
+                    {
+                        allPickedOrders = await _adjustOrdersManipulations.GetAll();
+                        //add received order
+                        foreach (var recOrder in item.ReceivedOrders)
+                        {
+                            if (recOrder.Id == 0)
+                            {
+                                int? fromLocationId = null;
+                                WarehouseAdjustOrder forDestinationObj;
+                                if (productObj.BatchRequired)
                                 {
-                                    WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
-                                    receivedOrder = MapModel(sourceObj);
-                                    receivedOrder.Id = 0;
-                                    receivedOrder.OrderItemId = item.Id;
-                                    receivedOrder.LocationId = recOrder.LocationId;
-                                    receivedOrder.ProductId = item.ProductId;
-                                    receivedOrder.WarehouseId = locationChange.WarehouseId;
-                                    receivedOrder.BatchNumber = recOrder.BatchNumber;
-                                    receivedOrder.ReceivedQty = recOrder.ReceivedQty;
-                                    receivedOrder.AdjustedQty = 0;
-                                    receivedOrder.ReceivedOn = DateTime.Now;
-                                    receivedOrder.SupplierId = 0;
-                                    await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
-                                    await _receivedOrdersManipulations.Add(receivedOrder);
+                                    forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId);
+                                }
+                                else
+                                {
+                                    forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.ProductId == item.ProductId);
+                                }
+                                if (forDestinationObj != null)
+                                {
+                                    WarehouseReceivedOrder sourceObj;
+                                    if (productObj.BatchRequired)
+                                    {
+                                        sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
+                                    }
+                                    else
+                                    {
+                                        sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
+                                    }
+                                    if (sourceObj != null)
+                                    {
+                                        fromLocationId = sourceObj.LocationId;
+                                    }
+
+                                    if (recOrder.LocationId != 0 && sourceObj != null)
+                                    {
+                                        WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
+                                        receivedOrder = MapModel(sourceObj);
+                                        receivedOrder.Id = 0;
+                                        receivedOrder.OrderItemId = item.Id;
+                                        receivedOrder.LocationId = recOrder.LocationId;
+                                        receivedOrder.ProductId = item.ProductId;
+                                        receivedOrder.WarehouseId = locationChange.WarehouseId;
+                                        receivedOrder.BatchNumber = recOrder.BatchNumber;
+                                        receivedOrder.ReceivedQty = recOrder.ReceivedQty;
+                                        receivedOrder.AdjustedQty = 0;
+                                        receivedOrder.ReceivedOn = DateTime.Now;
+                                        receivedOrder.SupplierId = 0;
+                                        await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
+                                        await _receivedOrdersManipulations.Add(receivedOrder);
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
             return true;
         }
 
