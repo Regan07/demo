@@ -456,13 +456,8 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
-
-                    return newObj;
                 }
-                else
-                {
-                    return NotFound();
-                }
+                return newObj;
             }
             else
             {
