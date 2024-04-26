@@ -403,6 +403,7 @@ namespace Avalia.Urdal.API.Services
                                         var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
                                         if (defaultAddress == null)
                                         {
+<<<<<<< HEAD
                                             defaultAddress = customerAddresses.FirstOrDefault();
                                         }
                                         if (defaultAddress != null)
@@ -412,6 +413,21 @@ namespace Avalia.Urdal.API.Services
 
                                             var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
                                             moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
+=======
+                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                            if (defaultAddress == null)
+                                            {
+                                                defaultAddress = customerAddresses.FirstOrDefault();
+                                            }
+                                            if (defaultAddress != null)
+                                            {
+                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
+                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
+                                                
+                                                var cityAndZip = new List<string>() { defaultAddress.PostCode, defaultAddress.City }.Where(x => !string.IsNullOrEmpty(x));
+                                                moduleFieldValues["customerzipandpostal"] = string.Join(" ", cityAndZip);
+                                            }
+>>>>>>> f26012eacda28a7f765638e0f3b1718581a4d773
                                         }
                                     }
                                     else

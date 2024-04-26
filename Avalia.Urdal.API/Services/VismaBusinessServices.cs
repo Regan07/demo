@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
+        private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<SalesAccount> saleAccountsRepository,
+            IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IPricesCalculationServices pricesCalculationServices,
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
             _orderCategoryRepository = orderCategoryRepository;
             _saleAccountsRepository = saleAccountsRepository;
+            _costAccountsRepository = costAccountsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productTaxRepository = productTaxRepository;
             _pricesCalculationServices = pricesCalculationServices;
@@ -304,6 +307,12 @@ namespace Avalia.Urdal.API.Services
             {
                 defaultSaleAccount = allSaleAccounts.FirstOrDefault();
             }
+            var allCostAccounts = await _costAccountsRepository.GetAll();
+            var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+            if(defaultCostAccount == null)
+            {
+                defaultCostAccount = allCostAccounts.FirstOrDefault();
+            }
 
             var allProductTaxes = await _productTaxRepository.GetAll();
 
@@ -339,6 +348,17 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         throw new Exception("Cannot proceed. No default Konto found to be set!");
+                    }
+                }
+                if (item.CostAccountNumber == null || item.CostAccountNumber == 0)
+                {
+                    if (defaultCostAccount != null)
+                    {
+                        item.CostAccountNumber = defaultCostAccount.AccountNumber;
+                    }
+                    else
+                    {
+                        throw new Exception("Cannot proceed. No default Cost Account found to be set!");
                     }
                 }
             }
@@ -518,8 +538,90 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //lines by costaccount
+            {
+                var groupedByCostAccountList = invoiceItems.GroupBy(x => x.CostAccountNumber);
+                foreach (var item in groupedByCostAccountList)
+                {
+                    int costAccountNumber = item.Key ?? 3000;
+                    //find the taxcode
+                    int creditVatCode = 0;
+                    var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
+                    if (taxCodeObj != null)
+                    {
+                        creditVatCode = (int)taxCodeObj.VatCode;
+                    }
+                    else
+                    {
+                        var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
+                        if (firstLineWithVat != null)
+                        {
+                            var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
+                            if (costAccountObj != null)
+                            {
+                                List<int> vatIds = new List<int>();
+                                if (costAccountObj.VatId != null)
+                                {
+                                    vatIds.Add((int)costAccountObj.VatId);
+                                }
+                                if (!string.IsNullOrEmpty(costAccountObj.RelatedVatCodes))
+                                {
+                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(costAccountObj.RelatedVatCodes);
+                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    {
+                                        vatIds.AddRange(relatedVatCodes);
+                                    }
+                                }
+                                if (vatIds.Count > 0)
+                                {
+                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == firstLineWithVat.Vat && vatIds.Contains(x.Id));
+                                    if (taxObj != null && taxObj.VatCode != null)
+                                    {
+                                        creditVatCode = (int)taxObj.VatCode;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    var costAccountLine = new VismaBusinessVocher();
+                    costAccountLine.invoiceNo = invoice.Number.ToString();
+                    costAccountLine.voucherDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.valueDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.dueDate = (DateTime)invoice.Due_Date;
+                    costAccountLine.cid = kidNumber;
+                    costAccountLine.creditTaxCode = 0;
+                    costAccountLine.debitTaxCode = 0;
+
+                    var totalPerSaleAccount = item.Sum(x => x.Price ?? 0);
+
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
+                        costAccountLine.text = configModel.InvoiceVoucherName;
+
+                        costAccountLine.creditAccountNo = costAccountNumber;
+                        costAccountLine.creditTaxCode = creditVatCode;
+
+                    }
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    {
+                        costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                        costAccountLine.text = configModel.CreditNoteVoucherName;
+
+                        costAccountLine.debitAccountNo = costAccountNumber;
+                        costAccountLine.debitTaxCode = creditVatCode;
+
+                        totalPerSaleAccount = totalPerSaleAccount * -1;
+                    }
+                    costAccountLine.currencyNo = configModel.CurrencyNo ?? 0;
+                    costAccountLine.amountDomestic = totalPerSaleAccount * -1;//for cost account line, set the value in negative as Kent said
+                    vismaBatch.vouchers.Add(costAccountLine);
+                }
+            }
+
             //rounding line
-            if(roundValue != 0)
+            if (roundValue != 0)
             {
                 var roundingAccountLine = new VismaBusinessVocher();
                 roundingAccountLine.invoiceNo = invoice.Number.ToString();

@@ -60,8 +60,8 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in result)
             {
                 TenantWithMigrationCount tenant = _mapper.Map<TenantWithMigrationCount>(item);
-                DBRepository<DAL.Models.SchemaVersion> migrationRepository = new DBRepository<DAL.Models.SchemaVersion>(_configuration, item.DBName);
-                tenant.MigrationCount = await migrationRepository.GetTotalCount();
+               // DBRepository<DAL.Models.SchemaVersion> migrationRepository = new DBRepository<DAL.Models.SchemaVersion>(_configuration, item.DBName);
+               // tenant.MigrationCount = await migrationRepository.GetTotalCount();
                 tenants.Add(tenant);
             }
             return tenants;
