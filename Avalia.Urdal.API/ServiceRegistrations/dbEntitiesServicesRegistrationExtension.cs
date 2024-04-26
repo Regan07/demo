@@ -930,6 +930,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OwnSmtpConfiguration>, DBRepository<OwnSmtpConfiguration>>();
             services.AddScoped<IPDOData<OwnSmtpConfiguration>, PDOData<OwnSmtpConfiguration>>();
+
+            services.AddScoped<IDBRepository<CostAccount>, DBRepository<CostAccount>>();
+            services.AddScoped<IPDOData<CostAccount>, PDOData<CostAccount>>();
+
         }
     }
 }
