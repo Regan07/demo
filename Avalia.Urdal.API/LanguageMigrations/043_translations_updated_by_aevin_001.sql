@@ -1,0 +1,1 @@
+﻿UPDATE [dbo].[Translation] SET [No_Value] = N'Lagre til Sharepoint' WHERE [SectionKey] = 'order' AND [Key] = 'saveToSharepoint';

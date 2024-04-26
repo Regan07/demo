@@ -20,6 +20,18 @@ namespace Avalia.Urdal.BLL.Models
         public string Term { get; set; }
     }
 
+    public class EquipmentWithRefrigerentDetail : Equipment
+    {
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
+    }
+
 
     public class EquipmentViewWithBuilding : Equipment
     {

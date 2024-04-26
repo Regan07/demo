@@ -96,9 +96,9 @@ BEGIN
 							(
 								@customerTypes = ''
 								OR (
-									(1 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsCustomer = 1)
+									(3 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsCustomer = 1)
 									OR (2 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsSupplier = 1)
-									OR (3 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsPrivateCustomer = 1)
+									OR (1 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsPrivateCustomer = 1)
 								)
 							)
 							AND ((@status = -1) OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
@@ -240,9 +240,9 @@ BEGIN
 		(
 			@customerTypes = ''''
 			OR (
-				(1 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsCustomer = 1)
+				(3 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsCustomer = 1)
 				OR (2 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsSupplier = 1)
-				OR (3 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsPrivateCustomer = 1)
+				OR (1 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsPrivateCustomer = 1)
 			)
 		)
         AND (@status = -1 OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))

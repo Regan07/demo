@@ -1176,6 +1176,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual string CostAccountNumber { get; set; }
     }
 
     /// <summary>
@@ -1574,6 +1575,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InspectionBy { get; set; }
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
+        public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
     }
 
     /// <summary>
@@ -2211,11 +2213,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaddingIndex { get; set; }
         public virtual int? AlignIndex { get; set; }
         public virtual string ZoneValue { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual int? CostAccountId { get; set; }
 
     }
 
@@ -4685,6 +4686,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? CircleCount { get; set; }
     }
 
     /// <summary>
@@ -5496,6 +5498,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderOverviewId { get; set; }
         public virtual bool? IsAddedToStandardInvoice { get; set; }
         public virtual int? AkontoInvoiceItemId { get; set; }
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -6565,6 +6568,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AdditionalTaxRateProductId { get; set; }
         public virtual string StandardOfferText { get; set; }
         public virtual bool? IsEquipmentCreated { get; set; }
+
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -7396,5 +7401,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzurePath { get; set; }
         public virtual bool? ShowInCustomerPortal { get; set; }
         public virtual bool? ShowInPublic { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("CostAccount", Schema = "dbo")]
+    public partial class CostAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AccountNumber { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
+        public virtual string RelatedVatCodes { get; set; }
     }
 }

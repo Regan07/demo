@@ -1,10 +1,11 @@
 ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersInDetails]  
     -- Add the parameters for the stored procedure here  
     @type varchar(15),  
-    @state varchar(20),  
+    @state varchar(MAX),  
     @fromdate varchar(50),  
     @tilldate varchar(50),  
     @orders varchar(MAX),  
+    @workTypes varchar(MAX),  
     @employees varchar(MAX)  
 AS  
 BEGIN  
@@ -40,6 +41,7 @@ BEGIN
 		Hour.Approved_At,  
 		Hour.Salary_Hours_State,
 		Hour.HourAdditions,
+        Hour.AddToFixedPriceRow,
 		IIF((Select count(*) from OrderChecklist where Order_Id = [Hour].Order_Id AND ISNULL([OrderChecklist].Status, 0) != 2 AND Checklist_Template_Id IN (Select Id from CheckList where CheckList.MustCompleteToCloseOrderAndEnterHours = 1)) > 0, 1, 0)  As OrderHasIncompleteChecklists
         FROM Hour  
         WHERE  
@@ -50,6 +52,7 @@ BEGIN
         )
 		AND (@type = '' OR @type = Hour.Type) 
 		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
+		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
 		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
     )  
@@ -82,7 +85,7 @@ BEGIN
 	[Order].Description AS OrderDescription,  
     WorkType.Name AS WorkTypeName,  
 	WorkType.Number as WorkTypeNumber,  
-	WorkType.IsOvertime,  
+	WorkType.IsOvertime,   
     AbsenceType.Name AS AbsenceTypeName,  
     [dbo].[User].Name AS EmployeeName,  
 	Customer.Name AS CustomerName,  
@@ -108,7 +111,8 @@ BEGIN
         WHEN State = 'not_approved' THEN 'Ikke godkjent'  
         WHEN State = 'approved' THEN 'Godkjent'  
     END AS State_Name,
-	Records.OrderHasIncompleteChecklists
+	Records.OrderHasIncompleteChecklists,
+    Records.AddToFixedPriceRow
     From  
     Records  
 	LEFT JOIN [Order] ON Records.Order_Id = [Order].Id  
@@ -122,5 +126,8 @@ BEGIN
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id  
 	LEFT JOIN [User] ApprovedByUser On Records.Approved_By = ApprovedByUser.Id  
 	LEFT JOIN [UserRole] UserRole On UserRole.Id = [dbo].[User].Role_Id   
-	Order by Records.Start_Date  
+	Order by Records.Start_Date 
+
+EXEC sp_recompile P_GetHoursWithFiltersInDetails
+
 END
