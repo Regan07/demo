@@ -9,6 +9,7 @@
     @responsibleid  NVARCHAR(max),
 	@projectleadid int,
     @typeIds NVARCHAR(max),
+    @standardIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@departmentIds NVARCHAR(max),
 	--@ProjectLeadDepartmentIds NVARCHAR(max),
@@ -83,6 +84,7 @@ BEGIN
 	DECLARE @SqlQuery NVARCHAR(MAX)
 	DECLARE @CommonSearchQuery_1 NVARCHAR(MAX)
 	DECLARE @CommonSearchQuery_2 NVARCHAR(MAX)
+
 	
 	SET @CommonSearchQuery_1 = N'
 				WHERE
@@ -117,7 +119,8 @@ BEGIN
 
 					--			SELECT value FROM OPENJSON(ProjectLead.DepartmentIds)) AS common_values) > 0)) -- ProjectLeadDepartment filter
 					AND (@typeIds = '''' OR ([Order].Type_Id IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter
-					AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
+					AND (@standardIds = '''' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
+                    AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 					-- 20233 my order should return only ongoing (stateId: 2) orders
 					AND (@myOrderOnly = 0 
@@ -274,9 +277,11 @@ BEGIN
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadid int,  @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), 
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max),
+         @projectleadid int,  @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max), 
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, @myOrderOnly int, @projectaddressid int, @unAssignedOrderOnly int, @havingSupplierInvoicesOnly int',
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadid, @departmentIds, @typeIds, @projectIds, @status, 
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid,
+		@projectleadid, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, @myOrderOnly, @projectaddressid, @unAssignedOrderOnly, @havingSupplierInvoicesOnly;
 	
 
