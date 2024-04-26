@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var equipmentRefrigerants = await _equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == obj.Equipment_Id);
             int circleNo = 0;
-            if (equipmentRefrigerants != null)
+            if (equipmentRefrigerants != null && equipmentRefrigerants.Any())
             {
                 circleNo = equipmentRefrigerants.Max(x => x.CircleNo);
             }
