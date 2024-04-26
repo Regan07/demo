@@ -1,0 +1,30 @@
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetInvoiceItemsForERPSync]
+	-- Add the parameters for the stored procedure here
+	@invoice_id int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	SELECT 
+	InvoiceItem.Id,
+	InvoiceItem.Qty,
+	InvoiceItem.Base_Price,
+	InvoiceItem.Net_Price,
+	InvoiceItem.Price,
+	InvoiceItem.SaleAccountId,
+	InvoiceItem.Description,
+	InvoiceItem.Discount,
+	InvoiceItem.Vat,
+	InvoiceItem.Product_Id,
+	InvoiceItem.VatCode,
+	SalesAccount.AccountNumber as SaleAccountNumber,
+	InvoiceItem.CostAccountId,
+	CostAccount.AccountNumber as CostAccountNumber
+	From InvoiceItem
+	LEFT JOIN SalesAccount ON SalesAccount.Id = InvoiceItem.SaleAccountId
+	LEFT JOIN CostAccount ON CostAccount.Id = InvoiceItem.CostAccountId
+	where InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
+END

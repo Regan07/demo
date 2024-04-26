@@ -2206,6 +2206,8 @@ namespace Avalia.Urdal.API.Services
 
             var allSaleAccounts = await _salesAccountsRepository.GetAll();
 
+            var allCostAccounts = await _costAccountsRepository.GetAll();
+
             var allProductTaxes = await _productTaxRepository.GetAll();
 
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
@@ -2331,7 +2333,11 @@ namespace Avalia.Urdal.API.Services
                                 if(!string.IsNullOrEmpty(workTypeObj.CostAccountNumber))
                                 {
                                     int costAccountNo = CommonHelper.ParseStringToInt(workTypeObj.CostAccountNumber);
-
+                                    var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNo);
+                                    if(costAccountObj != null)
+                                    {
+                                        orderOverview.CostAccountId = costAccountObj.Id;
+                                    }
                                 }
 
                                 //set cost price
