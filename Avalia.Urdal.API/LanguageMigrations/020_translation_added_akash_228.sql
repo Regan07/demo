@@ -2614,7 +2614,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showReportForTripletex', N'Show report for tripletex', N'Show report for tripletex', N'Show report for tripletex', N'Show report for tripletex')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'taksDueDate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'taskDueDate')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'taksDueDate', N'Task''s due date', N'Task''s due date', N'Task''s due date', N'Task''s due date')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'taskDueDate', N'Task''s due date', N'Task''s due date', N'Task''s due date', N'Task''s due date')
 END;
