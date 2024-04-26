@@ -95,6 +95,8 @@ BEGIN
 	Records.Participant, 
 	Records.ProjectLead_Id,
 	Records.Status,
+	Records.CustomerName,
+	Records.CustomerId,
     WorkType.Name AS WorkTypeName,
 	WorkType.Number as WorkTypeNumber,
 	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,

@@ -1,0 +1,134 @@
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersForReport]
+    -- Add the parameters for the stored procedure here
+    @type varchar(15),
+    @state varchar(MAX),
+    @fromdate varchar(50),
+    @tilldate varchar(50),
+    @orders varchar(MAX),
+	@customers varchar(MAX),
+	@workTypes varchar(MAX),
+    @employees varchar(MAX),
+	@departmentIds varchar(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    WITH Records AS
+    (
+        SELECT 
+        Hour.Id,
+        Hour.Type,
+        Hour.User_Id,
+        Hour.Work_Id,
+        Hour.State,
+        Hour.Comments,
+        Hour.Start_Date,
+        Hour.End_Date,
+       (Hour.Amount- IIF(Hour.Break_Hr is null, 0, Hour.Break_Hr)) as Amount, 
+        Hour.Break_Hr,
+        Hour.Created_At,
+        Hour.Updated_At,
+        Hour.Not_Approved_Comment,
+        Hour.Parent_Id,
+        Hour.ExternalSystem_Id,
+        Hour.AbsenceType_Id,
+		Hour.Invoice_Id,
+		Hour.To_Invoice,
+		Hour.InvoiceSetAt,
+		Hour.InvoiceSetBy,
+		Hour.HourAdditions,
+		[Order].Id AS Order_Id,
+		[Order].Number AS OrderNumber,
+		[Order].Name AS OrderName,
+		[Order].Description AS OrderDescription,
+		[Order].SharePoint_Id as SharePoint_Id,
+		[Order].Responsible_Id,
+		[Order].Participant, 
+		[Order].ProjectLead_Id,
+		[Order].Status,
+		Customer.Name AS CustomerName,
+		Customer.Id AS CustomerId,
+		DATEPART(WK, Hour.Start_Date) AS StartDateWeekNr,
+		Hour.Updated_By,
+		Hour.CreatedBy
+        FROM Hour
+		LEFT JOIN [Order] ON Hour.Order_Id = [Order].Id
+		LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
+        WHERE
+		(@type = '' OR @type = Hour.Type) 
+		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
+		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
+		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
+		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
+		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
+        AND (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
+        AND Hour.End_Date <= CONVERT(DATETIME, @tilldate, 102))
+    )
+
+    SELECT 
+    Records.Id,
+    Records.Type,
+    User_Id,
+	Work_Id,
+    State,
+    Comments,
+	Records.StartDateWeekNr,
+    Records.Start_Date,
+    Records.End_Date,
+    Amount,
+    Break_Hr,
+	HourAdditions,
+    Records.Created_At,
+    Records.Updated_At,
+    Not_Approved_Comment,
+    Records.Parent_Id,
+    Records.ExternalSystem_Id,
+    Records.AbsenceType_Id,
+	Records.Invoice_Id,
+	Records.To_Invoice,
+	Records.Order_Id,
+	Records.OrderNumber,
+    Records.OrderName,
+    Records.OrderDescription,
+	Records.SharePoint_Id as SharePoint_Id,
+	Records.Responsible_Id,
+	Records.Participant, 
+	Records.ProjectLead_Id,
+	Records.Status,
+	Records.CustomerName,
+	Records.CustomerId,
+    WorkType.Name AS WorkTypeName,
+	WorkType.Number as WorkTypeNumber,
+	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
+	WorkType.IsOvertime,
+    AbsenceType.Name AS AbsenceTypeName,
+    [dbo].[User].Name AS EmployeeName,
+	Records.InvoiceSetAt,
+	Records.InvoiceSetBy,
+	InvoiceUser.Name as InvoiceSetByName,
+	InvoiceUser.Initial AS InvoiceSetByInitial,
+	CreatedByUser.Initial AS CreatedByInitial,
+	UpdatedByUser.Initial AS UpdatedByInitial,
+	Records.CreatedBy,
+	Records.Updated_By,
+    CASE 
+        WHEN State = 'not_delivered' THEN 'Ikke levert'
+        WHEN State = 'delivered' THEN 'levert'
+        WHEN State = 'not_approved' THEN 'Ikke godkjent'
+        WHEN State = 'approved' THEN 'Godkjent'
+    END AS State_Name
+    From
+    Records
+    LEFT JOIN [Order] ON Records.Order_Id = [Order].Id
+	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
+    LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id
+    LEFT JOIN WorkType ON Records.Work_Id = WorkType.Id
+    LEFT JOIN [dbo].[User] ON Records.User_Id = [dbo].[User].Id
+	LEFT JOIN [User] InvoiceUser ON Records.InvoiceSetBy = InvoiceUser.Id
+	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
+	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id
+	Order by Records.Start_Date
+
+EXEC sp_recompile P_GetHoursWithFiltersForReport
+
+END
