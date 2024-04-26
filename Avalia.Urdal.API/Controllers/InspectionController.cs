@@ -143,6 +143,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
@@ -151,6 +152,13 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedBy = obj.CreatedBy;
             obj.ModifiedAt = DateTime.Now;
             obj.InspectedBy = _authServices.GetUserId();
+
+            var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
+            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+            {
+                obj.InspectorSignature = userSignatureObj.Signature;
+            }
+
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);

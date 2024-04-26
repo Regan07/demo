@@ -1162,7 +1162,16 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.Count > 0)
             {
                 List<OrderOverview> deletedLines = new List<OrderOverview>();
+                int orderId = 0;
+                Order orderObj = null;
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+
+                if (objs != null && objs.Any())
+                {
+                    orderId = objs.FirstOrDefault()?.Order_Id ?? 0;
+                    orderObj = await _ordersRepository.GetById(orderId);
+                }
+
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
@@ -1196,6 +1205,13 @@ namespace Avalia.Urdal.API.Controllers
                                 deletedLines.Add(item);
                             }
                         }
+                    }
+
+                    if (orderObj != null && orderObj.IsFixedPriceOrder == true && obj.IsFixedPriceRow == true)
+                    {
+                        // make this order as not fixed price order!
+                        orderObj.IsFixedPriceOrder = false;
+                        await _ordersRepository.Update(orderObj);
                     }
                 }
 
