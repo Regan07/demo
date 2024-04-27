@@ -524,8 +524,8 @@ namespace Avalia.Urdal.API.Controllers
             //}
             var hours = await FilterHours(filter);
 
-            var groupedByOrder = hours.GroupBy(x => x.Work_Id);
-            foreach (var item in groupedByOrder)
+            var groupedByCustomer = hours.GroupBy(x => x.CustomerId);
+            foreach (var item in groupedByCustomer)
             {
                 var orderObj = item.FirstOrDefault();
                 if (orderObj != null && orderObj.CustomerId != null && orderObj.CustomerId != 0)
