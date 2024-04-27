@@ -39,6 +39,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<HourReportsByWorkType> Orders { get; set; }
     }
 
+    public class HourReportsByEmployeeForTripletexExport
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string Employee_Number { get; set; }
+        public int Year { get; set; }
+        public int Month { get; set; }
+        public string WorkType_Ext_Salary_Code { get; set; }
+        public string Comments { get; set; }
+        public decimal Amount { get; set; }
+    }
+
     public class HourReportsByCustomer
     {
         public int CustomerId { get; set; }
