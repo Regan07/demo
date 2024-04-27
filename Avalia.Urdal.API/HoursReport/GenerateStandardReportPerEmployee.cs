@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployee> records, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployeeForTripletexExport> records, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -55,25 +55,25 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "År";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"B{row}"].Value = "Måned";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"C{row}"].Value = "Ansattnr";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"D{row}"].Value = "Lønnsartnummer";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"E{row}"].Value = "Kommentar";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"F{row}"].Value = "Antall";
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"G{row}"].Value = "Sats";
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"H{row}"].Value = "Prosjektnummer";
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
 
@@ -82,25 +82,20 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                 foreach (var item in records)
                 {
-                    foreach (var order in item.Orders)
-                    {
-                        foreach (var hour in order.Hours)
-                        {
-                            row++;
-                            worksheet.Cells[$"A{row}"].Value = hour.Start_Date != null ? hour.Start_Date.Value.Year : string.Empty;
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Year;
 
-                            worksheet.Cells[$"B{row}"].Value = hour.Start_Date != null ? hour.Start_Date.Value.Month : string.Empty;
+                    worksheet.Cells[$"B{row}"].Value = item.Month;
 
-                            worksheet.Cells[$"C{row}"].Value = item.Employee_Number;
-                            
-                            worksheet.Cells[$"D{row}"].Value = order.WorkType_Ext_Salary_Code;
-                            
-                            worksheet.Cells[$"E{row}"].Value = hour.Comments;
-                            
-                            worksheet.Cells[$"F{row}"].Value = hour.To_Invoice ?? 0;
+                    worksheet.Cells[$"C{row}"].Value = item.Employee_Number;
 
-                        }
-                    }
+                    worksheet.Cells[$"D{row}"].Value = item.WorkType_Ext_Salary_Code;
+
+                    worksheet.Cells[$"E{row}"].Value = item.Comments;
+
+                    worksheet.Cells[$"F{row}"].Value = item.Amount;
+                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+                    worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
                 }
 
                 package.Save(); //Save the workbook.

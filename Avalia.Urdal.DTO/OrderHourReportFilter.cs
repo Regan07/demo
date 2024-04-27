@@ -23,7 +23,7 @@ namespace Avalia.Urdal.DTO
         public bool ShowInvoiceLessThanHours { get; set; }
         public List<string> Columns { get; set; }
         public bool ShowOnlyUnInvoiced { get; set; }
-        public bool ShowOnlySumForTripletex { get; set; }
+        public bool ExportForTripletex { get; set; }
         public bool SaveReport { get; set; }
     }
 }

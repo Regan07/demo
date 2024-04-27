@@ -631,15 +631,16 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
-            var records = await GetStandardReportResultPerEmployee(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
-            if (filter.ShowOnlySumForTripletex)
+            if (filter.ExportForTripletex)
             {
+                var records = await getHourReportsByEmployeeForTripletexExport(filter);
                 reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl);
             } 
             else
             {
+                var records = await GetStandardReportResultPerEmployee(filter);
                 if (filter.ShowOnlySum)
                 {
                     if (filter.ShowOnlySumWithoutOrders)
