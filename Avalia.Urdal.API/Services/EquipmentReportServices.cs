@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentStatusList> _equipmentStatusRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
+        private readonly IDBRepository<Refrigerant> _equipmentRefrigerentRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfgiurationRepo;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
@@ -54,6 +56,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
+            IDBRepository<Refrigerant> equipmentRefrigerentRepository,
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
             IDBRepository<Translation> translationRepository)
         {
@@ -72,6 +76,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentTypeRepository = equipmentTypeRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _systemConfgiurationRepo = systemConfgiurationRepo;
+            _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
+            _equipmentRefrigerentRepository = equipmentRefrigerentRepository;
             _translationRepository = translationRepository;
             _refrigerantRepository = refrigerantRepository;
         }
@@ -628,14 +634,16 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportEquipments(string filePath)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
-            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
-            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine);
-            await importEquipments(equipments, equipmenntAsMachine);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+            bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
+
+            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine, hasFacilityAddress);
+            await importEquipments(equipments, equipmenntAsMachine, hasFacilityAddress);
         }
-        private async Task<List<Equipment>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine)
+        private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine, bool hasFacilityAddress)
         {
 
-            List<Equipment> models = new List<Equipment>();
+            List<EquipmentWithRefrigerentDetail> models = new List<EquipmentWithRefrigerentDetail>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -661,7 +669,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     var columnIndex = 0;
-                    Equipment model = new Equipment();
+                    EquipmentWithRefrigerentDetail model = new EquipmentWithRefrigerentDetail();
                     
                     // A
                     // Id
@@ -696,14 +704,27 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // D
-                    // Number
                     var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
                     // E
-                    // Number
                     var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
+
+                    if (hasFacilityAddress)
+                    {
+                        // F
+                        var buildingId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        if (buildingId > 0)
+                        {
+                            model.Building_Id = buildingId;
+                        }
+                        columnIndex++;
+
+                        // G
+                        var builidingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
 
                     // F
                     // Number
@@ -822,18 +843,20 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
 
                     // S
-                    // CalculatedNextVisitDate
-                    model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    model.CalculatedLastVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
                     
+                    // T
+                    model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
                     if (equipmenntAsMachine)
                     {
-                        // T
-                        // Pnr
+                        // U
                         model.Pnr = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // U
+                        // V
                         {
                             // Category_Id
                             var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -845,40 +868,34 @@ namespace Avalia.Urdal.API.Services
                             columnIndex++;
                         }
                         
-                        // V
-                        // Model_Details
+                        // W
                         model.Model_Details = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        // W
-                        // Location
+                        // X
                         model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        // X
-                        // HourMeter
+                        // Y
                         model.HourMeter = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // Y
-                        // ServiceInterval
+                        // Z
                         model.Year = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // Z
-                        // Swl
+                        // AA
                         model.Swl = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        // AA
-                        // DeactivateNotification
+                        // AB
                         model.DeactivateNotification = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
                     } 
                     else
                     {
-                        // T
+                        // U
                         {
                             // Refrigerant_Id
                             var refrigerantName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -890,43 +907,51 @@ namespace Avalia.Urdal.API.Services
                             columnIndex++;
                         }
                         
-                        // U
-                        // Refrigerant_Volume
+                        // V
                         model.Refrigerant_Volume = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // V
-                        // Cooling_Performance
+                        // W
                         model.Cooling_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        // W
-                        // Heat_Performance
+                        // X
                         model.Heat_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
-                        // X
-                        // Warrenty_Due
-                        model.Warrenty_Due = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); 
-                        columnIndex++;
-                        
+
                         // Y
-                        // Install_Date
+                        model.GWP = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); 
+                        columnIndex++;
+
+                        // Z
+                        model.CO2 = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        // AA
+                        model.LDS = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        // AB
+                        model.HLS = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        // AC
+                        model.Warrenty_Due = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        // AD
                         model.Install_Date = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // Z
-                        // LeakInterval
+                        // AE
                         model.LeakInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                         
-                        // AA
-                        // Unit_Placement
+                        // AF
                         model.Unit_Placement = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
                         
-                        // AB
-                        // IsServiceAgreement
+                        // AG
                         model.IsServiceAgreement = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                     }
@@ -944,12 +969,19 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importEquipments(List<Equipment> equipments, bool equipmenntAsMachine)
+        private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments, bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
-            foreach (var item in equipments)
+            var equipmentsGroupById = equipments.GroupBy(x => x.Id);
+
+            foreach (var equipmentGroupById in equipmentsGroupById)
             {
+                var items = equipmentGroupById.ToList();
+
+                var item = items.FirstOrDefault();
+                
                 var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+
                 if (existingObj == null) existingObj = new Equipment();
 
                 existingObj.Customer_Id = item.Customer_Id;
@@ -977,18 +1009,14 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Year = item.Year;
                     existingObj.Swl = item.Swl;
                     existingObj.DeactivateNotification = item.DeactivateNotification;
-                } else
+                }
+                else
                 {
-                    existingObj.Refrigerant_Id = item.Refrigerant_Id;
-                    existingObj.Refrigerant_Volume = item.Refrigerant_Volume;
-                    existingObj.Cooling_Performance = item.Cooling_Performance;
-                    existingObj.Heat_Performance = item.Heat_Performance;
                     existingObj.Warrenty_Due = item.Warrenty_Due;
                     existingObj.Install_Date = item.Install_Date;
                     existingObj.LeakInterval = item.LeakInterval;
                     existingObj.Unit_Placement = item.Unit_Placement;
                     existingObj.IsServiceAgreement = item.IsServiceAgreement;
-
                 }
 
 
@@ -1001,16 +1029,53 @@ namespace Avalia.Urdal.API.Services
                 {
                     existingObj = await _equipmentRepository.Update(existingObj);
                 }
+
+                if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
+                {
+                    var newRefrigerentDetails = new List<EquipmentRefrigerantDetail>();
+                    int circleNo = 0;
+                    foreach (var equipmentRow in items)
+                    {
+                        if (item.Refrigerant_Id != null && item.Refrigerant_Id > 0)
+                        {
+                            circleNo++;
+
+                            var newRefrigerentDetail = new EquipmentRefrigerantDetail()
+                            {
+                                EquipmentId = existingObj.Id,
+                                Refrigerant_Id = equipmentRow.Refrigerant_Id,
+                                Refrigerant_Volume = equipmentRow.Refrigerant_Volume,
+                                Cooling_Performance = equipmentRow.Cooling_Performance,
+                                Heat_Performance = equipmentRow.Heat_Performance,
+                                CO2 = equipmentRow.CO2,
+                                GWP = equipmentRow.GWP,
+                                LDS = equipmentRow.LDS,
+                                HLS = equipmentRow.HLS,
+                                CircleNo = circleNo
+                            };
+
+                            newRefrigerentDetails.Add(newRefrigerentDetail);
+                        }
+                    }
+
+                    await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id);
+                    await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails);
+
+                }
             }
+
         }
         
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
-            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+            bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
             var translations = await _translationRepository.GetAll();
             var equipmentIds = list.Select(x => x.Id).ToList();
             var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+            var allEquipmentRefrigerentDetails = await _equipmentRefrigerentDetailRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId));
+            var allRefrigerents = await _equipmentRefrigerentRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Equipments_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
@@ -1046,13 +1111,23 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                // columnIndex++;
+                if (hasFacilityAddress)
+                {
+                    // F
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations) + " Id"; // building_id
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    // G
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
 
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.checklist", lang, translations); // checklist_id
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 //columnIndex++;
+
                 // F
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, translations); // number
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -1089,6 +1164,7 @@ namespace Avalia.Urdal.API.Services
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastInspected", lang, translations); // last_visit
                 // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 // columnIndex++;
+
                 // N
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -1110,95 +1186,100 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // S
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations); // next_visit
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // T
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations); // next_visit
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+
                 if (equipmenntAsMachine)
                 {
-                    // T
+                    // U
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // pnr
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // U
+                    // V
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // categoryid
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // V
+                    // W
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // W
+                    // X
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // location
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // X
+                    // Y
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // hourmeter
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // Y
+                    // Z
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // year
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // Z
+                    // AA
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // swl
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations); // responsible_id
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    // AA
+                    // AB
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // deactivatenotification
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                 }
                 else
                 {
-                    // T
+                    // U
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.refrigerant", lang, translations); // refrigerant_id
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // U
+                    // V
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantVolume", lang, translations); // refrigerant_volume
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // V
+                    // W
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantPerformance", lang, translations); // cooling_performance
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // W
+                    // X
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.heatPerfromance", lang, translations); // heat_performance
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    //
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.GWP", lang, translations); // gwp
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    // columnIndex++;
-                    
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.CO2", lang, translations); // co2
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    // columnIndex++;
-                    
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakCheck", lang, translations); // leak_check
-                    // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    // columnIndex++;
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
                     // Y
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.GWP", lang, translations); // gwp
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                     // Z
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.CO2", lang, translations); // co2
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                     // AA
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.LDS", lang, translations); // co2
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                     // AB
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.HLS", lang, translations); // co2
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                    // AC
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                    // AD
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                    // AE
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                    // AF
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                    // AG
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
@@ -1208,150 +1289,201 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in list)
                 {
                     var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Id);
+                    
                     if (equipmentObj != null)
                     {
-                        row++;
-                        columnIndex = 0;
-                        // A
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Id;
-                        columnIndex++;
-                        // B
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Custom_Number != null && item.Customer_Custom_Number > 0 ? item.Customer_Custom_Number.ToString() : String.Empty;
-                        columnIndex++;
-                        // C
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Name ?? String.Empty;
-                        columnIndex++;
-                        // D
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Phone ?? String.Empty;
-                        columnIndex++;
-                        // E
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Email ?? String.Empty;
-                        columnIndex++;
+                        var equipmentRefrigerentDetails = allEquipmentRefrigerentDetails.Where(x => x.EquipmentId == equipmentObj.Id).ToList();
+                        
+                        var circleCount = equipmentRefrigerentDetails.Count;
 
-                        //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
-                        // columnIndex++;
-                        // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.checklist_id;
-                        //columnIndex++;
-                        // F
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Number ?? String.Empty;
-                        columnIndex++;
-                        // G
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Machine ?? String.Empty;
-                        columnIndex++;
-                        // H
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Type_Name ?? String.Empty;
-                        columnIndex++;
-                        // I
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Fabricate_Name ?? String.Empty;
-                        columnIndex++;
-                        // J
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Model_Name ?? String.Empty;
-                        columnIndex++;
-                        // K
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Serial_Number ?? String.Empty;
-                        columnIndex++;
-                        // L
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Barcode ?? String.Empty;
-                        columnIndex++;
-                        // M
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.ServiceInterval ?? 0;
-                        columnIndex++;
-                        //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Last_Visit != null ? item.Last_Visit.Value.ToString("dd.MM.yyyy") : String.Empty;
-                        //columnIndex++;
-                        // N
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsActive ?? false;
-                        columnIndex++;
-                        // O
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AvailableForRental;
-                        columnIndex++;
-                        // P
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Info ?? String.Empty;
-                        columnIndex++;
-                        // Q
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Comment ?? String.Empty;
-                        columnIndex++;
-                        // R
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
-                        columnIndex++;
-                        // S
-                        item.CalculatedNextVisitDate = item.Next_Visit;
-                        item.CalculatedLastVisitDate = item.Last_Visit;
+                        var equipmentRowsCount = circleCount > 1 ? circleCount : 1;
 
-                        item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
-                        if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
+                        for (int i = 0; i < equipmentRowsCount; i++)
                         {
-                            item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                        columnIndex++;
+                            row++;
+                            columnIndex = 0;
+                            // A
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Id;
+                            columnIndex++;
+                            // B
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Custom_Number != null && item.Customer_Custom_Number > 0 ? item.Customer_Custom_Number.ToString() : String.Empty;
+                            columnIndex++;
+                            // C
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Name ?? String.Empty;
+                            columnIndex++;
+                            // D
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Phone ?? String.Empty;
+                            columnIndex++;
+                            // E
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Email ?? String.Empty;
+                            columnIndex++;
 
-                        if (equipmenntAsMachine)
-                        {
-                            // T
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Pnr;
-                            columnIndex++;
-                            // U
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Category_Name ?? String.Empty;
-                            columnIndex++;
-                            // V
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Model_Details ?? String.Empty;
-                            columnIndex++;
-                            // W
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Location ?? String.Empty;
-                            columnIndex++;
-                            // X
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.HourMeter;
-                            columnIndex++;
-                            // Y
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
-                            columnIndex++;
-                            // Z
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
-                            columnIndex++;
-                            
-                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Responsible_Id;
+                            if (hasFacilityAddress)
+                            {
+                                // F
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
+                                columnIndex++;
+
+                                // G
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Name;
+                                columnIndex++;
+                            }
+
+                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
+                            // columnIndex++;
+                            // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.checklist_id;
                             //columnIndex++;
-                            // AA
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.DeactivateNotification ?? false;
+
+                            // F
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Number ?? String.Empty;
+                            columnIndex++;
+                            // G
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Machine ?? String.Empty;
+                            columnIndex++;
+                            // H
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Type_Name ?? String.Empty;
+                            columnIndex++;
+                            // I
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Fabricate_Name ?? String.Empty;
+                            columnIndex++;
+                            // J
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Model_Name ?? String.Empty;
+                            columnIndex++;
+                            // K
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Serial_Number ?? String.Empty;
+                            columnIndex++;
+                            // L
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Barcode ?? String.Empty;
+                            columnIndex++;
+                            // M
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.ServiceInterval ?? 0;
+                            columnIndex++;
+                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Last_Visit != null ? item.Last_Visit.Value.ToString("dd.MM.yyyy") : String.Empty;
+                            //columnIndex++;
+                            // N
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsActive ?? false;
+                            columnIndex++;
+                            // O
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AvailableForRental;
+                            columnIndex++;
+                            // P
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Info ?? String.Empty;
+                            columnIndex++;
+                            // Q
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Comment ?? String.Empty;
+                            columnIndex++;
+                            // R
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
+                            columnIndex++;
+                            //
+                            item.CalculatedNextVisitDate = item.Next_Visit;
+                            item.CalculatedLastVisitDate = item.Last_Visit;
+
+                            item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
+                            if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
+                            {
+                                item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
+                            }
+
+                            // S
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedLastVisitDate != null ? item.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                            columnIndex++;
+                            // T
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
                             columnIndex++;
 
-                        } else
-                        {
-                            // T
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Refrigerant_Name ?? String.Empty;
-                            columnIndex++;
-                            // U
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Refrigerant_Volume;
-                            columnIndex++;
-                            // V
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Cooling_Performance ?? String.Empty;
-                            columnIndex++;
-                            // W
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Heat_Performance ?? String.Empty;
-                            columnIndex++;
+                            if (equipmenntAsMachine)
+                            {
+                                // U
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Pnr;
+                                columnIndex++;
+                                // V
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Category_Name ?? String.Empty;
+                                columnIndex++;
+                                // W
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Model_Details ?? String.Empty;
+                                columnIndex++;
+                                // X
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Location ?? String.Empty;
+                                columnIndex++;
+                                // Y
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.HourMeter;
+                                columnIndex++;
+                                // Z
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
+                                columnIndex++;
+                                // AA
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
+                                columnIndex++;
                             
-                            // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.GWP;
-                            // columnIndex++;
-                            // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.CO2;
-                            // columnIndex++;
-                            // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Leak_Check;
-                            // columnIndex++;
-                            // X
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Warrenty_Due != null ? equipmentObj.Warrenty_Due.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            columnIndex++;
-                            // Y
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Install_Date != null ? equipmentObj.Install_Date.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            columnIndex++;
-                            // Z
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.LeakInterval;
-                            columnIndex++;
-                            // AA
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Unit_Placement ?? String.Empty;
-                            columnIndex++;
-                            // AB
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsServiceAgreement ?? false;
-                            columnIndex++;
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Responsible_Id;
+                                //columnIndex++;
+                                // AB
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.DeactivateNotification ?? false;
+                                columnIndex++;
+
+                            }
+                            else
+                            {
+                                EquipmentRefrigerantDetail equipmentRefrigerentDetailRow = null;
+
+                                string refrigenrentName = string.Empty;
+
+                                if (equipmentRefrigerentDetails.Any())
+                                {
+                                    equipmentRefrigerentDetailRow = equipmentRefrigerentDetails[i];
+                                    if (equipmentRefrigerentDetailRow != null)
+                                    {
+                                        var refrigerentObj = allRefrigerents.FirstOrDefault(x => x.Id == equipmentRefrigerentDetailRow.Refrigerant_Id);
+                                        if (refrigerentObj != null)
+                                        {
+                                            refrigenrentName = refrigerentObj.Name;
+                                        }
+                                    }
+                                }
+
+                                // U
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigenrentName;
+                                columnIndex++;
+                                // V
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (equipmentRefrigerentDetailRow?.Refrigerant_Volume ?? 0);
+                                columnIndex++;
+                                // W
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.Cooling_Performance ?? String.Empty;
+                                columnIndex++;
+                                // X
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.Heat_Performance ?? String.Empty;
+                                columnIndex++;
+                                // Y
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.GWP;
+                                columnIndex++;
+                                // Z
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.CO2;
+                                columnIndex++;
+                                // AA
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.LDS;
+                                columnIndex++;
+                                // AB
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.HLS;
+                                columnIndex++;
+                                // AC
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Warrenty_Due != null ? equipmentObj.Warrenty_Due.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                columnIndex++;
+                                // AD
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Install_Date != null ? equipmentObj.Install_Date.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                columnIndex++;
+                                // AE
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.LeakInterval;
+                                columnIndex++;
+                                // AF
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Unit_Placement ?? String.Empty;
+                                columnIndex++;
+                                // AG
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsServiceAgreement ?? false;
+                                columnIndex++;
+                            }
                         }
+
                     }
 
                 }

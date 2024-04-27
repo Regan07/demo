@@ -15,6 +15,24 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class EquipmentSearchByBarCodeModel
+    {
+        public string Term { get; set; }
+    }
+
+    public class EquipmentWithRefrigerentDetail : Equipment
+    {
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
+    }
+
+
     public class EquipmentViewWithBuilding : Equipment
     {
         public Building Building { get; set; }
@@ -27,6 +45,7 @@ namespace Avalia.Urdal.BLL.Models
         public int EquipmentInspectionId { get; set; }
         public string Model_Name { get; set; }
         public string Fabricate_Name { get; set; }
+        public string CustomerEmail { get; set; }
     }
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel

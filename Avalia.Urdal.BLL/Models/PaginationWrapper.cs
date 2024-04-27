@@ -51,6 +51,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ProjectIds { get; set; }
         public List<int> Department_Ids { get; set; }
         public List<int> Status { get; set; }
+        public List<int> Standard { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
         public bool OnlyUnAssignedOrders { get; set; }
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int Module { get; set; }
         public int Module_Record_Id { get; set; }
+        public int? CustomerId { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
         public List<int> Created_By { get; set; }

@@ -281,6 +281,11 @@ namespace Avalia.Urdal.API.Controllers
                 if ((oldObj.AssignedTo != newObjClone.AssignedTo)
                     || (oldObj.DueDate != newObjClone.DueDate))
                 {
+                    if ((oldObj.AssignedTo != newObjClone.AssignedTo))
+                    {
+                        await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
+                    }
+
                     var dbName = _authServices.GetDbName();
                     await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                 }

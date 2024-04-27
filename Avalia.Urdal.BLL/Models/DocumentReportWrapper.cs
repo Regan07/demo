@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? RecordId { get; set; }
         public string Title { get; set; }
         public string SharepointId { get; set; }
+        public string AzurePath { get; set; }
         public bool UploadToDms { get; set; }
     }
 }

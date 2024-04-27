@@ -48,8 +48,14 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
             services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
 
+            services.AddScoped<IDBRepository<OpenDocument>, DBRepository<OpenDocument>>();
+            services.AddScoped<IPDOData<OpenDocument>, PDOData<OpenDocument>>();
+
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
+
+            services.AddScoped<IDBRepository<UserSignature>, DBRepository<UserSignature>>();
+            services.AddScoped<IPDOData<UserSignature>, PDOData<UserSignature>>();
 
             services.AddScoped<IDBRepository<ProductionProductUsage>, DBRepository<ProductionProductUsage>>();
             services.AddScoped<IPDOData<ProductionProductUsage>, PDOData<ProductionProductUsage>>();
@@ -924,6 +930,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OwnSmtpConfiguration>, DBRepository<OwnSmtpConfiguration>>();
             services.AddScoped<IPDOData<OwnSmtpConfiguration>, PDOData<OwnSmtpConfiguration>>();
+
+            services.AddScoped<IDBRepository<CostAccount>, DBRepository<CostAccount>>();
+            services.AddScoped<IPDOData<CostAccount>, PDOData<CostAccount>>();
+
         }
     }
 }

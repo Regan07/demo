@@ -33,5 +33,8 @@ namespace Avalia.Urdal.DTO
         public int? VatCode { get; set; }
         public int? Product_Id { get; set; }
         public int? SaleAccountNumber { get; set; }
+
+        public int? CostAccountId { get; set; }
+        public int? CostAccountNumber { get; set; }
     }
 }

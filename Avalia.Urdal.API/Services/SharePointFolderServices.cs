@@ -825,6 +825,8 @@ namespace Avalia.Urdal.API.Services
             {
                 var oldFolderName = spFolderObj.Name;
 
+                newFolderName = CommonHelper.getSafeName(newFolderName);
+
                 var isFolderRenameNeeded = oldFolderName != newFolderName;
                 if (isFolderRenameNeeded)
                 {

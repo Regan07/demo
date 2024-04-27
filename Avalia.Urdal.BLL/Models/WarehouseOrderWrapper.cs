@@ -147,6 +147,7 @@ namespace Avalia.Urdal.BLL.Models
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }

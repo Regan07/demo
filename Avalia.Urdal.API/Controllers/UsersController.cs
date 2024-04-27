@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository,
+            IDBRepository<UserSignature> userSignatureRepository,
             IUserServices userServices
             )
         {
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
+            _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
         }
 
@@ -280,14 +283,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
-        public async Task<ActionResult<User>> Get(int id)
+        public async Task<ActionResult<UserWithSignature>> Get(
+            [FromServices] IDBRepository<UserSignature> userSignatureRepository,
+            int id)
         {
             var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
-                return obj;
+
+                UserWithSignature userWithSignature = JsonConvert.DeserializeObject<UserWithSignature>(JsonConvert.SerializeObject(obj));
+
+                var userSignature = await userSignatureRepository.GetSingle(x => x.UserId == obj.Id);
+
+                if (userSignature != null)
+                {
+                    userWithSignature.UserSignature = userSignature.Signature;
+                }
+
+                return userWithSignature;
             }
             else
             {
@@ -349,69 +364,69 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost]
-        [Route("reset_password")]
-        public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
-            if (obj != null)
-            {
-                obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
-                await _userServices.Update(obj, new Dictionary<string, object>());
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //[HttpPost]
+        //[Route("reset_password")]
+        //public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
+        //{
+        //    var obj = await _commonManipulations.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
+        //    if (obj != null)
+        //    {
+        //        obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
+        //        await _userServices.Update(obj, new Dictionary<string, object>());
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        [HttpPost]
-        [Route("send_reset_password_link/{id}")]
-        public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
-        {
-            var userObj = await _commonManipulations.GetById(id);
-            if (userObj != null)
-            {
-                var otp = CommonHelper.GenerateCode();
-                userObj.Password = otp;
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[HttpPost]
+        //[Route("send_reset_password_link/{id}")]
+        //public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
+        //{
+        //    var userObj = await _commonManipulations.GetById(id);
+        //    if (userObj != null)
+        //    {
+        //        var otp = CommonHelper.GenerateCode();
+        //        userObj.Password = otp;
 
-                await _userServices.Update(userObj, new Dictionary<string, object>());
+        //        await _userServices.Update(userObj, new Dictionary<string, object>());
 
-                await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //        await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
-        [HttpPost]
-        [Route("forgot_password")]
-        public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
-        {
-            var userObj = await _commonManipulations.GetSingle(x => x.Email != null && x.Email.Equals(email));
-            if (userObj != null)
-            {
-                var otp = CommonHelper.GenerateCode();
-                userObj.Password = otp;
+        //[HttpPost]
+        //[Route("forgot_password")]
+        //public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
+        //{
+        //    var userObj = await _commonManipulations.GetSingle(x => x.Email != null && x.Email.Equals(email));
+        //    if (userObj != null)
+        //    {
+        //        var otp = CommonHelper.GenerateCode();
+        //        userObj.Password = otp;
 
-                await _userServices.Update(userObj, new Dictionary<string, object>());
-                string link = _configuration["PasswordSetLink"];
-                if (fromPwa)
-                {
-                    link = _configuration["PWA_PasswordSetLink"];
-                }
-                await SendPasswordSetLink(userObj, link);
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //        await _userServices.Update(userObj, new Dictionary<string, object>());
+        //        string link = _configuration["PasswordSetLink"];
+        //        if (fromPwa)
+        //        {
+        //            link = _configuration["PWA_PasswordSetLink"];
+        //        }
+        //        await SendPasswordSetLink(userObj, link);
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
         [HttpPost]
         [Route("query")]
@@ -486,6 +501,29 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task<UserSignature> SyncUserSignature(User user, string signature)
+        {
+            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
+
+            if (userSignature != null)
+            {
+                userSignature.Signature = signature;
+
+                userSignature = await _userSignatureRepository.Update(userSignature);
+
+            } else
+            {
+                if (!string.IsNullOrEmpty(signature))
+                {
+                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature };
+
+                    userSignature = await _userSignatureRepository.Add(userSignature);
+                }
+            }
+
+            return userSignature;
+        }
+
         private async Task<User> SyncEmployeeFolder(User userObj)
         {
             if (string.IsNullOrEmpty(userObj.SharePoint_Id))
@@ -509,6 +547,26 @@ namespace Avalia.Urdal.API.Controllers
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost("save_signature/{userid}")]
+        public async Task<ActionResult<UserSignature>> SaveSign(int userid, [FromBody] UserSignature model)
+        {
+            var obj = await _userServices.GetById(userid);
+            if (obj != null)
+            {
+                var signature = model.Signature;
+                model.UserId = obj.Id;
+
+                var userSignature = await SyncUserSignature(obj, signature);
+
+                return userSignature;
             }
             else
             {
@@ -546,29 +604,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private async Task SendPasswordSetLink(User user, string passwordSettingLink)
-        {
-            if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
-            {
-                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
-                string body;
-                //Read License template file 
-                using (var sr = new StreamReader(templateFile))
-                {
-                    body = sr.ReadToEnd();
-                }
-                body = body.Replace("{{name}}", $"{user.Name}");
-                body = body.Replace("{{username}}", user.UserName);
-                string link = passwordSettingLink;
-                link = $"{link}?token={user.Password}";
-                body = body.Replace("{{link}}", link);
+        //private async Task SendPasswordSetLink(User user, string passwordSettingLink)
+        //{
+        //    if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
+        //    {
+        //        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+        //        string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
+        //        string body;
+        //        //Read License template file 
+        //        using (var sr = new StreamReader(templateFile))
+        //        {
+        //            body = sr.ReadToEnd();
+        //        }
+        //        body = body.Replace("{{name}}", $"{user.Name}");
+        //        body = body.Replace("{{username}}", user.UserName);
+        //        string link = passwordSettingLink;
+        //        link = $"{link}?token={user.Password}";
+        //        body = body.Replace("{{link}}", link);
 
-                List<string> to = new List<string> { user.Email };
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
+        //        List<string> to = new List<string> { user.Email };
+        //        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
 
-            }
-        }
+        //    }
+        //}
 
         [HttpPost]
         [Route("send_sms")]

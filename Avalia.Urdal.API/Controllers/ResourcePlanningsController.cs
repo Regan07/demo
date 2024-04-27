@@ -75,8 +75,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            string[] array = JsonConvert.DeserializeObject<string[]>(systemConfiguration.EnabledModules);
-            var isOrdersEnabled = array.Contains("orders");
+            List<string> enabledModules = new List<string>();
+            if(systemConfiguration != null && !string.IsNullOrEmpty(systemConfiguration.EnabledModules))
+            {
+                enabledModules = JsonConvert.DeserializeObject<List<string>>(systemConfiguration.EnabledModules);
+            }
+            var isOrdersEnabled = enabledModules.Contains("orders");
 
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();

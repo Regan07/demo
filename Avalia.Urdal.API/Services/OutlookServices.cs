@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository;
+        private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
         public OutlookServices(
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<Lead> leadRepository,
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
+                                IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
                                 ISharePointTokenServices sharePointTokenServices)
         {
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
+            _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
         }
 
@@ -437,6 +440,19 @@ namespace Avalia.Urdal.API.Services
             if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
             if (haveOutlookEventSync)
             {
+                bool syncToOutlook = false;
+                var appointmentTypeObj = await _calendarMeetingTypeRepository.GetSingle(x => x.Id == (appointment.Type ?? 0));
+                if(appointmentTypeObj != null)
+                {
+                    syncToOutlook = appointmentTypeObj.SyncToOutlook ?? false;
+                }
+
+                if(!syncToOutlook)
+                {
+                    //if the meeting type is not set with synctooutlook = true, then dont sync it
+                    return;
+                }
+
                 var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
                 TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
                 if (isDelete)

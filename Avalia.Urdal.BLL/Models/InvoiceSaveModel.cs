@@ -23,6 +23,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         public bool keep_for_further_invoicing { get; set; }
         public bool delete_only_parent_row { get; set; }
+        public bool delete_fixed_row_with_content { get; set; }
     }
     public class InvoicePreviewModal
     {

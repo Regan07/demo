@@ -870,6 +870,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the UserSignature table.
+    /// </summary>
+    [Table("UserSignature", Schema = "dbo")]
+    public partial class UserSignature
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Signature { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the Appointment table.
     /// </summary>
     [Table("Appointment", Schema = "dbo")]
@@ -1162,6 +1176,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual string CostAccountNumber { get; set; }
     }
 
     /// <summary>
@@ -1558,6 +1573,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UseOwnSmtp { get; set; }
         public virtual string EnabledModules { get; set; }
         public virtual string InspectionBy { get; set; }
+        public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
+        public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
+        public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
     }
 
     /// <summary>
@@ -2150,9 +2168,6 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? CostEarning_Percentage { get; set; }
-
         public virtual bool? Is_Excluded_From_Invoice { get; set; }
         public virtual bool? StockAdjusted { get; set; }
         public virtual bool? IsFreight { get; set; }
@@ -2198,6 +2213,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaddingIndex { get; set; }
         public virtual int? AlignIndex { get; set; }
         public virtual string ZoneValue { get; set; }
+        public virtual decimal? CostEarning_Percentage { get; set; }
+        public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual int? CostAccountId { get; set; }
 
     }
 
@@ -2254,6 +2273,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? SyncToOutlook { get; set; }
     }
 
     /// <summary>
@@ -2334,6 +2354,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+
+        public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -2567,6 +2590,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int FacilityAddress { get; set; }
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
+        public virtual int? CurrencyId { get; set; }
     }
 
     /// <summary>
@@ -2704,6 +2728,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
+        public virtual bool? IsFixedPriceOffer { get; set; }
     }
 
     /// <summary>
@@ -3136,6 +3161,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+        public virtual bool? IsFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -3274,6 +3300,8 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
+
+        public virtual bool? IsFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -4659,6 +4687,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? CircleCount { get; set; }
     }
 
     /// <summary>
@@ -5137,6 +5166,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Cordel_Id { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -5468,6 +5499,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderOverviewId { get; set; }
         public virtual bool? IsAddedToStandardInvoice { get; set; }
         public virtual int? AkontoInvoiceItemId { get; set; }
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -5485,6 +5517,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string BankAccountCode { get; set; }
     }
 
     /// <summary>
@@ -5837,6 +5870,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTerm { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
         public virtual int? Parent_Invoice_Id { get; set; }
+        public virtual bool? IsFixedPriceOrder { get; set; }
         public virtual int? DepartmentId { get; set; }
     }
 
@@ -6049,6 +6083,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Created_By { get; set; }
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
+        public virtual bool? NameEdited { get; set; }
     }
 
     /// <summary>
@@ -6229,6 +6264,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
         public virtual int? OfferId { get; set; }
+
+        public string ReminderHangfireJobId { get; set; }
+        public bool? IsReminderSent { get; set; }
     }
 
     /// <summary>
@@ -6532,6 +6570,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AdditionalTaxRateProductId { get; set; }
         public virtual string StandardOfferText { get; set; }
         public virtual bool? IsEquipmentCreated { get; set; }
+
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -6979,7 +7019,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual bool? ShowAsIframe { get; set; }
+        public virtual bool? DontOpenInEdge { get; set; }
         public virtual int? ModuleId { get; set; }
+        public virtual bool? ShowOnSeperateTab { get; set; }
     }
 
     /// <summary>
@@ -7194,6 +7236,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Leak_Check { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
     }
 
     /// <summary>
@@ -7312,9 +7360,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
-        public virtual int? DefectCounts { get; set; }
-        public virtual int? DefectsApproved { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? Defect1TotalCount { get; set; }
+        public virtual int? Defect2TotalCount { get; set; }
+        public virtual int? DefectCounts { get; set; } // Defects3TotalCount
+        public virtual int? DefectsApproved { get; set; }
+        public virtual bool? Is_Approved { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.
@@ -7336,5 +7387,40 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Receipients { get; set; }
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
+        public virtual string DefectsCount { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OpenDocument table.
+    /// </summary>
+    [Table("OpenDocument", Schema = "dbo")]
+    public partial class OpenDocument
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzurePath { get; set; }
+        public virtual bool? ShowInCustomerPortal { get; set; }
+        public virtual bool? ShowInPublic { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("CostAccount", Schema = "dbo")]
+    public partial class CostAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AccountNumber { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
+        public virtual string RelatedVatCodes { get; set; }
     }
 }

@@ -170,6 +170,9 @@ namespace Avalia.Urdal.DTO
         public decimal? SupplierPrice { get; set; }
         public string SalesAccountName { get; set; }
         public string SalesAccountNumber { get; set; }
+        public int? CostAccountId { get; set; }
+        public string CostAccountNumber { get; set; }
+        public string CostAccountName { get; set; }
     }
 
     public class ProductEarningAndDiscount

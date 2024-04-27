@@ -862,6 +862,9 @@ namespace Avalia.Urdal.API.Controllers
                 checklistStatus = paginationRequest.Status;
             }
             parameters.Add("@status", checklistStatus);
+
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            
             parameters.Add("@module", paginationRequest.Module);
 
             // Module Record Id 

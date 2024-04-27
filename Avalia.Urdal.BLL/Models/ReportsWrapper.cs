@@ -91,6 +91,9 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTill { get; set; }
         public List<int> SaleAccountIds { get; set; }
+        public List<int> PowerOfficeDepartmentCodeIds { get; set; }
+        public bool? GroupByDepartment { get; set; }
+        public bool? SplitByInvoice { get; set; }
     }
 
     public class OrderOverviewSaleReportShareModel : OrderOverviewSaleReportRequest

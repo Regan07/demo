@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
+        public const string IS_CUSTOMER_USER = "is_customer_user";
         public const string AVAILABLE_TENANTS = "available_tenants";
         public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
         public const string IS_EXTERNAL_EMPLOYEE = "is_external_employee";
@@ -390,6 +391,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER = 5;
         public const int INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE = 6;
         public const int INVOICE_PDF_TEMPLATE_ANDHEIM = 7;
+        public const int INVOICE_PDF_TEMPLATE_TERMOTEAM = 8;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -402,6 +404,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string INSPECTION_STATUS_APPROVED = "approved";
         public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
         public const string INSPECTION_STATUS_OVERDUE = "overdue";
+        public const string INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS = "repaired_approved_with_remarks";
 
         // Inspection history type
         public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";

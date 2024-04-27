@@ -2261,25 +2261,27 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                if (string.IsNullOrEmpty(obj.Tripletex_Id))
-                {
-                    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
-                    if (workType != null)
-                    {
-                        obj.Tripletex_Id = workType.id.ToString();
-                        obj.Tripletex_Url = workType.url;
-                    }
-                }
-                else
-                {
-                    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
-                    if (workType != null && string.IsNullOrEmpty(obj.Tripletex_Id))
-                    {
-                        obj.Tripletex_Id = workType.id.ToString();
-                        obj.Tripletex_Url = workType.url;
-                        obj = await _workTypesRepository.Update(obj);
-                    }
-                }
+                //27.094.2024 - commenting this out since it is not needed as of now and was creating issues for Andheim
+
+                //if (string.IsNullOrEmpty(obj.Tripletex_Id))
+                //{
+                //    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
+                //    if (workType != null)
+                //    {
+                //        obj.Tripletex_Id = workType.id.ToString();
+                //        obj.Tripletex_Url = workType.url;
+                //    }
+                //}
+                //else
+                //{
+                //    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
+                //    if (workType != null && string.IsNullOrEmpty(obj.Tripletex_Id))
+                //    {
+                //        obj.Tripletex_Id = workType.id.ToString();
+                //        obj.Tripletex_Url = workType.url;
+                //        obj = await _workTypesRepository.Update(obj);
+                //    }
+                //}
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {

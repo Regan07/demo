@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -360,10 +362,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_supplierproducts_packages")]
         public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
-            string search_term, int warehouseId,
+            string search_term, int warehouseId, int warehouseOrderId,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
-            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository
+            [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseOrdersRepository,
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] ICurrencyServices currencyServices,
+            [FromServices] IDBRepository<CurrencyList> _currencyListManipulations,
+            [FromServices] IDBRepository<Currency> currenciesRepository
             )
         {
             
@@ -374,12 +381,70 @@ namespace Avalia.Urdal.API.Controllers
 
             if (supplierProductPackages != null && supplierProductPackages.Any())
             {
+                var listOfCurrencies = await currenciesRepository.GetAll();
+                int supplierCurrencyId = 0;
+                if(warehouseOrderId != 0)
+                {
+                    var warehouseObj = await warehouseOrdersRepository.GetById(warehouseOrderId);
+                    if(warehouseObj != null && warehouseObj.CurrencyId != null && warehouseObj.CurrencyId != 0)
+                    {
+                        supplierCurrencyId = (int)warehouseObj.CurrencyId;
+                    }
+                }
+                if(supplierCurrencyId == 0)
+                {
+                    //if the supplier currency id is still empty, then take from the supplier
+                    var supplierObj = await customerRepository.GetById(supplierid);
+                    if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
+                    {
+                        supplierCurrencyId = (int)supplierObj.CurrencyId;
+                    }
+                }
+                if(supplierCurrencyId == 0)
+                {
+                    //if supplier currency is still emptpy, then take the default currency of the tenant
+                    var defaultCurrencyName = await currencyServices.GetDefaultCurrency();
+                    var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
+                    if (defaultCurrencyObj != null)
+                    {
+                        supplierCurrencyId = defaultCurrencyObj.Id;
+                    }
+                }
+                
                 var productIds = supplierProductPackages.Select(p => p.ProductId).ToList();
                 var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId && productIds.Contains(x.ProductId));
                 var productUnitMatrices = await unitMatrixRepository.GetMultiple(x => productIds.Contains(x.ProductId ?? 0));
 
                 foreach(var supplierProductPackage in supplierProductPackages) 
                 {
+
+                    if(supplierProductPackage.SupplierCurrencyId != null && supplierProductPackage.SupplierCurrencyId != 0 && 
+                        supplierCurrencyId != supplierProductPackage.SupplierCurrencyId)
+                    {
+                        //if the product's currency is different then do the conversion
+                        decimal supplierOrderExchangeRate = 0;
+                        {
+                            var currencies = listOfCurrencies.Where(x => x.CurrencyId == supplierCurrencyId);
+                            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                            if (currencyExchangeRate != null)
+                            {
+                                supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                            }
+                        }
+
+                        if(supplierOrderExchangeRate == 0)
+                        {
+                            supplierOrderExchangeRate = 1;
+                        }
+
+                        var netPrice = supplierProductPackage.CostPriceNOK ?? 0;
+                        netPrice /= supplierOrderExchangeRate;
+
+                        netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                        supplierProductPackage.Discounted = netPrice;
+                    }
+
                     var unitObj = productUnitMatrices.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId && x.IsSupplier == true);
                     if (unitObj != null)
                     {
@@ -396,7 +461,6 @@ namespace Avalia.Urdal.API.Controllers
                         supplierProductPackage.UnitId = unitObj.UnitId;
                         supplierProductPackage.UnitQty = unitObj.Qty;
                         supplierProductPackage.UnitMatrixId = unitObj.Id;
-
                     }
                 }
             }

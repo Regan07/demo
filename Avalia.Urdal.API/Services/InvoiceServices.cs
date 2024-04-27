@@ -634,6 +634,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Is_Hour_Or_UsedProduct = true;
             invoiceItem.Invoice_Id = invoice.Id;
             invoiceItem.SaleAccountId = item.SaleAccountId;
+            invoiceItem.CostAccountId = item.CostAccountId;
             invoiceItem.VatCode = item.VatCode;
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
@@ -1156,6 +1157,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+
+                    if(shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                    {
+                        shouldSetOrderToInvoiced = false;
+                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        if(!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
+                        {
+                            shouldSetOrderToInvoiced = true;
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
@@ -1291,6 +1304,19 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+
+                    var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+
+                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                    {
+                        shouldSetOrderToInvoiced = false;
+                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
+                        {
+                            shouldSetOrderToInvoiced = true;
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
@@ -2114,51 +2140,59 @@ namespace Avalia.Urdal.API.Services
 
                 row++;
                 var columnIndex = 0;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.projectLeader", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey(havingProjectModule ? "message.layout.order" : "message.layout.project", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoicedDate", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.duedate", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.totalExVat", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG%";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 columnIndex = columnIndex + 1;
+                
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
 
                 foreach (var item in records)
                 {
                     row++;
                     columnIndex = 0;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : $"({draftTypeTranslationText})";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProjectLead_Name;
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
@@ -2231,8 +2265,8 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
 
 
-                worksheet.Cells[$"H{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"I{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
+                worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {

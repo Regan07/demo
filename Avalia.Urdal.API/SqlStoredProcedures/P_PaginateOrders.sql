@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateOrders]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateOrders]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -9,8 +9,10 @@
     @responsibleid  NVARCHAR(max),
 	@projectleadid int,
     @typeIds NVARCHAR(max),
+    @standardIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
-	@ProjectLeadDepartmentIds NVARCHAR(max),
+	@departmentIds NVARCHAR(max),
+	--@ProjectLeadDepartmentIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
 	@fromdate NVARCHAR(50),
     @tilldate NVARCHAR(50),
@@ -110,11 +112,15 @@ BEGIN
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
-					AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
-								INTERSECT 
-								SELECT value FROM OPENJSON(ProjectLead.DepartmentIds)) AS common_values) > 0)) -- ProjectLeadDepartment filter
+					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
+					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
+
+					--			INTERSECT 
+
+					--			SELECT value FROM OPENJSON(ProjectLead.DepartmentIds)) AS common_values) > 0)) -- ProjectLeadDepartment filter
 					AND (@typeIds = '''' OR ([Order].Type_Id IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter
-					AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
+					AND (@standardIds = '''' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
+                    AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 					-- 20233 my order should return only ongoing (stateId: 2) orders
 					AND (@myOrderOnly = 0 
@@ -181,7 +187,8 @@ BEGIN
 			[Customer].Name AS CustomerName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
-			ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
+			--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
+			[Order].DepartmentId,
             [Order].Responsible_Id,
 			Responsible.Initial AS ResponsibleName,
             [Order].SharePoint_Id,
@@ -197,6 +204,7 @@ BEGIN
             [Order].DeliveryTerm,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
+			[Department].Name AS DepartmentName,
 			[Order].Description,
 			[Order].Tasks_Performed,
 			[Order].Participant,
@@ -243,6 +251,7 @@ BEGIN
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
+				LEFT JOIN [dbo].[Department] ON [Department].Id = [Order].DepartmentId
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
 				LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = [Order].ProjectAddressId
@@ -268,9 +277,11 @@ BEGIN
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadid int, @ProjectLeadDepartmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), 
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max),
+         @projectleadid int,  @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max), 
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, @myOrderOnly int, @projectaddressid int, @unAssignedOrderOnly int, @havingSupplierInvoicesOnly int',
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadid, @ProjectLeadDepartmentIds, @typeIds, @projectIds, @status, 
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid,
+		@projectleadid, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, @myOrderOnly, @projectaddressid, @unAssignedOrderOnly, @havingSupplierInvoicesOnly;
 	
 

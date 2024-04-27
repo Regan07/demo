@@ -29,6 +29,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Serial_Number { get; set; }
 
+        public int? Is_My_Order { get; set; } // 1-myorder, 2-unassigned,
+        public int? Is_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int Is_My_Order_Or_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int? NewSupplierInvoicesCount { get; set; }
 

@@ -14,6 +14,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -24,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly IDBRepository<OpenDocument> _openDocumentsRepository;
 
 
         private string _field_Name = "FileLeafRef";
@@ -32,7 +34,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IGraphAPIConfiguration graphAPIConfiguration,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
-            IDBRepository<SharePointSetting> sharePointSettingRepository
+            IDBRepository<SharePointSetting> sharePointSettingRepository,
+            IDBRepository<OpenDocument> openDocumentsRepository
             )
         {
             _logger = logger;
@@ -40,6 +43,7 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
+            _openDocumentsRepository = openDocumentsRepository;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -412,11 +416,15 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
             var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
-            var items = result.Where(x => x.File != null);
-            if (items != null)
+            var sharePointItems = result.Where(x => x.File != null);
+            if (sharePointItems != null)
             {
-                foreach (var item in items)
+                var sharepointIds = sharePointDocuments.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+                foreach (var item in sharePointItems)
                 {
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.SharePointId) && x.SharePointId == item.Id);
+
                     if (item.File != null)
                     {
                         SharePointDocument document = new SharePointDocument();
@@ -430,10 +438,18 @@ namespace Avalia.Urdal.API.Services
                         document.Path = item.WebUrl;
                         document.WebUrl = item.WebUrl;
                         document.Properties = new List<SharePointProperty>();
+
+                        if (openDocumentObj != null)
+                        {
+                            document.ShowInPublic = openDocumentObj.ShowInPublic;
+                            document.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        }
+
                         sharePointDocuments.Add(document);
                     }
                 }
             }
+            
             return sharePointDocuments;
         }
 
@@ -443,6 +459,9 @@ namespace Avalia.Urdal.API.Services
             var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parentId].Children.Request().GetAsync();
             if (items != null)
             {
+                var sharepointIds = sharePointDocuments.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
                 foreach (var item in items)
                 {
 
@@ -587,7 +606,8 @@ namespace Avalia.Urdal.API.Services
 
             var queryOptions = new List<QueryOption>()
             {
-                new QueryOption("expand", "listItem")
+                new QueryOption("expand", "listItem"),
+                new QueryOption("expand", "thumbnails")
             };
 
 
@@ -602,7 +622,7 @@ namespace Avalia.Urdal.API.Services
 
             if (items != null)
             {
-                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, items, properties));
+                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(items, properties));
                 if (items.NextPageRequest != null)
                 {
                     bool isNextPageAvailable = true;
@@ -614,7 +634,7 @@ namespace Avalia.Urdal.API.Services
                     while (isNextPageAvailable)
                     {
                         var nextPageItems = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
-                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, nextPageItems, properties));
+                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(nextPageItems, properties));
 
                         if (nextPageItems.NextPageRequest == null)
                         {
@@ -631,10 +651,33 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
+
+            if (sharePointItems != null && sharePointItems.Any())
+            {
+                var sharepointIds = sharePointItems.Select(x => x.Id).ToList();
+                var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
+                foreach (var sharePointItem in sharePointItems)
+                {
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.SharePointId) && x.SharePointId == sharePointItem.Id);
+                    if (openDocumentObj != null)
+                    {
+                        sharePointItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                        sharePointItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                    }
+                }
+
+                if (_authServices.IsCustomerUser())
+                {
+                    sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                }
+            }
+
             return sharePointItems;
         }
 
-        private List<SharePointItem> constructSharePointItemsFromDriveCollection(SharePointInitializeModel init, IDriveItemChildrenCollectionPage items, List<string> properties)
+        private List<SharePointItem> constructSharePointItemsFromDriveCollection(IDriveItemChildrenCollectionPage items, List<string> properties)
         {
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
             foreach (var item in items)
@@ -643,6 +686,7 @@ namespace Avalia.Urdal.API.Services
                 sharePointItem.Id = item.Id;
                 sharePointItem.Name = item.Name;
                 sharePointItem.WebUrl = item.WebUrl;
+                sharePointItem.Size = item.Size;
 
                 if (item.Folder != null)
                 {
@@ -662,6 +706,27 @@ namespace Avalia.Urdal.API.Services
 
                     //to get thumbnails of the files
                     //var thumbNails = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Thumbnails.Request().GetAsync().Result;
+                }
+
+                if (item.Thumbnails != null && item.Thumbnails.Any())
+                {
+                    var thumbnail = item.Thumbnails.FirstOrDefault();
+                    if (thumbnail != null)
+                    {
+                        sharePointItem.Thumbnail = new SharePointItemThumbnail();
+                        if (thumbnail.Small != null)
+                        {
+                            sharePointItem.Thumbnail.Small = thumbnail.Small.Url;
+                        }
+                        if (thumbnail.Medium != null)
+                        {
+                            sharePointItem.Thumbnail.Medium = thumbnail.Medium.Url;
+                        }
+                        if (thumbnail.Large != null)
+                        {
+                            sharePointItem.Thumbnail.Large = thumbnail.Large.Url;
+                        }
+                    }
                 }
 
                 if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)

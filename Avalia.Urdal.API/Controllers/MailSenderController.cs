@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
+        private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly ISendMailHangfireServices _sendMailHangfireServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
+            IDBRepository<LeadHistory> leadHistoryRepo,
             ISendMailHangfireServices sendMailHangfireServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadRepo = leadRepo;
             _customerRepository = customerRepository;
             _orderRepository = orderRepository;
+            _leadHistoryRepo = leadHistoryRepo;
             _equipmentRepository = equipmentRepository;
             _mailSentHistoryRepo = mailSentHistoryRepo;
             _sendMailHangfireServices = sendMailHangfireServices;
@@ -94,6 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
 
                 Dictionary<int, int> historyPairs = new Dictionary<int, int>();
+                
 
                 if (share.RecordIds != null && share.RecordIds.Any())
                 {
@@ -120,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
-        }
+        } 
 
         private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds)
         {
@@ -128,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
             if (moduleId == (int)ModuleIdConstants.CUSTOMER)
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
-                foreach (var record in records)
+                foreach(var record in records)
                 {
                     var recpient = new ModuleReceordAndRecepients()
                     {
@@ -319,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
                             //log the mail sent history
-                            await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, mailId, 0);
+                            mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, mailId, 0);
                         }
                     }
                 }
@@ -330,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (share.ModuleId > 0 && share.RecordId > 0)
                     {
                         //log the mail sent history
-                        await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, mailId, 0);
+                        mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, mailId, 0);
                     }
                 }
             }
@@ -345,6 +349,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         obj.LastMailSentAt = DateTime.Now;
                         await _customerRepository.Update(obj);
+
                     }
                 }
                 else if (share.ModuleId == (int)ModuleIdConstants.LEAD)
@@ -361,12 +366,29 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         updateDataModel.LastMailSentAt = DateTime.Now;
+
+                        await addLeadHistoryWithCommnets(share.RecordId, mailSentHistory.Id, toAddress);
+
                         await _leadRepo.Update(obj);
                     }
                 }
             }
 
             return mailSentHistory;
+        }
+
+        private async Task addLeadHistoryWithCommnets(int leadId, int mailSentHistoryId, List<string> to)
+        {
+            string toAddress = string.Join(",", to);
+            LeadHistory leadHistory = new LeadHistory();
+            leadHistory.LeadId = leadId;
+            leadHistory.Comments = $"Epost sendt til {toAddress}";
+            leadHistory.Content = string.Empty;
+            leadHistory.Type = "MAIL";
+            leadHistory.MailSentId = mailSentHistoryId;
+            leadHistory.CreatedOn = DateTime.Now;
+            leadHistory.CreatedBy = _authServices.GetUserId();
+            await _leadHistoryRepo.Add(leadHistory);
         }
 
         [HttpPost]

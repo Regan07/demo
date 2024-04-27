@@ -40,6 +40,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string SupplierArticleNumber { get; set; }
 
         public int? SaleAccountNumber { get; set; }
+        public int? CostAccountNumber { get; set; }
         public bool? StockItem { get; set; }
         public bool? IsGenerateWIN { get; set; }
         public bool? IsOpenStructure { get; set; }

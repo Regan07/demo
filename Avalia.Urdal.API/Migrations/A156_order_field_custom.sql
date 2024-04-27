@@ -792,6 +792,7 @@ BEGIN
 	Records.Status,
     WorkType.Name AS WorkTypeName,
 	WorkType.Number as WorkTypeNumber,
+	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
 	WorkType.IsOvertime,
     AbsenceType.Name AS AbsenceTypeName,
     [dbo].[User].Name AS EmployeeName,

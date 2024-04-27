@@ -282,6 +282,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", status);
 
+            string standard = string.Empty;
+            if (paginationRequest.Standard != null && paginationRequest.Standard.Any())
+            {
+               standard = JsonConvert.SerializeObject(paginationRequest.Standard);
+            }
+            parameters.Add("@standardIds", standard);
+
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
@@ -953,6 +960,53 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return createdOrderIds;
+        }
+
+        [HttpPost]
+        [Route("set_order_as_fixed_price/{id}")]
+        public async Task<ActionResult<bool>> SetOrderAsFixedPrice(int id, bool is_fixed_price)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if(orderObj != null)
+            {
+                orderObj.IsFixedPriceOrder = is_fixed_price;
+                await _dBRepository.Update(orderObj);
+
+                if (is_fixed_price == true)
+                {
+                    // mark all the products to be included in the package!
+                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    allOrderOverview = allOrderOverview.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
+                    if (allOrderOverview.Any())
+                    {
+                        foreach (var item in allOrderOverview)
+                        {
+                            item.AddToFixedPriceRow = true;
+                            await _orderOverviewRepository.Update(item);
+                        }
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("is_fixedprice_order/{id}")]
+        public async Task<ActionResult<bool>> IsFixedPriceOrder(int id)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                return orderObj.IsFixedPriceOrder == true;
+            }
+            else
+            {
+                return false;
+            }
         }
 
         [HttpGet]
@@ -2055,7 +2109,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (orderOverViewIds != null && orderOverViewIds.Any())
                 {
-                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                                                                                            && (x.Invoice_Id == null || x.Invoice_Id == 0));
                     if (orderOverviews != null && orderOverviews.Any())
                     {
                         order.IncludeSelectedAndExcludeNewOrderlines = true;

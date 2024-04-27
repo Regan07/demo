@@ -118,12 +118,22 @@ namespace Avalia.Urdal.BLL.Models
         public string Mimetype { get; set; }
         public int? Header_Footer_Id { get; set; }
         public List<SharePointProperty> Properties { get; set; }
+        public bool? ShowInCustomerPortal { get; set; }
+        public bool? ShowInPublic { get; set; }
     }
 
     public class SharePointCopyFolderAndDocModel
     {
         public string Id { get; set; }
         public bool IsDocument { get; set; }
+    }
+
+    public class SharePointItemThumbnail
+    {
+        public string Small { get; set; }
+        public string Medium { get; set; }
+        public string Large { get; set; }
+
     }
 
     public class SharePointItem
@@ -142,6 +152,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool Is_Document { get; set; }
         public DateTime? LastModifiedDateTime { get; set; }
         public string ParentFolderId { get; set; }
+        public long? Size { get; set; }
+        public SharePointItemThumbnail Thumbnail { get; set; }
+        public bool? ShowInCustomerPortal { get; set; }
+        public bool? ShowInPublic { get; set; }
     }
 
     public class SharePointDocumentVersion
