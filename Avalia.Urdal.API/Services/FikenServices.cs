@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
 
-        private async Task<FikenConfiguration> getFaikenConfiguration()
+        private async Task<FikenConfiguration> getFikenConfiguration()
         {
             var config = await _faikenConfigRepository.GetSingle(x => x.Id != 0);
 
@@ -265,7 +265,14 @@ namespace Avalia.Urdal.API.Services
                     invoiceComments = invoiceComments.Substring(0, 499);
                 }
                 fikenInvoice.invoiceText = invoiceComments;
-                fikenInvoice.bankAccountCode = "1920:10001";//need to change this
+                string bankAccountCode = "1920:10001";
+                var fikenConfiguration = await getFikenConfiguration();
+                if (!string.IsNullOrEmpty(fikenConfiguration.BankAccountCode))
+                {
+                    bankAccountCode = fikenConfiguration.BankAccountCode;
+                }
+
+                fikenInvoice.bankAccountCode = bankAccountCode;//need to change this
                 if (invoice.Invoice_Date != null)
                 {
                     fikenInvoice.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
@@ -487,7 +494,7 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                var faikenCofigObj = await getFaikenConfiguration();
+                var faikenCofigObj = await getFikenConfiguration();
                 if (faikenCofigObj.ExpiresIn <= DateTime.Now)
                 {
                     var accessTokenResult = await GetAccessTokenFromRefreshToken(faikenCofigObj);

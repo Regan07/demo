@@ -9,6 +9,7 @@ namespace Avalia.Urdal.BLL.Models.Production
         public string OrderName { get; set; }
         public string OrderCustomerName { get; set; }
         public int OccuranceId { get; set; }
+        public bool? SyncToOutlook { get; set; }
     }
 
     public class HasAppointmentUpdate
