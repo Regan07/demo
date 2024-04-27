@@ -31,25 +31,25 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
-                if (!string.IsNullOrEmpty(reportLogoUrl))
-                {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                //if (!string.IsNullOrEmpty(reportLogoUrl))
+                //{
+                //    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
 
-                    if (File.Exists(imagePath))
-                    {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
+                //    if (File.Exists(imagePath))
+                //    {
+                //        var fileInfo = new FileInfo(imagePath);
+                //        Image img = Image.FromFile(imagePath);
 
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                //        decimal height = 100;
+                //        decimal width = (img.Width / img.Height) * height;
+                //        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
 
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
-                    }
-                }
+                //        pic.AdjustPositionAndSize();
+                //        pic.SetPosition(1, 1);
+                //        pic.SetSize((int)width, (int)height);
+                //        row = 5;
+                //    }
+                //}
 
                 //Headers
                 row++;
@@ -84,14 +84,19 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Year;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"B{row}"].Value = item.Month;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"C{row}"].Value = item.Employee_Number;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"D{row}"].Value = item.WorkType_Ext_Salary_Code;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"E{row}"].Value = item.Comments;
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"F{row}"].Value = item.Amount;
                     worksheet.Cells[$"F{row}"].AutoFitColumns();
