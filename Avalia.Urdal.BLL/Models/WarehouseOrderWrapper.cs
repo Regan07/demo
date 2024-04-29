@@ -80,6 +80,12 @@ namespace Avalia.Urdal.BLL.Models
         public List<WarehouseAdjustOrderViewModel> PickedOrders { get; set; }
         public WarehouseAdjustOrderViewModel AdjustOrder { get; set; }
     }
+
+    public class WarehouseDefaultSupplierAndAddress
+    {
+        public string DefaultSupplierName { get; set; }
+        public CustomerAddress DefaultSupplierAddress { get; set; }
+    }
     public class LocationViewModel
     {
         public string Name { get; set; }
