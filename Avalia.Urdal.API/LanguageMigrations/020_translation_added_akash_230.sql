@@ -2630,3 +2630,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integrations', N'bankAccountCode', N'Bank account code', N'Bank account code', N'Bank account code', N'Bank account code')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderResponsible', N'Order responsible', N'Order responsible', N'Order responsible', N'Order responsible')
+END;
