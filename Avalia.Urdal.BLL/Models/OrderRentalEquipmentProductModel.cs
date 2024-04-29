@@ -19,6 +19,12 @@ namespace Avalia.Urdal.BLL.Models
         public decimal InvoiceQty { get; set; }
     }
 
+    public class OrderRentalApprovalListFilterModel
+    {
+        public string SearchTerm { get; set; }
+        public int? OrderResponsibleId { get; set; }
+    }
+
     public class OrderRentalApprovalList
     {
         public DateTime Date { get; set; }
