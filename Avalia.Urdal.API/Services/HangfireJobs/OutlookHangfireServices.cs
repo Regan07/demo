@@ -22,6 +22,7 @@ using Microsoft.Graph;
 using Avalia.Urdal.DTO.Projections;
 using ProcessDrive.Libs.PDOData.Models;
 using Hangfire;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -233,7 +234,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-
                     IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
 
                     IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
@@ -245,7 +245,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
 
                     IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
+                    IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository = new DBRepository<CalendarMeetingType>(_configuration, dbName);
 
+                    CalendarMeetingType defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if(defaultMeetingType == null)
+                    {
+                        defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.Id != 0);
+                    }
 
 
                     TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
@@ -307,7 +313,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
                             if (appointmentObj != null)
                             {
-                                appointmentObj = mapEventToAppointment(tenant, appointmentObj, outlookEvent, systemConfig, userName, users);
+                                appointmentObj = mapEventToAppointment(tenant, appointmentObj, outlookEvent, systemConfig, userName, users, defaultMeetingType);
                                 appointmentObj.UpdatedOn = DateTime.Now;
 
                                 if (refObj.ICalUId != outlookEvent.ICalUId)
@@ -339,7 +345,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                         appointment.CreatedOn = DateTime.Now;
                         appointment.UpdatedOn = DateTime.Now;
-                        appointment = mapEventToAppointment(tenant, appointment, outlookEvent, systemConfig, userName, users);
+                        appointment = mapEventToAppointment(tenant, appointment, outlookEvent, systemConfig, userName, users, defaultMeetingType);
                         appointment = await appointmentRepository.Update(appointment);
 
                         //sync all the recurrences
@@ -547,8 +553,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return order;
         }
 
-        private Appointment mapEventToAppointment(Tenant tenant, Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users)
+        private Appointment mapEventToAppointment(Tenant tenant, Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, 
+            IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users, CalendarMeetingType defaultMeetingType)
         {
+
+            if((appointment.Type == null || appointment.Type == 0) && defaultMeetingType != null)
+            {
+                appointment.Type = defaultMeetingType.Id;
+            }
+
             appointment.Name = eventObj.Subject ?? appointment.Name;
             if (eventObj.Body != null)
             {

@@ -751,7 +751,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         offerEarningAndDiscounts = offerEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
 
-                        if (offerEarningAndDiscounts.Any() || discountWithoutGroupSelected != null)
+                        if (offerEarningAndDiscounts.Any() || discountWithoutGroupSelected != null || earningWithoutGroupSelected != null)
                         {
                             foreach (var product in productSearchModels)
                             {

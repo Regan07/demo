@@ -113,7 +113,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_appointment_view/{id}/{occurenceId}")]
-        public async Task<ActionResult<AppointmentViewModel>> GetAppointmentView(int id, int occurenceId, [FromServices] IMapper mapper)
+        public async Task<ActionResult<AppointmentViewModel>> GetAppointmentView(
+            [FromServices] IDBRepository<CalendarMeetingType> calenderMeetingTypeRepository,
+            int id, int occurenceId, [FromServices] IMapper mapper)
         {
             var appointmentModel = new AppointmentViewModel();
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
@@ -148,6 +150,15 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.MeetingLocation = occurenceObj.MeetingLocation;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
                         appointmentModel.EndAt = occurenceObj.EndDate.Value.ToString("HH:mm");
+                    }
+                }
+
+                if(appointmentModel.Type != null)
+                {
+                    var meetingTypeObj = await calenderMeetingTypeRepository.GetById((int)obj.Type);
+                    if(meetingTypeObj != null)
+                    {
+                        appointmentModel.SyncToOutlook = meetingTypeObj.SyncToOutlook;
                     }
                 }
                 return appointmentModel;

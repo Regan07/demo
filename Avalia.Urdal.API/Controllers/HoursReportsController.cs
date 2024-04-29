@@ -100,6 +100,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("preview_per_employee_for_tripletex_export")]
+        public async Task<ActionResult<List<HourReportsByEmployeeForTripletexExport>>> PreviewPerEmployeeForTripletexExport(OrderHourReportFilter filter)
+        {
+            return await getHourReportsByEmployeeForTripletexExport(filter);
+        }
+
+        [HttpPost]
         [Route("preview_per_customer")]
         public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
         {
@@ -347,6 +354,42 @@ namespace Avalia.Urdal.API.Controllers
             return report;
         }
 
+        private async Task<List<HourReportsByEmployeeForTripletexExport>> getHourReportsByEmployeeForTripletexExport(OrderHourReportFilter filter)
+        {
+            List<HourReportsByEmployeeForTripletexExport> result = new List<HourReportsByEmployeeForTripletexExport>();
+            List<HourReportsByEmployeeForTripletexExport> hourReportsByEmployeeForTripletexExports = new List<HourReportsByEmployeeForTripletexExport>();
+            var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            if (hourRecords != null)
+            {
+                foreach (var hourRecordsPerEmplyee in hourRecords)
+                {
+                    if(hourRecordsPerEmplyee.Orders != null)
+                    {
+                        foreach (var hourRecordPerWorkType in hourRecordsPerEmplyee.Orders)
+                        {
+                            if(hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
+                            {
+                                var groupedByMOnthAndYearList = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month });
+                                foreach (var groupedByMOnthAndYear in groupedByMOnthAndYearList)
+                                {
+                                    HourReportsByEmployeeForTripletexExport hourReportsByEmployeeForTripletexExport = new HourReportsByEmployeeForTripletexExport();
+                                    hourReportsByEmployeeForTripletexExport.EmployeeId = hourRecordsPerEmplyee.EmployeeId;
+                                    hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
+                                    hourReportsByEmployeeForTripletexExport.EmployeeName = hourRecordsPerEmplyee.EmployeeName;
+                                    hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
+                                    hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
+                                    hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
+                                    hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.To_Invoice ?? 0);
+                                    result.Add(hourReportsByEmployeeForTripletexExport);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
         private List<HoursInDetail> SplitAbsenceHours(List<HoursInDetail> hours)
         {
             List<HoursInDetail> results = new List<HoursInDetail>();
@@ -481,8 +524,8 @@ namespace Avalia.Urdal.API.Controllers
             //}
             var hours = await FilterHours(filter);
 
-            var groupedByOrder = hours.GroupBy(x => x.Work_Id);
-            foreach (var item in groupedByOrder)
+            var groupedByCustomer = hours.GroupBy(x => x.CustomerId);
+            foreach (var item in groupedByCustomer)
             {
                 var orderObj = item.FirstOrDefault();
                 if (orderObj != null && orderObj.CustomerId != null && orderObj.CustomerId != 0)
@@ -584,18 +627,20 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportFile;
         }
+
         private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
-            var records = await GetStandardReportResultPerEmployee(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
-            if (filter.ShowOnlySumForTripletex)
+            if (filter.ExportForTripletex)
             {
+                var records = await getHourReportsByEmployeeForTripletexExport(filter);
                 reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl);
             } 
             else
             {
+                var records = await GetStandardReportResultPerEmployee(filter);
                 if (filter.ShowOnlySum)
                 {
                     if (filter.ShowOnlySumWithoutOrders)

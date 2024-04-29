@@ -2273,6 +2273,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? SyncToOutlook { get; set; }
     }
 
     /// <summary>
@@ -5516,6 +5517,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string BankAccountCode { get; set; }
     }
 
     /// <summary>

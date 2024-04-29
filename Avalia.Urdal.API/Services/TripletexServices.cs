@@ -1201,11 +1201,9 @@ namespace Avalia.Urdal.API.Services
 
                 string url = tripletexConfiguration.Api_Url + "/activity";
 
-                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype);
-
                 if (tripletexWorktype.id == 0)
                 {
-                    //response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype);
+                    response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype);
                 }
                 else
                 {
