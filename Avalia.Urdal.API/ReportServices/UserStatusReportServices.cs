@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.ReportServices
 {
@@ -55,9 +56,9 @@ namespace Avalia.Urdal.API.ReportServices
             var paramStart = CommonHelper.GetSQLDateTime(filter.StartDate);
             var paramEnd = CommonHelper.GetSQLDateTime(filter.TillDate);
             string employees = string.Empty;
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (filter.Employees != null && filter.Employees.Any())
             {
-                employees = string.Join(',', filter.Employees);
+                employees = JsonConvert.SerializeObject(filter.Employees);
             }
 
             parameters.Add("@fromdate", paramStart);
