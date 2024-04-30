@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     _loggerManager.LogInfo($"SMS sent response: " +  response);
                     var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Any())
                     {
                         var userId = _userId;
                         foreach (var message in result.data.messages)
@@ -198,6 +198,11 @@ namespace Avalia.Urdal.API.Services
                             smsSentTrack.SentBy = userId;
                             smsSentTrack.DateOn = DateTime.Now;
                             smsSentTrack.To = smsView.To;
+                            smsSentTrack.Body = smsView.Body;
+                            smsSentTrack.DateSent = smsView.DateSent;
+                            smsSentTrack.ScheduledAt = smsView.Schedule != null && smsView.Schedule > 0 ? CommonHelper.UnixTimeStampToDateTime(smsView.Schedule ?? 0) : null;
+                            smsSentTrack.MessageId = smsView.MessageId;
+                            
                             if (!string.IsNullOrEmpty(message.custom_string))
                             {
                                 try
@@ -215,7 +220,9 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                             }
+                            // later we can remove the smsModel column usage
                             smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                            
                             await _smsSentTrackRepository.Add(smsSentTrack);
                         }
                     } 

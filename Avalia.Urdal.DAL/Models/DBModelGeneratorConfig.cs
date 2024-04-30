@@ -791,6 +791,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SmsModel { get; set; }
         public virtual int? ModuleId { get; set; }
         public virtual int? RecordId { get; set; }
+        public virtual string Body { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? DateSent { get; set; }
+        public virtual string MessageId { get; set; }
+        public virtual DateTime? ScheduledAt { get; set; }
     }
 
     /// <summary>
