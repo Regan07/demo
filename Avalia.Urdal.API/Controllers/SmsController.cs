@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,30 +29,22 @@ namespace Avalia.Urdal.API.Controllers
             _smsSentTrackRepository = smsSentTrackRepository;
         }
 
+        [HttpGet]
+        [Route("read_history_by_id/{id}")]
+        public async Task<SmsSentTrack> ReadHistoryById(int id)
+        {
+            var smsSentTrack = await _smsSentTrackRepository.GetById(id);
+
+            return smsSentTrack;
+        }
+
         [HttpPost]
         [Route("read_all_history")]
-        public async Task<List<SmsViewModel>> ReadAllHistory(SmsRequestModel obj)
+        public async Task<IEnumerable<DTO_SmsSentTrackSimplifiedModel>> ReadAllHistory()
         {
-            // Return all messages
-            var result = new List<SmsViewModel>();
-            if (obj != null)
-            {
-                IEnumerable<SmsSentTrack> smsSentTracks = await _smsSentTrackRepository.GetAll();
+            var smsSentTracks = await _smsSentTrackRepository.GetAllWithProjection<DTO_SmsSentTrackSimplifiedModel>();
 
-                if (smsSentTracks != null && smsSentTracks.Any())
-                {
-                    smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
-                    foreach (var smsTrack in smsSentTracks)
-                    {
-                        if (!string.IsNullOrEmpty(smsTrack.SmsModel))
-                        {
-                            var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
-                            result.Add(model);
-                        }
-                    }
-                }
-            }
-            return result;
+            return smsSentTracks;
         }
 
         [HttpPost]
