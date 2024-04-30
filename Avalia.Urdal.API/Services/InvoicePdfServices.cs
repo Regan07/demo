@@ -1218,6 +1218,9 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper {
                         word-wrap: break-word;
                     }
+                    .word-wrapper div {
+                      width: auto !important;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1610,6 +1613,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2000,6 +2006,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2379,6 +2388,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2752,6 +2764,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3107,6 +3122,9 @@ namespace Avalia.Urdal.API.Services
                         }
                         .word-wrapper {
                             word-wrap: break-word;
+                        }
+                        .word-wrapper div {
+                          width: auto !important;
                         }
                         </style>
                         </head>
@@ -3528,6 +3546,9 @@ namespace Avalia.Urdal.API.Services
                         }
                         .word-wrapper {
                             word-wrap: break-word;
+                        }
+                        .word-wrapper div {
+                          width: auto !important;
                         }
                         </style>
                       </head>
