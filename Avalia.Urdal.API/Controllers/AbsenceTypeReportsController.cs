@@ -193,10 +193,17 @@ namespace Avalia.Urdal.API.Controllers
                 workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
             }
 
+            string absenceTypes = string.Empty;
+            if (filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            {
+                absenceTypes = JsonConvert.SerializeObject(filter.AbsenceTypes);
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_NON_WORKING);
             parameters.Add("@state", status);
             parameters.Add("@workTypes", workTypes);
+            parameters.Add("@absenceTypes", absenceTypes);
 
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);

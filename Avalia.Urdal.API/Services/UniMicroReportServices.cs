@@ -380,6 +380,7 @@ namespace Avalia.Urdal.API.Services
 
             parameters.Add("@employees", string.Empty);
             parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var status = JsonConvert.SerializeObject(new List<string>() { Constants.HOUR_STATE_APPROVED });
             parameters.Add("@state", status);
