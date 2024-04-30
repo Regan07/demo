@@ -1215,6 +1215,9 @@ namespace Avalia.Urdal.API.Services
                         padding-right: 8px;
                         padding-left: 8px;
                     }
+                    .word-wrapper {
+                        word-wrap: break-word;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1339,10 +1342,10 @@ namespace Avalia.Urdal.API.Services
                         <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
                         <p>" + translation.paymentReminderMessage + @"</p>
                       </div>
-                      <div class='col-xs-12 padding-top'>
+                      <div class='col-xs-12 padding-top word-wrapper'>
                         <strong>" + translation.description + @": </strong>" + payload.Comments + @"
                       </div>
-                      <div class='col-xs-12 padding-top'>
+                      <div class='col-xs-12 padding-top word-wrapper'>
                         <strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"
                       </div>
                       <div class='col-xs-12 padding-top'>
@@ -1604,6 +1607,9 @@ namespace Avalia.Urdal.API.Services
                         .reduced_title_font_size {
                             font-size: 28px !important;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                       </head>
                       <body>
@@ -1718,7 +1724,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
@@ -1991,6 +1997,9 @@ namespace Avalia.Urdal.API.Services
                         .comment-row > td {
                           padding-bottom: 8px !important;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2098,7 +2107,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
@@ -2367,6 +2376,9 @@ namespace Avalia.Urdal.API.Services
                         .set_width_50_percent {
                             width: 50% !important;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2465,7 +2477,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                             <div class='col-xs-6 ps-5'>
                               <table class='table table-borderless table-sm table-border'>
@@ -2737,6 +2749,9 @@ namespace Avalia.Urdal.API.Services
                         .set_width_50_percent {
                             width: 50% !important;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2836,7 +2851,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
@@ -3090,6 +3105,9 @@ namespace Avalia.Urdal.API.Services
                             padding-right: 8px;
                             padding-left: 8px;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                         </head>
                         <body>
@@ -3215,10 +3233,10 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-12 padding-top project-title-space'>
                             <strong>" + translation.projectTitle + @": </strong>" + payload.ProjectNameNumber + @"
                             </div>
-                            <div class='col-xs-12 padding-top'>
+                            <div class='col-xs-12 padding-top word-wrapper'>
                             <strong>" + translation.description + @": </strong>" + payload.Comments + @"
                             </div>
-                            <div class='col-xs-12 padding-top'>
+                            <div class='col-xs-12 padding-top word-wrapper'>
                             <strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"
                             </div>
                         </div>
@@ -3508,6 +3526,9 @@ namespace Avalia.Urdal.API.Services
                         .reduced_title_font_size {
                             font-size: 28px !important;
                         }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3622,7 +3643,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
