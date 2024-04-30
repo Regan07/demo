@@ -29,6 +29,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("read_all_history")]
+        public async Task<List<SmsViewModel>> ReadAllHistory(SmsRequestModel obj)
+        {
+            // Return all messages
+            var result = new List<SmsViewModel>();
+            if (obj != null)
+            {
+                IEnumerable<SmsSentTrack> smsSentTracks = await _smsSentTrackRepository.GetAll();
+
+                if (smsSentTracks != null && smsSentTracks.Any())
+                {
+                    smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
+                    foreach (var smsTrack in smsSentTracks)
+                    {
+                        if (!string.IsNullOrEmpty(smsTrack.SmsModel))
+                        {
+                            var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
+                            result.Add(model);
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+        [HttpPost]
         [Route("read_history")]
         public async Task<List<SmsViewModel>> ReadHistory(SmsRequestModel obj)
         {
@@ -42,10 +68,14 @@ namespace Avalia.Urdal.API.Controllers
                     // read history by module and record
                     smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => x.ModuleId == obj.ModuleId && x.RecordId ==  obj.RecordId);
                 }
-                else
+                else if (!string.IsNullOrEmpty(obj.Phone))
                 {
                     // read history by phone number
                     smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
+                } 
+                else
+                {
+                    smsSentTracks = await _smsSentTrackRepository.GetAll();
                 }
 
                 if (smsSentTracks != null && smsSentTracks.Any())
@@ -65,27 +95,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpPost]
-        [Route("get_messages")]
-        public async Task<List<SmsViewModel>> GetMessage(SmsRequestModel obj)
-        {
-            // Return all messages
-            var result = new List<SmsViewModel>();
-            var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
-            if (smsSentTracks != null && smsSentTracks.Count() > 0)
-            {
-                smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
-                foreach (var smsTrack in smsSentTracks)
-                {
-                    if (!string.IsNullOrEmpty(smsTrack.SmsModel))
-                    {
-                        var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
-                        result.Add(model);
-                    }
-                }
-            }
-            return result;
-        }
+        //[HttpPost]
+        //[Route("get_messages")]
+        //public async Task<List<SmsViewModel>> GetMessage(SmsRequestModel obj)
+        //{
+        //    // Return all messages
+        //    var result = new List<SmsViewModel>();
+        //    var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
+        //    if (smsSentTracks != null && smsSentTracks.Count() > 0)
+        //    {
+        //        smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
+        //        foreach (var smsTrack in smsSentTracks)
+        //        {
+        //            if (!string.IsNullOrEmpty(smsTrack.SmsModel))
+        //            {
+        //                var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
+        //                result.Add(model);
+        //            }
+        //        }
+        //    }
+        //    return result;
+        //}
 
         [HttpPost]
         [Route("send_sms")]
