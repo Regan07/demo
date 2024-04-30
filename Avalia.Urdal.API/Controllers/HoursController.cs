@@ -234,6 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@employees", employees);
             parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -376,6 +377,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employees", employees);
 
             parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
