@@ -4501,6 +4501,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RentalPercentage { get; set; }
         public virtual int? Daily_Checklist_Id { get; set; }
         public virtual string? ProfileImageUrl { get; set; }
+        public virtual string? AnsweredMessage { get; set; }
     }
 
     /// <summary>
