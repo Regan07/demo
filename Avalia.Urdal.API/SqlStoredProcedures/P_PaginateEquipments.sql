@@ -110,6 +110,7 @@ BEGIN
     Equipment.Year,
     Equipment.Pnr,
 	Equipment.RentalPercentage,
+	Equipment.AnsweredMessage,
 	EquipmentLastNote.CreatedOn As LastNoteAddedAt,
     (SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
         WHERE 
@@ -228,6 +229,7 @@ BEGIN
         IsChecklistCreated,
         AvailableForRental,
         Pnr,
+        AnsweredMessage,
 		RentalPercentage,
         RentedOut,
 		RentedOrderId,
@@ -323,6 +325,7 @@ BEGIN
 				RentedOrderCustomerName,
 				RentedOrderCustomerId,
                 Pnr,
+                AnsweredMessage,
 				RentalPercentage,
                 Year,
                 Type_Name,
@@ -389,18 +392,24 @@ BEGIN
 		) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
     
     LEFT JOIN (
-		SELECT TOP(1) *
+		SELECT TOP(1)
+         smsSentTrack.Id as smsSentTrack_Id,
+        smsSentTrack.RecordId as smsSentTrack_RecordId,
+        smsSentTrack.DateOn
 		FROM smsSentTrack
 		WHERE ModuleId = 3
 		Order By DateOn Desc
-	) AS smsTrack ON smsTrack.RecordId = EquipmentResultRecords2.Id
+	) AS smsTrack ON smsTrack.smsSentTrack_RecordId = EquipmentResultRecords2.Id
 
 	LEFT JOIN (
-		SELECT TOP(1) *
+		SELECT TOP(1) 
+        MailSentHistory.Id as MailSentHistory_Id,
+        MailSentHistory.RecordId as MailSentHistory_RecordId,
+        MailSentHistory.SentOn
 		FROM MailSentHistory
 		WHERE ModuleId = 3
 		Order By SentOn Desc
-	) AS mailHistory ON smsTrack.RecordId = EquipmentResultRecords2.Id
+	) AS mailHistory ON mailHistory.MailSentHistory_RecordId = EquipmentResultRecords2.Id
 
 	 WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 	 '
