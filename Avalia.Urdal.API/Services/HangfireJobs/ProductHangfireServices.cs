@@ -910,6 +910,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         existingObj.SalesAccountId = product.SalesAccountId;
                     }
+                    if (product.CostAccountId != null && product.CostAccountId != 0)
+                    {
+                        existingObj.CostAccountId = product.CostAccountId;
+                    }
 
 
                     //Stocks
