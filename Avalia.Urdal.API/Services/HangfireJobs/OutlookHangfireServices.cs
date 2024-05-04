@@ -308,6 +308,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await orderRepository.Update(orderObj);
                             }
                         }
+                        else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
+                        {
+                            IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
+                            var orderPlanObj = await orderPlanRepository.GetById(refObj.RecordId);
+                            if (orderPlanObj != null)
+                            {
+                                IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                                var orderObj = await orderRepository.GetById(refObj.RecordId);
+                                if (orderObj != null)
+                                {
+                                    //
+                                }
+                            }
+
+                        }
                         else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                         {
                             var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
