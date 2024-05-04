@@ -2636,26 +2636,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    // clone the pricing options
-                    var orderPricings = allOrderHourPricings.Where(x => x.OrderId == currentOrder.Id);
-                    if (orderPricings != null && orderPricings.Any())
-                    {
-                        var newOrderHourPricings = new List<OrderHourPricing>();
-                        foreach (var orderHourPricing in orderPricings)
-                        {
-                            var newOrderHourPricing = new OrderHourPricing()
-                            {
-                                OrderId = newOrder.Id,
-                                Type = orderHourPricing.Type,
-                                ProductId = orderHourPricing.ProductId,
-                                WorkTypeId = orderHourPricing.WorkTypeId,
-                                SalePrice = orderHourPricing.SalePrice
-                            };
-                            newOrderHourPricings.Add(newOrderHourPricing);
-                        }
-
-                        await _orderHourPricingRepository.AddMultiple(newOrderHourPricings);
-                    }
+                    await CloneEarningAndDiscountsFromAnotherOrder(newOrder.Id, currentOrder.Id);
+                    await CloneFixedPricingFromAnotherOrder(newOrder.Id, currentOrder.Id);
 
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
@@ -2965,6 +2947,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+        public async Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sorceOrderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sorceOrderEarningAndDiscounts.Any())
+                {
+                    var targetOrderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(sorceOrderEarningAndDiscounts);
+                    foreach (var item in targetOrderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OrderId = targetOrderId;
+                    }
+                    await _orderEarningAndDiscountRepository.AddMultiple(targetOrderEarningAndDiscounts);
+                }
+            }
+        }
 
         public async Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId)
         {
@@ -3014,6 +3013,32 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sourceOrderFixedPricings = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sourceOrderFixedPricings != null && sourceOrderFixedPricings.Any())
+                {
+                    var targetOrderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in sourceOrderFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = targetOrderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        targetOrderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(targetOrderFixedPricings);
                 }
             }
         }
