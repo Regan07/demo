@@ -3,8 +3,6 @@ name: digitool_testing-ci-cd
 on:
   push:
     branches: [ digitool_testing ]
-  pull_request:
-    branches: [ digitool_testing ]
 
 jobs:
   build:

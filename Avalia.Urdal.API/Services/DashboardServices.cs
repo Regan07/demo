@@ -193,12 +193,28 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<int> CalculateRentaledOutPercentageForEquipment()
         {
-            var query = @"SELECT
-                    COUNT(CASE WHEN Equipment.AvailableForRental = 1 THEN 1 END) AS Available,
-                    COUNT(CASE WHEN OrderRentalEquipment.OrderId IS NOT NULL THEN 1 END) AS RentedOut
-                FROM Equipment
-                LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.EquipmentId = Equipment.Id
-                    AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE));";
+            var query = @"WITH Records AS (
+                            SELECT 
+                                Equipment.Id,
+                                CASE WHEN COUNT(Equipment.Id) >= 1 THEN 1 ELSE 0 END AS Available,
+                                MAX(IIF(ORE.OrderId IS NOT NULL, 1, 0)) AS RentedOut
+                            FROM 
+                                Equipment
+                            LEFT JOIN 
+                                (SELECT DISTINCT EquipmentId, OrderId
+                                 FROM OrderRentalEquipment
+                                 WHERE RentEnd IS NULL OR CAST(RentEnd AS DATE) >= CAST(GETDATE() AS DATE)) AS ORE
+                                ON ORE.EquipmentId = Equipment.Id
+                            WHERE 
+                                Equipment.AvailableForRental = 1
+                            GROUP BY 
+                                Equipment.Id
+                        )
+                        SELECT 
+                            SUM(Available) AS Available,
+                            SUM(RentedOut) AS RentedOut
+                        FROM 
+                            Records;";
 
             DynamicParameters dynamicParameters = new DynamicParameters();
 

@@ -27,6 +27,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
@@ -40,6 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
@@ -52,6 +56,8 @@ namespace Avalia.Urdal.API.Services
             _costAccountsRepository = costAccountsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productTaxRepository = productTaxRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _equipmentRepository = equipmentRepository;
             _pricesCalculationServices = pricesCalculationServices;
             _logger = logger;
         }
@@ -269,7 +275,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
 
+                _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
+                _logger.LogInfo("Response: " + response);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
@@ -309,7 +317,7 @@ namespace Avalia.Urdal.API.Services
             }
             var allCostAccounts = await _costAccountsRepository.GetAll();
             var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-            if(defaultCostAccount == null)
+            if (defaultCostAccount == null)
             {
                 defaultCostAccount = allCostAccounts.FirstOrDefault();
             }
@@ -374,25 +382,74 @@ namespace Avalia.Urdal.API.Services
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
             vismaBatch.valueDate = (DateTime)invoice.Invoice_Date;
-            
+
+
+            var orderEquipments = new List<EquipmentData>();
+           // var invoiceEquipmentsList = new InvoiceEquipmentModel();
+            var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id);
+            IEnumerable<Equipment> allEquipments = null;
+            if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+            {
+                var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id);
+                allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+            }
+
+            foreach (var orderEquipment in allOrderEquipments)
+            {
+                var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
+                if (isExistingAlready == null)
+                {
+                    var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
+                    var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+
+                    var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                    if (equipmentObj != null)
+                    {
+                        orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
+                        orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
+                    }
+                    orderEquipments.Add(orderEquipmentModel);
+                }
+            }
+
+            string serialNumbers = string.Empty;
+            if (orderEquipments != null && orderEquipments.Count > 0)
+            {
+                //var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
+                var listOfMachineNumbers = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Number)).Select(x => x.Equipment_Number).ToList();
+                //invoiceEquipmentsList.MachineNames = string.Join(", ", listOfMachineNames);
+                serialNumbers = string.Join(", ", listOfMachineNumbers);
+            }
+
+
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
             {
-                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}";
+                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}.";
             }
             else
             {
-                string invoiceComments = CommonHelper.StripHTML(invoice.Comments.Trim());
-                if (invoiceComments.Length <= 79)
-                {
-                    description = invoiceComments;
-                }
-                else
-                {
-                    description = invoiceComments.Substring(0, 79);
-                }
+                description = CommonHelper.StripHTML(invoice.Comments.Trim());
             }
-            vismaBatch.description = description; 
+
+            if (!string.IsNullOrEmpty(serialNumbers) && !string.IsNullOrWhiteSpace(serialNumbers))
+            {
+                description = $"EQ num: {serialNumbers}. {description}";
+            }
+
+            var projectLeadName = invoice.OurReferenceName;
+
+            if(!string.IsNullOrEmpty(projectLeadName) && !string.IsNullOrWhiteSpace(projectLeadName)) 
+            {
+                description = $"Project lead: {projectLeadName}. {description}";
+            }
+
+            if (description.Length > 79)
+            {
+                description = description.Substring(0, 79);
+            }
+
+            vismaBatch.description = description;
             vismaBatch.period = DateTime.Now.Month;
             vismaBatch.year = DateTime.Now.Year;
             vismaBatch.vouchers = new List<VismaBusinessVocher>();
@@ -454,6 +511,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
                 invoiceVocher.amountDomestic = totalSumRoundedValue;
+                invoiceVocher.orgUnit7 = serialNumbers;
                 vismaBatch.vouchers.Add(invoiceVocher);
             }
             //lines by saleaccounts
@@ -465,14 +523,14 @@ namespace Avalia.Urdal.API.Services
                     //find the taxcode
                     int creditVatCode = 0;
                     var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
-                    if(taxCodeObj != null)
+                    if (taxCodeObj != null)
                     {
                         creditVatCode = (int)taxCodeObj.VatCode;
                     }
                     else
                     {
                         var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
-                        if(firstLineWithVat != null)
+                        if (firstLineWithVat != null)
                         {
                             var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == saleAccountNumber);
                             if (saleAccountObj != null)
@@ -538,87 +596,88 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //lines by costaccount
-            //{
-            //    var groupedByCostAccountList = invoiceItems.GroupBy(x => x.CostAccountNumber);
-            //    foreach (var item in groupedByCostAccountList)
-            //    {
-            //        int costAccountNumber = item.Key ?? 3000;
-            //        //find the taxcode
-            //        int creditVatCode = 0;
-            //        var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
-            //        if (taxCodeObj != null)
-            //        {
-            //            creditVatCode = (int)taxCodeObj.VatCode;
-            //        }
-            //        else
-            //        {
-            //            var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
-            //            if (firstLineWithVat != null)
-            //            {
-            //                var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
-            //                if (costAccountObj != null)
-            //                {
-            //                    List<int> vatIds = new List<int>();
-            //                    if (costAccountObj.VatId != null)
-            //                    {
-            //                        vatIds.Add((int)costAccountObj.VatId);
-            //                    }
-            //                    if (!string.IsNullOrEmpty(costAccountObj.RelatedVatCodes))
-            //                    {
-            //                        var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(costAccountObj.RelatedVatCodes);
-            //                        if (relatedVatCodes != null && relatedVatCodes.Count > 0)
-            //                        {
-            //                            vatIds.AddRange(relatedVatCodes);
-            //                        }
-            //                    }
-            //                    if (vatIds.Count > 0)
-            //                    {
-            //                        var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == firstLineWithVat.Vat && vatIds.Contains(x.Id));
-            //                        if (taxObj != null && taxObj.VatCode != null)
-            //                        {
-            //                            creditVatCode = (int)taxObj.VatCode;
-            //                        }
-            //                    }
-            //                }
-            //            }
-            //        }
+            // lines by costaccount
+            {
+                var groupedByCostAccountList = invoiceItems.GroupBy(x => x.CostAccountNumber);
+                foreach (var item in groupedByCostAccountList)
+                {
+                    int costAccountNumber = item.Key ?? 4000;
+                    //find the taxcode
+                    int creditVatCode = 0;
+                    var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
+                    if (taxCodeObj != null)
+                    {
+                        creditVatCode = (int)taxCodeObj.VatCode;
+                    }
+                    else
+                    {
+                        var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
+                        if (firstLineWithVat != null)
+                        {
+                            var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
+                            if (costAccountObj != null)
+                            {
+                                List<int> vatIds = new List<int>();
+                                if (costAccountObj.VatId != null)
+                                {
+                                    vatIds.Add((int)costAccountObj.VatId);
+                                }
+                                if (!string.IsNullOrEmpty(costAccountObj.RelatedVatCodes))
+                                {
+                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(costAccountObj.RelatedVatCodes);
+                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    {
+                                        vatIds.AddRange(relatedVatCodes);
+                                    }
+                                }
+                                if (vatIds.Count > 0)
+                                {
+                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == firstLineWithVat.Vat && vatIds.Contains(x.Id));
+                                    if (taxObj != null && taxObj.VatCode != null)
+                                    {
+                                        creditVatCode = (int)taxObj.VatCode;
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-            //        var costAccountLine = new VismaBusinessVocher();
-            //        costAccountLine.invoiceNo = invoice.Number.ToString();
-            //        costAccountLine.voucherDate = (DateTime)invoice.Invoice_Date;
-            //        costAccountLine.valueDate = (DateTime)invoice.Invoice_Date;
-            //        costAccountLine.dueDate = (DateTime)invoice.Due_Date;
-            //        costAccountLine.cid = kidNumber;
-            //        costAccountLine.creditTaxCode = 0;
-            //        costAccountLine.debitTaxCode = 0;
+                    var costAccountLine = new VismaBusinessVocher();
+                    costAccountLine.invoiceNo = invoice.Number.ToString();
+                    costAccountLine.voucherDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.valueDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.dueDate = (DateTime)invoice.Due_Date;
+                    costAccountLine.cid = kidNumber;
+                    costAccountLine.creditTaxCode = 0;
+                    costAccountLine.debitTaxCode = 0;
 
-            //        var totalPerSaleAccount = item.Sum(x => x.Price ?? 0);
+                    var totalPerCostAccount = item.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
 
-            //        if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
-            //        {
-            //            costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
-            //            costAccountLine.text = configModel.InvoiceVoucherName;
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
+                        costAccountLine.text = configModel.InvoiceVoucherName;
 
-            //            costAccountLine.creditAccountNo = costAccountNumber;
-            //            costAccountLine.creditTaxCode = creditVatCode;
+                        costAccountLine.debitAccountNo = costAccountNumber;
+                        // costAccountLine.debitTaxCode = creditVatCode;
 
-            //        }
-            //        else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            //        {
-            //            costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
-            //            costAccountLine.text = configModel.CreditNoteVoucherName;
+                    }
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    {
 
-            //            costAccountLine.debitAccountNo = costAccountNumber;
-            //            costAccountLine.debitTaxCode = creditVatCode;
+                        costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                        costAccountLine.text = configModel.CreditNoteVoucherName;
 
-            //            totalPerSaleAccount = totalPerSaleAccount * -1;
-            //        }
-            //        costAccountLine.currencyNo = configModel.CurrencyNo ?? 0;
-            //        costAccountLine.amountDomestic = totalPerSaleAccount * -1;//for cost account line, set the value in negative as Kent said
-            //        vismaBatch.vouchers.Add(costAccountLine);
-            //    }
-            //}
+                        costAccountLine.creditAccountNo = costAccountNumber;
+                        // costAccountLine.creditTaxCode = creditVatCode;
+
+                        totalPerCostAccount = totalPerCostAccount * -1;
+                    }
+                    costAccountLine.currencyNo = configModel.CurrencyNo ?? 0;
+                    costAccountLine.amountDomestic = totalPerCostAccount;
+                    vismaBatch.vouchers.Add(costAccountLine);
+                }
+            }
 
             //rounding line
             if (roundValue != 0)
