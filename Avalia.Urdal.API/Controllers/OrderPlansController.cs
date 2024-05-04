@@ -216,7 +216,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
+
+                await _outlookServices.DeleteOrderPlanFromOutlook(obj.Id);
+
+                return true;
             }
             else
             {
@@ -230,7 +234,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var id in ids.ids)
+                {
+                    await _outlookServices.DeleteOrderPlanFromOutlook(id);
+                }
+
+                await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                return true;
             }
             else
             {

@@ -13,5 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CreateOrUpdateRecurrentEvents(Appointment appointment);
         Task UpdateASpecificEvent(OccuranceView occuranceModel);
         Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence);
+        Task DeleteOrderPlanFromOutlook(int orderPlanId);
     }
 }
