@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (employees.Any())
                         {
                             var viewModels = new List<ResourcePlanningViewModel>();
-                            if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays) // it occurs on selected dates
+                            if (order.OccurOnSpecificDays == true) // it occurs on selected dates
                             {
                                 viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
                             }

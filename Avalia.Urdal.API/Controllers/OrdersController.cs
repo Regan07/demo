@@ -1715,22 +1715,22 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObjClone = CommonHelper.Clone(updatedObj);
 
-                if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
-                {
-                    if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
-                    {
-                        var resourcePlans = await resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
-                        if (resourcePlans != null && resourcePlans.Count() > 0)
-                        {
-                            foreach (var resourcePlan in resourcePlans)
-                            {
-                                resourcePlan.StartAt = updatedObj.StartAt;
-                                resourcePlan.EndAt = updatedObj.EndAt;
-                                await resourcePlanningRepository.Update(resourcePlan);
-                            }
-                        }
-                    }
-                }
+                //if ((updatedObj.OccurOnSpecificDays == null || updatedObj.OccurOnSpecificDays == false) && obj.StartAt != updatedObj.StartAt || obj.EndAt != updatedObj.EndAt)
+                //{
+                //    if (!string.IsNullOrEmpty(updatedObj.StartAt) && !string.IsNullOrEmpty(updatedObj.EndAt))
+                //    {
+                //        var resourcePlans = await resourcePlanningRepository.GetMultiple(x => x.OrderId == updatedObj.Id);
+                //        if (resourcePlans != null && resourcePlans.Count() > 0)
+                //        {
+                //            foreach (var resourcePlan in resourcePlans)
+                //            {
+                //                resourcePlan.StartAt = updatedObj.StartAt;
+                //                resourcePlan.EndAt = updatedObj.EndAt;
+                //                await resourcePlanningRepository.Update(resourcePlan);
+                //            }
+                //        }
+                //    }
+                //}
 
                 // send order status to project leader
                 await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(obj, updatedObj));
@@ -1739,6 +1739,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 //participant states in seperate table
                 await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
+
+                // sync order's resource plannings
+                await Task.Run(() => _orderServices.SyncOrderResourcePlannings(newObj));
                 // 
                 if (isfromequipmentrental)
                 {
