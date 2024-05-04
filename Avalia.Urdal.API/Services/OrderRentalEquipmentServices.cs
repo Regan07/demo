@@ -466,12 +466,15 @@ namespace Avalia.Urdal.API.Services
                     var groupedByDateList = allOrderList.GroupBy(x => x.InvoiceDate).ToList();
                     foreach (var groupBy in groupedByDateList)
                     {
-                        OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
-                        newApprovalList.Date = groupBy.Key.Value;
-                        // same date orders, sorted by order number
-                        newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
+                        if (groupBy.Key != null) // the issue occurend here, some records have null as invoice date  04.05.2024
+                        {
+                            OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
+                            newApprovalList.Date = groupBy.Key.Value;
+                            // same date orders, sorted by order number
+                            newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
 
-                        approvalList.Add(newApprovalList);
+                            approvalList.Add(newApprovalList);
+                        }
                     }
                 }
             }
