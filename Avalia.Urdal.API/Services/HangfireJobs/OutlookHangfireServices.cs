@@ -514,8 +514,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (string.IsNullOrEmpty(order.Name))
             {
                 order.Name = eventObj.Subject;
+            } else
+            {
+                // handling added for sync order name
+                if (!string.IsNullOrEmpty(eventObj.Subject) && order.Number != null && order.Number > 0)
+                {
+                    var orderNumberPrefix = $"{order.Number} - ";
+                    if (eventObj.Subject.StartsWith(orderNumberPrefix))
+                    {
+                        order.Name = eventObj.Subject.Replace(orderNumberPrefix, "");
+                    }
+                }
             }
-
+             
             if (eventObj.Body != null)
             {
                 order.Description = eventObj.Body.Content ?? order.Description;
