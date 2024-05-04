@@ -2670,6 +2670,8 @@ namespace Avalia.Urdal.API.Services
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
 
                     await SendOrderNotificationFromSmsSetting(newOrder);
+
+                    await SyncOrderResourcePlannings(newOrder);
                 }
             }
         }
