@@ -2822,7 +2822,15 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Cost = item.Cost;
                             orderOverview.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
                             orderOverview.Price = (item.Price ?? 0) * -1;
-                            orderOverview.DB = item.DB;
+
+                            if (item.Is_Akonto == true)
+                            {
+                                orderOverview.DB = 0; // item.DB; (Making it 0, if it is from AKONTO same as DG!)
+                            }
+                            else
+                            {
+                                orderOverview.DB = item.DB;
+                            }
                             orderOverview.DG = 0;// item.DG;
                             orderOverview.Is_Akonto = item.Is_Akonto;
                             orderOverview.Is_Parent_Row = item.Is_Parent_Row;

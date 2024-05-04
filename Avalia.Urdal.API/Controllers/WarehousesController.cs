@@ -56,6 +56,33 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("get_with_supplier/{id}")]
+        public async Task<ActionResult<WarehouseWithSupplier>> GetWithSupplier(int id,
+            [FromServices] IDBRepository<Customer> customerRepo)
+        {
+            WarehouseWithSupplier warehouseWithSupplier = null;
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                string clonedObj = JsonConvert.SerializeObject(obj);
+                warehouseWithSupplier = JsonConvert.DeserializeObject<WarehouseWithSupplier>(clonedObj);
+
+                if (obj.DefaultSupplierId != null)
+                {
+                    var customerObj = await customerRepo.GetSingle(x => x.Id == obj.DefaultSupplierId);
+                    if (customerObj != null)
+                    {
+                        warehouseWithSupplier.DefaultSupplierName = customerObj.Name;
+                    }
+                }
+                return warehouseWithSupplier;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<Warehouse> pDOData, PDOQuery query)//, Query query

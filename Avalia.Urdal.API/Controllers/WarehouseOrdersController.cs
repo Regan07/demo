@@ -79,6 +79,39 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_warehouse_default_supplier_and_address/{id}")]
+        public async Task<ActionResult<WarehouseDefaultSupplierAndAddress>> GetByOrder(
+            int id,
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] IDBRepository<Warehouse> warehouseRepo,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepo)
+        {
+            WarehouseDefaultSupplierAndAddress warehouseDefaultSupplierAndAddress = new WarehouseDefaultSupplierAndAddress();
+            var orderObj = await _commonManipulations.GetSingle(x => x.Id == id && x.WarehouseId > 0);
+            if (orderObj != null)
+            {
+                var warehouseObj = await warehouseRepo.GetSingle(x => x.Id == orderObj.WarehouseId && x.DefaultSupplierId > 0 && x.DefaultDelivertAddressId > 0);
+                if (warehouseObj != null)
+                {
+                    var customerObj = await customerRepo.GetById(warehouseObj.DefaultSupplierId ?? 0);
+                    var customerAddressObj = await customerAddressRepo.GetById(warehouseObj.DefaultDelivertAddressId ?? 0);
+                    if (customerObj != null)
+                    {
+                        warehouseDefaultSupplierAndAddress.DefaultSupplierName = customerObj.Name;
+                        warehouseDefaultSupplierAndAddress.DefaultSupplierAddress = null;
+                        if (customerAddressObj != null)
+                        {
+                            var defaultAddress = JsonConvert.SerializeObject(customerAddressObj);
+                            warehouseDefaultSupplierAndAddress.DefaultSupplierAddress = new CustomerAddress();
+                            warehouseDefaultSupplierAndAddress.DefaultSupplierAddress = JsonConvert.DeserializeObject<CustomerAddress>(defaultAddress);
+                        }
+                    }
+                }
+            }
+            return warehouseDefaultSupplierAndAddress;
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)

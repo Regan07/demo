@@ -262,7 +262,15 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
                                 invoiceItem.Price = item.Price * -1;
                                 invoiceItem.Cost = item.Cost;
-                                invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
+
+                                if (item.Is_Akonto == true)
+                                {
+                                    invoiceItem.DB = 0;//If it is akonto then set to 0.  //keeping it positive on request by Vitali #8298
+                                }
+                                else
+                                {
+                                    invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
+                                }
                                 invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
                                 
                                 invoiceItem.IsAddedToStandardInvoice = true;
@@ -1966,7 +1974,8 @@ namespace Avalia.Urdal.API.Services
                 var sumEXVatVal = invoiceItem.Qty * invoiceItem.Base_Price;
                 invoiceItem.Sum_Ex_Vat = sumEXVatVal;
                 invoiceItem.Price = sumEXVatVal * (1 + (vatVal / 100));
-                invoiceItem.DB = sumEXVatVal - invoiceItem.Cost;
+
+                invoiceItem.DB = 0;// Akonto does not add any DB in itself.  // sumEXVatVal - invoiceItem.Cost;
                 invoiceItem.DG = 0;
                 if (sumEXVatVal > 0)
                 {

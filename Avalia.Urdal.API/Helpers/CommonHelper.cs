@@ -541,25 +541,34 @@ namespace Avalia.Urdal.API.Helpers
 
         public static async Task<string> SaveImageFromUrl(string imageUrl)
         {
+            try
+            {
+                using var httpClient = new HttpClient();
 
-            using var httpClient = new HttpClient();
+                httpClient.Timeout = TimeSpan.FromSeconds(3); // max 3 secods 
 
-            // Get the file extension
-            var uri = new Uri(imageUrl);
-            var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
-            var fileExtension = Path.GetExtension(uriWithoutQuery);
+                // Get the file extension
+                var uri = new Uri(imageUrl);
+                var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
+                var fileExtension = Path.GetExtension(uriWithoutQuery);
 
-            var directoryPath = GetTempFolderPath();
-            // Create file path and ensure directory exists
+                var directoryPath = GetTempFolderPath();
+                // Create file path and ensure directory exists
 
-            var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
-            Directory.CreateDirectory(directoryPath);
+                var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
+                Directory.CreateDirectory(directoryPath);
 
-            // Download the image and write to the file
-            var imageBytes = await httpClient.GetByteArrayAsync(uri);
-            await File.WriteAllBytesAsync(path, imageBytes);
+                // Download the image and write to the file
+                var imageBytes = await httpClient.GetByteArrayAsync(uri);
+                await File.WriteAllBytesAsync(path, imageBytes);
 
-            return path;
+                return path;
+            }
+            catch (Exception ex)
+            {
+                return null;
+            }
+            
         }
 
         public static string GenerateCode()
