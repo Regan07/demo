@@ -177,6 +177,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     //{
                     //    await orderRepository.Delete(orderObj);
                     //}
+                } 
+                else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
+                {
+                    //IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
+                    //var orderPlanObj = await orderPlanRepository.GetById(refObj.RecordId);
+                    //if (orderPlanObj != null)
+                    //{
+                    //    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                    //    var orderObj = await orderRepository.GetById(refObj.RecordId);
+                    //    if (orderObj != null)
+                    //    {
+                    //        //
+                    //    }
+                    //}
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -318,7 +332,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var orderObj = await orderRepository.GetById(refObj.RecordId);
                                 if (orderObj != null)
                                 {
-                                    //
+                                    orderPlanObj = mapOrderPlanFromEvent(orderPlanObj, orderObj, outlookEvent, systemConfig);
+                                    await orderPlanRepository.Update(orderPlanObj);
                                 }
                             }
 
@@ -566,6 +581,47 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             //}
 
             return order;
+        }
+
+        private OrderPlan mapOrderPlanFromEvent(OrderPlan orderPlan, Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig)
+        {
+            if (eventObj.Body != null)
+            {
+                orderPlan.Comments = eventObj.Body.Content ?? orderPlan.Comments;
+            }
+
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+
+            if (eventObj.Start != null)
+            {
+                DateTime? startDate = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                if (startDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
+                    orderPlan.DateOn = date.Date;
+                    orderPlan.StartAt = date.ToString("HH:mm");
+                }
+            }
+
+            if (eventObj.End != null)
+            {
+                DateTime? endDate = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                if (endDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
+                    // orderPlan.DateOn = date.Date;
+                    orderPlan.EndAt = date.ToString("HH:mm");
+                }
+            }
+
+            return orderPlan;
         }
 
         private Appointment mapEventToAppointment(Tenant tenant, Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, 
