@@ -88,6 +88,11 @@ namespace Avalia.Urdal.API.Services
             throw new Exception("Could not initialize Graph Api!");
         }
 
+        public async Task DeleteOrderPlanFromOutlook(int orderPlanId)
+        {
+            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlanId);
+        }
+
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
@@ -108,21 +113,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (isDelete)
                 {
-                    var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
-                    if (outlookEventRef != null)
-                    {
-                        // delete the event
-                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                        if (adminOutlookEventRef != null)
-                        {
-                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                        }
-
-                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
-                    }
-
+                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
                 }
                 else
                 {
@@ -186,6 +177,24 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+        }
+
+        private async Task deleteModuleEventFromOutlook(int moduleId, int recordId)
+        {
+            var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
+            if (outlookEventRef != null)
+            {
+                // delete the event
+                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                if (adminOutlookEventRef != null)
+                {
+                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                }
+
+                await _outlookEventReferenceRepository.Delete(outlookEventRef);
             }
         }
 
