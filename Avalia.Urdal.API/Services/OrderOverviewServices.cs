@@ -1454,6 +1454,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
                         orderProduct.IsPackage = item.IsPackage;
                         orderProduct.HasOnlyContent = false;
+                        orderProduct.AddToFixedPriceRow = order.IsFixedPriceOrder;
 
                         if (item.SetNoDiscountAndEarning == null || item.SetNoDiscountAndEarning == false)
                         {
