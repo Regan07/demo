@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
@@ -89,6 +90,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
@@ -158,6 +160,7 @@ namespace Avalia.Urdal.API.Services
             _offerImagesRepository = offerImagesRepository;
             _currencyListRepository = currencyListRepository;
             _customersRepository = customersRepository;
+            _userRepository = userRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _costAccountsRepository = costAccountsRepository;
 
@@ -199,19 +202,24 @@ namespace Avalia.Urdal.API.Services
                 order.CustomerId = offerObj.Customer_Id ?? 0;
                 if (order.CustomerId > 0)
                 {
-                    // setting a customer default address
-                    var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
-                    if (customerAdresses.Count() > 0)
+                    // if address is selected in offer, copy it to order. Or else, set the order address by the customer default address
+                    if (offerObj.DeliveryAddress != null)
                     {
-                        var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
-                        if (customerAddressObj != null)
+                        order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
+                    } else
+                    {
+                        // setting a customer default address
+                        var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
+                        if (customerAdresses.Count() > 0)
                         {
-                            order.DeliveryAddress = customerAddressObj.Id;
-                            order.ProjectAddressId = customerAddressObj.Id;
+                            var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
+                            if (customerAddressObj != null)
+                            {
+                                order.DeliveryAddress = customerAddressObj.Id;
+                                order.ProjectAddressId = customerAddressObj.Id;
+                            }
                         }
                     }
-
-
 
                     var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
                     if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
@@ -255,6 +263,8 @@ namespace Avalia.Urdal.API.Services
                 order.Type_Id = orderType.Id;
             }
 
+            order.ProjectLead_Id = offerObj.ProjectLead_Id;
+            
             // setting a project lead id
             // From active User
             if (order.ProjectLead_Id == null || order.ProjectLead_Id <= 0)
@@ -272,7 +282,16 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
+            // setting a department based on the selected projectlead
+            if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
+            {
+                var projectLeadObj = await _userRepository.GetSingle(x => x.Id == order.ProjectLead_Id);
+                if (projectLeadObj != null)
+                {
+                    order.DepartmentId = projectLeadObj.Employee_DepartmentId;
+                    order.PowerOfficeDepartmentCodeId = projectLeadObj.PowerOfficeDepartmentCodeId;
+                }
+            }
 
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
@@ -282,6 +301,7 @@ namespace Avalia.Urdal.API.Services
             order.ParentOfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
             order.Payment_Term = offerObj.Payment_Term;
+            order.StartDate = DateTime.Now;
             
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;

@@ -3,8 +3,6 @@ name: digitool_live-ci-cd
 on:
   push:
     branches: [ digitool_live ]
-  pull_request:
-    branches: [ digitool_live ]
 
 jobs:
   build:
