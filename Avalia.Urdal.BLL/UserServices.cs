@@ -48,6 +48,9 @@ namespace Avalia.Urdal.BLL
         {
             _mapper = mapper;
             _dBRepository = new DBRepository<User>(configuration, dbName);
+            _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
+            _tenantRepository = new AdminDBRepository<Tenant>(configuration);
+
             _cacheServices = new CacheServices<User>(domain, configuration, redisConnectionManager);
             _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(domain, configuration, redisConnectionManager);
         }
@@ -149,11 +152,11 @@ namespace Avalia.Urdal.BLL
             {
                 var response = await _dBRepository.Delete(obj);
 
+                // delete domain in admindb
+                await DeleteUserTenant(obj.UserName, domain);
+
                 //delete cache
                 await ClearCache();
-
-                // delete domain in admindb
-                await DeleteUserTenant(obj.Email, domain);
 
                 return response;
             }
@@ -169,11 +172,11 @@ namespace Avalia.Urdal.BLL
             {
                 var response = await _dBRepository.Delete(obj);
 
+                // delete domain in admindb
+                await DeleteUserTenant(obj.UserName, domain);
+
                 //delete cache
                 await ClearCache();
-
-                // delete domain in admindb
-                await DeleteUserTenant(obj.Email, domain);
 
                 return response;
             }
@@ -190,14 +193,14 @@ namespace Avalia.Urdal.BLL
                 var users = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 var response = await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
 
-                //delete cache
-                await ClearCache();
-
                 // delete domain in admindb
                 foreach (var user in users)
                 {
-                    await DeleteUserTenant(user.Email, domain);
+                    await DeleteUserTenant(user.UserName, domain);
                 }
+
+                //delete cache
+                await ClearCache();
 
                 return response;
             }
@@ -207,15 +210,23 @@ namespace Avalia.Urdal.BLL
             }
         }
 
-        private async Task DeleteUserTenant(string email, string domain = null)
+        private async Task DeleteUserTenant(string userName, string domain = null)
         {
-            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == domain);
-            var systemUserObj = await _systemUsersRepository.GetSingle(x => x.Email == email);
-            if (tenantObj != null && systemUserObj != null)
+            if (!string.IsNullOrEmpty(domain) && !string.IsNullOrEmpty(userName))
             {
-                var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
-                systemUserObj.Tenants = JsonConvert.SerializeObject(listOfDomains.Where(x => x != tenantObj.CustomerDomain));
-                await _systemUsersRepository.Update(systemUserObj);
+                var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == domain);
+                var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower().Trim() == userName.ToLower().Trim());
+                if (tenantObj != null && systemUserObj != null)
+                {
+                    var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
+                    if(listOfDomains != null && listOfDomains.Count > 0 && listOfDomains.Contains(tenantObj.CustomerSubDomain))
+                    {
+                        listOfDomains.Remove(tenantObj.CustomerSubDomain);
+
+                        systemUserObj.Tenants = JsonConvert.SerializeObject(listOfDomains);
+                        await _systemUsersRepository.Update(systemUserObj);
+                    }
+                }
             }
         }
 
