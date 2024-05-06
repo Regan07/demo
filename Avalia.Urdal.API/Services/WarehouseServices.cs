@@ -1169,6 +1169,7 @@ namespace Avalia.Urdal.API.Services
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+            var allCurrencieRates = await _currenciesRepository.GetAll();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
@@ -1234,6 +1235,8 @@ namespace Avalia.Urdal.API.Services
                     var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
                     orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
                     orderItemsModel.SupplierCurrencyId = productSupplier.CurrencyId ?? 0;
+
+                    orderItemsModel.SupplierOrderCurrencyExchangeRate = getCurrencyExchangeRate(allCurrencieRates.ToList(), orderObj.CurrencyId ?? 0);
                 }
                 else
                 {
@@ -1363,15 +1366,20 @@ namespace Avalia.Urdal.API.Services
                         orderItemsModel.ProductNumber = item.ProductNumber;
                         orderItemsModel.ProductText = item.ProductText;
 
-                        if (productSupplier != null && productSupplier.Discounted != null)
+                        if (productSupplier != null)
                         {
-                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
+                            if (productSupplier.Discounted != null)
+                            {
+                                var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
 
-                            decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
+                                decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
 
-                            var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
+                                var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
 
-                            orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                            }
+
+                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
                         }
                     }
                     else
@@ -1423,6 +1431,26 @@ namespace Avalia.Urdal.API.Services
             {
                 return orderItemsModels;
             }
+        }
+
+        private decimal getCurrencyExchangeRate(List<Currency> allCurrencieRates, int productSupplierCurrencyId)
+        {
+            decimal supplierOrderExchangeRate = 0;
+            {
+                var currencies = allCurrencieRates.Where(x => x.CurrencyId == productSupplierCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                }
+            }
+
+            if (supplierOrderExchangeRate == 0)
+            {
+                supplierOrderExchangeRate = 1;
+            }
+            return supplierOrderExchangeRate;
         }
 
         public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds)
