@@ -560,172 +560,172 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public async Task SyncOrderResourcePlannings(Order order, string dbName)
-        {
-            if (order.StartDate != null)
-            {
-                IDBRepository<ResourcePlanning> _resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, dbName);
-                IDBRepository<DAL.Models.User> _usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
-                IDBRepository<OrderPlan> _orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
+        //public async Task SyncOrderResourcePlannings(Order order, string dbName)
+        //{
+        //    if (order.StartDate != null)
+        //    {
+        //        IDBRepository<ResourcePlanning> _resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, dbName);
+        //        IDBRepository<DAL.Models.User> _usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
+        //        IDBRepository<OrderPlan> _orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
 
-                var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
-                var updatedResourcePlanningIds = new List<int>();
+        //        var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
+        //        var updatedResourcePlanningIds = new List<int>();
 
-                var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order, dbName);
-                if (orderUserIds != null && orderUserIds.Any())
-                {
-                    var startDate = order.StartDate;
-                    var endDate = order.EndDate;
+        //        var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order, dbName);
+        //        if (orderUserIds != null && orderUserIds.Any())
+        //        {
+        //            var startDate = order.StartDate;
+        //            var endDate = order.EndDate;
 
-                    if (endDate == null)
-                    {
-                        endDate = startDate;
-                    }
+        //            if (endDate == null)
+        //            {
+        //                endDate = startDate;
+        //            }
 
-                    if (startDate.Value.Date <= endDate.Value.Date)
-                    {
+        //            if (startDate.Value.Date <= endDate.Value.Date)
+        //            {
 
-                        var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
+        //                var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
 
-                        if (users != null && users.Any())
-                        {
-                            if (order.OccurOnSpecificDays == true)
-                            {
-                                var allPlannedDates = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
-                                if (allPlannedDates != null && allPlannedDates.Any())
-                                {
-                                    foreach (var item in allPlannedDates)
-                                    {
-                                        var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
-                                        if (userObj != null)
-                                        {
-                                            var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
-                                            if (resourcePlanObj != null)
-                                            {
-                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+        //                if (users != null && users.Any())
+        //                {
+        //                    if (order.OccurOnSpecificDays == true)
+        //                    {
+        //                        var allPlannedDates = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
+        //                        if (allPlannedDates != null && allPlannedDates.Any())
+        //                        {
+        //                            foreach (var item in allPlannedDates)
+        //                            {
+        //                                var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
+        //                                if (userObj != null)
+        //                                {
+        //                                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
+        //                                    if (resourcePlanObj != null)
+        //                                    {
+        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                                resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+        //                                        resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
 
-                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
 
-                                            }
-                                            else
-                                            {
-                                                resourcePlanObj = new ResourcePlanning();
-                                                resourcePlanObj.DateOn = item.DateOn.Date;
+        //                                    }
+        //                                    else
+        //                                    {
+        //                                        resourcePlanObj = new ResourcePlanning();
+        //                                        resourcePlanObj.DateOn = item.DateOn.Date;
 
-                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                                resourcePlanObj.OrderId = order.Id;
-                                                resourcePlanObj.EmployeeId = item.EmployeeId ?? 0;
+        //                                        resourcePlanObj.OrderId = order.Id;
+        //                                        resourcePlanObj.EmployeeId = item.EmployeeId ?? 0;
 
-                                                resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+        //                                        resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
 
-                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-                                            }
-                                        }
-                                    }
-                                }
+        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+        //                                    }
+        //                                }
+        //                            }
+        //                        }
 
-                            }
-                            else
-                            {
-                                var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
-                                if (allDates != null && allDates.Any())
-                                {
-                                    foreach (var item in allDates)
-                                    {
-                                        foreach (var user in users)
-                                        {
-                                            var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
-                                            if (resourcePlanObj != null)
-                                            {
-                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+        //                    }
+        //                    else
+        //                    {
+        //                        var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
+        //                        if (allDates != null && allDates.Any())
+        //                        {
+        //                            foreach (var item in allDates)
+        //                            {
+        //                                foreach (var user in users)
+        //                                {
+        //                                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
+        //                                    if (resourcePlanObj != null)
+        //                                    {
+        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                                resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+        //                                        resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
 
-                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-                                            }
-                                            else
-                                            {
-                                                resourcePlanObj = new ResourcePlanning();
-                                                resourcePlanObj.DateOn = item.Date.Date;
+        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+        //                                    }
+        //                                    else
+        //                                    {
+        //                                        resourcePlanObj = new ResourcePlanning();
+        //                                        resourcePlanObj.DateOn = item.Date.Date;
 
-                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                                resourcePlanObj.OrderId = order.Id;
-                                                resourcePlanObj.EmployeeId = user.Id;
+        //                                        resourcePlanObj.OrderId = order.Id;
+        //                                        resourcePlanObj.EmployeeId = user.Id;
 
-                                                resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+        //                                        resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
 
-                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+        //                                    }
+        //                                }
+        //                            }
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //        }
 
-                if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
-                {
-                    // 
-                    var unUsedResourcePlanIds = new List<int>();
-                    foreach (var resourcePlan in allResourcePlannings)
-                    {
-                        if (!updatedResourcePlanningIds.Contains(resourcePlan.Id))
-                        {
-                            unUsedResourcePlanIds.Add(resourcePlan.Id);
-                        }
-                    }
-                    if (unUsedResourcePlanIds != null && unUsedResourcePlanIds.Any())
-                    {
-                        await _resourcePlanningRepository.DeleteMultiple(x => unUsedResourcePlanIds.Contains(x.Id));
-                    }
-                }
-            }
-        }
+        //        if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
+        //        {
+        //            // 
+        //            var unUsedResourcePlanIds = new List<int>();
+        //            foreach (var resourcePlan in allResourcePlannings)
+        //            {
+        //                if (!updatedResourcePlanningIds.Contains(resourcePlan.Id))
+        //                {
+        //                    unUsedResourcePlanIds.Add(resourcePlan.Id);
+        //                }
+        //            }
+        //            if (unUsedResourcePlanIds != null && unUsedResourcePlanIds.Any())
+        //            {
+        //                await _resourcePlanningRepository.DeleteMultiple(x => unUsedResourcePlanIds.Contains(x.Id));
+        //            }
+        //        }
+        //    }
+        //}
 
-        private async Task<List<int>> getInvolvedEmployeesIdsFromOrder(Order order, string dbName)
-        {
-            var orderUserIds = new List<int>();
+        //private async Task<List<int>> getInvolvedEmployeesIdsFromOrder(Order order, string dbName)
+        //{
+        //    var orderUserIds = new List<int>();
 
-            IDBRepository<SystemConfiguration> _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
-            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-            var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
+        //    IDBRepository<SystemConfiguration> _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+        //    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+        //    var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
 
-            if (!string.IsNullOrEmpty(order.Responsible_Status))
-            {
-                var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-                if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
-                {
+        //    if (!string.IsNullOrEmpty(order.Responsible_Status))
+        //    {
+        //        var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+        //        if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
+        //        {
 
-                }
-                orderUserIds.Add(order.Responsible_Id ?? 0);
-            }
+        //        }
+        //        orderUserIds.Add(order.Responsible_Id ?? 0);
+        //    }
 
-            if (!string.IsNullOrEmpty(order.Participant_Status))
-            {
-                var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                if (participants != null && participants.Any())
-                {
-                    var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
-                    orderUserIds.AddRange(ongoingParticipants);
-                }
-            }
+        //    if (!string.IsNullOrEmpty(order.Participant_Status))
+        //    {
+        //        var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+        //        if (participants != null && participants.Any())
+        //        {
+        //            var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
+        //            orderUserIds.AddRange(ongoingParticipants);
+        //        }
+        //    }
 
-            if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
-            {
-                orderUserIds.Add(order.ProjectLead_Id ?? 0);
-            }
+        //    if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
+        //    {
+        //        orderUserIds.Add(order.ProjectLead_Id ?? 0);
+        //    }
 
-            return orderUserIds;
-        }
+        //    return orderUserIds;
+        //}
 
 
         private Order mapOrderFromEvent(Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users)
