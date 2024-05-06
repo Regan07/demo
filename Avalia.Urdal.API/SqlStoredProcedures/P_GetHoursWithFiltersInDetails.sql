@@ -1,11 +1,12 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersInDetails]  
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersInDetails]
     -- Add the parameters for the stored procedure here  
     @type varchar(15),  
     @state varchar(MAX),  
     @fromdate varchar(50),  
     @tilldate varchar(50),  
     @orders varchar(MAX),  
-    @workTypes varchar(MAX),  
+    @workTypes varchar(MAX), 
+    @absenceTypes varchar(MAX),
     @employees varchar(MAX)  
 AS  
 BEGIN  
@@ -53,6 +54,7 @@ BEGIN
 		AND (@type = '' OR @type = Hour.Type) 
 		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
 		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+		AND (@absenceTypes = '' OR (Hour.AbsenceType_Id IN (SELECT value FROM OPENJSON(@absenceTypes))))
 		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
     )  

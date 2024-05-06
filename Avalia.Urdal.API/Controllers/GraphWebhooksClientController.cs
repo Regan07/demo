@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
 
-                            // Hangfire.BackgroundJob.Schedule(() => _outlookHangfireServices.HandleGraphOutlookWebhookCall(notification), TimeSpan.FromSeconds(10));
+                            Hangfire.BackgroundJob.Schedule(() => _outlookHangfireServices.HandleGraphOutlookWebhookCall(notification), TimeSpan.FromSeconds(10));
                         }
                     }
                 }

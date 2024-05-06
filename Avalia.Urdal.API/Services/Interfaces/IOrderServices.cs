@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
 
         Task ManageParticipantStates(Order order);
+        Task SyncOrderResourcePlannings(Order order);
         Task CopyOrder(CopyOrderModel model);
     }
 }
