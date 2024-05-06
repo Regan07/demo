@@ -110,8 +110,6 @@ namespace Avalia.Urdal.API.Controllers
                                     Hangfire.BackgroundJob.Delete(oldJobId);
                                 }
                             }
-
-                            Hangfire.BackgroundJob.Schedule(() => _outlookHangfireServices.HandleGraphOutlookWebhookCall(notification), TimeSpan.FromSeconds(10));
                         }
                     }
                 }
