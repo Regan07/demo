@@ -263,6 +263,8 @@ namespace Avalia.Urdal.API.Services
                 order.Type_Id = orderType.Id;
             }
 
+            order.ProjectLead_Id = offerObj.ProjectLead_Id;
+            
             // setting a project lead id
             // From active User
             if (order.ProjectLead_Id == null || order.ProjectLead_Id <= 0)
