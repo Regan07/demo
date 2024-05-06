@@ -3169,6 +3169,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -3309,6 +3310,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CostEarning_Percentage { get; set; }
 
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>

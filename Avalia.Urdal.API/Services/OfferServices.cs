@@ -379,6 +379,14 @@ namespace Avalia.Urdal.API.Services
 
                 offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
 
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = offerOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    order.IsFixedPriceOrder = true;
+                    order = await _ordersRepository.Update(order);
+                }
+
                 foreach (var offerOverviewObj in offerOverviews)
                 {
                     //add overview
@@ -753,6 +761,15 @@ namespace Avalia.Urdal.API.Services
                 overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
 
                 orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = orderOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    offer.IsFixedPriceOffer = true;
+                    offer = await _offersRepository.Update(offer);
+                }
+
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     //add overview

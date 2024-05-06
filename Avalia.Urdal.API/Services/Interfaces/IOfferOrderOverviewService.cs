@@ -18,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);
         Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId);
         OfferOrderOverview DoAllSummingForOrderOverview(OfferOrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
+        Task AddAllRowsToFixedPriceRow(List<OfferOrderOverview> allOfferOverviews);
     }
 }
