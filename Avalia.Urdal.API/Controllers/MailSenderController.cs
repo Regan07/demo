@@ -97,10 +97,14 @@ namespace Avalia.Urdal.API.Controllers
                 var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
 
                 Dictionary<int, int> historyPairs = new Dictionary<int, int>();
-                
+
+                share.SendSeparateMailEachRecipient = true;
+                share.To = null;//the value passed here should not be considered, the email should be taken from each record
 
                 if (share.RecordIds != null && share.RecordIds.Any())
                 {
+                    share.RecordIds = share.RecordIds.Distinct().ToList();
+
                     var recepients = await readRecepients(share.ModuleId, share.RecordIds);
 
                     foreach (var recordId in share.RecordIds)
@@ -113,9 +117,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (recepient != null && recepient.Emails.Any())
                         {
                             shareCloneObj.To = JsonConvert.SerializeObject(recepient.Emails);
+                            var mailSentHistory = await sendMail(mailTemplateObj, shareCloneObj, _smtpConfiguration);
                         }
-
-                        var mailSentHistory = await sendMail(mailTemplateObj, shareCloneObj, _smtpConfiguration);
                     }
                 }
                 return historyPairs;
