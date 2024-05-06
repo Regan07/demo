@@ -32,3 +32,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'timer', N'rejected', N'Rejected', N'Rejected')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'keepCreateOrderEnabled')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepCreateOrderEnabled', N'Keep "Create order" enabled by default', N'Keep "Create order" enabled by default')
+END;
