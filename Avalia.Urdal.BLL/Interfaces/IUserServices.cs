@@ -19,8 +19,8 @@ namespace Avalia.Urdal.BLL.Interfaces
         Task<User> Update(int id, [FromBody] Dictionary<string, object> parameters);
         Task<User> Update(User obj);
         Task<User> Update(User obj, [FromBody] Dictionary<string, object> parameters);
-        Task<ActionResult<bool>> Delete(int id);
-        Task<ActionResult<bool>> Delete(User obj);
-        Task<bool> DeleteMultiple(MultipleIntIds ids);
+        Task<ActionResult<bool>> Delete(int id, string domain);
+        Task<ActionResult<bool>> Delete(User obj, string domain);
+        Task<bool> DeleteMultiple(MultipleIntIds ids, string domain);
     }
 }
