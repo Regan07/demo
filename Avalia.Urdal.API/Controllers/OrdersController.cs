@@ -1733,15 +1733,15 @@ namespace Avalia.Urdal.API.Controllers
                 //}
 
                 // send order status to project leader
-                await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(obj, updatedObj));
+                await _orderServices.SendOrderStatusToProjectLeader(obj, updatedObj);
 
                 updatedObj = await _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
-                await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
+                await _orderServices.ManageParticipantStates(newObj);
 
                 // sync order's resource plannings
-                await Task.Run(() => _orderServices.SyncOrderResourcePlannings(newObj));
+                await _orderServices.SyncOrderResourcePlannings(newObj);
                 // 
                 if (isfromequipmentrental)
                 {
