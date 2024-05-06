@@ -3,8 +3,6 @@ name: novapdigital_live-ci-cd
 on:
   push:
     branches: [ novapdigital_live ]
-  pull_request:
-    branches: [ novapdigital_live ]
 
 jobs:
   build:
