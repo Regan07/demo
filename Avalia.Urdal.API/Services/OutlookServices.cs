@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _logger;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
@@ -54,7 +55,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
-                                ISharePointTokenServices sharePointTokenServices)
+                                ISharePointTokenServices sharePointTokenServices,
+                                ILoggerManager logger)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
+            _logger = logger;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -86,11 +89,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             throw new Exception("Could not initialize Graph Api!");
-        }
-
-        public async Task DeleteOrderPlanFromOutlook(int orderPlanId)
-        {
-            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlanId);
         }
 
 
@@ -149,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                                 //    await _outlookEventReferenceRepository.Delete(outlookEventRef);
                                 //}
                             }
-                            
+
                             if (order.OccurOnSpecificDays == true)
                             {
                                 var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
@@ -167,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                                             if (employeeObj != null)
                                             {
                                                 var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
-                                            
+
                                                 await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
                                             }
                                         }
@@ -179,6 +177,57 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        public async Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false)
+        {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            bool haveOutlookEventSync = false;
+            if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (haveOutlookEventSync)
+            {
+                var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                    {
+                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                    }
+                }
+
+                if (isDelete)
+                {
+                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
+                }
+                else
+                {
+                    if (order.Type_Id != null && order.Type_Id > 0 && order.OccurOnSpecificDays == true)
+                    {
+                        var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
+                        if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
+                        {
+                            if (orderPlan.EmployeeId != null && orderPlan.EmployeeId > 0)
+                            {
+                                var employeeObj = await _userRepository.GetSingle(x => x.Id == (orderPlan.EmployeeId ?? 0));
+
+                                if (employeeObj != null)
+                                {
+                                    var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
+
+                                    await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task DeleteOrderPlanFromOutlook(int orderPlanId)
+        {
+            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlanId);
+        }
+
 
         private async Task deleteModuleEventFromOutlook(int moduleId, int recordId)
         {
@@ -290,6 +339,10 @@ namespace Avalia.Urdal.API.Services
                     Content = order.Description ?? string.Empty
                 };
 
+                //set the default timing in the same way we set on the resource planner
+                order.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                order.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+
                 if (!string.IsNullOrEmpty(order.StartAt))
                 {
                     order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(order.StartDate.Value, "yyyy-MM-dd")}T{order.StartAt}:00");
@@ -373,7 +426,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromOrderPlan(Order order, OrderPlan orderPlan, TimeZoneInfo _headerTimeZone)
         {
-            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.Email));
+            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.UserName));
             if (userObj != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
@@ -430,7 +483,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     EmailAddress = new EmailAddress
                     {
-                        Address = userObj.Email
+                        Address = userObj.UserName
                     },
                     Type = AttendeeType.Required
                 });
@@ -454,7 +507,7 @@ namespace Avalia.Urdal.API.Services
             if (haveOutlookEventSync)
             {
                 var relatedAppointmentObj = await _appointmentRepository.GetById(appointmentOccurrence.AppointmentId);
-                if(relatedAppointmentObj != null)
+                if (relatedAppointmentObj != null)
                 {
                     var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == relatedAppointmentObj.Id);
                     if (outlookEventRef != null)
@@ -475,15 +528,15 @@ namespace Avalia.Urdal.API.Services
         {
             var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
             TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
-            
+
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == occuranceModel.Appointment.Id);
-            
+
             var occuranceObj = occuranceModel.AppointmentOccurrence;
             var appointmentObj = occuranceModel.Appointment;
             if (outlookEventRef != null)
             {
                 var occuranceEvent = await GetEventOnOutlook(occuranceModel.AppointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
-                if (occuranceEvent!= null)
+                if (occuranceEvent != null)
                 {
                     occuranceEvent.Subject = occuranceObj.Name;
                     occuranceEvent.Body = new ItemBody
@@ -511,7 +564,7 @@ namespace Avalia.Urdal.API.Services
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("startdate", CommonHelper.FormatDate(occuranceObj.StartDate.Value));
                         parameters.Add("enddate", CommonHelper.FormatDate(occuranceObj.EndDate.Value));
-                        parameters.Add("name", occuranceObj.Name); 
+                        parameters.Add("name", occuranceObj.Name);
                         parameters.Add("description", occuranceObj.Description);
                         parameters.Add("status", appointmentObj.Status);
                         parameters.Add("meetinglocation", appointmentObj.MeetingLocation);
@@ -523,7 +576,8 @@ namespace Avalia.Urdal.API.Services
                     await UpdateEventOnOutlook(occuranceEvent, occuranceObj.OutlookEventId, outlookEventRef.Organizer);
 
                 }
-            } else
+            }
+            else
             {
 
             }
@@ -552,12 +606,12 @@ namespace Avalia.Urdal.API.Services
             {
                 bool syncToOutlook = false;
                 var appointmentTypeObj = await _calendarMeetingTypeRepository.GetSingle(x => x.Id == (appointment.Type ?? 0));
-                if(appointmentTypeObj != null)
+                if (appointmentTypeObj != null)
                 {
                     syncToOutlook = appointmentTypeObj.SyncToOutlook ?? false;
                 }
 
-                if(!syncToOutlook)
+                if (!syncToOutlook)
                 {
                     //if the meeting type is not set with synctooutlook = true, then dont sync it
                     return;
@@ -1005,7 +1059,7 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.IsAllDay = appointment.IsAllDayEvent;
 
-                if(outlookEvent.IsAllDay != null && (bool)outlookEvent.IsAllDay)
+                if (outlookEvent.IsAllDay != null && (bool)outlookEvent.IsAllDay)
                 {
                     //if the event is all day then set the timing to 00:00
                     outlookEvent.Start = new DateTimeTimeZone
@@ -1204,7 +1258,7 @@ namespace Avalia.Urdal.API.Services
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
-                if(result.Count > 0)
+                if (result.Count > 0)
                 {
                     eventsList.AddRange(result.ToList());
                 }
@@ -1218,9 +1272,9 @@ namespace Avalia.Urdal.API.Services
                     }
                     while (isNextPageAvailable)
                     {
-                       var nextPageItems = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+                        var nextPageItems = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
 
-                        if(nextPageItems.Count > 0)
+                        if (nextPageItems.Count > 0)
                         {
                             eventsList.AddRange(nextPageItems.ToList());
                         }
@@ -1334,7 +1388,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
 
-                            
+
                             events.AddRange(nextPageItems.CurrentPage.ToList());
 
                             if (nextPageItems.NextPageRequest == null)

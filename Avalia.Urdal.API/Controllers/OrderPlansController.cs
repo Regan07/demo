@@ -62,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<OrderPlan>> Put(int id, OrderPlan orderplanObj,
+        public async Task<ActionResult<OrderPlan>> Put(
+            int id, OrderPlan orderplanObj,
             DateTime lastdateon,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository)
         {
@@ -82,24 +83,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                await syncOrderPlansOnOutlook(obj.OrderId);
+                var orderObj = await _orderRepository.GetById(obj.OrderId);
+
+                if (orderObj != null)
+                {
+                    //sync to outlook
+                    await _outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, obj);
+                }
 
                 return newObj;
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task syncOrderPlansOnOutlook(int orderId)
-        {
-            var orderObj = await _orderRepository.GetById(orderId);
-
-            if (orderObj != null)
-            {
-                // sync order in outlook calendar
-                await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(orderObj));
             }
         }
 
@@ -205,7 +201,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                await syncOrderPlansOnOutlook(orderId);
+                //sync to outlook
+                var orderObjForOutlookSync = await _orderRepository.GetById(orderId);
+
+                if (orderObjForOutlookSync != null)
+                {
+                    // sync order in outlook calendar
+                    await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(orderObjForOutlookSync));
+                }
             }
             return result;
         }
