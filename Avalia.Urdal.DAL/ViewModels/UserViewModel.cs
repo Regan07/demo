@@ -13,6 +13,6 @@ namespace Avalia.Urdal.DAL.ViewModels
 
     public class ActiveUserModel : User
     {
-
+        public bool CanDoOutlookSync { get; set; }
     }
 }

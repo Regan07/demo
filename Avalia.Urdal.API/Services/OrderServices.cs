@@ -52,6 +52,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
+        private readonly IDBRepository<ResourcePlanning> _resourcePlanningRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
@@ -125,6 +127,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderBalance> orderBalanceRepository,
             IDBRepository<OrderImage> orderImageRepo,
             IDBRepository<OrderBuilding> orderBuildingsRepository,
+            IDBRepository<ResourcePlanning> resourcePlanningRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
@@ -186,6 +190,8 @@ namespace Avalia.Urdal.API.Services
             _customersRepository = customersRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
+            _resourcePlanningRepository = resourcePlanningRepository;
+            _orderPlanRepository = orderPlanRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderBalanceRepository = orderBalanceRepository;
             _orderImageRepo = orderImageRepo;
@@ -2164,7 +2170,7 @@ namespace Avalia.Urdal.API.Services
 
                 //clone earning and discounts
                 var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromBuilding(newObj.Id, building_id);
-                if(earningAndDiscountsCopied)
+                if (earningAndDiscountsCopied)
                 {
                     pricesWereCopiedFromBuilding = true;
                 }
@@ -2184,7 +2190,7 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
-            if(!pricesWereCopiedFromBuilding)
+            if (!pricesWereCopiedFromBuilding)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2212,7 +2218,7 @@ namespace Avalia.Urdal.API.Services
                     await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                 }
             }
-            
+
             //do auto add products
             if (!isfrompartialcredit)
             {
@@ -2337,6 +2343,9 @@ namespace Avalia.Urdal.API.Services
 
             //participant states in seperate table
             await Task.Run(() => manageParticipantStates(newObj));
+
+            // sync resource plannings in seperate table
+            await SyncOrderResourcePlannings(newObj);
 
             // create default checklists
             await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
@@ -2661,6 +2670,8 @@ namespace Avalia.Urdal.API.Services
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
 
                     await SendOrderNotificationFromSmsSetting(newOrder);
+
+                    await SyncOrderResourcePlannings(newOrder);
                 }
             }
         }
@@ -3037,6 +3048,125 @@ namespace Avalia.Urdal.API.Services
             await _orderHistoriesRepository.Add(orderHistory);
         }
 
+        public async Task SyncOrderResourcePlannings(Order order)
+        {
+            if (order.StartDate != null && (order.OccurOnSpecificDays == null || order.OccurOnSpecificDays == false))
+            {
+                var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
+                var updatedResourcePlanningIds = new List<int>();
+
+                var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order);
+                if (orderUserIds != null && orderUserIds.Any())
+                {
+                    var startDate = order.StartDate;
+                    var endDate = order.EndDate;
+
+                    if (endDate == null)
+                    {
+                        endDate = startDate;
+                    }
+
+                    if (startDate.Value.Date <= endDate.Value.Date)
+                    {
+
+                        var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
+
+                        if (users != null && users.Any())
+                        {
+
+                            var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
+                            if (allDates != null && allDates.Any())
+                            {
+                                foreach (var item in allDates)
+                                {
+                                    foreach (var user in users)
+                                    {
+                                        var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
+                                        if (resourcePlanObj != null)
+                                        {
+                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+
+                                            resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+
+                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                        }
+                                        else
+                                        {
+                                            resourcePlanObj = new ResourcePlanning();
+                                            resourcePlanObj.DateOn = item.Date.Date;
+
+                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+
+                                            resourcePlanObj.OrderId = order.Id;
+                                            resourcePlanObj.EmployeeId = user.Id;
+
+                                            resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+
+                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
+                {
+                    // 
+                    var unUsedResourcePlanIds = new List<int>();
+                    foreach (var resourcePlan in allResourcePlannings)
+                    {
+                        if (!updatedResourcePlanningIds.Contains(resourcePlan.Id))
+                        {
+                            unUsedResourcePlanIds.Add(resourcePlan.Id);
+                        }
+                    }
+                    if (unUsedResourcePlanIds != null && unUsedResourcePlanIds.Any())
+                    {
+                        await _resourcePlanningRepository.DeleteMultiple(x => unUsedResourcePlanIds.Contains(x.Id));
+                    }
+                }
+            }
+        }
+
+        private async Task<List<int>> getInvolvedEmployeesIdsFromOrder(Order order)
+        {
+            var orderUserIds = new List<int>();
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
+
+            if (!string.IsNullOrEmpty(order.Responsible_Status))
+            {
+                var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
+                {
+
+                }
+                orderUserIds.Add(order.Responsible_Id ?? 0);
+            }
+
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (participants != null && participants.Any())
+                {
+                    var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
+                    orderUserIds.AddRange(ongoingParticipants);
+                }
+            }
+
+            if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
+            {
+                orderUserIds.Add(order.ProjectLead_Id ?? 0);
+            }
+
+            return orderUserIds;
+        }
+
         private async Task manageParticipantStates(Order order)
         {
             var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
@@ -3151,7 +3281,8 @@ namespace Avalia.Urdal.API.Services
 
                     }
                 }
-            } catch
+            }
+            catch
             {
 
             }
