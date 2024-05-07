@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _logger;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
@@ -54,7 +55,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
-                                ISharePointTokenServices sharePointTokenServices)
+                                ISharePointTokenServices sharePointTokenServices,
+                                ILoggerManager logger)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
+            _logger = logger;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -423,7 +426,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromOrderPlan(Order order, OrderPlan orderPlan, TimeZoneInfo _headerTimeZone)
         {
-            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.Email));
+            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.UserName));
             if (userObj != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
@@ -480,7 +483,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     EmailAddress = new EmailAddress
                     {
-                        Address = userObj.Email
+                        Address = userObj.UserName
                     },
                     Type = AttendeeType.Required
                 });
