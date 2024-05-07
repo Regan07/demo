@@ -7,7 +7,6 @@ using Dapper;
 using GoApi;
 using GoApi.Common;
 using GoApi.Core;
-using GoApi.Global;
 using GoApi.Party;
 using GoApi.Voucher;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +16,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using GoApi.Core.Global;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public PowerOfficeServices(
@@ -66,6 +68,8 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration,
             IAuthServices authServices,
             IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IPricesCalculationServices pricesCalculationServices
             )
         {
@@ -88,6 +92,8 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _authServices = authServices;
             _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _equipmentRepository = equipmentRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
             //TestPO();
@@ -1045,6 +1051,45 @@ namespace Avalia.Urdal.API.Services
 
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;
+
+            //set equipment references
+            var orderEquipments = new List<EquipmentData>();
+            // var invoiceEquipmentsList = new InvoiceEquipmentModel();
+            var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
+            IEnumerable<Equipment> allEquipments = null;
+            if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+            {
+                var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id);
+                allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+            }
+
+            foreach (var orderEquipment in allOrderEquipments)
+            {
+                var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
+                if (isExistingAlready == null)
+                {
+                    var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
+                    var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+
+                    var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                    if (equipmentObj != null)
+                    {
+                        orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
+                        orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
+                    }
+                    orderEquipments.Add(orderEquipmentModel);
+                }
+            }
+
+            string serialNumbers = string.Empty;
+            if (orderEquipments != null && orderEquipments.Count > 0)
+            {
+                //var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
+                var listOfMachineNumbers = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Number)).Select(x => x.Equipment_Number).ToList();
+                //invoiceEquipmentsList.MachineNames = string.Join(", ", listOfMachineNames);
+                serialNumbers = string.Join(", ", listOfMachineNumbers);
+            }
+            outgoingInvoice.Dim1Code = serialNumbers;
 
             var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
             if (contactObj != null)
