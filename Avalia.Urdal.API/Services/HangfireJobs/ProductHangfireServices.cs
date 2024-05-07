@@ -124,6 +124,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, dbName);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
 
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, dbName);
 
@@ -139,7 +140,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allCostAccounts = await _costAccountRepository.GetAll();
-
+            var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -455,6 +456,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
                 }
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Earning Group";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
                 {
@@ -768,6 +773,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].SyncToOpencart?.ToString();
                         columnIndex++;
                     }
+
+                    string earningGroupName = String.Empty;
+                    if (products[i].EarningGroupId != null && products[i].EarningGroupId != 0)
+                    {
+                        earningGroupName = allProductEarningGroups.FirstOrDefault(x => x.Id == products[i].EarningGroupId)?.Name;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = earningGroupName;
+                    columnIndex++;
                 }
 
                 for (int i = 1; i <= columnIndex; i++)
@@ -943,6 +956,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.IsActive = product.IsActive;
                     existingObj.Barcode = product.Barcode;
                     existingObj.OpenStructure = product.OpenStructure;
+                    existingObj.EarningGroupId = product.EarningGroupId;
 
                     // newly added for ProductionOrder
                     existingObj.AvailableForChecklist = product.AvailableForChecklist;
@@ -1188,6 +1202,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, dbName);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
@@ -1202,6 +1217,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allProductCategories = await _productCategoryRepository.GetAll();
+            var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -1554,6 +1570,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             // BI
                             model.SyncToOpencart = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
+                        }
+
+                        {
+                            //ProductEarningGroupId
+                            var productEarningGroupName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(productEarningGroupName))
+                            {
+                                model.EarningGroupId = allProductEarningGroups.FirstOrDefault(x => x.Name == productEarningGroupName.Trim())?.Id;
+                            }
                         }
 
 
