@@ -216,6 +216,7 @@ namespace Avalia.Urdal.API.Services
                                 if (employeeObj != null)
                                 {
                                     var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
+                                    _logger.LogInfo($"cont: {JsonConvert.SerializeObject(outlookEvent)}");
 
                                     await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
                                     _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 4");
