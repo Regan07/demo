@@ -180,7 +180,6 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false)
         {
-            _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called");
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
@@ -202,13 +201,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 2");
                     if (order.Type_Id != null && order.Type_Id > 0 && order.OccurOnSpecificDays == true)
                     {
                         var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
                         if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
                         {
-                            _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 3");
                             if (orderPlan.EmployeeId != null && orderPlan.EmployeeId > 0)
                             {
                                 var employeeObj = await _userRepository.GetSingle(x => x.Id == (orderPlan.EmployeeId ?? 0));
@@ -216,10 +213,8 @@ namespace Avalia.Urdal.API.Services
                                 if (employeeObj != null)
                                 {
                                     var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
-                                    _logger.LogInfo($"cont: {JsonConvert.SerializeObject(outlookEvent)}");
 
                                     await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
-                                    _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 4");
                                 }
                             }
                         }
@@ -431,7 +426,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromOrderPlan(Order order, OrderPlan orderPlan, TimeZoneInfo _headerTimeZone)
         {
-            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.Email));
+            var userObj = await _userRepository.GetSingle(x => orderPlan.EmployeeId == x.Id && !string.IsNullOrEmpty(x.UserName));
             if (userObj != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
@@ -488,7 +483,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     EmailAddress = new EmailAddress
                     {
-                        Address = userObj.Email
+                        Address = userObj.UserName
                     },
                     Type = AttendeeType.Required
                 });
