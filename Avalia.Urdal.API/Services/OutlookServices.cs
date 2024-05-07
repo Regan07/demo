@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _logger;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
@@ -54,7 +55,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
-                                ISharePointTokenServices sharePointTokenServices)
+                                ISharePointTokenServices sharePointTokenServices,
+                                ILoggerManager logger)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
+            _logger = logger;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -177,6 +180,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false)
         {
+            _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called");
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
@@ -198,11 +202,13 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
+                    _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 2");
                     if (order.Type_Id != null && order.Type_Id > 0 && order.OccurOnSpecificDays == true)
                     {
                         var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
                         if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
                         {
+                            _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 3");
                             if (orderPlan.EmployeeId != null && orderPlan.EmployeeId > 0)
                             {
                                 var employeeObj = await _userRepository.GetSingle(x => x.Id == (orderPlan.EmployeeId ?? 0));
@@ -212,6 +218,7 @@ namespace Avalia.Urdal.API.Services
                                     var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
 
                                     await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
+                                    _logger.LogInfo("SyncOrderPlanAsOutlookEvent is called 4");
                                 }
                             }
                         }
