@@ -101,24 +101,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (tenantObj != null)
                 {
-                    SharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _graphApiConfiguration, _sharePointCredentialsRepository);
-                    var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
-                    if (sharePointCredential != null)
+                    if (notification.changeType == "deleted")
                     {
-                        string outlookEventId = notification.resourceData.id;
-                        var outlookEvent = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
-                        if (outlookEvent != null)
+                        await deleteEvent(userName, tenantObj, notification, outlookEventRefObj);
+                    }
+                    else
+                    {
+                        ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _graphApiConfiguration, _sharePointCredentialsRepository);
+                        var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
+                        if (sharePointCredential != null)
                         {
-                            if (notification.changeType == "deleted")
-                            {
-                                await deleteEvent(userName, outlookEvent, tenantObj, notification, outlookEventRefObj);
-                            }
-                            else
+                            string outlookEventId = notification.resourceData.id;
+                            var outlookEvent = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
+                            //  && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower()
+                            if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook then sync it, this is to avoid duplications
                             {
                                 await createOrUpdateEvent(userName, outlookEvent, sharePointCredential, tenantObj, outlookEventRefObj);
                             }
                         }
-
                     }
                 }
                 else
@@ -159,51 +159,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task deleteEvent(string userName, Microsoft.Graph.Event outlookEvent, Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
+        private async Task deleteEvent(string userName, Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
         {
             string dbName = tenant.DBName;
             IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-
-            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
-            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
-
-            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
-            if (systemConfig != null)
-            {
-                if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                {
-                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                }
-            }
-
-            DateTime appointmentStartDate = DateTime.Today;
-            string appointmentStartAt = string.Empty;
-            string appointmentEndAt = string.Empty;
-
-            if (outlookEvent.Start != null)
-            {
-                DateTime? startDate = CommonHelper.ParseStringToDate(outlookEvent.Start.DateTime);
-                if (startDate != null)
-                {
-                    var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
-                    appointmentStartDate = date.Date;
-                    appointmentStartAt = date.ToString("HH:mm");
-                }
-            }
-
-            if (outlookEvent.End != null)
-            {
-                DateTime? endDate = CommonHelper.ParseStringToDate(outlookEvent.End.DateTime);
-                if (endDate != null)
-                {
-                    var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
-                    appointmentEndAt = date.ToString("HH:mm");
-                }
-            }
-
-            IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
-            var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEvent.Id, outlookEvent.ICalUId, 0, 0, outlookEvent.Subject, userName, appointmentStartDate, appointmentStartAt, appointmentEndAt);
-            var refObj = await outlookObjReferecenRepository.GetById(refObjId);
+            var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
 
             if (refObj != null && refObj.ModuleId != 0 && refObj.RecordId != 0 && !string.IsNullOrEmpty(refObj.Organizer) && !string.IsNullOrEmpty(userName) && refObj.Organizer.ToLower() == userName.ToLower())
             {
