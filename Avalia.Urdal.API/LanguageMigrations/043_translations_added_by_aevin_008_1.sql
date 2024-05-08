@@ -32,3 +32,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'timer', N'rejected', N'Rejected', N'Rejected')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'resourcePlanner' AND [Key] = 'showProjectNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'resourcePlanner', N'showProjectNumber', N'Show project number on resource planner', N'Show project number on resource planner')
+END;

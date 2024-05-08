@@ -778,6 +778,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (projectObj != null)
                         {
                             viewModel.ProjectName = projectObj.Name;
+                            viewModel.ProjectNumber = projectObj.Number;
                         }
                         var orderStatus = allOrderStatus.FirstOrDefault(x => x.Id == order.Status);
                         if (orderStatus != null)
@@ -867,6 +868,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (projectObj != null)
                     {
                         viewModel.ProjectName = projectObj.Name;
+                        viewModel.ProjectNumber = projectObj.Number;
                     }
 
                     viewModel.Address = order.Address;
