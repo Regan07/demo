@@ -2573,7 +2573,7 @@ namespace Avalia.Urdal.API.Services
                         if (warehouseObj != null)
                         {
                             productInStock.Warehouse_Name = warehouseObj.Name;
-                            productInStock.Warehouse_DepartmentIds = warehouseObj.DepartmentIds;
+                            productInStock.Warehouse_DepartmentId = warehouseObj.DepartmentId;
                         }
                         productInStock.On_Stock = item.OnStock;
                         productInStockModels.Add(productInStock);
@@ -2629,7 +2629,7 @@ namespace Avalia.Urdal.API.Services
                 ProductInStockModel stockModel = new ProductInStockModel();
 
                 stockModel.Warehouse_Name = warehouse.Name;
-                stockModel.Warehouse_DepartmentIds = warehouse.DepartmentIds;
+                stockModel.Warehouse_DepartmentId = warehouse.DepartmentId;
                 stockModel.Warehouse_Id = warehouse.Id;
                 stockModel.IsDefault = warehouse.IsDefault;
                 stockModel.Id = product_id;

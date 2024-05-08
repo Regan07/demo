@@ -10,7 +10,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Id { get; set; }
         public int? LocationId { get; set; }
         public int? Warehouse_Id { get; set; }
-        public string Warehouse_DepartmentIds { get; set; }
+        public int? Warehouse_DepartmentId { get; set; }
         public string Warehouse_Name { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
