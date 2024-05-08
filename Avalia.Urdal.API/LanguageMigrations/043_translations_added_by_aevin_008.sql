@@ -37,3 +37,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'proje
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepCreateOrderEnabled', N'Keep "Create order" enabled by default', N'Keep "Create order" enabled by default')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'resourcePlanner' AND [Key] = 'showProjectNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'resourcePlanner', N'showProjectNumber', N'Show project number on resource planner', N'Show project number on resource planner')
+END;
