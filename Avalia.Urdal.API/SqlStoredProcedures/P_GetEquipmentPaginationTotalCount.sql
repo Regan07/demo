@@ -20,9 +20,12 @@
     @order_id int,
     @offer_id int,
     @typeId int,
+    @typeIds varchar(MAX),
     @ids varchar(MAX),
     @fabricateId int,
+    @fabricateIds varchar(MAX),
     @modelId int,
+    @modelIds varchar(MAX),
     @orderEquipmentStatusId int,
     @categoryId int,
     @availableForRental bit,
@@ -144,9 +147,12 @@ BEGIN
     AND (@customer_ids_for_cp = '' OR (Equipment.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 	AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
     AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
+    AND (@typeIds = '' OR (Equipment.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
     AND (@availableForRental = 0 OR Equipment.AvailableForRental = @availableForRental) -- AvailableForRental
     AND (@fabricateId = 0 OR @fabricateId = Equipment.Fabricate_Id) -- fabricate filter
+    AND (@fabricateIds = '' OR (Equipment.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
     AND (@modelId = 0 OR @modelId = Equipment.Model_Id) -- model filter
+    AND (@modelIds = '' OR (Equipment.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
     AND (@buildingid = 0 OR @buildingid = Equipment.Building_Id) -- building filter
     AND (@categoryId = 0 OR @categoryId = Equipment.CategoryId) -- category filter
     AND (@ids = '' OR (Equipment.Id in (SELECT value FROM OPENJSON(@ids))))
