@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Microsoft.Graph;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -129,9 +130,12 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? Customer_Id { get; set; }
         public int? FabricateId { get; set; }
+        public List<int>? FabricateIds { get; set; }
         public int? ModelId { get; set; }
+        public List<int>? ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
         public int? TypeId { get; set; }
+        public List<int>? TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
         public DateTime? From_Date { get; set; }
