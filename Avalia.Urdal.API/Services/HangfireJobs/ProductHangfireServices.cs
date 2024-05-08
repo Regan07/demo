@@ -837,6 +837,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
             IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
             IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
+            IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, dbName);
             IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
             IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, dbName);
             IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, dbName);
@@ -846,6 +847,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var productSuppliers = await _productSupplierRepository.GetAll();
             var currencyHistories = await _currencyManipulations.GetAll();
             var allUnitMatrices = await _unitMatrixRepository.GetAll();
+            var taxList = await _productTaxRepository.GetAll();
             var defaultUnitId = await getDefaultUnit(_productUnitsRepository);
             foreach (var productWithSupplier in productsWithSupliers)
             {
@@ -888,6 +890,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.COO = string.IsNullOrEmpty(product.COO) ? existingObj.COO : product.COO;
                     existingObj.BasePrice = product.BasePrice != null && product.BasePrice != 0 ? product.BasePrice : existingObj.BasePrice;
                     existingObj.VATId = product.VATId != null ? product.VATId : (existingObj.VATId ?? 0);
+
+                    if (existingObj.VATId != null)
+                    {
+                        var taxObj = taxList.FirstOrDefault(x => x.Percentage == existingObj.VATId);
+                        if (taxObj != null)
+                        {
+                            existingObj.VatCode = taxObj.VatCode;
+                        }
+                    }
+
                     if (product.SalesAccountId != null && product.SalesAccountId != 0)
                     {
                         existingObj.SalesAccountId = product.SalesAccountId;
