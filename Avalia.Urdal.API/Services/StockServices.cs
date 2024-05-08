@@ -2674,6 +2674,60 @@ namespace Avalia.Urdal.API.Services
             return productInStockModels;
         }
 
+        // Get Product FIFO CostPrice
+        public async Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel)
+        {
+            decimal costPrice = 0;
+            if (priceModel.ProductId > 0)
+            {
+                var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
+                if (productObj != null)
+                {
+                    var allStockTransactions = await _receivedOrdersManipulations.GetMultiple(x =>
+                                                        x.ProductId   == priceModel.ProductId   &&
+                                                        x.WarehouseId == priceModel.WarehouseId &&
+                                                        x.LocationId  == priceModel.LocationId  &&
+                                                        (x.ReceivedQty + x.AdjustedQty) > 0     &&
+                                                        (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
+                                                        (productObj.BatchRequired ? x.BatchNumber == priceModel.BatchNumber : true));
+
+                    var priceForQty = priceModel.Qty;
+                    if (allStockTransactions != null && allStockTransactions.Count() > 0)
+                    {
+                        foreach (var stocks in allStockTransactions)
+                        {
+                            var remainingQtyOnStock = stocks.ReceivedQty + stocks.AdjustedQty;
+                            var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
+                            priceForQty -= qtyToBeSubtracted ?? 0;
+                            costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+                        }
+
+                        if (priceForQty > 0 && productObj != null)
+                        {
+                            costPrice += priceForQty * productObj.CostPrice ?? 0;
+                        }
+                    }
+                    else
+                    {
+                        // read it from the product supplier!
+                        var productSupplier = await _productSupplierManipulations.GetSingle(x => x.ProductId == priceModel.ProductId && x.SupplierId == priceModel.SupplierId);
+                        if (productSupplier != null)
+                        {
+                            costPrice = priceModel.Qty * productSupplier.RealCostNOK ?? 0;
+                        }
+                        else
+                        {
+                            // read it from the Product card!
+                            costPrice = priceModel.Qty * productObj.CostPrice ?? 0;
+                        }
+                    }
+
+                    costPrice /= priceModel.Qty;
+                }
+            }
+            return costPrice;
+        }
+
         private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int order_id, int orderoverview_id)
         {
             IEnumerable<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference> reservedWarehoueOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModelWithSaleOrderReference>(x => x.SaleOrderId != null && x.SaleOrderId == order_id && x.SaleOrderlineId != null && x.SaleOrderlineId == orderoverview_id);
