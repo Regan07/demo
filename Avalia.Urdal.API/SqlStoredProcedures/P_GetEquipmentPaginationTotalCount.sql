@@ -269,7 +269,8 @@ BEGIN
             AND (@serviceagreement = 0 OR (@serviceagreement = 1 AND IsServiceAgreement = 1))
             AND (@districtSearchTerm = ''  OR Customer_District_Address LIKE '%'+@districtSearchTerm+'%')
             AND (
-                Number LIKE '%'+@search+'%'
+                Id LIKE '%'+@search+'%'
+				OR Number LIKE '%'+@search+'%'
                 OR Agreement_Number LIKE '%'+@search+'%'
                 OR Barcode LIKE '%'+@search+'%'
                 OR Serial_Number LIKE '%'+@search+'%'
