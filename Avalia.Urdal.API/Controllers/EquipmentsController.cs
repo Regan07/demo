@@ -1934,7 +1934,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
             parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
 
-
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
             parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
@@ -1967,6 +1966,30 @@ namespace Avalia.Urdal.API.Controllers
                 ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
             }
             parameters.Add("@ownStatusIds", ownStatusIds);
+
+            // TypeIds
+            string typeIds = string.Empty;
+            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Count > 0)
+            {
+                typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
+            }
+            parameters.Add("@typeIds", typeIds);
+
+            // FabricateIds
+            string fabricateIds = string.Empty;
+            if (paginationRequest.FabricateIds != null && paginationRequest.FabricateIds.Count > 0)
+            {
+                fabricateIds = JsonConvert.SerializeObject(paginationRequest.FabricateIds);
+            }
+            parameters.Add("@fabricateIds", fabricateIds);
+
+            // ModelIds
+            string modelIds = string.Empty;
+            if (paginationRequest.ModelIds != null && paginationRequest.ModelIds.Count > 0)
+            {
+                modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
+            }
+            parameters.Add("@modelIds", modelIds);
             return parameters;
         }
 

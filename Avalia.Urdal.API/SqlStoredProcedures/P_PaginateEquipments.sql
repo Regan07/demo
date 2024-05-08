@@ -19,9 +19,12 @@
     @order_id int,
     @offer_id int,
     @typeId int,
+    @typeIds varchar(MAX),
     @ids varchar(MAX),
     @fabricateId int,
+    @fabricateIds varchar(MAX),
     @modelId int,
+    @modelIds varchar(MAX),
     @orderEquipmentStatusId int,
     @categoryId int,
     @availableForRental bit,
@@ -180,9 +183,12 @@ BEGIN
 		AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
 		AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
+        AND (@typeIds = '''' OR (Equipment.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
 		AND (@availableForRental = 0 OR Equipment.AvailableForRental = @availableForRental) -- AvailableForRental
 		AND (@fabricateId = 0 OR @fabricateId = Equipment.Fabricate_Id) -- fabricate filter
+        AND (@fabricateIds = '''' OR (Equipment.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
 		AND (@modelId = 0 OR @modelId = Equipment.Model_Id) -- model filter
+        AND (@modelIds = '''' OR (Equipment.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
 		AND (@buildingid = 0 OR @buildingid = Equipment.Building_Id) -- building filter
 		AND (@categoryId = 0 OR @categoryId = Equipment.CategoryId) -- category filter
 		AND (@ids = '''' OR (Equipment.Id in (SELECT value FROM OPENJSON(@ids))))
@@ -414,10 +420,10 @@ BEGIN
 
 EXEC sp_executesql @SqlQuery, 
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
-        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @order_id int, @offer_id int, @typeId int, @ids varchar(MAX), @fabricateId int, @modelId int, @orderEquipmentStatusId int, @categoryId int,
+        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), @fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
-        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @order_id, @offer_id, @typeId, @ids, @fabricateId, @modelId, @orderEquipmentStatusId, @categoryId,
+        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @order_id, @offer_id, @typeId, @typeIds, @ids, @fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
 
 EXEC sp_recompile P_PaginateEquipments
