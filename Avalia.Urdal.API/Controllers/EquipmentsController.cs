@@ -1973,7 +1973,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
             }
-            parameters.Add("@@typeIds", typeIds);
+            parameters.Add("@typeIds", typeIds);
 
             // FabricateIds
             string fabricateIds = string.Empty;
