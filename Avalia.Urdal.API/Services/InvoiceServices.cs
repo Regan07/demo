@@ -25,6 +25,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -54,6 +55,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -119,6 +123,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _orderHistoryRepository = orderHistoryRepository;
             _orderStatusListRepository = orderStatusListRepository;
+            _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -1064,12 +1069,50 @@ namespace Avalia.Urdal.API.Services
                 //sync to tripletex
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
+                if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED) 
+                {
+                    // add history for invoice creation
+                    await AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_COMPLETED, "Faktura opprettet", null, "");
+                }
+
                 InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
                 response.Invoice = invoiceObj;
                 response.InvoiceItems = result;
                 return response;
             }
             else return null;
+        }
+
+        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
+        {
+            InvoiceActivity invoiceActivity = new InvoiceActivity();
+            invoiceActivity.MailId = mailId;
+            invoiceActivity.Date_On = DateTime.Now;
+            invoiceActivity.Invoice_Id = invoiceObj.Id;
+            invoiceActivity.Subject = subject;
+            invoiceActivity.Type = type;
+            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
+            invoiceActivity.UserId = _authServices.GetUserId();
+            if (recipients != null)
+            {
+                invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            //upload the invoice pdf to sharepoint 
+            var docUploadResult = await UploadInvoicePdfToDMS(invoiceObj, pdfName);
+            if (docUploadResult != null)
+            {
+                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                {
+                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                }
+                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                {
+                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                }
+            }
+
+            await _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
         #region Invoice_POST_PUT_Methods

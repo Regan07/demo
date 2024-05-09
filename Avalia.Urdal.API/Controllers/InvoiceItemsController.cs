@@ -83,8 +83,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
             [FromServices] IInvoiceServices invoiceServices,
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
             return await invoiceServices.AddOrUpdateInvoiceItems(id, items);

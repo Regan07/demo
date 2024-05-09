@@ -718,7 +718,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)
@@ -877,14 +877,14 @@ namespace Avalia.Urdal.API.Controllers
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
 
-                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
 
                 }
                 else
                 {
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 
-                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                     ////schedule the job to poll the mail status
                     /// 07.03.24 this is no longer needed
@@ -1323,6 +1323,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return canCustomerReceiveEfaktura;
         }
+
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
@@ -1333,38 +1334,5 @@ namespace Avalia.Urdal.API.Controllers
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
         }
-
-        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
-        {
-            InvoiceActivity invoiceActivity = new InvoiceActivity();
-            invoiceActivity.MailId = mailId;
-            invoiceActivity.Date_On = DateTime.Now;
-            invoiceActivity.Invoice_Id = invoiceObj.Id;
-            invoiceActivity.Subject = subject;
-            invoiceActivity.Type = type;
-            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
-            invoiceActivity.UserId = _authServices.GetUserId();
-            if (recipients != null)
-            {
-                invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
-            }
-
-            //upload the invoice pdf to sharepoint 
-            var docUploadResult = await _invoiceServices.UploadInvoicePdfToDMS(invoiceObj, pdfName);
-            if (docUploadResult != null)
-            {
-                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                {
-                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
-                }
-                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                {
-                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
-                }
-            }
-
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
-        }
-
     }
 }
