@@ -3477,6 +3477,8 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Days { get; set; }
         public virtual int? RecurringPeriodCount { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
     }
 
     /// <summary>

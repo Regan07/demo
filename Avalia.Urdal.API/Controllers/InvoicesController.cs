@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IInvoiceServices _invoiceServices;
         private readonly IAdminDBRepository<OpenInvoiceLink> _openInvoiceLinkRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
@@ -82,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _customerRepository = customerRepository;
             _openInvoiceLinkRepository = openInvoiceLinkRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
@@ -480,6 +483,19 @@ namespace Avalia.Urdal.API.Controllers
                     else if (orderObj.PaymentMethod == 1)
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
+                    }
+
+                    if (invoiceCompletionType != 2)
+                    {
+                        var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            var customerEmail = customerObj.Invoice_Email ?? customerObj.Email;
+                            if (string.IsNullOrEmpty(customerEmail))
+                            {
+                                invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD;
+                            }
+                        }
                     }
                 }
 
