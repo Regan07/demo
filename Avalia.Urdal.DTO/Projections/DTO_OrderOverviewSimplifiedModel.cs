@@ -78,6 +78,7 @@ namespace Avalia.Urdal.DTO.Projections
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual decimal? Price { get; set; }
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
 
