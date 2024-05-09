@@ -1641,7 +1641,7 @@ namespace Avalia.Urdal.API.Services
                 var productIds = orderItems.Select(x => x.ProductId).Distinct().ToList();
                 if (productIds == null) productIds = new List<int>();
 
-                var allOrderList = await _orderItemsManipulations.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
+                var allOrderItemList = await _orderItemsManipulations.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
                 var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
                 var allAdjustOrderList = await _adjustOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
                 if (productIds == null) productIds = new List<int>();
@@ -1650,7 +1650,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in orderItems)
                 {
                     // Update WarehouseOrderItem
-                    var orderItem = allOrderList.FirstOrDefault(x => x.Id == item.Id);
+                    var orderItem = allOrderItemList.FirstOrDefault(x => x.Id == item.Id);
                     if (orderItem != null)
                     {
                         orderItem.Discount = item.Discount;
@@ -1690,7 +1690,14 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             // Update the productstockhistory if exists and price is not same!
-                            var stockHistory = productStockHistory.FirstOrDefault(x => x.OrderId == item.OrderId && x.OrderItemId == recOrder.OrderItemId && x.ProductId == recOrder.ProductId);
+                            var stockHistory = productStockHistory.FirstOrDefault(x => 
+                                x.OrderId     == item.OrderId         && 
+                                x.OrderItemId == recOrder.OrderItemId &&
+                                x.Qty         == recOrder.ReceivedQty &&
+                                x.ProductId   == recOrder.ProductId   &&
+                                x.WarehouseId == recOrder.WarehouseId &&
+                                x.LocationId  == recOrder.LocationId);
+
                             if (stockHistory != null)
                             {
                                 stockHistory.CostPrice = recOrder.CostPrice;
@@ -1748,13 +1755,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // Update the cost price history on supplier order!
+            await Task.Run(() => addSupplierCostHistory(order, orderItems));
+
             return result;
         }
 
         private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems)
         {
             var allSupplierHistories = await _supplierOrderCostHistoryManipulations.GetMultiple(x => x.OrderId == order.Id);
-            //SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
             foreach (var item in orderItems)
             {
                 if (item.ReceivedQty != null && item.ReceivedOrders != null && item.ReceivedOrders.Count() > 0)
@@ -1763,17 +1772,45 @@ namespace Avalia.Urdal.API.Services
                     for (int i = 0; i < item.ReceivedOrders.Count; i++)
                     {
                         var recOrder = item.ReceivedOrders[i];
+
+                        var supplierPriceHistory = allSupplierHistories.Any(x => x.OrderReceivedId == recOrder.Id && x.DiscountedNok != recOrder.DiscountedNOK);
+                        if (supplierPriceHistory)
+                        {
+                            SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
+                            supplierOrder.OrderId = order.Id;
+                            supplierOrder.OrderItemId = item.Id;
+                            supplierOrder.OrderReceivedId = recOrder.Id;
+                            supplierOrder.UnitId = item.UnitId;
+                            supplierOrder.UnitQty = recOrder.UnitQty;
+                            supplierOrder.Discounted = recOrder.Discounted;
+                            supplierOrder.DiscountedNok = recOrder.DiscountedNOK;
+                            supplierOrder.CreatedBy = _authServices.GetUserId();
+                            supplierOrder.CreatedOn = DateTime.Now;
+                            supplierOrder.Costprice = recOrder.CostPrice;
+                            supplierOrder.CostPriceNok = recOrder.CostPriceNOK;
+                            await _supplierOrderCostHistoryManipulations.Add(supplierOrder);
+                        }
                     }
                 }
                 else
                 {
-                    // add history by orderitemid
-                    SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
-                    supplierOrder.OrderId = order.Id;
-                    supplierOrder.OrderItemId = item.Id;
-                    supplierOrder.UnitId = item.UnitId;
-                    supplierOrder.UnitQty = item.UnitQty;
-                    supplierOrder.Discounted = item.Discounted;
+                    var supplierPriceHistory = allSupplierHistories.Any(x => x.OrderItemId == item.Id && x.DiscountedNok != item.DiscountedNOK);
+                    if (supplierPriceHistory)
+                    {
+                        // add history by orderitemid
+                        SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
+                        supplierOrder.OrderId = order.Id;
+                        supplierOrder.OrderItemId = item.Id;
+                        supplierOrder.UnitId = item.UnitId;
+                        supplierOrder.UnitQty = item.UnitQty;
+                        supplierOrder.Discounted = item.Discounted;
+                        supplierOrder.DiscountedNok = item.DiscountedNOK;
+                        supplierOrder.CreatedBy = _authServices.GetUserId();
+                        supplierOrder.CreatedOn = DateTime.Now;
+                        supplierOrder.Costprice = item.CostPrice;
+                        supplierOrder.CostPriceNok = item.CostPriceNOK;
+                        await _supplierOrderCostHistoryManipulations.Add(supplierOrder);
+                    }
                 }
             }
         }
