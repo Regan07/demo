@@ -1,11 +1,17 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Models;
+using HtmlAgilityPack;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -40,6 +46,16 @@ namespace Avalia.Urdal.API.Helpers
             return sqlFormattedDate;
         }
 
+        public static int DateTimeToUnixTimeStamp(DateTime dateTime)
+        {
+            // Unix timestamp is seconds past epoch
+            DateTimeOffset dto = new DateTimeOffset(dateTime);
+            var unixTime = (int)dto.ToUnixTimeSeconds();
+
+            return unixTime;
+        }
+
+
         public static int GetIso8601WeekOfYear(DateTime time)
         {
             DayOfWeek day = CultureInfo.InvariantCulture.Calendar.GetDayOfWeek(time);
@@ -51,7 +67,22 @@ namespace Avalia.Urdal.API.Helpers
             // Return the week of our adjusted day
             return CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(time, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
         }
+        /* Get WeekNumbers Count of the year */
+        public static int GetLastIso8601WeekNumberOfYear(int year)
+        {
+            DateTime lastDayOfYear = new DateTime(year, 12, 31);
+            // Find the last Thursday of the year or the day itself if it's a Thursday
+            while (lastDayOfYear.DayOfWeek != DayOfWeek.Thursday)
+            {
+                lastDayOfYear = lastDayOfYear.AddDays(-1);
+            }
 
+            // Get the week number for this date
+            Calendar calendar = CultureInfo.InvariantCulture.Calendar;
+            int weekNumber = calendar.GetWeekOfYear(lastDayOfYear, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            return weekNumber;
+        }
+        /**/
         public static List<DateTime> GetAllBetweenDates(DateTime start, DateTime end)
         {
             var dates = new List<DateTime>();
@@ -63,12 +94,19 @@ namespace Avalia.Urdal.API.Helpers
             return dates;
         }
 
+        public static int GetWeekNumber(DateTime date)
+        {
+            Calendar calendar = CultureInfo.InvariantCulture.Calendar;
+            int weekNumber = calendar.GetWeekOfYear(date, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+            return weekNumber;
+        }
+
         public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
         {
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
 
             //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
-            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month + 1, 1).AddDays(-1);
+            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
             if (lastDateOfTheMonth == endDate)
             {
                 endDate = endDate.AddDays(1);
@@ -81,6 +119,76 @@ namespace Avalia.Urdal.API.Helpers
 
             return monthsBetween;
         }
+
+        public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
+        {
+            var startWeekNumber = GetWeekNumber(startDate);
+            var endWeekNumber = GetWeekNumber(endDate);
+
+            // Calculate the number of weeks between the dates
+            var numberOfWeeks = endWeekNumber - startWeekNumber + 1;
+
+            //TimeSpan timeSpan = endDate - startDate;
+            //int numberOfWeeks = timeSpan.Days / 7;
+
+            return numberOfWeeks;
+        }
+
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
+        {
+            var avgDaysInPeriod = 5;
+
+            if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
+            {
+                avgDaysInPeriod = 21;
+            }
+            else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
+            {
+                avgDaysInPeriod = 5;
+            }
+
+            decimal result = 0;
+
+
+            var dateStart = startDate;
+
+            while (dateStart <= endDate)
+            {
+                var periodStart = dateStart;
+
+                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : dateStart.AddDays(7);
+
+                var periodEnd = nextPeriodDateStart.AddDays(-1);
+
+                if (periodEnd > endDate)
+                {
+                    // partial month
+                    periodEnd = endDate;
+
+                    var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
+
+                    decimal workingDaysCountBetweenPeriod = workingDaysBetweenPeriod.Count();
+
+                    result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
+
+                }
+                else
+                {
+                    // full month
+                    result = result + 1;
+                }
+
+                dateStart = nextPeriodDateStart;
+
+            }
+
+            result = Math.Round(result, 2, MidpointRounding.AwayFromZero);
+
+            return result;
+        }
+
 
         public static T Clone<T>(this T source)
         {
@@ -167,26 +275,6 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
-        public static bool ParseInt(string s, out int result)
-        {
-            int value = 0;
-            if (!string.IsNullOrEmpty(s))
-            {
-                if (int.TryParse(s, out value))
-                {
-                    result = value;
-                    return true;
-                }
-                else if (int.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
-                {
-                    result = value;
-                    return true;
-                }
-            }
-            result = value;
-            return false;
-        }
-
         public static void CopyFile(string filePath, string destFilePath, bool overWrite = false)
         {
             string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(destFilePath);
@@ -252,13 +340,25 @@ namespace Avalia.Urdal.API.Helpers
             }
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
+                string[] subdirectories = Directory.GetDirectories(dirPath);
+                foreach (string subdirectory in subdirectories)
+                {
+                    DirectoryInfo dirInfo = new DirectoryInfo(subdirectory);
+                    // Check if the directory's creation date is before the cutoff date
+                    if (dirInfo.LastAccessTime < olderThan)
+                    {
+                        Directory.Delete(subdirectory, true);
+                    }
+                }
 
+                string[] files = Directory.GetFiles(dirPath);
                 foreach (string file in files)
                 {
                     FileInfo fi = new FileInfo(file);
                     if (fi.LastAccessTime < olderThan)
+                    {
                         fi.Delete();
+                    }
                 }
             }
             catch
@@ -282,17 +382,39 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static void DeleteSpecificFile(string filePath)
+        {
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                try
+                {
+                    if (File.Exists(filePath))
+                    {
+                        File.Delete(filePath);
+                    }
+                }
+                catch
+                {
+
+                }
+            }
+        }
+
         public static void DeleteDirectoryFiles(string dirPath)
         {
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
-
-                foreach (string file in files)
+                if (Directory.Exists(dirPath))
                 {
-                    FileInfo fi = new FileInfo(file);
-                    fi.Delete();
+                    string[] files = Directory.GetFiles(dirPath);
+
+                    foreach (string file in files)
+                    {
+                        FileInfo fi = new FileInfo(file);
+                        fi.Delete();
+                    }
                 }
+
             }
             catch
             {
@@ -419,25 +541,34 @@ namespace Avalia.Urdal.API.Helpers
 
         public static async Task<string> SaveImageFromUrl(string imageUrl)
         {
+            try
+            {
+                using var httpClient = new HttpClient();
 
-            using var httpClient = new HttpClient();
+                httpClient.Timeout = TimeSpan.FromSeconds(3); // max 3 secods 
 
-            // Get the file extension
-            var uri = new Uri(imageUrl);
-            var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
-            var fileExtension = Path.GetExtension(uriWithoutQuery);
+                // Get the file extension
+                var uri = new Uri(imageUrl);
+                var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
+                var fileExtension = Path.GetExtension(uriWithoutQuery);
 
-            var directoryPath = GetTempFolderPath();
-            // Create file path and ensure directory exists
+                var directoryPath = GetTempFolderPath();
+                // Create file path and ensure directory exists
 
-            var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
-            Directory.CreateDirectory(directoryPath);
+                var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
+                Directory.CreateDirectory(directoryPath);
 
-            // Download the image and write to the file
-            var imageBytes = await httpClient.GetByteArrayAsync(uri);
-            await File.WriteAllBytesAsync(path, imageBytes);
+                // Download the image and write to the file
+                var imageBytes = await httpClient.GetByteArrayAsync(uri);
+                await File.WriteAllBytesAsync(path, imageBytes);
 
-            return path;
+                return path;
+            }
+            catch (Exception ex)
+            {
+                return null;
+            }
+            
         }
 
         public static string GenerateCode()
@@ -524,65 +655,51 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOrderStatus(int state)
+        
+        public static string GetOrderStatus(int state, List<OrderStatusWithTranslationText> ordersStatusList, string locale = "")
         {
             string stateText = "";
-            if (state <= 0)
+            if (state > 0)
             {
-                return string.Empty;
+
+                var statusObj = ordersStatusList.FirstOrDefault(x => x.Status == state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+                    var lang = "No";
+                    if (!string.IsNullOrEmpty(locale)) lang = FirstCharToUpper(locale);
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey($"{lang}_Value") && statusObj.TranslationObj[$"{lang}_Value"] != null)
+                    {
+                        stateText = statusObj.TranslationObj[$"{lang}_Value"].ToString();
+                    }
+                }
+
             }
 
-            if (state == 1)
-            {
-                stateText = "Venter på tildeling";
-            }
-            else if (state == 2)
-            {
-                stateText = "I gang";
-            }
-            else if (state == 3)
-            {
-                stateText = "Ferdig";
-            }
-            else if (state == 4)
-            {
-                stateText = "Kontrollert";
-            }
-            else if (state == 5)
-            {
-                stateText = "Fakturert";
-            }
             return stateText;
         }
 
-        public static string GetOfferStatus(int state)
+
+        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList, string locale = "")
         {
             string stateText = "";
-            if (state <= 0)
+            if (state > 0)
             {
-                return string.Empty;
+
+                var statusObj =  offersList.FirstOrDefault(x => x.Status ==  state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+                    var lang = "No";
+                    if (!string.IsNullOrEmpty(locale)) lang = FirstCharToUpper(locale);
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey($"{lang}_Value") && statusObj.TranslationObj[$"{lang}_Value"] != null)
+                    {
+                        stateText = statusObj.TranslationObj[$"{lang}_Value"].ToString();
+                    }  
+                }
+
             }
 
-            if (state == 1) // draft
-            {
-                stateText = "Utkasft";
-            }
-            else if (state == 2) // new
-            {
-                stateText = "Ny";
-            }
-            else if (state == 3) // sent
-            {
-                stateText = "Sendt";
-            }
-            else if (state == 4) // accepted
-            {
-                stateText = "Akseptert";
-            }
-            else if (state == 5) // declined
-            {
-                stateText = "Avslått";
-            }
             return stateText;
         }
 
@@ -1050,5 +1167,128 @@ namespace Avalia.Urdal.API.Helpers
             }
             return result;
         }
+
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        {
+            dynamic expando = new ExpandoObject();
+            if (string.IsNullOrEmpty(locale)) return expando;
+            locale = FirstCharToUpper(locale);
+            var translationValues = (IDictionary<string, object>)expando;
+
+            foreach (var transation in translations)
+            {
+                var translatedKey = allTranslations.FirstOrDefault(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
+                if (translatedKey != null)
+                {
+                    string langText = $"{locale}_Value";
+                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                    translationValues[transation.Key] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = null;
+                }
+            }
+            return expando;
+        }
+
+        public static string GeneratePdf(IConfiguration configuration, string content, bool isLandscape = true, string fileName = null, string fileTitle = null, bool canDecode = true)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+
+            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+
+            if (string.IsNullOrEmpty(fileTitle)) fileTitle = $"{configuration["SystemName"]} Rapport";
+
+            string filePath = Path.Combine(tempDir, fileName);
+            string htmlContent = canDecode ? CommonHelper.Base64Decode(content) : content;
+
+            var settings = new PdfConversionSettings
+            {
+                Title = fileTitle,
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = configuration["WkHtmlExePath"]
+            };
+
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+
+            PdfConvert.Convert(settings);
+
+            return filePath;
+        }
+
+        public static bool IsContentContainsHtmlStructure(string htmlContent) // for now checking only DOCTYPE
+        {
+            try
+            {
+                var doc = new HtmlDocument();
+                doc.LoadHtml(htmlContent);
+
+                // Check for essential tags
+                // var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(.,'DOCTYPE')]");
+                var doctypeNode = doc.DocumentNode.SelectSingleNode("//comment()[contains(translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'doctype')]");
+
+
+                /*var htmlNode = doc.DocumentNode.SelectSingleNode("//html");
+                var headNode = doc.DocumentNode.SelectSingleNode("//head");
+                var bodyNode = doc.DocumentNode.SelectSingleNode("//body");*/
+
+                // Check if all essential tags are present
+                if (doctypeNode != null) //  && htmlNode != null && headNode != null && bodyNode != null
+                {
+                    return true;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Content is not valid html");
+            }
+        }
+
+        public static string CreateValidHtmlStructure(string htmlString)
+        {
+            // Use a verbatim string literal for conciseness
+            return $@"
+            <!DOCTYPE html>
+            <html lang=""en"">
+            <head>
+                <meta charset=""UTF-8"">
+                <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
+            </head>
+            <body>
+                {htmlString}
+            </body>
+            </html>";
+        }
+
+        public static bool IsHtmlValid (string htmlContent)
+        {
+            try
+            {
+                var doc = new HtmlDocument();
+                doc.LoadHtml(htmlContent);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        public static string FormatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
+        {
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            var dateFormatted = date.ToString(format, provider);
+
+            return dateFormatted;
+        }
+
     }
 }

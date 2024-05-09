@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Services
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
             {
-                body = await replacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
                 if (body.Contains(footerPlaceholder))
                 {
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
             {
-                subject = await replacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
+                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
             }
             return subject;
         }
@@ -59,31 +59,26 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _defaultSmsContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null)
             {
-                body = await replacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
             }
             return body;
         }
 
-        private async Task<string> replacePlaceHoldersValues (string body, int module, int recordId)
+        public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId)
         {
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
-            if (moduleFields != null && moduleFields.Count > 0)
+            if (moduleFields != null && moduleFields.Any())
             {
                 /*Replace placeholders by values for modules*/
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
                 switch (module)
                 {
-                    case 1:
-                    case 3:
-                    case 4:
-                    case 12:
-                    case 16:
-                    case 19:
-                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
-                        break;
-                    case 17:
+                    case (int)ModuleIdConstants.WAREHOUSE_ORDER:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, recordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
+                        break;
+                    default:
+                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;
                 }
                 foreach (var moduleField in moduleFields)

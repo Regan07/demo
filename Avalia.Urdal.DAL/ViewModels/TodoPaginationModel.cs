@@ -11,6 +11,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TaskStatus { get; set; }
         public string CustomerName { get; set; }
         public string EquipmentName { get; set; }
+        public string InternalEquipmentName { get; set; }
+        public string TypeName { get; set; }
         public int? Total { get; set; }
         public string HSECircleName { get; set; }
         public string HSEWheelName { get; set; }

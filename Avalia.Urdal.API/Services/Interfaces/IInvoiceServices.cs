@@ -1,5 +1,7 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -8,8 +10,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines);
-        Task<bool> CanCreateInvoice(int order_id);
+        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null);
+        Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines);
 
         Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate);
 
@@ -26,7 +28,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePOSTMethod(Invoice obj);
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
-        Task ReleaseInvoicedHoursAndOrderlines(int invoiceId);
+        Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj);
+        Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
 
         bool TestFunc(string num);
     }

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -26,10 +26,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _eventRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
+        private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         public DashboardServices(
             IAuthServices authServices,
             IDBRepository<Customer> customersRepository,
@@ -40,7 +45,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DashboardWidget> dashboardWidgetRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IAllChartsProcedureRepository dBChartsProcedureRepository)
+            IAllChartsProcedureRepository dBChartsProcedureRepository,
+            IDBRepository<LeadStatus> leadStatusRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<MailTemplate> mailTemplateRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -52,6 +62,11 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _leadStatusRepository = leadStatusRepository;
+            _usersRepository = usersRepository;
+            _mailTemplateRepository = mailTemplateRepository;
+            _equipmentRepository = equipmentRepository;
+            _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -147,18 +162,74 @@ namespace Avalia.Urdal.API.Services
                                         if (widgetResult != null)
                                         {
                                             dashboardWidgetObj.Value = widgetResult.TotalValue;
-                                        }   
+                                        }
                                     }
                                 }
                                 break;
+                            case "rentalAverage":
+                                dashboardWidgetObj.Value = await CalculateRentalPercentageForActiveEquipment();
+                                break;
+                            case "rentedOutAverage":
+                                dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
+                                break;
                         }
-                    }
-                    dashboardWidgets.Add(dashboardWidgetObj);
+                        dashboardWidgets.Add(dashboardWidgetObj);
 
+                    }
                 }
             }
 
             return dashboardWidgets;
+        }
+
+        public async Task<int> CalculateRentalPercentageForActiveEquipment()
+        {
+            var allEquipments = await _equipmentRepository.GetMultiple(x => x.AvailableForRental && x.IsActive == true);
+            var availableForRental = allEquipments.Count();
+            var allRentalPercentage = allEquipments.Sum(x => x.RentalPercentage);
+            double overallRentalAvg = (double)(allRentalPercentage / (availableForRental == 0 ? 1 : availableForRental));
+            return (int)Math.Round(overallRentalAvg);
+        }
+
+        public async Task<int> CalculateRentaledOutPercentageForEquipment()
+        {
+            var query = @"WITH Records AS (
+                            SELECT 
+                                Equipment.Id,
+                                CASE WHEN COUNT(Equipment.Id) >= 1 THEN 1 ELSE 0 END AS Available,
+                                MAX(IIF(ORE.OrderId IS NOT NULL, 1, 0)) AS RentedOut
+                            FROM 
+                                Equipment
+                            LEFT JOIN 
+                                (SELECT DISTINCT EquipmentId, OrderId
+                                 FROM OrderRentalEquipment
+                                 WHERE RentEnd IS NULL OR CAST(RentEnd AS DATE) >= CAST(GETDATE() AS DATE)) AS ORE
+                                ON ORE.EquipmentId = Equipment.Id
+                            WHERE 
+                                Equipment.AvailableForRental = 1
+                            GROUP BY 
+                                Equipment.Id
+                        )
+                        SELECT 
+                            SUM(Available) AS Available,
+                            SUM(RentedOut) AS RentedOut
+                        FROM 
+                            Records;";
+
+            DynamicParameters dynamicParameters = new DynamicParameters();
+
+            var recordObj = await _dBProcedureRepository.ExecuteCustomScript<RentalPercentage>(query, dynamicParameters);
+
+            if (recordObj != null && recordObj.Any())
+            {
+                var resultset = recordObj.FirstOrDefault();
+                if (resultset != null && resultset.Available > 0)
+                {
+                    decimal rentedOutPercentage = (resultset.RentedOut / resultset.Available) * 100;
+                    return (int)Math.Round(rentedOutPercentage);
+                }
+            }
+            return 0;
         }
 
         public async Task<DashboardWidetResult> GetDashboardData(bool fromPwa)
@@ -275,6 +346,309 @@ namespace Avalia.Urdal.API.Services
             return records;
         }
 
+        public async Task<Base_ChartJsonData> GetLeadsChartDataForUserAndAdmin(UserFilter filter)
+        {
+            var allLeadStatuses = await _leadStatusRepository.GetAll();
+            var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+            {
+                allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id));
+            }
+            var listOfStatuses = allLeadStatuses.ToList();
+            listOfStatuses.Add(new LeadStatus() { Name = "Status not set", Color = "#808080" });
+            List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
+            leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
+            // Group by Responsible and LeadStatusName
+            var groupedData = leadResult.GroupBy(x => new { x.Responsible, x.ResponsibleName, x.LeadStatusName, x.LeadStatusColor })
+                                              .Select(group => new
+                                              {
+                                                  Responsible = group.Key.Responsible,
+                                                  ResponsibleName = group.Key.ResponsibleName,
+                                                  LeadStatusName = group.Key.LeadStatusName ?? "Status not set",
+                                                  LeadStatusColor = group.Key.LeadStatusColor ?? "#808080",
+                                                  Count = group.Count()
+                                              })
+                                              .ToList();
+
+            // Create the Base_ChartJsonData object
+            var chartData = new Base_ChartJsonData
+            {
+                series = new List<Base_Chart_SeriesData>(),
+                categories = allUsers.OrderBy(x => x.Name).Select(user => user.Name).ToList()
+                // groupedData.Select(x => x.ResponsibleName ?? "unassigned").Distinct().ToList()
+            };
+
+            // Create series data
+            foreach (var leadStatus in listOfStatuses)
+            {
+                var seriesData = new Base_Chart_SeriesData
+                {
+                    name = leadStatus.Name,
+                    color = leadStatus.Color,
+                    data = new List<decimal>()
+                };
+
+                foreach (var responsible in chartData.categories)
+                {
+                    var count = groupedData.FirstOrDefault(x => x.ResponsibleName == responsible && x.LeadStatusName == leadStatus.Name)?.Count ?? 0;
+                    seriesData.data.Add(count);
+                }
+
+                chartData.series.Add(seriesData);
+            }
+            return chartData;
+        }
+
+        public async Task<List<RecordsByStatus>> GetLeadsChartData(UserFilter filter)
+        {
+            var allLeadStatuses = await _leadStatusRepository.GetAll();
+            var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+            allUsers = allUsers.OrderBy(x => x.Name).ToList();
+            var usersWithUnassingedUser = allUsers.ToList();
+            if (_authServices.IsAdmin())
+            {
+                DTO_UserSimplifiedModel userSimplifiedModel = new DTO_UserSimplifiedModel();
+                userSimplifiedModel.Id = -1;
+                userSimplifiedModel.Name = "TILGJENGELIG";
+                usersWithUnassingedUser.Insert(0, userSimplifiedModel);
+            }
+            if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+            {
+                usersWithUnassingedUser = usersWithUnassingedUser.Where(x => filter.UserIds.Contains(x.Id)).ToList();
+            }
+
+            var listOfStatuses = allLeadStatuses.ToList();
+            listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
+            List<LeadAndStatusChartItem> leadResult = _dBChartsProcedureRepository.GetLeadsChartDataForUserAndAdmin(filter);
+            leadResult = leadResult.OrderBy(x => x.ResponsibleName).ToList();
+
+            // Dictionary for quick lookup of leads by user and status
+            var leadsLookup = leadResult
+                .GroupBy(lead => new { lead.Responsible, lead.Status })
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            List<RecordsByStatus> usersWithStatuses = new List<RecordsByStatus>();
+
+            foreach (var user in usersWithUnassingedUser)
+            {
+                var userWithStatuses = new RecordsByStatus
+                {
+                    Label = user.Name,
+                    Values = new List<RecordsCountByStatus>()
+                };
+
+                foreach (var status in listOfStatuses)
+                {
+                    int totalLeads = leadsLookup.TryGetValue(new { Responsible = user.Id, Status = status.Id }, out int count) ? count : 0;
+
+                    userWithStatuses.Values.Add(new RecordsCountByStatus
+                    {
+                        Total = totalLeads,
+                        Status = status.Id,
+                        StatusName = status.Name,
+                        StatusColor = status.Color
+                    });
+                }
+
+                usersWithStatuses.Add(userWithStatuses);
+            }
+
+            return usersWithStatuses;
+        }
+
+        /* Get Lead phones history for chart */
+        public async Task<List<RecordsByStatus>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
+        {
+            if (filter == null)
+            {
+                filter = new ViewTypeDatePeriodFilterModel();
+            }
+            var callHistories = await _dBProcedureRepository.GetLeadCallHistoryForChart(filter); // Call histories between start and end date period
+
+            if (filter.View == 0)
+            {
+                filter.View = Constants.DASHBOARD_ORDER_VIEW_BY_DAY;
+            }
+            DateTime start = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            DateTime end = filter.StartDate.Value.AddMonths(1).AddDays(-1);
+
+            if (filter.StartDate != null)
+            {
+                start = (DateTime)filter.StartDate;
+            }
+
+            if (filter.EndDate != null)
+            {
+                end = (DateTime)filter.EndDate;
+            }
+            int view = filter.View;
+            if (filter.ResultGroupType != null && filter.ResultGroupType == "calls_by_user_and_status")
+            {
+                var allLeadStatuses = await _leadStatusRepository.GetAll();
+                var listOfStatuses = allLeadStatuses.ToList();
+                callHistories = callHistories.OrderBy(x => x.User_Name).ToList();
+
+                // Dictionary for quick lookup of leads by user and status
+                var leadsLookup = callHistories
+                    .GroupBy(lead => new { lead.UserId, lead.StatusAfter })
+                    .ToDictionary(g => g.Key, g => g.Count());
+
+                List<RecordsByStatus> usersWithStatuses = new List<RecordsByStatus>();
+
+                /* Group result by user */
+
+                var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+                allUsers = allUsers.OrderBy(x => x.Name).ToList();
+
+                if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
+                }
+
+                var listOfUsers = allUsers.ToList();
+
+                foreach (var user in listOfUsers)
+                {
+                    var userWithStatuses = new RecordsByStatus
+                    {
+                        Label = user.Name,
+                        Values = new List<RecordsCountByStatus>()
+                    };
+
+                    foreach (var status in listOfStatuses)
+                    {
+                        int totalLeads = leadsLookup.TryGetValue(new { UserId = user.Id, StatusAfter = (int?)status.Id }, out int count) ? count : 0;
+
+                        userWithStatuses.Values.Add(new RecordsCountByStatus
+                        {
+                            Total = totalLeads,
+                            Status = status.Id,
+                            StatusName = status.Name,
+                            StatusColor = status.Color
+                        });
+                    }
+
+                    usersWithStatuses.Add(userWithStatuses);
+                }
+
+                return usersWithStatuses;
+            }
+            else if (filter.ResultGroupType != null && filter.ResultGroupType == "calls_by_user")
+            {
+                /* Group result by user */
+
+                var allUsers = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != true && x.IsVismaSeller != true);
+                allUsers = allUsers.OrderBy(x => x.Name).ToList();
+
+                if (filter != null && filter.UserIds != null && filter.UserIds.Count > 0)
+                {
+                    allUsers = allUsers.Where(x => filter.UserIds.Contains(x.Id)).ToList();
+                }
+
+                var listOfUsers = allUsers.ToList();
+                if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByUserByWeek(callHistories, start, end, listOfUsers));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByUserByMonth(callHistories, start, end, listOfUsers));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByUserByYear(callHistories, start, end, listOfUsers));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByUserByDay(callHistories, start, end, listOfUsers));
+                }
+                else
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByUserByDay(callHistories, start, end, listOfUsers));
+                }
+
+            }
+            else
+            {
+                /* Group result by status */
+                var allLeadStatuses = await _leadStatusRepository.GetAll();
+                var listOfStatuses = allLeadStatuses.ToList();
+                // listOfStatuses.Add(new LeadStatus() { Id = 0, Name = "Status not set", Color = "#808080", IsActive = true });
+                if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByWeek(callHistories, start, end, listOfStatuses));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByMonth(callHistories, start, end, listOfStatuses));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByYear(callHistories, start, end, listOfStatuses));
+                }
+                else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end, listOfStatuses));
+                }
+                else
+                {
+                    return await Task.Run(() => getLeadsCallHistoryByDay(callHistories, start, end, listOfStatuses));
+                }
+            }
+
+        }
+        public async Task<List<RecordsByMailTemplate>> GetMailHistoryByTemplateForChart(ViewTypeDatePeriodFilterModel filter) // Grouped by Date and Status, DashboardOrderFilter - can use the same model, view type and date period filter will be used here too
+        {
+            if (filter == null)
+            {
+                filter = new ViewTypeDatePeriodFilterModel();
+            }
+            var callHistories = await _dBProcedureRepository.GetMailHistoryForChart(filter); // Call histories between start and end date period
+
+            if (filter.View == 0)
+            {
+                filter.View = Constants.DASHBOARD_ORDER_VIEW_BY_DAY;
+            }
+            DateTime start = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            DateTime end = filter.StartDate.Value.AddMonths(1).AddDays(-1);
+
+            if (filter.StartDate != null)
+            {
+                start = (DateTime)filter.StartDate;
+            }
+
+            if (filter.EndDate != null)
+            {
+                end = (DateTime)filter.EndDate;
+            }
+            int view = filter.View;
+
+            var allMailTemplate = await _mailTemplateRepository.GetAll();
+            var listOfMailTemplates = allMailTemplate.ToList();
+            if (view == Constants.DASHBOARD_ORDER_VIEW_BY_WEEK)
+            {
+                return await Task.Run(() => getMailHistoryByWeek(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_MONTH)
+            {
+                return await Task.Run(() => getMailHistoryByMonth(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_YEAR)
+            {
+                return await Task.Run(() => getMailHistoryByYear(callHistories, start, end, listOfMailTemplates));
+            }
+            else if (view == Constants.DASHBOARD_ORDER_VIEW_BY_DAY)
+            {
+                return await Task.Run(() => getMailHistoryByDay(callHistories, start, end, listOfMailTemplates));
+            }
+            else
+            {
+                return await Task.Run(() => getMailHistoryByDay(callHistories, start, end, listOfMailTemplates));
+            }
+
+        }
+
         private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
@@ -311,11 +685,16 @@ namespace Avalia.Urdal.API.Services
                               };
                 var startYear = start.Year;
                 var endYear = end.Year;
-                var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
-                var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int week = startWeek; week <= endWeek; week++)
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
+
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
                     {
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         barChart.Labels.Add($"Week-{week}-{year}");
@@ -339,7 +718,11 @@ namespace Avalia.Urdal.API.Services
 
                 for (int year = startYear; year <= endYear; year++)
                 {
-                    for (int month = start.Month; month <= end.Month; month++)
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
                     {
                         var records = orders.Where(x => x.StartDate != null && x.StartDate.Value.Year == year && x.StartDate.Value.Month == month);
                         var culture = CultureInfo.CreateSpecificCulture("no");
@@ -373,5 +756,397 @@ namespace Avalia.Urdal.API.Services
             return barChart;
         }
 
+        /* Get Lead Call history By view type, for status group */
+        private List<RecordsByStatus> getLeadsCallHistoryByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var allDays = CommonHelper.GetAllBetweenDates(start, end);
+                foreach (var day in allDays)
+                {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
+                    var records = leadsCallHistories.Where(x => x.Date.Date == day.Date);
+                    recordsByStatus.Label = day.ToString("dd.MM.yyyy");
+                    recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                        Status = ls.Id,
+                        StatusName = ls.Name ?? "Status not set",
+                        StatusColor = ls.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var entries = from F in leadsCallHistories
+                              group F by new { Year = F.Date.Year, Week = Math.Floor((decimal)F.Date.DayOfYear / 7) } into FGroup
+                              orderby FGroup.Key.Year, FGroup.Key.Week
+                              select new
+                              {
+                                  Year = FGroup.Key.Year,
+                                  Week = FGroup.Key.Week + 1,
+                                  callHistories = FGroup.ToList()
+                              };
+                var startYear = start.Year;
+                var endYear = end.Year;
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
+                    {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
+                        var records = entries.Where(x => x.Week == week && x.Year == year);
+                        var callHistories = records.SelectMany(x => x.callHistories).ToList();
+                        recordsByStatus.Label = $"Wk-{week}-{year % 100}";
+                        recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                        {
+                            Total = callHistories.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                            Status = ls.Id,
+                            StatusName = ls.Name ?? "Status not set",
+                            StatusColor = ls.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
+                    }
+                }
+
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
+                    {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
+                        var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
+                        var culture = CultureInfo.CreateSpecificCulture("no");
+                        recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year % 100}";
+                        recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                        {
+                            Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                            Status = ls.Id,
+                            StatusName = ls.Name ?? "Status not set",
+                            StatusColor = ls.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<LeadStatus> leadStatuses)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
+                    var records = leadsCallHistories.Where(x => x.Date.Year == year);
+                    recordsByStatus.Label = "" + year;
+                    recordsByStatus.Values = leadStatuses.Select(ls => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => (ch.StatusAfter ?? 0) == ls.Id),
+                        Status = ls.Id,
+                        StatusName = ls.Name ?? "Status not set",
+                        StatusColor = ls.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
+                }
+            }
+            return result;
+        }
+
+        /* Get Lead Call history By view type, for user group */
+        private List<RecordsByStatus> getLeadsCallHistoryByUserByDay(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<DTO_UserSimplifiedModel> listOfUsers)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var allDays = CommonHelper.GetAllBetweenDates(start, end);
+                foreach (var day in allDays)
+                {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
+                    var records = leadsCallHistories.Where(x => x.Date.Date == day.Date);
+                    recordsByStatus.Label = day.ToString("dd.MM.yyyy");
+                    recordsByStatus.Values = listOfUsers.Select(user => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => ch.UserId == user.Id),
+                        Status = user.Id,
+                        StatusName = user.Name ?? "No name",
+                        StatusColor = user.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByUserByWeek(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<DTO_UserSimplifiedModel> listOfUsers)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var entries = from F in leadsCallHistories
+                              group F by new { Year = F.Date.Year, Week = Math.Floor((decimal)F.Date.DayOfYear / 7) } into FGroup
+                              orderby FGroup.Key.Year, FGroup.Key.Week
+                              select new
+                              {
+                                  Year = FGroup.Key.Year,
+                                  Week = FGroup.Key.Week + 1,
+                                  callHistories = FGroup.ToList()
+                              };
+                var startYear = start.Year;
+                var endYear = end.Year;
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
+                    {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
+                        var records = entries.Where(x => x.Week == week && x.Year == year);
+                        var callHistories = records.SelectMany(x => x.callHistories).ToList();
+                        recordsByStatus.Label = $"Wk-{week}-{year % 100}";
+                        recordsByStatus.Values = listOfUsers.Select(user => new RecordsCountByStatus
+                        {
+                            Total = callHistories.Count(ch => ch.UserId == user.Id),
+                            Status = user.Id,
+                            StatusName = user.Name ?? "No name",
+                            StatusColor = user.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
+                    }
+                }
+
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByUserByMonth(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<DTO_UserSimplifiedModel> listOfUsers)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
+                    {
+                        RecordsByStatus recordsByStatus = new RecordsByStatus();
+                        var records = leadsCallHistories.Where(x => x.Date.Year == year && x.Date.Month == month);
+                        var culture = CultureInfo.CreateSpecificCulture("no");
+                        recordsByStatus.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year % 100}";
+                        recordsByStatus.Values = listOfUsers.Select(user => new RecordsCountByStatus
+                        {
+                            Total = records.Count(ch => ch.UserId == user.Id),
+                            Status = user.Id,
+                            StatusName = user.Name ?? "No name",
+                            StatusColor = user.Color ?? "#808080"
+                        }).OrderBy(x => x.Status).ToList();
+                        result.Add(recordsByStatus);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByStatus> getLeadsCallHistoryByUserByYear(IEnumerable<CustomerCallHistoryReportResult> leadsCallHistories, DateTime start, DateTime end, List<DTO_UserSimplifiedModel> listOfUsers)
+        {
+            List<RecordsByStatus> result = new List<RecordsByStatus>();
+            if (leadsCallHistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    RecordsByStatus recordsByStatus = new RecordsByStatus();
+                    var records = leadsCallHistories.Where(x => x.Date.Year == year);
+                    recordsByStatus.Label = "" + year;
+                    recordsByStatus.Values = listOfUsers.Select(user => new RecordsCountByStatus
+                    {
+                        Total = records.Count(ch => ch.UserId == user.Id),
+                        Status = user.Id,
+                        StatusName = user.Name ?? "No name",
+                        StatusColor = user.Color ?? "#808080"
+                    }).OrderBy(x => x.Status).ToList();
+                    result.Add(recordsByStatus);
+                }
+            }
+            return result;
+        }
+
+        /* Get Mail history by template id history By view type */
+        private List<RecordsByMailTemplate> getMailHistoryByDay(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var allDays = CommonHelper.GetAllBetweenDates(start, end);
+                foreach (var day in allDays)
+                {
+                    List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                    RecordsByMailTemplate recordsByTemplate = new RecordsByMailTemplate();
+                    var records = mailhistories.Where(x => x.SentOn.Date == day.Date);
+                    recordsByTemplate.Label = day.ToString("dd.MM.yyyy");
+                    recordsByTemplate.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                    {
+                        Total = records.Count(ch => (ch.TemplateId) == ls.Id),
+                        MailTemplate = ls.Id,
+                        MailTemplateName = ls.Title ?? "Status not set",
+                        MailTemplateColor = templateColors[index % templateColors.Count]
+                    }).OrderBy(x => x.MailTemplate).ToList();
+                    result.Add(recordsByTemplate);
+                }
+            }
+            return result;
+        }
+        private List<RecordsByMailTemplate> getMailHistoryByWeek(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var entries = from F in mailhistories
+                              group F by new { Year = F.SentOn.Year, Week = Math.Floor((decimal)F.SentOn.DayOfYear / 7) } into FGroup
+                              orderby FGroup.Key.Year, FGroup.Key.Week
+                              select new
+                              {
+                                  Year = FGroup.Key.Year,
+                                  Week = FGroup.Key.Week + 1,
+                                  mailhistories = FGroup.ToList()
+                              };
+                var startYear = start.Year;
+                var endYear = end.Year;
+                // var startWeek = CommonHelper.GetIso8601WeekOfYear(start);
+                // var endWeek = CommonHelper.GetIso8601WeekOfYear(end);
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start week for the current year
+                    int currentStartWeek = year == startYear ? CommonHelper.GetIso8601WeekOfYear(start) : 1;
+                    // Determine the end week for the current year
+                    int currentEndWeek = year == endYear ? CommonHelper.GetIso8601WeekOfYear(end) : CommonHelper.GetLastIso8601WeekNumberOfYear(year);
+                    for (int week = currentStartWeek; week <= currentEndWeek; week++)
+                    {
+                        List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                        RecordsByMailTemplate recordsByTemplate = new RecordsByMailTemplate();
+                        var records = entries.Where(x => x.Week == week && x.Year == year);
+                        var mailHistories = records.SelectMany(x => x.mailhistories).ToList();
+                        recordsByTemplate.Label = $"Wk-{week}-{year % 100}";
+                        recordsByTemplate.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                        {
+                            Total = mailHistories.Count(ch => (ch.TemplateId) == ls.Id),
+                            MailTemplate = ls.Id,
+                            MailTemplateName = ls.Title ?? "Status not set",
+                            MailTemplateColor = templateColors[index % templateColors.Count]
+                        }).OrderBy(x => x.MailTemplate).ToList();
+                        result.Add(recordsByTemplate);
+                    }
+                }
+
+            }
+            return result;
+        }
+
+        private List<RecordsByMailTemplate> getMailHistoryByMonth(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    // Determine the start month for the current year
+                    int currentStartMonth = year == startYear ? start.Month : 1;
+                    // Determine the end month for the current year
+                    int currentEndMonth = year == endYear ? end.Month : 12;
+                    for (int month = currentStartMonth; month <= currentEndMonth; month++)
+                    {
+                        List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                        RecordsByMailTemplate recordsByMailTemplates = new RecordsByMailTemplate();
+                        var records = mailhistories.Where(x => x.SentOn.Year == year && x.SentOn.Month == month);
+                        var culture = CultureInfo.CreateSpecificCulture("no");
+                        recordsByMailTemplates.Label = $"{culture.DateTimeFormat.GetAbbreviatedMonthName(month)}.{year % 100}";
+                        recordsByMailTemplates.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                        {
+                            Total = mailhistories.Count(ch => (ch.TemplateId) == ls.Id),
+                            MailTemplate = ls.Id,
+                            MailTemplateName = ls.Title ?? "Status not set",
+                            MailTemplateColor = templateColors[index % templateColors.Count]
+                        }).OrderBy(x => x.MailTemplate).ToList();
+                        result.Add(recordsByMailTemplates);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private List<RecordsByMailTemplate> getMailHistoryByYear(IEnumerable<MailHistoryByMailTemplatesReportResult> mailhistories, DateTime start, DateTime end, List<MailTemplate> mailTemplates)
+        {
+            List<RecordsByMailTemplate> result = new List<RecordsByMailTemplate>();
+            if (mailhistories != null)
+            {
+                var startYear = start.Year;
+                var endYear = end.Year;
+
+                for (int year = startYear; year <= endYear; year++)
+                {
+                    List<string> templateColors = new List<string> { "#ff5733", "#4a7080", "#5733ff", "#ff33b8", "#b833ff", "#33ffb8", "#ffb833", "#ff33a6", "#a6ff33", "#33a6ff", "#ff3333", "#33ff33", "#3333ff", "#ff9933", "#9933ff" };
+                    RecordsByMailTemplate recordsByMailTemplates = new RecordsByMailTemplate();
+                    var records = mailhistories.Where(x => x.SentOn.Year == year);
+                    recordsByMailTemplates.Label = "" + year;
+                    recordsByMailTemplates.Values = mailTemplates.Select((ls, index) => new RecordsCountByMailTemplate
+                    {
+                        Total = mailhistories.Count(ch => (ch.TemplateId) == ls.Id),
+                        MailTemplate = ls.Id,
+                        MailTemplateName = ls.Title ?? "Status not set",
+                        MailTemplateColor = templateColors[index % templateColors.Count]
+                    }).OrderBy(x => x.MailTemplate).ToList();
+                    result.Add(recordsByMailTemplates);
+                }
+            }
+            return result;
+        }
     }
 }

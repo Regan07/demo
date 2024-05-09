@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DTO
         public List<int> Orders { get; set; }
         public List<int> Projects { get; set; }
         public List<int> Customers { get; set; }
+        public List<int> DepartmentIds { get; set; }
         public bool ShowOnlySum { get; set; }
         public bool ShowOnlySumWithoutOrders { get; set; }
         public List<int> Employees { get; set; }
@@ -22,6 +23,7 @@ namespace Avalia.Urdal.DTO
         public bool ShowInvoiceLessThanHours { get; set; }
         public List<string> Columns { get; set; }
         public bool ShowOnlyUnInvoiced { get; set; }
+        public bool ExportForTripletex { get; set; }
         public bool SaveReport { get; set; }
     }
 }

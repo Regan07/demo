@@ -1,4 +1,7 @@
-﻿namespace Avalia.Urdal.DTO
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+
+namespace Avalia.Urdal.DTO
 {
     public class CCSheetItemPaginationModel
     {
@@ -11,9 +14,20 @@
         public string ProductUnit { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Counted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalesPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }

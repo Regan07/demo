@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using System.Collections.Generic;
@@ -10,12 +10,28 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request);
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
-        string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
-        string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
-
+        Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
+        Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
         Task<string> ExportOrdersAsXlsx(OrderExportFilter filter);
         Task ImportOrders(string filePath, int userId);
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
+        Task SendOrderNotificationFromSmsSetting(Order order);
+        Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false);
+        Task CreateDefaultChecklistsForOrders(List<Order> orders);
+        Task SendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj);
+        Task AddHistory(Order obj, string comments = null, string recipients = null, string mailId = null);
+
+        Task CloneEarningAndDiscountsFromProject(int orderId, int projectId);
+        Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId);
+        Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId);
+        Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId);
+
+        Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
+        Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
+
+        Task ManageParticipantStates(Order order);
+        Task SyncOrderResourcePlannings(Order order);
+        Task CopyOrder(CopyOrderModel model);
     }
 }

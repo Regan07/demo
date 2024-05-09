@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -77,6 +77,10 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(code))
             {
                 existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
+
+                existingObj.LastLoggedInAt = DateTime.Now;
+
+                existingObj = await _commonManipulations.Update(existingObj);
             }
             
             return existingObj;

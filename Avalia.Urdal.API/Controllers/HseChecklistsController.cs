@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -90,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -114,6 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -224,6 +227,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Deadline_Date = checklistObj.Deadline_Date;
                     obj.Category_Id = checklistObj.Category_Id;
                     obj.Period_Id = checklistObj.Period_Id;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -264,12 +268,15 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(sharepointIdOrAzurePath, sharepointIdOrAzurePath, subFolderName);
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
+                                if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
+                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                    if (uploadedFile != null)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                        newObj.AzureSharePath = uploadedFile.AzurePath;
+                                        await _dBRepository.Update(newObj);
+                                    }
                                 }
                             }
 

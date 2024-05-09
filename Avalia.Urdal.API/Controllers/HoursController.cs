@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -208,25 +208,33 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<HourDetailModel>> Filter(HoursFilter filter, bool splitAbsenceHours)
         {
             var parameters = new DynamicParameters();
+
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+            var status = string.Empty;
+            if (!string.IsNullOrEmpty(filter.State))
+            {
+                status = JsonConvert.SerializeObject(new List<string>() { filter.State });
+            }
+            parameters.Add("@state", status);
 
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
-            if (filter.Users != null && filter.Users.Count > 0)
+            if (filter.Users != null && filter.Users.Any())
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+            parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -290,8 +298,6 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<HourDetailModel>> CheckHoursList(List<HourDetailModel> hours)
         {
             List<HourDetailModel> results = new List<HourDetailModel>();
-            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-            var hourEnterStyle = systemConfig != null ? systemConfig.HourEnterStyle : 1;
             foreach (var item in hours)
             {
                 var totalDays = (item.End_Date.Value.Date - item.Start_Date.Value.Date).Days;
@@ -341,28 +347,37 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter_timer")]
-        public async Task<IEnumerable<HourDetailModel>> Filte_Timer([FromServices] IDBRepository<Order> ordersRepository, HoursFilter filter)
+        public async Task<IEnumerable<HourDetailModel>> Filte_Timer(HoursFilter filter)
         {
             var parameters = new DynamicParameters();
             parameters.Add("@type", filter.Type ?? string.Empty);
-            parameters.Add("@state", filter.State ?? string.Empty);
+            
+            var status = string.Empty;
+            if (!string.IsNullOrEmpty(filter.State))
+            {
+                status = JsonConvert.SerializeObject(new List<string>() { filter.State });
+            }
+            parameters.Add("@state", status);
 
             parameters.Add("@fromdate", filter.Start != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Start) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20)));//take last 20 years if date is null
             parameters.Add("@tilldate", filter.End != null ? CommonHelper.GetSQLDateTime((DateTime)filter.End) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1)));//add 1 year if date is null
 
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
             parameters.Add("@orders", orders);
 
             string employees = string.Empty;
-            if (filter.Users != null && filter.Users.Count > 0)
+            if (filter.Users != null && filter.Users.Any())
             {
-                employees = string.Join(',', filter.Users);
+                employees = JsonConvert.SerializeObject(filter.Users);
             }
             parameters.Add("@employees", employees);
+
+            parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var hours = await _dBProcedureManipulations.GetHoursWithFilters(parameters);
 
@@ -497,6 +512,13 @@ namespace Avalia.Urdal.API.Controllers
                 obj.To_Invoice = 0;
             }
 
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+            {
+                obj.State = Constants.HOUR_STATE_APPROVED;
+                obj.IsAddedToOverview = true;
+            }
+
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
@@ -509,6 +531,8 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                // if the hours are approved, sync it to tripletex!
+                await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
             }
 
             return newObj;
@@ -554,6 +578,13 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.To_Invoice = 0;
                 }
 
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                {
+                    newObj.IsAddedToOverview = true;
+                    newObj.State = Constants.HOUR_STATE_APPROVED;
+                }
+
                 newObj = await _dBRepository.Update(newObj);
 
                 //notify hr responsible if is a leave
@@ -566,6 +597,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
                 {
                     await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                    
+                    // if the hours are approved, sync it to tripletex!
+                    await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
+                }
+                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                {
+                    // if the hour is not approved, delete it from tripletex!
+                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
                 }
                 return newObj;
             }
@@ -644,6 +683,85 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<List<Hour>>> BulkSave(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
+            List<Hour> hours)
+        {
+            var result = new List<Hour>();
+            var userId = _authServices.GetUserId();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
+            foreach (var hour in hours)
+            {
+                var obj = CommonHelper.Clone(hour);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    throw new Exception("Hour entry can not be added without user.");
+                }
+
+                obj.Created_At = DateTime.Now;
+                obj.Updated_At = obj.Created_At;
+                obj.Updated_By = userId;
+                obj.CreatedBy = obj.Updated_By;
+                if (obj.Break_Hr == null) obj.Break_Hr = 0;
+
+                if (obj.Amount == 0)
+                {
+                    var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
+                    obj.Amount = (decimal)calculateHours.TotalHours;
+                    obj.To_Invoice = obj.Amount;
+                }
+
+                if (obj.To_Invoice != null && obj.To_Invoice != 0)
+                {
+                    obj.InvoiceSetBy = userId;
+                    obj.InvoiceSetAt = DateTime.Now;
+                }
+
+                if (obj.AbsenceType_Id != null && obj.AbsenceType_Id > 0)
+                {
+                    obj = await getTotalWorkingHours_After_Holidays(obj);
+                    obj.To_Invoice = 0;
+                }
+
+                if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                {
+                    obj.IsAddedToOverview = true;
+                    obj.State = Constants.HOUR_STATE_APPROVED;
+                }
+
+                var newObj = await _dBRepository.Add(obj);
+
+                //notify hr responsible if is a leave
+                if (newObj.Type == Constants.HOUR_TYPE_NON_WORKING)
+                {
+                    await timeAndLeaveServices.NotifyOnLeaveApply(newObj);
+                }
+
+                //sync to order overview
+                if (newObj.State == Constants.HOUR_STATE_APPROVED)
+                {
+                    await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                    // if the hours are approved, sync it to tripletex!
+                    await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
+                } 
+                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                {
+                    // if the hour is not approved, delete it from tripletex!
+                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
+                }
+
+                result.Add(newObj);
+            }
+
+            return result;
+        }
+
+
         [HttpPut]
         [Route("bulk_update")]
         public async Task<IEnumerable<Hour>> BulkUpdate(
@@ -654,19 +772,35 @@ namespace Avalia.Urdal.API.Controllers
             List<Hour> result = new List<Hour>();
             var parameters = bulkUpdate.parameters;
             var ids = bulkUpdate.ids;
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
             {
+
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
                 var userId = _authServices.GetUserId();
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 var hasHourWOUser = objs.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
                 if (hasHourWOUser != null) throw new Exception("Hour entry can not be added without user.");
+
+                var approvedHoursToSyncOnTripletex = new List<Hour>();
+                var removeHoursFromTripletex = new List<Hour>();
 
                 foreach (var obj in objs)
                 {
                     obj.Updated_At = DateTime.Now;
                     obj.Updated_By = userId;
                     decimal? oldToInvoice = obj.To_Invoice;
+                    string oldStaus = obj.State;
+
+
                     var newObj = await _dBRepository.Update(obj, parameters);
+
+                    if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
+                    {
+                        newObj.State = Constants.HOUR_STATE_APPROVED;
+                        newObj.IsAddedToOverview = true;
+                    }
 
                     if (oldToInvoice != newObj.To_Invoice)
                     {
@@ -694,33 +828,43 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.To_Invoice = 0;
                         }
                         newObj = await _dBRepository.Update(newObj);
-                    }
 
-                    if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
-                    {
-                        newObj.To_Invoice = 0;
-                    }
-                    result.Add(newObj);
-                }
-            }
-
-            //sync to order overview
-            await orderOverviewServices.AdddOrUpdateFromHour(result);
-
-            // sync approved hours in cordel
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations.Contains(Integrations.CORDEL))
-            { 
-                var groupedByOrderHours = result.Where(x => x.Order_Id != null && x.Order_Id > 0).GroupBy(x => x.Order_Id);
-                foreach (var orderHours in groupedByOrderHours)
-                {
-                    var approvedNotSyncedHoursExists = orderHours.ToList().Find(x => !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
-                    if (approvedNotSyncedHoursExists != null)
-                    {
-                        var orderObj = await orderRepo.GetById(approvedNotSyncedHoursExists.Order_Id ?? 0);
-                        if (orderObj != null)
+                        
+                        if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
                         {
-                            var cordelOrder = await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            newObj.To_Invoice = 0;
+                        }
+                        result.Add(newObj);
+                        
+                        approvedHoursToSyncOnTripletex.Add(newObj);
+                    }
+                    else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                    {
+                        removeHoursFromTripletex.Add(newObj);
+                    }
+                }
+
+                // sync approved hours, to tripletex!
+                await _syncForIntegrations.SyncTheApprovedHour(approvedHoursToSyncOnTripletex);
+                await _syncForIntegrations.RemoveTheHourEntry(removeHoursFromTripletex);
+
+                //sync to order overview
+                await orderOverviewServices.AdddOrUpdateFromHour(result);
+
+                // sync approved hours in cordel
+                if (enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var groupedByOrderHours = result.Where(x => x.Order_Id != null && x.Order_Id > 0).GroupBy(x => x.Order_Id);
+                    foreach (var orderHours in groupedByOrderHours)
+                    {
+                        var approvedNotSyncedHoursExists = orderHours.ToList().Find(x => !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
+                        if (approvedNotSyncedHoursExists != null)
+                        {
+                            var orderObj = await orderRepo.GetById(approvedNotSyncedHoursExists.Order_Id ?? 0);
+                            if (orderObj != null)
+                            {
+                                var cordelOrder = await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            }
                         }
                     }
                 }

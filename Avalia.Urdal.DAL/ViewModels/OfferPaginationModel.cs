@@ -1,4 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -13,14 +16,33 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Type_Name { get; set; }
         public string ProjectLead_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
+        
+        public string ContactName { get; set; }
+        public string ContactEmail { get; set; }
+
         public string CustomerName { get; set; }
+        public string CustomerEmail { get; set; }
+        
         public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
         public bool IsActive { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
         public string LeadName { get; set; }
+
+        public string DeliveryAddress_Address1 { get; set; }
+        public string DeliveryAddress_Address2 { get; set; }
+        public string DeliveryAddress_City { get; set; }
+        public string DeliveryAddress_Country { get; set; }
+        public string DeliveryAddress_PostCode { get; set; }
+
+        public int? AttachmentsCount { get; set; }
 
         public int? Total { get; set; }
     }
@@ -32,11 +54,48 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectLead_Name { get; set; }
         public int? StatusName { get; set; }
         public string TypeName { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Db { get; set; }
 
+    }
+
+    public class OfferPerProduct
+    {
+        public int Id { get; set; }
+        public int OfferId { get; set; }
+        public int? Product_Id { get; set; }
+        public string Number { get; set; }
+        public string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Price { get; set; }
+        public int StatusId { get; set; }
+    }
+    public class OfferPerProdctReportViewModel
+    {
+        public int? Product_Id { get; set; }
+        public string Description { get; set; }
+        public string Number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PriceTotalSum { get; set; }
+        public Dictionary<int, PriceAndPercentage> TotalByStatus { get; set; }
+    }
+    public class PriceAndPercentage
+    {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Percentage { get; set; } // percentage from total
     }
 
 }

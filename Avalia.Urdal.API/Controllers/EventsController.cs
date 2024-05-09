@@ -1,12 +1,15 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -19,11 +22,14 @@ using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Hangfire;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,11 +46,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EventCategory> _eventCategoryRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
         private readonly IDeviationServices _deviationServices;
+        private readonly IDeviationBackgroundJob _deviationBackgroundServices;
+        private readonly IBackgroundJobClient _backgroundJobClient;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ISmtpConfiguration _smtpConfig;
+        private readonly IAuthServices _authServices;
+
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventStatusList> eventStatusListRepository,
             IDBRepository<EventType> eventTypeRepository,
@@ -52,11 +66,18 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IConfiguration configuration,
             IDBRepository<EventLocation> eventLocationRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
-            IDeviationServices deviationServices)
+            IBackgroundJobClient backgroundJobClient,
+            IDeviationServices deviationServices,
+            IWebHostEnvironment hostingEnvironment,
+            ISmtpMailboxServices smtpMailboxServices,
+            IAuthServices authServices,
+            IDeviationBackgroundJob deviationBackgroundServices,
+            ISmtpConfiguration smtpConfig)
         {
             _configuration = configuration;
             _eventStatusListRepository = eventStatusListRepository;
@@ -65,11 +86,18 @@ namespace Avalia.Urdal.API.Controllers
             _eventCategoryRepository = eventCategoryRepository;
             _orderRepository = orderRepository;
             _notificationSettingRepository = notificationSettingRepository;
+            _userRepository = userRepository;
             _dBRepository = dBRepository;
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewServices = orderOverviewServices;
             _deviationServices = deviationServices;
+            _backgroundJobClient = backgroundJobClient;
+            _hostingEnvironment = hostingEnvironment;
+            _smtpMailboxServices = smtpMailboxServices;
+            _authServices = authServices;
+            _smtpConfig = smtpConfig;
+            _deviationBackgroundServices = deviationBackgroundServices;
         }
 
         [HttpGet]
@@ -105,6 +133,15 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.OfferNumber = offerObj.Number;
                         result.OfferName = offerObj.Name;
+                    }
+                }
+                if (result.ProjectId != null && result.ProjectId != 0)
+                {
+                    var orderObj = await _orderRepository.GetById((int)result.ProjectId);
+                    if (orderObj != null)
+                    {
+                        result.Order_Number = orderObj.Number;
+                        result.Order_Name = orderObj.Name;
                     }
                 }
 
@@ -159,11 +196,15 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> CreateReport([FromServices] IEventServices deviationServices, EventsExportModel model)
         {
             var events = await filterEvents(model);
+
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} Rapport"; 
             if (events != null && events.Count() > 0)
             {
                 if (model.FileType == "pdf")
                 {
-                    return Path.GetFileName(GeneratePdfReport(model.PdfContent.Content));
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    return Path.GetFileName(firstFilePath);
                 }
                 if (model.FileType == "excel")
                 {
@@ -173,7 +214,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (model.FileType == "pdf_with_attachment")
                 {
-                    string firstFilePath = GeneratePdfReport(model.PdfContent.Content);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
@@ -191,11 +232,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var events = await filterEvents(model);
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (events != null && events.Count() > 0)
             {
                 if (model.FileSendType == 1)//pdf only
                 {
-                    string firstFilePath = GeneratePdfReport(model.PdfContent.Content);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     //
                     AttachmentModel attachment = new AttachmentModel();
@@ -230,26 +273,122 @@ namespace Avalia.Urdal.API.Controllers
 
                 string body = model.Body;
                 string subject = $"{_configuration["SystemName"]} Event Rapport";
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
             }
             return true;
         }
 
-        private string GeneratePdfReport(string content)
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<EventPaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         EventPaginationRequest paginationRequest)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
+            var parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<EventPaginationModel> paginationResult = new PaginationResponse<EventPaginationModel>();
+
+            paginationResult.items = await dBProcedureRepository.PaginateEvents(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+                paginationResult.HasNextPage = true;
 
-            return filePath;
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EventPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateEventsCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(EventPaginationRequest paginationRequest)
+        {
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
+
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
+
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", rowsPerPage + 1);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@type", paginationRequest.Type);
+            parameters.Add("@projectid", paginationRequest.Projectid);
+
+            var ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@statusIds", status);
+
+            var locationIds = string.Empty;
+            if (paginationRequest.LocationIds != null && paginationRequest.LocationIds.Count > 0)
+            {
+                locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
+            }
+            parameters.Add("@locationIds", locationIds);
+
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            var severityIds = string.Empty;
+            if (paginationRequest.Severity != null && paginationRequest.Severity.Count > 0)
+            {
+                severityIds = JsonConvert.SerializeObject(paginationRequest.Severity);
+            }
+            parameters.Add("@severityIds", severityIds);
+
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
+            parameters.Add("@buildingId", paginationRequest.BuildingId);
+
+            return parameters;
         }
 
         [HttpPost]
@@ -320,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
                 allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = JsonConvert.DeserializeObject<EventViewModel>(JsonConvert.SerializeObject(x));
-                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number;
                     eventView.Type_Name = x.Type != null && x.Type > 0 ? eventTypes.FirstOrDefault(y => y.Id == x.Type)?.Name : string.Empty;
                     eventView.Status_Name = x.Status != null && x.Status > 0 ? statusList.FirstOrDefault(y => y.Id == x.Status)?.Name : string.Empty;
                     eventView.Category_Name = x.CategoryId != null && x.CategoryId > 0 ? eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name : string.Empty;
@@ -334,8 +473,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<Event>> Post([FromServices] ISmtpMailboxServices smtpMailboxServices,
-                                        [FromServices] IDBRepository<User> userRepository,
+        public async Task<ActionResult<Event>> Post(
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
                                         Event obj)
@@ -353,7 +491,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncEventsFolder(obj);
             obj.ModifiedAt = DateTime.Now;
@@ -363,18 +501,40 @@ namespace Avalia.Urdal.API.Controllers
             //add deviation cost to orderoverview
             await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
 
+            // Construct mail content
+            string typeName = string.Empty;
+            EventType eventTypeObj = null;
+            if (obj.Type != null)
+            {
+                eventTypeObj = await _eventTypeRepository.GetSingle(x => x.Id == obj.Type);
+            }
+
+            EventLocation eventLocationObj = null;
+            if (obj.LocationId != null)
+            {
+                eventLocationObj = await _eventLocationRepository.GetSingle(x => x.Id == obj.LocationId);
+            }
+
+            User reportedUser = null;
+            if (obj.ReportedById != null)
+            {
+                reportedUser = await _userRepository.GetById(obj.ReportedById ?? 0);
+            }
+            string bodyContent = _deviationBackgroundServices.constructMailContent(newObj, eventTypeObj, eventLocationObj, reportedUser);
+
+            var subject = $"New Event Registered: {newObj.AutoNumber} - {newObj.Title}";
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
             if (notificationObj != null)
             {
                 if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
                 {
-                    var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
+                    var userObj = await _userRepository.GetById(newObj.Responsible ?? 0);
                     if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
-                        var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";
+                        /*var subject = "New Event Registered";
+                        var body = $"Hi {userObj.Name}, you have been assigned for event";*/
 
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, bodyContent, null);
                     }
                 }
 
@@ -383,17 +543,20 @@ namespace Avalia.Urdal.API.Controllers
                     var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                     if (to != null && to.Count > 0)
                     {
-                        var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
+                        var users = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                         if (users != null && users.Count() > 0)
                         {
-                            var subject = "New Event Registered";
-                            var body = $"New Event is created";
+                            /*var subject = "New Event Registered";
+                            var body = $"New Event is created";*/
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
                         }
                     }
                 }
             }
+
+            // make sure we have a reminder setup!
+            sendDeviationReminder(newObj);
             return newObj;
         }
 
@@ -406,13 +569,25 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-
+                var mappedSavedModel = CommonHelper.Clone(obj);
                 string oldTitle = obj.Title;
                 var newObj = await _dBRepository.Update(obj, parameters);
                 if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
                 {
                     newObj.ModifiedAt = DateTime.Now;
                     newObj = await _dBRepository.Update(newObj);
+                }
+
+                bool isReminderDateChanged = isReminderDateUpdated(mappedSavedModel, newObj);
+                if (isReminderDateChanged)
+                {
+                    // remove the reminder and add again!
+                    if (!string.IsNullOrEmpty(newObj.ReminderHangfireJobId))
+                    {
+                        _backgroundJobClient.Delete(newObj.ReminderHangfireJobId);
+                    }
+
+                    sendDeviationReminder(newObj);
                 }
 
                 newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
@@ -431,6 +606,74 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        private void sendDeviationReminder(Event newObj)
+        {
+            if (newObj.ReminderOn == true && newObj.ReminderDate != null)
+            {
+                bool sendNotification = newObj.ReminderDate.Value > newObj.Date.Value.AddDays(1);
+                if (sendNotification)
+                {
+                    // Create a job for Reminder
+                    DateTime? reminderDateTime = (DateTime)CommonHelper.ParseStringToDate($"{newObj.ReminderDate.Value.ToString("dd.MM.yyyy")}");
+                    TimeSpan timeElapsed = (DateTime)reminderDateTime - DateTime.Now;
+                    double totalHoursElapsed = timeElapsed.TotalHours;
+                    if (totalHoursElapsed > 0)
+                    {
+                        IDeviationBackgroundJob _bakgroundDeviationServices = new DeviationBackgroundJob(_configuration, _smtpConfig, _hostingEnvironment);
+                        string jobId = _backgroundJobClient.Schedule(() => _bakgroundDeviationServices.SendReminderFromHangFireAsync(_authServices.GetDbName(), newObj.Id), TimeSpan.FromHours(totalHoursElapsed));
+                        newObj.ReminderHangfireJobId = jobId;
+                        _dBRepository.Update(newObj);
+                    }
+                }
+            }
+            else if (!string.IsNullOrEmpty(newObj.ReminderHangfireJobId))
+            {
+                // remove the reminder and add again!
+                _backgroundJobClient.Delete(newObj.ReminderHangfireJobId);
+            }
+        }
+
+        private static bool isReminderDateUpdated<T>(T model1, T model2)
+        {
+            if (model1 == null || model2 == null)
+            {
+                return false;
+            }
+
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                if (property.Name == "ReminderDate" || property.Name == "Date")
+                {
+                    Event savedModel = (Event)(object)model1;
+                    Event toBeUpdated = (Event)(object)model2;
+
+                    // check if the ReminderDate changed, if yes set IsReminderSent to false!
+                    if (savedModel.ReminderDate != null && toBeUpdated.ReminderDate != null)
+                    {
+                        string savedReminderDate = savedModel.ReminderDate.Value.Date.ToString("dd-MM-yyyy");
+                        string toBeSavedReminderDate = toBeUpdated.ReminderDate.Value.Date.ToString("dd-MM-yyyy");
+
+                        string savedDate = savedModel.Date.Value.Date.ToString("dd-MM-yyyy");
+                        string toBeSavedDate = toBeUpdated.Date.Value.Date.ToString("dd-MM-yyyy");
+
+                        if ((savedDate != toBeSavedDate) || (savedReminderDate != toBeSavedReminderDate))
+                        {
+                            return true;
+                        }
+                    }
+                    else if ((savedModel == null || (savedModel != null && savedModel.ReminderDate == null)) && toBeUpdated.ReminderDate != null)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)

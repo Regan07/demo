@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Avalia.Urdal.BLL")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e44117a3283c6b197a6a5f726d76933d37472987")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+880d33a53d1a812d188a75c8034219de4ba4101a")]
 [assembly: System.Reflection.AssemblyProductAttribute("Avalia.Urdal.BLL")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Avalia.Urdal.BLL")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

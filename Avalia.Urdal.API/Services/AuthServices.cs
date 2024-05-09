@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using System;
@@ -59,6 +59,16 @@ namespace Avalia.Urdal.API.Services
         public bool IsExternalEmployee()
         {
             var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_EXTERNAL_EMPLOYEE)?.Value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                return Convert.ToBoolean(value);
+            }
+            return false;
+        }
+
+        public bool IsCustomerUser()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_CUSTOMER_USER)?.Value;
             if (!string.IsNullOrEmpty(value))
             {
                 return Convert.ToBoolean(value);

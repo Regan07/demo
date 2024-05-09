@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Controllers;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;

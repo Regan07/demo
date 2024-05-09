@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -6,9 +7,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferOrderOverviewService
     {
-        Task<IEnumerable<OfferOrderOverview>> GetOverView(int offer_id);
+        Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones);
         //List<ProductViewModel> GetView(int order_id);
-        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts);
+        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int offer_id);
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
@@ -17,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);
         Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId);
         OfferOrderOverview DoAllSummingForOrderOverview(OfferOrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
+        Task AddAllRowsToFixedPriceRow(List<OfferOrderOverview> allOfferOverviews);
     }
 }

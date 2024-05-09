@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -13,6 +13,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -20,18 +21,25 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly ILoggerManager _loggerManager;
         private readonly IAuthServices _authServices;
+        private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
-            IDBRepository<SmsSentTrack> smsSentTrackRepository,
-            IAuthServices authServices)
+                            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+                            ILoggerManager loggerManager,
+                            IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
+            _loggerManager = loggerManager;
             _authServices = authServices;
+
+            _userId = _authServices.GetUserId();
         }
 
-        public SmsServices(IConfiguration configuration, string dbName)
+        public SmsServices(IConfiguration configuration, ILoggerManager loggerManager, string dbName)
         {
+            _loggerManager = loggerManager;
             _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
             _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
         }
@@ -73,14 +81,6 @@ namespace Avalia.Urdal.API.Services
             return messages;
         }
 
-        private DateTime UnixTimeStampToDateTime(double unixTimeStamp)
-        {
-            // Unix timestamp is seconds past epoch
-            DateTime dtDateTime = new DateTime(1970, 1, 1, 0, 0, 0, 0, System.DateTimeKind.Utc);
-            dtDateTime = dtDateTime.AddSeconds(unixTimeStamp).ToLocalTime();
-            return dtDateTime;
-        }
-
         private SmsViewModel mapSmsToView(ClickSendSms item)
         {
             SmsViewModel smsView = new SmsViewModel();
@@ -88,17 +88,26 @@ namespace Avalia.Urdal.API.Services
             double dateTicks = 0;
             if (double.TryParse(item.date, out dateTicks))
             {
-                smsView.DateSent = UnixTimeStampToDateTime(dateTicks);
+                smsView.DateSent = CommonHelper.UnixTimeStampToDateTime(dateTicks);
             }
             smsView.Status = item.status;
             smsView.To = item.to;
+            smsView.MessageId = item.message_id;
+            smsView.Schedule = item.schedule;
             return smsView;
         }
 
         public async Task<bool> SendMessage(List<SmsSendModel> smsList)
         {
-            if (smsList.Count > 0)
+            if (smsList.Any())
             {
+                string userName = string.Empty;
+                if(_authServices != null)
+                {
+                    userName = _authServices.GetUserName();
+                }
+                _loggerManager.LogInfo($"SMS sent by {userName}: {JsonConvert.SerializeObject(smsList)}");
+
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
                 var authTokenAndSender = await getAuthToken();
@@ -109,31 +118,119 @@ namespace Avalia.Urdal.API.Services
                     ClickSendComposeSms composeSms = new ClickSendComposeSms();
                     composeSms.body = sms.SmsContent;
                     composeSms.source = "Digitool";
-                    composeSms.to = sms.To;
+                    composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
-                    messages.messages.Add(composeSms);
+
+                    if (sms.ModuleId != null && sms.RecordId != null)
+                    {
+                        var moduleRef = new SmsSentTrackModuleRef() { 
+                                                                        ModuleId = sms.ModuleId ?? 0, 
+                                                                        RecordId = sms.RecordId ?? 0  
+                                                                    };
+
+
+                        composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);
+                    }
+
+                    if (!string.IsNullOrEmpty(sms.ScheduleType))
+                    {
+                        DateTime? scheduleTime = null;
+                        if (sms.ScheduleType == Constants.SCHEDULED_NOTIFICATION_BY_SPECiFIC_TIME)
+                        {
+                            if (sms.SendAtSpecificTime != null)
+                            {
+                                scheduleTime = sms.SendAtSpecificTime;
+                            }
+                        } 
+                        else if (sms.ScheduleType == Constants.SCHEDULED_NOTIFICATION_BY_AFTER_HOURS)
+                        {
+                            if (sms.SendAfterHours != null && sms.SendAfterHours >= 0)
+                            {
+                                scheduleTime = DateTime.Now.AddHours((double)sms.SendAfterHours);
+                            }
+                        }
+
+                        if (scheduleTime != null)
+                        {
+                            composeSms.schedule = CommonHelper.DateTimeToUnixTimeStamp((DateTime)scheduleTime);
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(composeSms.body) && !string.IsNullOrWhiteSpace(composeSms.body))
+                    {
+                        if (sms.PhoneNumbers != null && sms.PhoneNumbers.Any())
+                        {
+                            foreach (var phoneNumber in sms.PhoneNumbers)
+                            {
+                                var clonedComposeSms = CommonHelper.Clone(composeSms);
+                                clonedComposeSms.to = phoneNumber;
+                                
+                                messages.messages.Add(clonedComposeSms);
+                            }
+                        }
+                        //else if (!string.IsNullOrEmpty(sms.To))
+                        //{
+                        //    composeSms.to = sms.To;
+                        //    messages.messages.Add(composeSms);
+                        //}
+                    }
+
+                }
+
+                if(messages == null || messages.messages == null || messages.messages.Count == 0)
+                {
+                    return false;
                 }
 
                 var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
-                var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-                if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                if (!string.IsNullOrEmpty(response))
                 {
-                    foreach (var message in result.data.messages)
+                    _loggerManager.LogInfo($"SMS sent response: " +  response);
+                    var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
+                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Any())
                     {
-                        var smsView = mapSmsToView(message);
-                        //add sent track
-                        SmsSentTrack smsSentTrack = new SmsSentTrack();
-                        var userId = -1;
-                        if (_authServices != null) userId = _authServices.GetUserId();
-                        smsSentTrack.SentBy = userId;
-                        smsSentTrack.DateOn = DateTime.Now;
-                        smsSentTrack.To = smsView.To;
-                        smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
-                        await _smsSentTrackRepository.Add(smsSentTrack);
+                        var userId = _userId;
+                        foreach (var message in result.data.messages)
+                        {
+                            var smsView = mapSmsToView(message);
+                            //add sent track
+                            SmsSentTrack smsSentTrack = new SmsSentTrack();
+                            smsSentTrack.SentBy = userId;
+                            smsSentTrack.DateOn = DateTime.Now;
+                            smsSentTrack.To = smsView.To;
+                            smsSentTrack.Body = smsView.Body;
+                            smsSentTrack.DateSent = DateTime.Now; // smsView.DateSent
+                            smsSentTrack.Status = smsView.Status;
+                            smsSentTrack.ScheduledAt = smsView.Schedule != null && smsView.Schedule > 0 ? CommonHelper.UnixTimeStampToDateTime(smsView.Schedule ?? 0) : null;
+                            smsSentTrack.MessageId = smsView.MessageId;
+                            
+                            if (!string.IsNullOrEmpty(message.custom_string))
+                            {
+                                try
+                                {
+                                    var moduleRef = JsonConvert.DeserializeObject<SmsSentTrackModuleRef>(message.custom_string);
+
+                                    if (moduleRef != null)
+                                    {
+                                        smsSentTrack.ModuleId = moduleRef.ModuleId;
+                                        smsSentTrack.RecordId = moduleRef.RecordId;
+                                    }
+                                } catch
+                                {
+
+                                }
+
+                            }
+                            // later we can remove the smsModel column usage
+                            smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                            
+                            await _smsSentTrackRepository.Add(smsSentTrack);
+                        }
+                    } 
+                    else
+                    {
+                        return false;
                     }
-                } else
-                {
-                    return false;
                 }
             }
             return true;
@@ -179,7 +276,16 @@ namespace Avalia.Urdal.API.Services
                         await httpClient.DeleteAsync(url);
                         break;
                 }
-                return await response.Content.ReadAsStringAsync();
+
+                var responseString = await response.Content.ReadAsStringAsync();
+                if (response.StatusCode == HttpStatusCode.OK)
+                {
+                    return responseString;
+                }
+                else
+                {
+                    throw new Exception($"Api status code = {response.StatusCode}, response: {responseString}");
+                }
             }
             catch (WebException ex)
             {

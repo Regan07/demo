@@ -1,13 +1,15 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -17,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -108,6 +111,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateReport(
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
             int id, bool uploadtodms, string sharepoint_id)
         {
             var obj = await _commonManipulations.GetById(id);
@@ -116,7 +120,10 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(obj.Documents))
                 {
                     var documents = JsonConvert.DeserializeObject<List<DocumentReportDocuments>>(obj.Documents);
+                    
                     string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
+
                     if (documents.Count > 0)
                     {
                         for (int i = 0; i < documents.Count; i++)
@@ -126,17 +133,25 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    // merge two pdfs
-                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+                    if (!filePath.EndsWith("\\")) filePath += "\\";
 
-                    if (!string.IsNullOrEmpty(obj.FirstPageContent))
+                    // merge two pdfs
+                    string pdfPath = Path.Combine(filePath, $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+
+                   /* if (!string.IsNullOrEmpty(obj.FirstPageContent))
                     {
                         pdfPath = generatePdfReport(pdfPath, obj.FirstPageContent, false);
-                        if (System.IO.File.Exists(pdfPath))
+                    }*/
+
+                    if (obj.FirstPageTemplateId != null && obj.FirstPageTemplateId > 0)
+                    {
+                        var firstPageTemplate = await firstPageTemplateRepo.GetById(obj.FirstPageTemplateId ?? 0);
+                        if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                         {
-                            System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
+                            pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
                         }
                     }
+
                     pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
                     if (System.IO.File.Exists(pdfPath))
@@ -164,31 +179,80 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_quick_report")]
         public async Task<ActionResult<string>> GenerateQuickReport(
+            [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
-            [FromBody] List<string> documents, string title, bool uploadtodms, string sharepoint_id)
+            [FromServices] IAzureStorageServices azureStorageServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
+            [FromBody] DocumentQuickReportRequestModel model)
         {
-
+            int dmsType = await moduleFolderServices.GetDMSType();
             string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-            if (documents.Count > 0)
+            if (model.Documents.Any())
             {
-                for (int i = 0; i < documents.Count; i++)
+                for (int i = 0; i < model.Documents.Count; i++)
                 {
                     var filePrefix = GenerateFilePrefix(i);
-                    await sharePointGraphServices.DownloadFile(documents[i], filePath, filePrefix);
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                    {
+                        await sharePointGraphServices.DownloadFile(model.Documents[i], filePath, filePrefix);
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+                        var fileFullPath = model.Documents[i];
+                        var fileName = Path.GetFileName(fileFullPath);
+                        var fileDirectory = fileFullPath.Replace(fileName, "");
+
+                        await azureStorageServices.DownloadFile(fileDirectory, fileName, filePath, filePrefix);
+                    }
+                }
+            }
+            // merge two pdfs
+            string pdfPath = Path.Combine(filePath, $"{model.Title}.pdf");
+
+            if (model.FirstPageTemplateId != null && model.FirstPageTemplateId > 0)
+            {
+                var firstPageTemplate = await firstPageTemplateRepo.GetById(model.FirstPageTemplateId ?? 0);
+                if (!string.IsNullOrEmpty(firstPageTemplate.TemplateRef))
+                {
+                    firstPageTemplate.HtmlContent = await moduleFolderServices.ReplacePlaceholdersByCustomScript(firstPageTemplate.TemplateRef, model.Module ?? 0, model.RecordId ?? 0, firstPageTemplate.HtmlContent);
+                }
+
+                if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+                {
+                    firstPageTemplate.HtmlContent = @"<html>
+                                                    <head>
+                                                        <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
+                                                    </head>
+                                                    <body>" + firstPageTemplate.HtmlContent +
+                                                    @"</body>
+                                                </html>";
+                    pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
                 }
             }
 
-            // merge two pdfs
-            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{title}.pdf");
+            if (!filePath.EndsWith("\\")) filePath += "\\";
 
             pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
             if (System.IO.File.Exists(pdfPath))
             {
-                if (uploadtodms && !string.IsNullOrEmpty(sharepoint_id))
+                if (model.UploadToDms)
                 {
-                    await sharePointGraphServices.UploadFile(sharepoint_id, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                    {
+                        if (!string.IsNullOrEmpty(model.SharepointId))
+                        {
+                            await sharePointGraphServices.UploadFile(model.SharepointId, new List<string>() { pdfPath }, new Dictionary<string, object>());
+                        }
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+                        if (!string.IsNullOrEmpty(model.AzurePath))
+                        {
+                            await azureStorageServices.UploadFile(model.AzurePath, pdfPath, new Dictionary<string, string>());
+                        }
+                    }
                 }
 
                 return Path.GetFileName(pdfPath);

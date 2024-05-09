@@ -1,12 +1,14 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -32,12 +34,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepository;
+        private readonly IUserServices _userServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -50,33 +54,35 @@ namespace Avalia.Urdal.API.Controllers
 
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
-            ISmtpConfiguration smtpConfiguration,
+             ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
-            IDBRepository<Permission> permissionsRepository
+            IDBRepository<Permission> permissionsRepository,
+            IDBRepository<UserSignature> userSignatureRepository,
+            IUserServices userServices
             )
         {
             _commonManipulations = commonManipulations;
             _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
+            _userSignatureRepository = userSignatureRepository;
+            _userServices = userServices;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         public async Task<IEnumerable<User>> Get()
         {
-            var result = await _commonManipulations.GetMultiple(x => x.IsSystemUser == null || !(bool)x.IsSystemUser );
+            var result = await _commonManipulations.GetMultiple(x => x.IsSystemUser == null || !(bool)x.IsSystemUser);
             return result.OrderBy(x => x.Name);
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("get_order_employees/{order_id}")]
         public async Task<IEnumerable<User>> GetOrderEmployees(
@@ -145,12 +151,22 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_employees_with_orders_count")]
         public async Task<ActionResult<List<EmployeeViewModel>>> GetEmployees(
             [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<UserRole> userRolesRepository,
+            [FromServices] IDBRepository<Department> departmentRepository,
             EmployeeViewFilter filter)
         {
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
             var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
             var employees = employeesEnumList.OrderBy(x => x.Name).ToList();
-            var allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+
+            var employeesClone = CommonHelper.Clone(employees);
+
+            
+            IEnumerable<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate> allOrders = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+            if (filter.ShowOrdersCount)
+            {
+                allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+            }
             if (filter != null)
             {
                 if (!string.IsNullOrEmpty(filter.Search))
@@ -193,17 +209,70 @@ namespace Avalia.Urdal.API.Controllers
                     allOrders = allOrders.Where(x => x.EndDate <= filter.End.Value.Date).ToList();
                 }
             }
+
+            var allDepartments = await departmentRepository.GetAll();
+            var allUserRoles = await userRolesRepository.GetAll();
             foreach (var employee in employees)
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id ||
-                    (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id))));
+                if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                {
+                    
+                    if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
+                    {
+                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
 
-                employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
-                employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
-                employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
-                employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).Count();
+                        if (userDepartment != null)
+                        {
+                            employeeView.Department_Name = userDepartment.Name;
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(employeeView.HR_ResponsibleIds))
+                {
+                    var hrResponsibleIds = new List<int>();
+                    try
+                    {
+                        hrResponsibleIds = JsonConvert.DeserializeObject<List<int>>(employeeView.HR_ResponsibleIds);
+                    }
+                    catch
+                    {
+                        hrResponsibleIds = new List<int>();
+                    }
+
+                    if (hrResponsibleIds != null && hrResponsibleIds.Any())
+                    {
+                        var hrResponsibles = employeesClone.Where(x => hrResponsibleIds.Contains(x.Id));
+
+                        if (hrResponsibles != null && hrResponsibles.Any())
+                        {
+                            employeeView.Hr_Responsible_Name = string.Join(",", hrResponsibles.Select(x => x.Name));
+                        }
+                    }
+                }
+
+                if (employee.Role_Id != null && employee.Role_Id > 0)
+                {
+                    var roleObj = allUserRoles.FirstOrDefault(x => x.Id == employee.Role_Id);
+                    if (roleObj != null)
+                    {
+                        employeeView.UserRole_Name = roleObj.Name;
+                    }
+                }
+
+                if (filter.ShowOrdersCount)
+                {
+
+                    var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id ||
+                        (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id))));
+
+                    employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
+                    employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
+                    employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
+                    employeeView.To_Be_Assigned_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).Count();
+                }
 
                 viewModels.Add(employeeView);
             }
@@ -211,17 +280,29 @@ namespace Avalia.Urdal.API.Controllers
             return viewModels;
         }
 
-        
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
-        public async Task<ActionResult<User>> Get(int id)
+        public async Task<ActionResult<UserWithSignature>> Get(
+            [FromServices] IDBRepository<UserSignature> userSignatureRepository,
+            int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
-                return obj;
+
+                UserWithSignature userWithSignature = JsonConvert.DeserializeObject<UserWithSignature>(JsonConvert.SerializeObject(obj));
+
+                var userSignature = await userSignatureRepository.GetSingle(x => x.UserId == obj.Id);
+
+                if (userSignature != null)
+                {
+                    userWithSignature.UserSignature = userSignature.Signature;
+                }
+
+                return userWithSignature;
             }
             else
             {
@@ -235,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<User>> GetCurrentUser()
         {
             var id = _authServices.GetUserId();
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -283,69 +364,69 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost]
-        [Route("reset_password")]
-        public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
-            if (obj != null)
-            {
-                obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
-                await _commonManipulations.Update(obj, new Dictionary<string, object>());
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //[HttpPost]
+        //[Route("reset_password")]
+        //public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
+        //{
+        //    var obj = await _commonManipulations.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
+        //    if (obj != null)
+        //    {
+        //        obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
+        //        await _userServices.Update(obj, new Dictionary<string, object>());
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        [HttpPost]
-        [Route("send_reset_password_link/{id}")]
-        public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
-        {
-            var userObj = await _commonManipulations.GetById(id);
-            if (userObj != null)
-            {
-                var otp = CommonHelper.GenerateCode();
-                userObj.Password = otp;
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[HttpPost]
+        //[Route("send_reset_password_link/{id}")]
+        //public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
+        //{
+        //    var userObj = await _commonManipulations.GetById(id);
+        //    if (userObj != null)
+        //    {
+        //        var otp = CommonHelper.GenerateCode();
+        //        userObj.Password = otp;
 
-                await _commonManipulations.Update(userObj, new Dictionary<string, object>());
+        //        await _userServices.Update(userObj, new Dictionary<string, object>());
 
-                SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //        await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
-        [HttpPost]
-        [Route("forgot_password")]
-        public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
-        {
-            var userObj = await _commonManipulations.GetSingle(x => x.Email != null && x.Email.Equals(email));
-            if (userObj != null)
-            {
-                var otp = CommonHelper.GenerateCode();
-                userObj.Password = otp;
+        //[HttpPost]
+        //[Route("forgot_password")]
+        //public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
+        //{
+        //    var userObj = await _commonManipulations.GetSingle(x => x.Email != null && x.Email.Equals(email));
+        //    if (userObj != null)
+        //    {
+        //        var otp = CommonHelper.GenerateCode();
+        //        userObj.Password = otp;
 
-                await _commonManipulations.Update(userObj, new Dictionary<string, object>());
-                string link = _configuration["PasswordSetLink"];
-                if (fromPwa)
-                {
-                    link = _configuration["PWA_PasswordSetLink"];
-                }
-                SendPasswordSetLink(userObj, link);
-                return true;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        //        await _userServices.Update(userObj, new Dictionary<string, object>());
+        //        string link = _configuration["PasswordSetLink"];
+        //        if (fromPwa)
+        //        {
+        //            link = _configuration["PWA_PasswordSetLink"];
+        //        }
+        //        await SendPasswordSetLink(userObj, link);
+        //        return true;
+        //    }
+        //    else
+        //    {
+        //        return NotFound();
+        //    }
+        //}
 
         [HttpPost]
         [Route("query")]
@@ -355,6 +436,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("get_active_users")]
+        public async Task<IEnumerable<User>> GetActiveUsers()
+        {
+            return await _userServices.GetAllActiveUsers();        
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -381,14 +469,14 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = anyExistingUser.Id;
 
                 obj = await SyncEmployeeFolder(obj);
-                return await _commonManipulations.Update(obj);
+                return await _userServices.Update(obj);
             }
             else
             {
                 var otp = CommonHelper.GenerateCode();
                 obj.Password = otp;
 
-                var userObj = await _commonManipulations.Add(obj);
+                var userObj = await _userServices.Add(obj);
 
                 userObj = await SyncEmployeeFolder(userObj);
 
@@ -413,12 +501,35 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task<UserSignature> SyncUserSignature(User user, string signature)
+        {
+            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
+
+            if (userSignature != null)
+            {
+                userSignature.Signature = signature;
+
+                userSignature = await _userSignatureRepository.Update(userSignature);
+
+            } else
+            {
+                if (!string.IsNullOrEmpty(signature))
+                {
+                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature };
+
+                    userSignature = await _userSignatureRepository.Add(userSignature);
+                }
+            }
+
+            return userSignature;
+        }
+
         private async Task<User> SyncEmployeeFolder(User userObj)
         {
             if (string.IsNullOrEmpty(userObj.SharePoint_Id))
             {
                 userObj = await _sharePointFolderServices.SyncEmployeeFolder(userObj);
-                await _commonManipulations.Update(userObj);
+                await _userServices.Update(userObj);
             }
 
             return userObj;
@@ -428,10 +539,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<User>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                await _commonManipulations.Update(obj, parameters);
+                await _userServices.Update(obj, parameters);
 
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);
@@ -444,13 +555,33 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost("save_signature/{userid}")]
+        public async Task<ActionResult<UserSignature>> SaveSign(int userid, [FromBody] UserSignature model)
+        {
+            var obj = await _userServices.GetById(userid);
+            if (obj != null)
+            {
+                var signature = model.Signature;
+                model.UserId = obj.Id;
+
+                var userSignature = await SyncUserSignature(obj, signature);
+
+                return userSignature;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _userServices.Delete(obj, _authServices.GetDomain());
             }
             else
             {
@@ -464,7 +595,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _userServices.DeleteMultiple(ids, _authServices.GetDomain());
             }
             else
             {
@@ -473,28 +604,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private void SendPasswordSetLink(User user, string passwordSettingLink)
-        {
-            if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
-            {
-                string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
-                string body;
-                //Read License template file 
-                using (var sr = new StreamReader(templateFile))
-                {
-                    body = sr.ReadToEnd();
-                }
-                body = body.Replace("{{name}}", $"{user.Name}");
-                body = body.Replace("{{username}}", user.UserName);
-                string link = passwordSettingLink;
-                link = $"{link}?token={user.Password}";
-                body = body.Replace("{{link}}", link);
+        //private async Task SendPasswordSetLink(User user, string passwordSettingLink)
+        //{
+        //    if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
+        //    {
+        //        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+        //        string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
+        //        string body;
+        //        //Read License template file 
+        //        using (var sr = new StreamReader(templateFile))
+        //        {
+        //            body = sr.ReadToEnd();
+        //        }
+        //        body = body.Replace("{{name}}", $"{user.Name}");
+        //        body = body.Replace("{{username}}", user.UserName);
+        //        string link = passwordSettingLink;
+        //        link = $"{link}?token={user.Password}";
+        //        body = body.Replace("{{link}}", link);
 
-                List<string> to = new List<string> { user.Email };
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
+        //        List<string> to = new List<string> { user.Email };
+        //        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
 
-            }
-        }
+        //    }
+        //}
 
         [HttpPost]
         [Route("send_sms")]
@@ -503,26 +635,29 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.ids != null && model.ids.Any())
             {
                 var users = await _commonManipulations.GetMultiple(x => model.ids.Contains(x.Id));
-                if (users != null && users.Count() > 0)
+                if (users != null && users.Any())
                 {
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
                     {
                         if (!string.IsNullOrEmpty(user.Mobile))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? "+47" : user.Phone_Dialcode;
-                            var smsModel = new SmsSendModel();
-                            smsModel.To = $"{dialCode}{user.Mobile}";
-                            smsModel.SmsContent = model.Body;
-                            // smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
+                            var smsModel = new SmsSendModel
+                            {
+                                PhoneNumbers = new List<string>() { $"{dialCode}{user.Mobile}" },
+                                SmsContent = model.Body,
+                                ModuleId = (int)ModuleIdConstants.EMPLOYEE,
+                                RecordId = user.Id
+                            };
                             smsList.Add(smsModel);
                         }
                     }
 
-                    if (smsList.Count > 0)
+                    if (smsList.Any())
                     {
                         await smsServices.SendMessage(smsList);
                     }

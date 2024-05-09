@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -61,8 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{equipment_Id}")]
         public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.InternalEquipment_Id == equipment_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.InternalEquipment_Id == equipment_id);
+            return count;
         }
 
         [HttpGet]
@@ -97,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Equipment_Id = item.InternalEquipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.InternalEquipment_Id);
                 if (equipmentObj != null)
                 {
@@ -358,12 +360,15 @@ namespace Avalia.Urdal.API.Controllers
                                 equipmentObj = await sharePointFolderServices.SyncInternalEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
+                                if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
+                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                    if (uploadedFile != null)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                        newObj.AzureSharePath = uploadedFile.AzurePath;
+                                        await _dBRepository.Update(newObj);
+                                    }
                                 }
                             }
                             else

@@ -1,11 +1,14 @@
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,25 +38,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<DrainFill> _dBRepository;
-        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
-        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
-        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
-        private readonly IDBRepository<Equipment> _equipmentRepository;
-        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
-            IDBRepository<Product> productRepository,
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            IDBRepository<OrderChecklist> orderChecklistRepository,
-            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<Order> orderRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration)
@@ -61,14 +56,10 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _userRepository = userRepository;
             _userRepository = userRepository;
-            _productRepository = productRepository;
             _translationRepository = translationRepository;
             _commonSettingRepository = commonSettingRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
-            _orderChecklistRepository = orderChecklistRepository;
-            _equipmentChecklistRepository = equipmentChecklistRepository;
-            _equipmentRepository = equipmentRepository;
-            _orderRepository = orderRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -76,9 +67,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_checklist/{checklist_id}/{moduleId}")]
-        public async Task<ActionResult<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
+        public async Task<IEnumerable<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
         {
-            return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            //return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            return await _dBRepository.GetMultiple(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
         }
 
         [HttpGet]
@@ -107,6 +99,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Refrigerant> refrigerantsRepository,
             [FromServices] IDBRepository<Building> buildingsRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Expertise> expertisesRepository,
+            [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
+            [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
@@ -147,8 +142,18 @@ namespace Avalia.Urdal.API.Controllers
                 result.Refrigerant = new Refrigerant();
             }
 
+            result.EquipmentRefrigerant = new List<EquipmentRefrigerantDetailViewModel>();
+
             result.DrainFills = new List<DrainFillViewModel>();
             var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
+            List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+            var expertiseTypesForProtocol = await expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+            if(expertiseTypesForProtocol != null)
+            {
+                var expertisesEnum = await expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
+                expertises = expertisesEnum.ToList();
+            }
 
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
@@ -164,8 +169,29 @@ namespace Avalia.Urdal.API.Controllers
                         if (userObj != null)
                         {
                             viewModel.UserInitial = userObj.Initial;
+
+                            var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                            if(expertiseObj != null)
+                            {
+                                viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                            }
                         }
                         result.DrainFills.Add(viewModel);
+                    }
+                }
+
+                var equipmentRefrigerants = await equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == equipment.Id);
+                if (equipmentRefrigerants != null)
+                {
+                    foreach (var equipmentRefrigerant in equipmentRefrigerants)
+                    {
+                        var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
+                        if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
+                        {
+                            var refrigerants = await refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
+                            viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                        }
+                        result.EquipmentRefrigerant.Add(viewModel);
                     }
                 }
             }
@@ -238,26 +264,33 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DrainFill>> Post(DrainFill obj)
         {
-            var existingObj = await _dBRepository.GetSingle(x => x.ChecklistId == obj.ChecklistId);
+            var drainFills = await _dBRepository.GetMultiple(x => x.ChecklistId == obj.ChecklistId);
             obj.UserId = _authServices.GetUserId();
             var userObj = await _userRepository.GetById(obj.UserId);
             if (userObj != null)
             {
                 obj.CertificateNumber = userObj.CertificateNumber;
             }
-            DrainFill newObj = new DrainFill();
-            if (existingObj == null)
+            // Check if any drainFills have the same circleno as obj
+            var found = false;
+            foreach (var drainFill in drainFills)
             {
-                newObj = await _dBRepository.Add(obj);
-            }
-            else
-            {
-                obj.Id = existingObj.Id;
-                newObj = await _dBRepository.Update(obj);
+                if (drainFill.CircleNo == obj.CircleNo)
+                {
+                    // Update obj and set found flag to true
+                    await _dBRepository.Update(obj);
+                    found = true;
+                    break; // No need to continue searching
+                }
             }
 
-            await addHistory(newObj);
-            return newObj;
+            // If no matching circleno found, add obj to drainFills
+            if (!found)
+            {
+                await _dBRepository.Add(obj);
+            }
+            await addHistory(obj);
+            return obj;
         }
 
         [HttpDelete("{id}")]
@@ -313,16 +346,18 @@ namespace Avalia.Urdal.API.Controllers
             DrainFillReportsShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            var fileName = "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} DrainFill Rapport";
 
-            if (shareReportModel.FileSendType == 1)//pdf only
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await FilterDrainFillsForReport(shareReportModel);
                 string xlsxFile = await GenerateReportExcel(results);
@@ -331,62 +366,13 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await FilterDrainFillsForReport(shareReportModel);
-                string xlsxFile = await GenerateReportExcel(results);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} DrainFill rapport";
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
-        }
-
-        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
-        {
-            isLandscape = true;
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if (!string.IsNullOrEmpty(fileName))
-            {
-                filePath = Path.Combine(tempDir, fileName);
-            }
-            string htmlContent = string.Empty;
-            if (canDecode)
-            {
-                htmlContent = CommonHelper.Base64Decode(content);
-            }
-            else
-            {
-                htmlContent = content;
-            }
-
-
-            var settings = new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            };
-            if (isLandscape)
-            {
-                settings.Orientation = PdfPageOrientation.Landscape;
-            }
-            PdfConvert.Convert(settings);
-
-            return filePath;
         }
 
         private async Task addHistory(DrainFill obj)
@@ -396,95 +382,37 @@ namespace Avalia.Urdal.API.Controllers
             await _drainFillHistoryRepository.Add(drainFillHistory);
         }
 
-        private async Task<List<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
+        private async Task<IEnumerable<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
         {
-            var alldrainFills = await _dBRepository.GetMultiple(x => x.DrainProductId > 0 || x.FillProductId > 0);
-            if (request.UserId != null && request.UserId > 0)
-            {
-                alldrainFills = alldrainFills.Where(x => x.UserId == request.UserId);
-            }
+            DynamicParameters parameters = new DynamicParameters();
 
-            if (request.CustomerId != null)
-            {
-                List<DrainFill> customerDrainAndFill = new List<DrainFill>();
-                var allEquipmentChecklist = await _equipmentChecklistRepository.GetAll();
-                var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWitOnlyCustomerId>();
+            parameters.Add("@userId", (request.UserId != null && request.UserId > 0) ? request.UserId : 0);
+            parameters.Add("@customerId", (request.CustomerId != null && request.CustomerId > 0) ? request.CustomerId : 0);
+            parameters.Add("@drainFillType", (request.DrainFillType != null && request.DrainFillType > 0) ? request.DrainFillType : 0);
 
-                var allOrdersChecklist = await _orderChecklistRepository.GetAll();
-                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            parameters.Add("@dateFrom", request.FromDate);
+            parameters.Add("@dateTill", request.TillDate);
 
-                for (int i = 0; i < alldrainFills.Count(); i++)
-                {
-                    var drainObj = alldrainFills.ElementAt(i);
-                    // if it is found on Equipment!
-                    if (drainObj.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
-                    {
-                        var checklistObj = allEquipmentChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
-                        if (checklistObj != null)
-                        {
-                            var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == checklistObj.Equipment_Id);
-                            if (equipmentObj != null && equipmentObj.Customer_Id == request.CustomerId)
-                            {
-                                customerDrainAndFill.Add(drainObj);
-                            }
-                        }
-                    }
-
-                    // if it is found on Order!
-                    if (drainObj.ModuleId == (int)ModuleIdConstants.ORDER)
-                    {
-                        var checklistObj = allOrdersChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
-                        if (checklistObj != null)
-                        {
-                            var orderObj = allOrders.FirstOrDefault(x => x.Id == checklistObj.Order_Id);
-                            if (orderObj != null && orderObj.CustomerId == request.CustomerId)
-                            {
-                                customerDrainAndFill.Add(drainObj);
-                            }
-                        }
-                    }
-                }
-                alldrainFills = customerDrainAndFill;
-            }
-
-            if (request.DrainFillType != null && request.DrainFillType > 0)
-            {
-                alldrainFills = alldrainFills.Where(x => x.DrainFillType == request.DrainFillType);
-            }
-
+            var productIds = string.Empty;
             if (request.ProductIds != null && request.ProductIds.Count > 0)
             {
-                alldrainFills = alldrainFills.Where(x => request.ProductIds.Contains(x.FillProductId) || request.ProductIds.Contains(x.DrainProductId));
+                productIds = JsonConvert.SerializeObject(request.ProductIds);
             }
+            parameters.Add("@productIds", productIds);
 
-            if (request.FromDate != null)
+            var equipmentIds = string.Empty;
+            if (request.EquipmentIds != null && request.EquipmentIds.Count > 0)
             {
-                alldrainFills = alldrainFills.Where(x => x.DateOn >= request.FromDate);
+                equipmentIds = JsonConvert.SerializeObject(request.EquipmentIds);
             }
+            parameters.Add("@equipmentIds", equipmentIds);
 
-            if (request.TillDate != null)
-            {
-                alldrainFills = alldrainFills.Where(x => x.DateOn <= request.TillDate);
-            }
+            var results = await _dBProcedureRepository.GetDrainFillReport(parameters);
 
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var allGasTypeProducts = await _productRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            var result = new List<DrainFillReportsResult>();
-            foreach (var fills in alldrainFills)
-            {
-                var fillViewModel = JsonConvert.DeserializeObject<DrainFillReportsResult>(JsonConvert.SerializeObject(fills));
-
-                fillViewModel.FillProduct_Name = fillViewModel.FillProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.FillProductId)?.Name : string.Empty;
-                fillViewModel.DrainProduct_Name = fillViewModel.DrainProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.DrainProductId)?.Name : string.Empty;
-                fillViewModel.UserName = fillViewModel.UserId > 0 ? allUsers.FirstOrDefault(x => x.Id == fillViewModel.UserId)?.Name : string.Empty;
-
-                result.Add(fillViewModel);
-            }
-
-            return result;
+            return results;
         }
 
-        private async Task<string> GenerateReportExcel(List<DrainFillReportsResult> records)
+        private async Task<string> GenerateReportExcel(IEnumerable<DrainFillReportsResult> records)
         {
             string reportName = "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             string tempDir = CommonHelper.GetTempFolderPath();

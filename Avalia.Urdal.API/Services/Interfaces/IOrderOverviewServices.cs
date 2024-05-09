@@ -1,6 +1,9 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -10,9 +13,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
         //List<ProductViewModel> GetView(int order_id);
-        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
+        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
-        Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
+        Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems);
         Task AdddOrUpdateFromHour(List<Hour> hours);
         Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
@@ -26,12 +29,14 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
 
+        DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
+        Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews);
 
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
@@ -40,5 +45,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
+        Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
+        DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
+        Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
+        Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
+        decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
     }
 }

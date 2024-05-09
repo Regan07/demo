@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -17,6 +17,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -199,10 +200,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_module_field_values")]
         public async Task<Dictionary<string, object>> GetModuleFieldValues(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
             int module, int record_id)
         {
-            var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
+            var result = await moduleFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             return result;
         }
 

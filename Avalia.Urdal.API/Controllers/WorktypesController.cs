@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
             }
-            obj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
+            obj = await _syncForIntegrations.AddUpdateWorkTypeForIntegrations(obj);
             var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
             return newObj;
@@ -90,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = existingObj.Id;
                 var newObj = await _commonManipulations.Update(obj);
 
-                newObj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(newObj);
+                newObj = await _syncForIntegrations.AddUpdateWorkTypeForIntegrations(newObj);
 
                 await UpdateDefaultListItem(newObj);
                 return newObj;

@@ -11,12 +11,24 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
     }
 
+    public class DTO_CustomerSimpliedModelWithPaymentTerm : DTO_CustomerSimplifiedModel
+    { 
+        public virtual int? PaymentTerm { get; set; }
+        public virtual string Email { get; set; }
+        public virtual string Invoice_Email { get; set; }
+    }
+
     public class DTO_CustomerSimplifiedModelWithCurrencyId : DTO_IdEntity
     {
         public virtual int? CurrencyId { get; set; }
     }
 
     public class DTO_CustomerSimplifiedModelWithCustomNumber : DTO_IdEntity
+    {
+        public virtual int? Custom_Number { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithNameAndCustomNumber : DTO_CustomerSimplifiedModel
     {
         public virtual int? Custom_Number { get; set; }
     }
@@ -55,11 +67,12 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_CustomerSimplifiedModelWithPriority : DTO_IdEntity
     {
         public virtual int? Priority { get; set; }
+        public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
     }
 
     public class DTO_CustomerSimplifiedModelWithVismaBusniess : DTO_CustomerSimplifiedModelWithPhone
     {
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
     }
 }

@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             if (tenantObj != null)
             {
                 viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+                viewModel.HaveOutlookEventSync = tenantObj.HaveOutlookEventSync;
             }
 
             var invoiceSettingObj = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);

@@ -5,7 +5,7 @@ using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -51,7 +52,9 @@ namespace Avalia.Urdal.API.Services
          }
         */
 
-        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
+        public TwentyFourSevenServices(
+            ILoggerManager loggerManager,
+            IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Hour> hoursRepository,
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<CustomerSaleType> customerSaleTypeRepository)
         {
+            _loggerManager = loggerManager;
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
@@ -78,15 +82,16 @@ namespace Avalia.Urdal.API.Services
 
             if (_twenty4SevenConfiguration == null) throw new Exception("Twenty 4 Seven config not found !");
 
-            DateTime validTill = DateTime.MinValue;
-            if (_twenty4SevenConfiguration.SessionValidTill != null)
-            {
-                validTill = _twenty4SevenConfiguration.SessionValidTill.Value;
-            }
+            // DateTime validTill = DateTime.MinValue;
+            // if (_twenty4SevenConfiguration.SessionValidTill != null)
+            // {
+            //     validTill = _twenty4SevenConfiguration.SessionValidTill.Value;
+            // }
 
-            TimeSpan spanMe = DateTime.Now.Subtract(validTill);
+            // TimeSpan spanMe = DateTime.Now.Subtract(validTill);
 
-            if (spanMe.TotalHours >= 24)
+            // if (spanMe.TotalHours >= 24)
+            if (_twenty4SevenConfiguration.SessionValidTill == null || (_twenty4SevenConfiguration.SessionValidTill != null && _twenty4SevenConfiguration.SessionValidTill.Value <= DateTime.Now.AddMinutes(-5)))
             {
                 var authResult = await Authenticate(_twenty4SevenConfiguration);
                 _twenty4SevenConfiguration.SessionId = authResult.SessionId;
@@ -476,11 +481,34 @@ namespace Avalia.Urdal.API.Services
                         productObj.TwentyFour7Id = tsProduct.Id;
                         productObj.Name = tsProduct.Name;
                         productObj.Number = tsProduct.No;
-                        productObj.CostPrice = tsProduct.Cost;
-                        productObj.SalesPrice = tsProduct.Price;
+                        if (tsProduct.Cost < (decimal)-1e28 || tsProduct.Cost > (decimal)1e28)
+                        {
+                            // Value is too extreme, set it to a default value (e.g., 0)
+                            productObj.CostPrice = 0;
+                        }
+                        else
+                        {
+
+                            productObj.CostPrice = tsProduct.Cost;
+                        }
+                        if (tsProduct.Price < (decimal)-1e28 || tsProduct.Price > (decimal)1e28)
+                        {
+                            productObj.SalesPrice = 0;
+                        }
+                        else
+                        {
+                            productObj.SalesPrice = tsProduct.Price;
+                        }
                         productObj.VATId = (int)tsProduct.TaxRate;
                         productObj.Description = tsProduct.Description;
-                        productObj.Weight = tsProduct.Weight;
+                        if(tsProduct.Weight < (decimal)-1e28 || tsProduct.Weight > (decimal)1e28)
+                        {
+                            productObj.Weight = 0;
+                        }
+                        else
+                        {
+                            productObj.Weight = tsProduct.Weight;
+                        }
 
                         if (productObj.VATId != 0)
                         {
@@ -493,6 +521,7 @@ namespace Avalia.Urdal.API.Services
                             productObj.Group_Id = groupObj.Id;
                         }
                         productObj.IsActive = true;
+                       // _loggerManager.LogInfo("Product trying to insert: " + JsonConvert.SerializeObject(productObj));
                         await _productsRepository.Add(productObj);
                     }
                 }
@@ -574,13 +603,13 @@ namespace Avalia.Urdal.API.Services
 
             var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
 
-            if (addresses.Count() > 0)
+            if (addresses.Any())
             {
                 company.Addresses = new _24SevenIntegration.CompanyReference.Addresses();
                 foreach (var item in addresses)
                 {
                     _24SevenIntegration.CompanyReference.Address address = new _24SevenIntegration.CompanyReference.Address();
-                    if (!string.IsNullOrEmpty(item.Country))
+                    if (!string.IsNullOrEmpty(item.Country) && item.Country.Length >= 2)
                     {
                         address.Country = item.Country.Substring(0, 2);
                     }
@@ -826,13 +855,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
 
+            InvoiceOrder invoiceOrder = new InvoiceOrder();
             try
             {
                 string sessionId = await getTwenty4SevenSessionId();
                 var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
                 invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
 
-                InvoiceOrder invoiceOrder = new InvoiceOrder();
                 invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
 
                 var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
@@ -952,12 +981,6 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                    {
-                        invoiceRow.Cost = invoiceRow.Cost * -1;
-                        invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
-                    }
-
                     invoiceRows.Add(invoiceRow);
                 }
 
@@ -1012,6 +1035,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Number = null;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
                 await _invoicesRepository.Update(invoice);
+
+                _loggerManager.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(invoiceOrder)}");
 
                 throw;
             }

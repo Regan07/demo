@@ -1,0 +1,45 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using System;
+using System.Collections.Generic;
+
+namespace Avalia.Urdal.BLL.Models
+{
+    public class OpenApiEquipmentWrapper
+    {
+    }
+
+    public class OpenApiInvoiceResponseModel
+    {
+        public Invoice Invoice { get; set; }
+        public IEnumerable<InvoiceItem> InvoiceItems { get; set; }
+    }
+
+    public class OpenApiAuthorizationModel
+    {
+        public string Secret { get; set; }
+        public string Domain { get; set; }
+    }
+
+    public class OpenApiEquipmentRequestModel : OpenApiAuthorizationModel
+    {
+        public string Barcode { get; set; }
+    }
+
+    public class OpenApiEquipmentResponseModel : EquipmentDetailViewModel
+    {
+        public string Domain_Logo { get; set; }
+        public DateTime? Next_Visit { get; set; }
+        public DateTime? Last_Visit { get; set; }
+        public bool? Equipment_As_Machine { get; set; }
+
+        public bool? NotUsingSharePoint { get; set; }
+        public string EquipmentInspectionStatus { get; set; }
+        public int EquipmentInspectionId { get; set; }
+    }
+
+    public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
+    {
+        public List<RentalEquipmentAndProducts> RentalAndProducts { get; set; }
+    }
+}

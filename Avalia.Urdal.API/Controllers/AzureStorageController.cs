@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -248,7 +249,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_document/{id}/{module_id}")]
-        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path)
+        public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path,
+            [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository
+            )
         {
             if (string.IsNullOrEmpty(current_folder_path))
             {
@@ -256,7 +260,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var formProperties = parsePropertiesFromForm(Request);
-
             //prepare sharepoint properties
             Dictionary<string, string> properties = new Dictionary<string, string>();
             foreach (var item in formProperties)
@@ -266,6 +269,9 @@ namespace Avalia.Urdal.API.Controllers
 
             List<ShareFileClient> result = new List<ShareFileClient>();
             var files = Request.Form.Files;
+
+            var addToInvoiceAttachment = Request.Form.ContainsKey("add_to_invoice_attachment") ? CommonHelper.ParseStringToBoolean(Request.Form["add_to_invoice_attachment"]) : false;
+            var addToOfferAttachment = Request.Form.ContainsKey("add_to_offer_attachment") ? CommonHelper.ParseStringToBoolean(Request.Form["add_to_offer_attachment"]) : false;
 
             if (files != null && files.Count > 0)
             {
@@ -292,7 +298,32 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            if (module_id == (int)ModuleIdConstants.PRODUCT && id != 0)
+            {
+                if (addToInvoiceAttachment)
+                {
+                    foreach (var doc in result)
+                    {
+                        ProductInvoiceAttachment productInvoiceAttachment = new ProductInvoiceAttachment();
+                        productInvoiceAttachment.ProductId = id;
+                        productInvoiceAttachment.FileName = doc.Name;
+                        productInvoiceAttachment.FileStorageReference = $"{current_folder_path}/{doc.Name}";
+                        productInvoiceAttachment = await productInvoiceAttachmentRepository.Add(productInvoiceAttachment);
+                    }
+                }
 
+                if (addToOfferAttachment)
+                {
+                    foreach (var doc in result)
+                    {
+                        ProductOfferAttachment productOfferAttachment = new ProductOfferAttachment();
+                        productOfferAttachment.ProductId = id;
+                        productOfferAttachment.FileName = doc.Name;
+                        productOfferAttachment.FileStorageReference = $"{current_folder_path}/{doc.Name}";
+                        productOfferAttachment = await productOfferAttachmentRepository.Add(productOfferAttachment);
+                    }
+                }
+            }
             return result;
         }
 

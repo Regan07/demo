@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -372,11 +373,17 @@ namespace Avalia.Urdal.API.Services
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_WORKING);
-            parameters.Add("@state", Constants.HOUR_STATE_APPROVED);
+            
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
             parameters.Add("@orders", string.Empty);
+
             parameters.Add("@employees", string.Empty);
+            parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
+
+            var status = JsonConvert.SerializeObject(new List<string>() { Constants.HOUR_STATE_APPROVED });
+            parameters.Add("@state", status);
 
             hours = await _dBProcedureManipulations.GetHoursWithFiltersInDetails(parameters);
             return hours;

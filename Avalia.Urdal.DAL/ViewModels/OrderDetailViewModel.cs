@@ -1,4 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -12,16 +15,27 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ContactEmail { get; set; }
         public string ContactPhone { get; set; }
         public string ContactPhone_Dialcode { get; set; }
+        public bool SetSalePriceFromCostOnCustomer { get; set; }
 
         public string InvoiceToName { get; set; }
         public string CategoryName { get; set; }
+        
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? TypeDefaultHours { get; set; }
+        public string TypeAvailableOrderTabs { get; set; }
+        public string TypeAvailableOrderPanels { get; set; }
+        
         public string StatusName { get; set; }
+        public bool? Status_RestrictInvoiceCreation { get; set; }
+        public bool? Status_IsClosed { get; set; }
+
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
-        public int? MainOrderNumber { get; set; }
-        public string MainOrderName { get; set; }
+
+        public string MainOrderDetails { get; set; }
 
         public int? ProjectNumber { get; set; }
         public string ProjectName { get; set; }
@@ -31,7 +45,6 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string EquipmentNumber { get; set; }
         public int? EquipmentPnr { get; set; }
-
 
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }
@@ -52,5 +65,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_City { get; set; }
         public string ProjectAddress_Country { get; set; }
         public string ProjectAddress_PostCode { get; set; }
+
+        public bool? OrderDetailReportExists { get; set; }
+
     }
 }

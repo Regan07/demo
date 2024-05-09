@@ -1,0 +1,2 @@
+﻿ALTER TABLE CustomerHistory
+ALTER COLUMN [Type] VARCHAR(25);

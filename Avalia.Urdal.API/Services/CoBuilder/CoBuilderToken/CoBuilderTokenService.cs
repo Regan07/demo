@@ -1,6 +1,8 @@
-﻿using Avalia.Urdal.API.Models.CoBuilder;
+﻿using Avalia.Urdal.BLL.Models.CoBuilder;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using Microsoft.Extensions.Caching.Memory;
+using Newtonsoft.Json;
 using System;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -75,6 +77,8 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
     class TokenData
     {
         public string Value { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<double>))]
         public double ExpiresIn { get; set; }
     }
 }

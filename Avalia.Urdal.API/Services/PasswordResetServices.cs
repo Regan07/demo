@@ -1,32 +1,33 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
     public class PasswordResetServices : IPasswordResetServices
     {
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         //NO DB Reference should be called here
         public PasswordResetServices(
-            ISmtpConfiguration smtpConfiguration,
             IWebHostEnvironment hostingEnvironment,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration)
         {
-            _smtpConfiguration = smtpConfiguration;
-            _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _smtpConfiguration = smtpConfiguration;
         }
 
-        public void SendPasswordSetLink(SystemUser user, bool fromPwa, bool forCustomerPortal = false)
+        public async Task SendPasswordSetLink(SystemUser user, bool fromPwa, bool forCustomerPortal = false)
         {
             string link = _configuration["PasswordSetLink"];
             if (fromPwa)
@@ -55,7 +56,6 @@ namespace Avalia.Urdal.API.Services
 
                 List<string> to = new List<string> { user.Email };
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
-
             }
 
         }

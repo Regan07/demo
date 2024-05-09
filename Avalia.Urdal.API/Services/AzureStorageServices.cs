@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -11,23 +11,29 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
+using Microsoft.Graph;
 
 namespace Avalia.Urdal.API.Services
 {
     public class AzureStorageServices : IAzureStorageServices
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
+        private readonly IDBRepository<OpenDocument> _openDocumentRepository;
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
 
-        public AzureStorageServices(IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
+        public AzureStorageServices(
+            IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
+            IDBRepository<OpenDocument> openDocumentRepository,
             IAuthServices authServices,
             IMapper mapper,
             ILoggerManager logger)
         {
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
+            _openDocumentRepository = openDocumentRepository;
             _authServices = authServices;
             _mapper = mapper;
             _logger = logger;
@@ -87,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             return azureStorageFolder;
         }
 
-        public async Task<Pageable<ShareFileItem>> GetItems(string path)
+        public async Task<List<AzureStorageShareFileItem>> GetItems(string path)
         {
 
             var setting = await getSetting();
@@ -99,7 +105,55 @@ namespace Avalia.Urdal.API.Services
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             var items = shareDirectoryClient.GetFilesAndDirectories();
-            return items;
+            var folderItems = new List<AzureStorageShareFileItem>();
+            if (items != null && items.Any())
+            {
+                var parentFolderPAth = path;
+                if (!parentFolderPAth.StartsWith("/"))
+                {
+                    parentFolderPAth = $"/{parentFolderPAth}";
+                }
+
+                var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
+                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+
+                foreach (var item in items)
+                {
+                    var fullPath = $"{path}/{item.Name}";
+                    if (!fullPath.StartsWith("/"))
+                    {
+                        fullPath =  $"/{fullPath}";
+                    }
+                    var folderItem = new AzureStorageShareFileItem() 
+                    {
+                        IsDirectory = item.IsDirectory,
+                        Name = item.Name,
+                        Id = item.Id,
+                        Properties = item.Properties,
+                        FileAttributes = item.FileAttributes,
+                        PermissionKey = item.PermissionKey
+                    };
+                    
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                    if (openDocumentObj != null)
+                    {
+                        folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                        folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                    }
+
+                    folderItems.Add(folderItem);
+                }
+
+
+                if (_authServices.IsCustomerUser())
+                {
+                    folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                }
+
+            }
+
+
+            return folderItems;
         }
 
         public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)
@@ -154,6 +208,8 @@ namespace Avalia.Urdal.API.Services
                 var isFolderExists = await existingFolder.ExistsAsync();
                 if (isFolderExists.Value)
                 {
+                    // If there another folder exist with name of "folderName", it will throw the following issue
+                    // "The specified resource already exists."
                     existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
                     return existingFolder;
                 }
@@ -163,6 +219,8 @@ namespace Avalia.Urdal.API.Services
             await newSubFolder.CreateIfNotExistsAsync();
             return newSubFolder;
         }
+
+        
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
         {
@@ -210,7 +268,7 @@ namespace Avalia.Urdal.API.Services
                 // Get a reference to a file and upload it
                 string fileName = Path.GetFileName(filePath);
                 ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                using (FileStream stream = File.OpenRead(filePath))
+                using (FileStream stream = System.IO.File.OpenRead(filePath))
                 {
                     file.Create(stream.Length);
                     file.UploadRange(
@@ -236,7 +294,7 @@ namespace Avalia.Urdal.API.Services
             string fileName = Path.GetFileName(filePath);
             var file = shareDirectoryClient.GetFileClient(fileName);
 
-            using (FileStream stream = File.OpenRead(filePath))
+            using (FileStream stream = System.IO.File.OpenRead(filePath))
             {
                 file.Create(stream.Length);
                 int blockSize = 1 * 1024;
@@ -266,57 +324,100 @@ namespace Avalia.Urdal.API.Services
         public async Task CopyFolder(string sourcePath, string destPath)
         {
             var setting = await getSetting();
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, sourcePath);
-            var items = shareDirectoryClient.GetFilesAndDirectories();
-            foreach (var item in items)
-            {
-                ShareFileClient file = shareDirectoryClient.GetFileClient(item.Name);
-                // Ensure that the source file exists
-                if (await file.ExistsAsync())
-                {
-                    // Get a reference to the destination file
-                    ShareFileClient destFile = new ShareFileClient(setting.ConnectionString, setting.ShareName, destPath);
 
-                    // Start the copy operation
-                    await destFile.StartCopyAsync(file.Uri);
-                    if (await destFile.ExistsAsync())
-                    {
-                    }
+            ShareDirectoryClient sourceDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, sourcePath);
+            ShareDirectoryClient destinationDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+
+            await CopyDirectoryAsync(sourceDirectoryClient, destinationDirectoryClient);
+        }
+
+
+        private async Task CopyDirectoryAsync(ShareDirectoryClient source, ShareDirectoryClient destination)
+        {
+            var sourceFolderItems = source.GetFilesAndDirectoriesAsync();
+            await foreach (var item in sourceFolderItems)
+            {
+                if (item.IsDirectory)
+                {
+                    var sourceSubdirectory = source.GetSubdirectoryClient(item.Name);
+                    var destinationSubdirectory = destination.GetSubdirectoryClient(item.Name);
+
+                    await destinationSubdirectory.CreateIfNotExistsAsync();
+                    await CopyDirectoryAsync(sourceSubdirectory, destinationSubdirectory);
+                } else
+                {
+                    var sourceFileClient = source.GetFileClient(item.Name);
+                    var destinationFileClient = destination.GetFileClient(item.Name);
+
+                    var sourceFileProperties = await sourceFileClient.GetPropertiesAsync();
+                    await destinationFileClient.CreateAsync(sourceFileProperties.Value.ContentLength); // Create an empty file in the destination
+                    var copyOperation = await destinationFileClient.StartCopyAsync(sourceFileClient.Uri);
+
+                    await WaitForCopyOperationAsync(destinationFileClient, copyOperation);
                 }
             }
         }
 
-        public async Task<string> DownloadFile(string path, string fileName)
+        private async Task WaitForCopyOperationAsync(ShareFileClient fileClient, ShareFileCopyInfo operation)
+        {
+            while (operation.CopyStatus == CopyStatus.Pending)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                //
+                var ds = await fileClient.GetPropertiesAsync();
+            }
+        }
+
+
+        public async Task<string> DownloadFile(string path, string fileName, string downloadDir = null, string fileNamePrefix = null)
         {
             var setting = await getSetting();
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
             shareDirectoryClient.CreateIfNotExists();
             ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
 
-            string localFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+            if (string.IsNullOrEmpty(downloadDir))
+            {
+                downloadDir = CommonHelper.GetTempFolderPath();
+            }
+
+            if (!System.IO.Directory.Exists(downloadDir))
+            {
+                System.IO.Directory.CreateDirectory(downloadDir);
+            }
+
+            var newFileName = string.IsNullOrEmpty(fileNamePrefix) ? fileName : $"{fileNamePrefix}{fileName}";
+
+            string localFilePath = Path.Combine(downloadDir, newFileName);
             // Download the file
             ShareFileDownloadInfo download = file.Download();
-            using (FileStream stream = File.OpenWrite(localFilePath))
+            using (FileStream stream = System.IO.File.OpenWrite(localFilePath))
             {
                 download.Content.CopyTo(stream);
             }
+
             return localFilePath;
         }
 
-        public async Task<string> DownloadFileWithOptionalDownloadPath(string filePath, string downloadPath = null)
+        public async Task<string> DownloadFileWithOptionalDownloadPath(string filePath, string downloadDir = null)
         {
             var setting = await getSetting();
             ShareFileClient file = new ShareFileClient(setting.ConnectionString, setting.ShareName, filePath);
 
-            if (string.IsNullOrEmpty(downloadPath))
+            if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadPath = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath();
             }
 
-            string localFilePath = Path.Combine(downloadPath, Path.GetFileName(filePath));
+            if (!System.IO.Directory.Exists(downloadDir))
+            {
+                System.IO.Directory.CreateDirectory(downloadDir);
+            }
+
+            string localFilePath = Path.Combine(downloadDir, Path.GetFileName(filePath));
             // Download the file
             ShareFileDownloadInfo download = file.Download();
-            using (FileStream stream = File.OpenWrite(localFilePath))
+            using (FileStream stream = System.IO.File.OpenWrite(localFilePath))
             {
                 download.Content.CopyTo(stream);
             }

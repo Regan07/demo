@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -95,6 +95,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                         checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                        checklist.Checklist_Template_Id = checklistTemplate.Id;
                     }
                     checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 }
@@ -133,6 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                         checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                        checklist.Checklist_Template_Id = checklistTemplate.Id;
                     }
                 }
             }

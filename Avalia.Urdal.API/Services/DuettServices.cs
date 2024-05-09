@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -29,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IInvoicePdfServices _invoicePdfServices;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
+
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
@@ -38,7 +40,9 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
-            IInvoicePdfServices invoicePdfServices)
+            IInvoicePdfServices invoicePdfServices,
+            IPricesCalculationServices pricesCalculationServices
+            )
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
@@ -49,7 +53,9 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
             _invoicePdfServices = invoicePdfServices;
+            _pricesCalculationServices = pricesCalculationServices;
         }
+
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
             string url = "api.duett.no/Customer/V1";
@@ -180,8 +186,11 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
@@ -207,7 +216,9 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.attachments = new List<DuettAttachment>();
             DuettAttachment duettAttachment = new DuettAttachment();
             string invoiceFileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
-            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, invoiceFileName, null, null);
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, invoiceFileName, null, null);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             duettAttachment.fileName = invoiceFileName;
             duettAttachment.fileData = await CommonHelper.ConvertFileToBase64(pdfPath);
             duettVoucherItem.attachments.Add(duettAttachment);
@@ -305,7 +316,7 @@ namespace Avalia.Urdal.API.Services
                 var roundingLine = new DuettVoucherLines();
                 roundingLine.accountNumber = duettConfiguration.RoundingValueAccountCode;
                 roundingLine.voucherType = duettConfiguration.RoundingValueVoucherType ?? 1;
-                roundingLine.amount = roundValue;
+                roundingLine.amount = roundValue * -1;//10.4.2023 as mentioned here #20169
 
                 var roundingVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == roundingLine.voucherType);
                 if (roundingVoucherObj != null)

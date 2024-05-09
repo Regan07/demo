@@ -1,0 +1,1 @@
+﻿Update [ProductionProduct] Set [Description] = (SELECT [Product].Name From [Product] Where [Product].Id = [Product_Id])

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DTO
 {
@@ -15,7 +17,11 @@ namespace Avalia.Urdal.DTO
         public string Comments { get; set; }
         public DateTime? Start_Date { get; set; }
         public DateTime? End_Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Break_Hr { get; set; }
         public string Location { get; set; }
         public DateTime? Created_At { get; set; }
@@ -33,11 +39,17 @@ namespace Avalia.Urdal.DTO
         public int? Status { get; set; }
         public string OrderName { get; set; }
         public string WorkTypeName { get; set; }
+        public string WorkType_Ext_Salary_Code { get; set; }
         public string WorkTypeNumber { get; set; }
         public bool? IsOvertime { get; set; }
         public string EmployeeName { get; set; }
+        public string Employee_Number { get; set; }
+        public string Employee_DepartmentIds { get; set; }
+        public string Employee_Department_Name { get; set; }
         public string AbsenceTypeName { get; set; }
         public string State_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? To_Invoice { get; set; }
         public int? Invoice_Id { get; set; }
         public string CustomerName { get; set; }

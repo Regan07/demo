@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -38,6 +40,8 @@ namespace Avalia.Urdal.DTO
         public int? Unit_Id { get; set; }
         public string Unit_En_Name { get; set; }
         public string Unit_No_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
         public int LocationId { get; set; }
         public string Operation_Type { get; set; }
@@ -51,6 +55,8 @@ namespace Avalia.Urdal.DTO
         public int? Unit_Id { get; set; }
         public string Unit_En_Name { get; set; }
         public string Unit_No_Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal On_Stock { get; set; }
         public string Operation_Type { get; set; }
         public int? ProductPackageGroup_Id { get; set; }
@@ -61,10 +67,20 @@ namespace Avalia.Urdal.DTO
         public int Id { get; set; }
         public string Number { get; set; }
         public string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Sale_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Cost_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Length { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Width { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Thickness { get; set; }
         public bool? Status { get; set; }
         public string Operation_Type { get; set; }

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -46,10 +46,10 @@ namespace Avalia.Urdal.API.Services
             if (order.CustomerId != 0)
             {
                 // Get the customer vismaid from digitool and map it with Visma
-                var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId && !string.IsNullOrEmpty(x.VismaBusiness_Id));
                 if (orderCustomer != null)
                 {
-                    lakksOrder.CustomerNo = (int)orderCustomer.VismaBusiness_Id;
+                    lakksOrder.CustomerNo = CommonHelper.ParseStringToInt(orderCustomer.VismaBusiness_Id);
                     lakksOrder.CustomerName = orderCustomer.Name;
 
                 } else
@@ -64,10 +64,10 @@ namespace Avalia.Urdal.API.Services
             if (order.InvoiceTo != 0)
             {
                 // Get the invoice customer vismaid from digitool and map it with Visma
-                var orderInvoiceCustomer = await _customerRepository.GetSingle(x => x.Id == order.InvoiceTo && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                var orderInvoiceCustomer = await _customerRepository.GetSingle(x => x.Id == order.InvoiceTo && !string.IsNullOrEmpty(x.VismaBusiness_Id));
                 if (orderInvoiceCustomer != null)
                 {
-                    lakksOrder.InvoiceCustomerNo = (int)orderInvoiceCustomer.VismaBusiness_Id;
+                    lakksOrder.InvoiceCustomerNo = CommonHelper.ParseStringToInt(orderInvoiceCustomer.VismaBusiness_Id);
 
                 }
             }
@@ -75,20 +75,20 @@ namespace Avalia.Urdal.API.Services
             if (order.Responsible_Id != null)
             {
                 // Get the user vismaid from digitool and map it with Visma
-                var orderResponsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                var orderResponsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
                 if (orderResponsible != null)
                 {
-                    lakksOrder.EmployeeNo = (int)orderResponsible.VismaBusiness_Id;
+                    lakksOrder.EmployeeNo = CommonHelper.ParseStringToInt(orderResponsible.VismaBusiness_Id);
                 }
             }
 
             if (order.Contact_Id != null)
             {
                 // Get the contact vismaid from digitool and map it with Visma
-                var orderContact = await _contactRepository.GetSingle(x => x.Id == order.Contact_Id && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                var orderContact = await _contactRepository.GetSingle(x => x.Id == order.Contact_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
                 if (orderContact != null)
                 {
-                    lakksOrder.DeliveryAssociateNo = (int)orderContact.VismaBusiness_Id;
+                    lakksOrder.DeliveryAssociateNo = CommonHelper.ParseStringToInt(orderContact.VismaBusiness_Id);
                 }
             }
 
@@ -114,10 +114,10 @@ namespace Avalia.Urdal.API.Services
 
             var url = "api/SalesOrder";
             var method = "POST";
-            if (order.VismaBusiness_Id != null && order.VismaBusiness_Id != 0)
+            if (!string.IsNullOrEmpty(order.VismaBusiness_Id))
             {
-                lakksOrder.OrderNo = (int)order.VismaBusiness_Id;
-                url = $"{url}?orderNo=${lakksOrder.OrderNo}";
+                lakksOrder.OrderNo = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
+                url = $"{url}?orderNo=${order.VismaBusiness_Id}";
                 method = "PUT";
             }
 

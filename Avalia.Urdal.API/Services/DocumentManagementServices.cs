@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<int> getDMSType()
+        public async Task<int> getDMSType()
         {
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             if (tenantObj == null)
@@ -49,7 +49,11 @@ namespace Avalia.Urdal.API.Services
             int dmsType = await getDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
-                return await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                var folderObj = await _sharePointGraphServices.RenameFolder(sharePointId, newName);
+                if (folderObj != null)
+                {
+                    return true;
+                }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
@@ -65,7 +69,10 @@ namespace Avalia.Urdal.API.Services
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
                 var folder = await _sharePointGraphServices.FindOrCreateFolder(sharePointId, name);
-                return folder.Id;
+                if (folder != null)
+                {
+                    return folder.Id;
+                }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
@@ -162,17 +169,17 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<string> DownloadFile(string sharePointId, string azurePath, string downloadPath = null)
+        public async Task<string> DownloadFile(string sharePointId, string azurePath, string downloadDir = null)
         {
             SharePointIdAndAzurePath result = new SharePointIdAndAzurePath();
             int dmsType = await getDMSType();
             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
             {
-                return await _sharePointGraphServices.DownloadFile(sharePointId, downloadPath);
+                return await _sharePointGraphServices.DownloadFile(sharePointId, downloadDir);
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
-                return await _azureStorageServices.DownloadFileWithOptionalDownloadPath(azurePath, downloadPath);
+                return await _azureStorageServices.DownloadFileWithOptionalDownloadPath(azurePath, downloadDir);
             }
             return null;
         }
@@ -188,7 +195,7 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 // have to implement
-                // await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
+                await _azureStorageServices.CopyFolder(azureSourceFolder, azureDestFolder);
             }
         }
     }

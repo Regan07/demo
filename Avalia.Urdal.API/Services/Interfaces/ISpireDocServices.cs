@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Services.Interfaces

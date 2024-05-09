@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -17,13 +19,22 @@ namespace Avalia.Urdal.API.Services
 {
     public class BoligmappaServices : IBoligmappaServices
     {
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _loggerManager;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
         private readonly int _fetchRecordsCount = 10000;
         public BoligmappaServices(
+            IAuthServices authServices,
+            IConfiguration configuration,
+            ILoggerManager loggerManager,
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
             IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
         {
+            _authServices = authServices;
+            _configuration = configuration;
+            _loggerManager = loggerManager;
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
@@ -42,10 +53,8 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Boligmappa Configuration not found");
             }
-            if (config.ExpiresIn <= DateTime.Now)
-            {
-                config = await GetAccessTokenFromRefreshToken(config);
-            }
+            config = await GetAccessTokenFromRefreshToken(config);
+
             return config;
         }
 
@@ -84,24 +93,11 @@ namespace Avalia.Urdal.API.Services
         {
             if (model.ExpiresIn < DateTime.Now)
             {
-                var client = new HttpClient();
-                var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
-
-                var urlencoded = new Dictionary<string, string>();
-                urlencoded.Add("client_id", _boligmappaAPIConfiguration.ClientId);
-                urlencoded.Add("client_secret", _boligmappaAPIConfiguration.ClientSecret);
-                urlencoded.Add("grant_type", "refresh_token");
-                urlencoded.Add("scope", "offline_access");
-                urlencoded.Add("refresh_token", $"{model.RefreshToken}");
-                var content = new FormUrlEncodedContent(urlencoded);
-                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
-
-                var response = await client.PostAsync(requestUri, content);
-                var result = await response.Content.ReadAsStringAsync();
-                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
+                var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
+                
                 model = await updateTokenValues(model, tokenResponse);
             }
-            
             return model;
         }
 
@@ -109,8 +105,26 @@ namespace Avalia.Urdal.API.Services
         {
             model.AccessToken = tokenObj.access_token;
             model.RefreshToken = tokenObj.refresh_token;
-            model.RefreshToken_ExpiresIn = DateTime.Now.AddSeconds(tokenObj.refresh_expires_in).AddMinutes(-10); // for safety
-            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
+            model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
+
+            //if (!string.IsNullOrEmpty(model.TokenRenewalHangfireJobId))
+            //{
+            //    Hangfire.BackgroundJob.Delete(model.TokenRenewalHangfireJobId);
+
+            //    model.TokenRenewalHangfireJobId = null;
+            //}
+
+            //// Schedule token renewal jobs
+            //if (!string.IsNullOrEmpty(model.AccessToken))
+            //{
+            //    var dbName = _authServices.GetDbName();
+
+            //    var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
+
+            //    model.TokenRenewalHangfireJobId = Hangfire.BackgroundJob.Schedule(() => boligmappaTokenServices.RenewTokensUsingHangfire(dbName), TimeSpan.FromHours(20));
+            //}
+
             return await _boligmappaConfigRepository.Update(model);
         }
 
@@ -194,7 +208,6 @@ namespace Avalia.Urdal.API.Services
                     using (HttpClient client1 = new HttpClient())
                     {
                         MultipartFormDataContent formDataContent = new MultipartFormDataContent();
-                    
                         // Read the PDF file as bytes
                         byte[] fileBytes = File.ReadAllBytes(filePath);
                         ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
@@ -363,9 +376,10 @@ namespace Avalia.Urdal.API.Services
 
                 var responseText = await response.Content.ReadAsStringAsync();
                 if (response.IsSuccessStatusCode)
-                { 
+                {
                     return responseText;
-                } else
+                }
+                else
                 {
                     var error = JsonConvert.DeserializeObject<BoligmappaErrorResponse>(responseText);
                     throw new Exception(error.code);
@@ -374,7 +388,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
+                throw new Exception("Boligmappa error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
 
         }

@@ -1,10 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Offers;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Offers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -38,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OfferOrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -54,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OfferOrderOverview> orderOverviewRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IAuthServices authServices,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
@@ -70,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _authServices = authServices;
             _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
@@ -171,12 +173,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<bool>> BulkUpdate(
-            [FromServices] IOfferOrderOverviewService orderOverviewServices,
-            int id, [FromBody] List<OfferProduct> list)
+            [FromServices] IOfferOrderOverviewService offerOverviewServices,
+            int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
         {
-            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Offer_Product_Attachments");
-            string tempStoragePath = CommonHelper.GetTempFolderPath();
-            string shareCoBuilderIdPointId = string.Empty;
             List<string> productIds = new List<string>();
             if (list != null)
             {
@@ -205,11 +204,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
-
-                //Sync Documents from Co Builder 
-
-
+                await offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
             }
             return true;
         }
@@ -327,7 +322,9 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -367,7 +364,9 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -507,7 +506,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
@@ -856,7 +855,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings

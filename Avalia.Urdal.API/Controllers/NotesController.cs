@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -27,9 +28,12 @@ namespace Avalia.Urdal.API.Controllers
     public class NotesController : Controller
     {
         private readonly IDBRepository<Note> _commonManipulations;
-        public NotesController(IDBRepository<Note> commonManipulations)
+        private readonly IAzureBlobServices _azureBlobServices;
+        public NotesController(IDBRepository<Note> commonManipulations,
+            IAzureBlobServices azureBlobServices)
         {
             _commonManipulations = commonManipulations;
+            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -86,19 +90,51 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            int leadId = 0;
-            if (paginationRequest.LeadId > 0)
+            var customerIds = string.Empty;
+            if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Count > 0)
             {
-                leadId = paginationRequest.LeadId;
+                customerIds = JsonConvert.SerializeObject(paginationRequest.CustomerIds);
             }
-            parameters.Add("@leadId", leadId);
-            int customerId = 0;
-            if (paginationRequest.CustomerId > 0)
+            parameters.Add("@customerIds", customerIds);
+
+            var orderIds = string.Empty;
+            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Count > 0)
             {
-                customerId = paginationRequest.CustomerId;
+                orderIds = JsonConvert.SerializeObject(paginationRequest.OrderIds);
             }
-            parameters.Add("@customerid", customerId);
+            parameters.Add("@orderIds", orderIds);
+
+            var leadIds = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                leadIds = JsonConvert.SerializeObject(paginationRequest.LeadIds);
+            }
+            parameters.Add("@leadIds", leadIds);
+
+            var appointmentIds = string.Empty;
+            if (paginationRequest.AppointmentIds != null && paginationRequest.AppointmentIds.Count > 0)
+            {
+                appointmentIds = JsonConvert.SerializeObject(paginationRequest.AppointmentIds);
+            }
+            parameters.Add("@appointmentIds", appointmentIds);
+
             parameters.Add("@search", searchTerm);
+
+            var employeeIds = string.Empty;
+            if (paginationRequest.EmployeeIds != null && paginationRequest.EmployeeIds.Count > 0)
+            {
+                employeeIds = JsonConvert.SerializeObject(paginationRequest.EmployeeIds);
+            }
+            parameters.Add("@employeeIds", employeeIds);
+
+            parameters.Add("@search", searchTerm);
+
+            var equipmentIds = string.Empty;
+            if (paginationRequest.EquipmentIds != null && paginationRequest.EquipmentIds.Count > 0)
+            {
+                equipmentIds = JsonConvert.SerializeObject(paginationRequest.EquipmentIds);
+            }
+            parameters.Add("@equipmentIds", equipmentIds);
 
             // Created by filter
             var createdByIds = string.Empty;
@@ -152,6 +188,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedOn = DateTime.Now;
                 obj.UpdatedBy = _authServices.GetUserId();
             }
+
+            obj.Content = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Content);
+            
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -166,8 +205,11 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
                 var updateDataModel = CommonHelper.Clone(newObj);
+
+                updateDataModel.Content = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Content);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
+
                 await _commonManipulations.Update(updateDataModel);
                 
                 return updateDataModel;

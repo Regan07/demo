@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.OpencartWrapper;
+using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OpencartCustomer>> GetCustomers();
         Task<List<OpencartProduct>> GetProducts();
-        Task<List<OpencartCategory>> GetCategories();
+        Task<Dictionary<string, List<OpencartCategory>>> GetCategories();
 
         Task<int> CreateOrUpdateCustomer(Customer customer);
         Task<OpencartProduct> CreateOrUpdateProduct(Product product);
@@ -25,5 +25,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> OnProduct_ImportOpencart(List<Product> products);
         Task OnStock_UpdateOpencart(int productId, int whsIdToSyncWithOcAndSb);
         Task<Product> SyncFromOpencartProduct(Product product);
+        Task<int> CreateOrUpdateGroupAsCategory(ProductGroup categoryGroup);
     }
 }

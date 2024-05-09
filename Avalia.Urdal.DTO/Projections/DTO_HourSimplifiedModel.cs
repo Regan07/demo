@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,12 +10,17 @@ namespace Avalia.Urdal.DTO.Projections
 {
     public class DTO_HourSimplifiedModel : DTO_IdEntity
     {
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
     }
 
     public class DTO_HourSimplifiedModelWithBreakHr : DTO_HourSimplifiedModel
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Break_Hr { get; set; }
     }
 
@@ -23,7 +30,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual DateTime? End_Date { get; set; }
     }
 
-    public class DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId : DTO_HourSimplifiedModel
+    public class DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId : DTO_HourSimplifiedModelWithDates
     {
         public virtual int? Order_Id { get; set; }
         public virtual int? Work_Id { get; set; }

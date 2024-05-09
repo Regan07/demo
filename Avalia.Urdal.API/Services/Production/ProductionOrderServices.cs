@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -12,6 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Services.Production
 {
@@ -44,6 +46,7 @@ namespace Avalia.Urdal.API.Services.Production
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseLocationManipulations;
         private readonly IDBRepository<ProductionOrderChecklist> _checklistManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public ProductionOrderServices(IDBRepository<ProductionOrder> orderManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -71,7 +74,8 @@ namespace Avalia.Urdal.API.Services.Production
             IDBRepository<ProductStockHistory> productStockHistoryManipulations,
             IDBRepository<ProductWarehouseLocation> productDefaultWarehouseLocationManipulations,
             IDBRepository<ProductionOrderChecklist> checklistManipulations,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _orderManipulations = orderManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -100,6 +104,7 @@ namespace Avalia.Urdal.API.Services.Production
             _checklistManipulations = checklistManipulations;
             _workFlowStatesManipulations = workFlowStatesManipulations;
             _productDefaultWarehouseLocationManipulations = productDefaultWarehouseLocationManipulations;
+            _authServices = authServices;
         }
 
         public async Task<ProductionOrderView> GetProductionOrderView(int id)
@@ -119,6 +124,7 @@ namespace Avalia.Urdal.API.Services.Production
                     if (saleOrderObj != null)
                     {
                         productionOrderView.SaleOrderNumber = saleOrderObj.Number != null ? saleOrderObj.Number.ToString() : string.Empty;
+                        productionOrderView.SaleOrderName = saleOrderObj.Name;
                         var customerObj = await _customersRepository.GetSingle(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
                         {
@@ -138,11 +144,19 @@ namespace Avalia.Urdal.API.Services.Production
                 var allWarehouses = await _wareHouseManipulations.GetAll();
                 var allProductDefaultWarehouse = await _productDefaultWarehouseLocationManipulations.GetAll();
 
+                var allUnits = await _productUnitTypeManipulations.GetAll();
+
                 var allProductionProducts = await _productionProductManipulations.GetMultiple(x => x.Order_Id == orderObj.Id);
-                var allProductionItems = await _orderItemsManipulations.GetAll();
+                var allProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                var allProductionOrderItemIds = allProductionItems.Select(x => x.Id).ToList();
+                var allProductionOrderItemHistories = await _productionOrderItemHistoryManipulations.GetMultiple(x => allProductionOrderItemIds.Contains(x.ProductionOrderItem_Id));
+
                 var allReturnProduction = await _returnProductionManipulations.GetMultiple(x => x.Order_Id == id);
                 var allProductPackages = await _packageItemsManipulations.GetAll();
+                var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
+                int count = 1;
                 foreach (var item in allProductionProducts)
                 {
                     var product = products.FirstOrDefault(x => x.Id == item.Product_Id);
@@ -151,12 +165,24 @@ namespace Avalia.Urdal.API.Services.Production
                         ProductionItem productionItem = new ProductionItem();
                         productionItem.Items = new List<ProductionOrderItemViewModel>();
                         productionItem.Id = item.Id;
+                        productionItem.Description = item.Description;
                         productionItem.Product_Id = product.Id;
-                        productionItem.Product_Name = $"{product.Number} - {product.Name}";
+                        productionItem.Product_Barcode = product.Barcode;
+                        productionItem.Product_Number = product.Number;
+                        productionItem.Product_Name = product.Name;
                         productionItem.BatchRequired = product.BatchRequired;
                         productionItem.Quantity = item.Quantity ?? 0;
                         productionItem.Remaining_Qty = item.Remaining_Qty ?? 0;
                         productionItem.Started_On = item.Started_On;
+
+                        productionItem.Workflow_Id = product.Workflow_Id;
+
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
+                        if (unitObj != null)
+                        {
+                            productionItem.Unit_Name = unitObj.Name;
+                        }
+
                         // check if the package have copywin on it's contents
                         if (product.IsPackage)
                         {
@@ -177,6 +203,7 @@ namespace Avalia.Urdal.API.Services.Production
                         {
                             productionItem.States = productWorkFlow.States;
                             productionItem.Is_Generate_WIN = productWorkFlow.Is_Generate_WIN ?? false;
+                            productionItem.ProductWorkflowBatchFormat = productWorkFlow.BatchNumberFormat;
                         }
 
                         //get possible warehouse
@@ -190,9 +217,9 @@ namespace Avalia.Urdal.API.Services.Production
                             }
                         }
                         var currentProductItems = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderObj.Id
-                        && x.Product_Id == item.Product_Id).OrderByDescending(x => x.Date_On).ToList();
+                        && x.Product_Id == item.Product_Id).ToList();
 
-                        if (currentProductItems != null && currentProductItems.Count > 0)
+                        if (currentProductItems != null && currentProductItems.Any())
                         {
                             foreach (var productionOrderItem in currentProductItems)
                             {
@@ -205,13 +232,23 @@ namespace Avalia.Urdal.API.Services.Production
                                 productionOrderItemViewModel.Product_Id = productionOrderItem.Product_Id;
                                 productionOrderItemViewModel.Status = productionOrderItem.Status;
                                 productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
+                                productionOrderItemViewModel.User_Id = productionOrderItem.User_Id;
                                 productionOrderItemViewModel.Production_State = productionOrderItem.Production_State;
                                 productionOrderItemViewModel.ProductionItemId = productionOrderItem.ProductionItemId;
                                 productionOrderItemViewModel.WIN_Number = productionOrderItem.WIN_Number;
                                 productionOrderItemViewModel.Is_Defect_Product = productionOrderItem.Is_Defect_Product;
                                 productionOrderItemViewModel.Defect_Comments = productionOrderItem.Defect_Comments;
+
+                                // Set Username
+                                if (productionOrderItem.User_Id != null && productionOrderItem.User_Id != 0)
+                                {
+                                    var userObj = allUsers.FirstOrDefault(x => x.Id == productionOrderItem.User_Id);
+                                    productionOrderItemViewModel.User_Name = userObj?.Name;
+                                }
+                                
                                 productionOrderItemViewModel.Product_Name = product.Name;
                                 productionOrderItemViewModel.Product_Number = product.Number;
+                                productionOrderItemViewModel.Product_Barcode = product.Barcode;
                                 int status = 0;
                                 if (productionOrderItem.Status != null)
                                 {
@@ -221,29 +258,89 @@ namespace Avalia.Urdal.API.Services.Production
                                 if (workFlowState != null)
                                 {
                                     productionOrderItemViewModel.Status_Text = workFlowState.Name;
+
+                                    if (workFlowState.IsLastStep)
+                                    {
+                                        productionOrderItemViewModel.Completed_At = allProductionOrderItemHistories.Where(x => x.ProductionOrderItem_Id == productionOrderItem.Id).Max(x => x.Date_On);
+                                    }
                                 }
 
                                 productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
 
+                                productionOrderItemViewModel.CompletedChecklistPercentage = 0;
+
+                                if (productionOrderItemViewModel.ChecklistCount > 0)
+                                {
+                                    decimal totalChecklistsCount = productionOrderItemViewModel.ChecklistCount;
+                                    decimal completedChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id && x.Status == Constants.CHECKLIST_STATUS_COMPLETED);
+
+                                    productionOrderItemViewModel.CompletedChecklistPercentage = (completedChecklistCount / totalChecklistsCount) * 100;
+                                }
+
+                                if (productionOrderItemViewModel.CompletedChecklistPercentage > 0) productionOrderItemViewModel.CompletedChecklistPercentage = Math.Round(productionOrderItemViewModel.CompletedChecklistPercentage, 2, MidpointRounding.AwayFromZero);
+
+
                                 var currentProductReturnProduction = allReturnProduction.Where(x => x.Product_Production_Id == productionOrderItem.Id && x.Status != null && x.Status.Equals(productionOrderItem.Status));
-                                if (currentProductReturnProduction != null && currentProductReturnProduction.Count() > 0)
+                                if (currentProductReturnProduction != null && currentProductReturnProduction.Any())
                                 {
                                     productionOrderItemViewModel.Having_Return_Production = true;
                                 }
+
+                                if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                                {
+                                    if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
+                                    {
+                                        productionOrderItemViewModel.ProductBatchNumberFormat = item.ImportedBatchNumber;
+                                    }
+                                    else
+                                    {
+                                        productionOrderItemViewModel.ProductBatchNumberFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
+                                    }
+                                }
+
                                 productionItem.Items.Add(productionOrderItemViewModel);
+                                count++;
                             }
 
                             productionOrderView.Started_Products.Add(productionItem);
                         }
                         else
                         {
+                            if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                            {
+                                if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
+                                {
+                                    productionItem.ProductWorkflowBatchFormat = item.ImportedBatchNumber;
+                                }
+                                else
+                                {
+                                    productionItem.ProductWorkflowBatchFormat = generateBatchNumberForProduction(productionItem, productionOrderView.Order.Number, count);
+                                }
+                            }
                             productionOrderView.Not_Started_Products.Add(productionItem);
+                            count++;
                         }
                     }
                 }
             }
 
             return productionOrderView;
+        }
+
+        private string generateBatchNumberForProduction(ProductionItem productionItem, string orderNumber,  int count)
+        {
+            // set product batch format!
+            string productName = !string.IsNullOrEmpty(productionItem.Product_Name) ? Regex.Replace(productionItem.Product_Name.Trim(), @"\[\]|\s+", "") : string.Empty;
+            if (productName.Length > 10)
+            {
+                productName = productName.Substring(0, 10);
+            }
+            string rowNumber = count.ToString().PadLeft(3, '0');
+            string batchPlaceHolders = productionItem.ProductWorkflowBatchFormat.Replace("{prod_order_number}", orderNumber);
+            batchPlaceHolders = batchPlaceHolders.Replace("{production_row_number}", rowNumber);
+            batchPlaceHolders = batchPlaceHolders.Replace("{description}", productName);
+
+            return batchPlaceHolders;
         }
 
         public async Task<List<ProductionOrderViewByProduct>> GetProductionOrderViewByProducts()
@@ -276,7 +373,7 @@ namespace Avalia.Urdal.API.Services.Production
                         productionOrderViewByProduct.Product_Id = productObj.Id;
                         productionOrderViewByProduct.Product_Name = $"{productObj.Number} - {productObj.Name}";
                         var currentProductProductionItems = allProductionItems.Where(x => x.Product_Id == item.Product_Id && x.Order_Id == item.Order_Id && x.ProductionItemId == item.Id);
-                        if (currentProductProductionItems != null && currentProductProductionItems.Count() > 0)
+                        if (currentProductProductionItems != null && currentProductProductionItems.Any())
                         {
                             if (productionOrderViewByProduct.Started_Date == null)
                             {
@@ -589,7 +686,7 @@ namespace Avalia.Urdal.API.Services.Production
             history.ProductionOrderItem_Id = newItem.Id;
             history.Product_Id = newItem.Product_Id;
             history.Status = newItem.Status;
-            history.User_Id = newItem.User_Id;
+            history.User_Id = _authServices.GetUserId(); // newItem.User_Id
             history.Created_On = DateTime.Now;
             history.ProductionItemId = newItem.ProductionItemId;
             history.WIN_Number = newItem.WIN_Number;
@@ -632,7 +729,7 @@ namespace Avalia.Urdal.API.Services.Production
                 if (returnOrderObj != null)
                 {
                     var returnOrderItems = await _returnProductionItemsManipulations.GetMultiple(x => x.ReturnProduction_Id == returnOrderObj.Id && x.Section != null && x.Section.Equals(Constants.RETURN_PRODUCTION_SECTION_RETURN));
-                    if (returnOrderItems != null && returnOrderItems.Count() > 0)
+                    if (returnOrderItems != null && returnOrderItems.Any())
                     {
                         alreadyReturnedProducts = returnOrderItems.Select(x => x.Product_Id).ToList();
                     }
@@ -672,7 +769,7 @@ namespace Avalia.Urdal.API.Services.Production
                 if (returnOrderObj != null)
                 {
                     var returnOrderItems = await _returnProductionItemsManipulations.GetMultiple(x => x.ReturnProduction_Id == returnOrderObj.Id && x.Section != null && x.Section.Equals(Constants.RETURN_PRODUCTION_SECTION_TAKE));
-                    if (returnOrderItems != null && returnOrderItems.Count() > 0)
+                    if (returnOrderItems != null && returnOrderItems.Any())
                     {
                         alreadyReturnedProducts = returnOrderItems.Select(x => x.Product_Id).ToList();
                     }
@@ -732,6 +829,8 @@ namespace Avalia.Urdal.API.Services.Production
                 productionCompleted = false;
             }
 
+            var userId = _authServices.GetUserId();
+
             // int new_count = 0;
             foreach (var item in items)
             {
@@ -760,6 +859,8 @@ namespace Avalia.Urdal.API.Services.Production
                             item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                             item.WarehouseId = warehouseId;
                             item.LocationId = locationId;
+                            item.BatchNumber = batchNumber;
+                            item.WIN_Number = batchNumber;
                             //add product to stock
                             await AddProductToStockAsync(item, allProducts.ToList(), allWareHouse.ToList(), allStocks.ToList(), allWareHouseLocations.ToList(), warehouseId, locationId, batchNumber);
                         }
@@ -788,9 +889,15 @@ namespace Avalia.Urdal.API.Services.Production
 
                     if (item.Status.Equals(lastState.Id))
                     {
+                        //item.User_Id = userId;
+
+                        //item.Date_On = DateTime.Now;
+
                         item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                         item.WarehouseId = warehouseId;
                         item.LocationId = locationId;
+                        item.BatchNumber = batchNumber;
+                        item.WIN_Number = batchNumber;
                         //add product to stock
                         await AddProductToStockAsync(item, allProducts.ToList(), allWareHouse.ToList(), allStocks.ToList(), allWareHouseLocations.ToList(), warehouseId, locationId, batchNumber);
                     }
@@ -811,6 +918,8 @@ namespace Avalia.Urdal.API.Services.Production
                     matchingExistingObj.User_Id = item.User_Id;
                     matchingExistingObj.Comments = item.Comments;
                     matchingExistingObj.Production_State = item.Production_State;
+                    matchingExistingObj.BatchNumber = item.BatchNumber;
+                    matchingExistingObj.WIN_Number = item.BatchNumber;
                     var updatedObj = await _orderItemsManipulations.Update(matchingExistingObj, new Dictionary<string, object>());
 
                     resultItems.Add(updatedObj);
@@ -1041,8 +1150,8 @@ namespace Avalia.Urdal.API.Services.Production
             string number = string.Empty;
             var prefix = _configuration["ProductionOrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = await _orderManipulations.GetAll();
-            if (allOrders != null && allOrders.Count() > 0)
+            var allOrders = await _orderManipulations.GetMultiple(x => !x.IsCreatedFromSaleOrder);
+            if (allOrders != null && allOrders.Any())
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOrders)
@@ -1105,34 +1214,39 @@ namespace Avalia.Urdal.API.Services.Production
                         receivedOrder.BatchNumber = batchNumber;
                         receivedOrder.CostPrice = productObj.CostPrice;
                         receivedOrder.CostPriceNOK = productObj.CostPrice;
+                        receivedOrder.Discounted = productObj.CostPrice;
+                        receivedOrder.DiscountedNOK = productObj.CostPrice;
                         await _receivedOrdersManipulations.Add(receivedOrder);
 
-                        // Adjust directly to Stock Table
-                        var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == item.Product_Id
-                            && x.LocationId == locationId
-                            && x.WarehouseId == warehouseId);
-
-                        if (stockObj == null)
+                        if(locationId != 0 && warehouseId != 0)
                         {
-                            Stock stock = new Stock();
-                            stock.OnStock = item.Produced ?? 0;
-                            stock.ProductId = item.Product_Id;
-                            stock.WarehouseId = warehouseId;
-                            stock.LocationId = locationId;
-                            await _stockManipulations.Add(stock);
+                            // Adjust directly to Stock Table
+                            var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == item.Product_Id
+                                && x.LocationId == locationId
+                                && x.WarehouseId == warehouseId);
 
-                            qtyChange = item.Produced ?? 0;
-                            stockAfterQty = stock.OnStock;
-                            stockPrevoiusQty = 0;
-                        }
-                        else
-                        {
-                            stockPrevoiusQty = stockObj.OnStock;
-                            stockObj.OnStock = stockObj.OnStock + (item.Produced ?? 0);
-                            await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
+                            if (stockObj == null)
+                            {
+                                Stock stock = new Stock();
+                                stock.OnStock = item.Produced ?? 0;
+                                stock.ProductId = item.Product_Id;
+                                stock.WarehouseId = warehouseId;
+                                stock.LocationId = locationId;
+                                await _stockManipulations.Add(stock);
 
-                            qtyChange = item.Produced ?? 0;
-                            stockAfterQty = stockObj.OnStock;
+                                qtyChange = item.Produced ?? 0;
+                                stockAfterQty = stock.OnStock;
+                                stockPrevoiusQty = 0;
+                            }
+                            else
+                            {
+                                stockPrevoiusQty = stockObj.OnStock;
+                                stockObj.OnStock = stockObj.OnStock + (item.Produced ?? 0);
+                                await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
+
+                                qtyChange = item.Produced ?? 0;
+                                stockAfterQty = stockObj.OnStock;
+                            }
                         }
                     }
 
@@ -1190,6 +1304,8 @@ namespace Avalia.Urdal.API.Services.Production
             {
                 stock.CostPrice = productObj.CostPrice;
                 stock.CostPriceNOK = productObj.CostPrice;
+                stock.Discounted = productObj.CostPrice;
+                stock.DiscountedNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }

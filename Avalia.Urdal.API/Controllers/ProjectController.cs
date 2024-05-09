@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -23,6 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using StackExchange.Redis;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +37,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderServices _orderServices;
@@ -48,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+             IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -59,6 +64,8 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _projectFixedPricingRepository = projectFixedPricingRepository;
             _authServices = authServices;
             _sharePointFolderServices = sharePointFolderServices;
             _syncForIntegrations = syncForIntegrations;
@@ -178,7 +185,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Project>> Post(Project obj)
+        public async Task<ActionResult<Project>> Post(Project obj,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo,
+            [FromServices] IDBRepository<Customer> customerRepository)
         {
             var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
             if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
@@ -189,7 +198,23 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = _authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+
+            // check if the generate project number is enabled!
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id > 0);
+            if (systemConfig != null && systemConfig.IsGenerateProjectNumber)
+            {
+                obj.Number = await getNumber(systemConfig);
+            }
+
+            if(obj.Customer_Id != null && obj.Customer_Id != 0)
+            {
+                var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
+                if (customerObj != null)
+                {
+                    obj.IsHourlyBased = customerObj.IsHourlyBased;
+                    obj.HasFixedPrice = customerObj.HasFixedPrice;
+                }
+            }
 
             //sync for integrations
             obj = await _syncForIntegrations.On_ProjectCreate(obj);
@@ -200,6 +225,8 @@ namespace Avalia.Urdal.API.Controllers
 
             // clone the earnings and discounts from custopmer
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
+            //clone fixed pricing
+            cloneFixedPricingFromCustomerIntoProject(newObj.Id, newObj.Customer_Id ?? 0);
 
             return newObj;
         }
@@ -229,7 +256,30 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<int> getNumber()
+        private async void cloneFixedPricingFromCustomerIntoProject(int projectId, int customerId)
+        {
+            var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+            if (customerFixedPricings != null && customerFixedPricings.Any())
+            {
+                var projectFixedPricings = new List<ProjectFixedPricing>();
+                foreach (var offerHourPricing in customerFixedPricings)
+                {
+                    var projectFixedPricing = new ProjectFixedPricing()
+                    {
+                        ProjectId =projectId,
+                        Type = offerHourPricing.Type,
+                        ProductId = offerHourPricing.ProductId,
+                        WorkTypeId = offerHourPricing.WorkTypeId,
+                        SalePrice = offerHourPricing.SalePrice
+                    };
+                    projectFixedPricings.Add(projectFixedPricing);
+                }
+
+                await _projectFixedPricingRepository.AddMultiple(projectFixedPricings);
+            }
+        }
+
+        private async Task<int> getNumber(SystemConfiguration systemConfig)
         {
             int numStarts = 1;
 
@@ -237,6 +287,15 @@ namespace Avalia.Urdal.API.Controllers
             if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
+            }
+            
+            if(systemConfig.ProjectNumberStartsAt != null && systemConfig.ProjectNumberStartsAt > 0)
+            {
+                int numberToStartFrom = (int)systemConfig.ProjectNumberStartsAt - 1;
+                if(numStarts < numberToStartFrom)
+                {
+                    numStarts = numberToStartFrom;
+                }
             }
 
             numStarts = numStarts + 1;
@@ -351,18 +410,13 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(
-            [FromServices] IBinServices binServices,
-            int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 await _syncForIntegrations.On_ProjectDelete(obj);
                 var result = await _dBRepository.Delete(obj);
-
-                //add to bin
-                await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
 
                 return result;
             }
@@ -374,9 +428,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(
-            [FromServices] IBinServices binServices,
-            MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -385,9 +437,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _syncForIntegrations.On_ProjectDelete(obj);
                     await _dBRepository.Delete(obj);
-
-                    //add to bin
-                    await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
                 }
                 return true;
             }
@@ -421,7 +470,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetProjectReportResult(filter);
-            return Path.GetFileName(_orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            return Path.GetFileName(await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
         [HttpPost]
@@ -442,7 +491,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await _orderServices.GetProjectReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -456,14 +505,14 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await _orderServices.GetProjectReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
             return true;
         }
 
@@ -471,7 +520,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
 

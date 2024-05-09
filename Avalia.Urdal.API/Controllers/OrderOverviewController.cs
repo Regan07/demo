@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -19,6 +19,9 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,8 +38,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
+        private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
+        private readonly IStockServices _stockServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -44,8 +52,13 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Event> deviationsRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
+             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             ISyncForIntegrations syncForIntegrations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IStockServices stockServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -56,6 +69,11 @@ namespace Avalia.Urdal.API.Controllers
             _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
             _currencyRepository = currencyRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
+            _warehouseOrderItemRepository = warehouseOrderItemRepository;
+            _stockServices = stockServices;
+            _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -67,30 +85,81 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
         {
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@order_id", order_id);
-            parameters.Add("@entry_type", filter.ProductHourFilter);
-            parameters.Add("@invoicedstatus", filter.InvoicedFilter);
-            parameters.Add("@exceludedfrominvoice", filter.ExcludedFromInvoiceFilter);
-            if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
-            parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
-            parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
 
-            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1: 0);
-            parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            var productGroupIds = string.Empty;
-            if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
-            {
-                productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
-            }
-            parameters.Add("@productgroup_ids", productGroupIds);
-
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
             return list;
+        }
+
+
+        [HttpPost]
+        [Route("get_view_for_rental/{order_id}")]
+        public async Task<IEnumerable<OrderOverviewViewModelForRentalApprovalPage>> GetViewForRental(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<RentalType> rentalTypesRepository,
+            [FromServices] IMapper mapper,
+            int order_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
+
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
+
+            list = list.Where(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                    && x.Is_Excluded != true
+                                    && x.Is_Excluded_From_Invoice != true
+                                    && (x.PackageId == null || x.PackageId == 0)
+                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+
+            List<OrderOverviewViewModelForRentalApprovalPage> resultView = new List<OrderOverviewViewModelForRentalApprovalPage>();
+
+            IEnumerable<OrderRentalEquipmentProduct> allRentalProducts = new List<OrderRentalEquipmentProduct>();
+            var listOfRentalEquipmentProducts = list.Where(x => x.EquipmentRentalProductId != null).Select(x => x.EquipmentRentalProductId);
+            if (listOfRentalEquipmentProducts != null && listOfRentalEquipmentProducts.Any())
+            {
+                allRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => listOfRentalEquipmentProducts.Contains(x.Id));
+            }
+
+            var allRentalTypes = await rentalTypesRepository.GetAll();
+
+            foreach (var item in list)
+            {
+                var viewModel = mapper.Map<OrderOverviewViewModelForRentalApprovalPage>(item);
+
+                if (item.EquipmentRentalProductId != null && item.EquipmentRentalProductId != 0)
+                {
+                    //this record is from rental product
+                    var rentalProduct = allRentalProducts.FirstOrDefault(x => x.Id == item.EquipmentRentalProductId);
+                    if (rentalProduct != null)
+                    {
+                        viewModel.OrderRentalProductType = rentalProduct.RentalType;
+
+                        var rentalType = allRentalTypes.FirstOrDefault(x => x.Value == rentalProduct.RentalType);
+                        if (rentalType != null)
+                        {
+                            viewModel.RentalTypeTranslationKey = rentalType.TranslationKey;
+                        }
+                    }
+                }
+                resultView.Add(viewModel);
+            }
+
+            return resultView;
+        }
+
+
+        [HttpPost]
+        [Route("generate_xlsx/{order_id}")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id, OrderOverviewGetViewFilter filter)
+        {
+            var orderObj = await _ordersRepository.GetById(order_id);
+
+            var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
+            return resultFileName;
         }
 
         [HttpPost]
@@ -166,68 +235,138 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = _authServices.GetUserId();
                 var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
 
+                var orderId = orderOverViews.FirstOrDefault().Order_Id;
+
+                var orderOverviewList = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
+                var overviewPackageContents = orderOverviewList.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                var orderIndexObj = getLastOrderIndexOnThisOffer(orderOverviewList.ToList());
+
                 if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
                     var newOrderOverViews = new List<OrderOverview>();
                     foreach (var orderOverview in orderOverViews)
                     {
                         var orderOverViewClone = CommonHelper.Clone(orderOverview);
-                        orderOverViewClone.Id = 0;
-                        orderOverViewClone.Entry_Id = 0;
-                        orderOverViewClone.Invoice_Id = 0;
-                        orderOverViewClone.Invoice_Item_Id = 0;
-                        orderOverViewClone.Created_By = userId;
-                        orderOverViewClone.Created_On = DateTime.Now;
-                        orderOverViewClone.Modified_By = userId;
-                        orderOverViewClone.Modified_On = DateTime.Now;
-                        orderOverViewClone.IsPacked = null;
-                        orderOverViewClone.CopiedToOrderId = null;
-                        orderOverViewClone.CopiedToOrderId = null;
-                        orderOverViewClone.SupplierOrderId = null;
-                        orderOverViewClone.SupplierOrderItemId = null;
-                        orderOverViewClone.SupplierOrderItemIdRef = null;
-                        orderOverViewClone.Supplier_InvoiceNumber = null;
-                        orderOverViewClone.IsSentForPriceRequest = null;
+                        orderOverViewClone = clearReferences(orderOverViewClone, userId);
 
-                        newOrderOverViews.Add(orderOverViewClone);
-
+                        //newOrderOverViews.Add(orderOverViewClone);
+                        orderIndexObj.order_index++;
+                        if (orderOverViewClone.IsPackage == true)
+                        {
+                            await copyNestedContentToOffer(overviewPackageContents, orderOverViewClone, orderOverview.Id, userId, orderIndexObj);
+                        }
+                        else
+                        {
+                            orderOverViewClone.Order_Index = orderIndexObj.order_index;
+                            await _dBRepository.Add(orderOverViewClone);
+                        }
                     }
 
-                    await _dBRepository.AddMultiple(newOrderOverViews);
+                    //await _dBRepository.AddMultiple(newOrderOverViews);
                 }
             }
             return true;
         }
 
-
-        [HttpPost]
-        [Route("move_overviews/{order_id}")]
-        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
+        private async Task copyNestedContentToOffer(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview orderOverViewClone, int actualId, int userId, OrderIndexReference orderIndexObj)
         {
-            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            orderOverViewClone.Order_Index = orderIndexObj.order_index;
+            var addedRow = await _dBRepository.Add(orderOverViewClone);
+            // copy it's content as well!
+            var children = overviewPackageContents.Where(x => x.PackageId == actualId || x.MainPackageId == actualId);
+            if (children != null)
             {
-                var targetOrderObj = await _ordersRepository.GetById(order_id);
-                if (targetOrderObj == null)
+                foreach (var item in children)
                 {
-                    throw new Exception("Order not found !");
-                }
-                var userId = _authServices.GetUserId();
-                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+                    orderIndexObj.order_index++;
+                    var childrenClone = CommonHelper.Clone(item);
+                    childrenClone = clearReferences(childrenClone, userId);
 
-                if (orderOverViews != null && orderOverViews.Count() > 0)
-                {
-                    var newOrderOverViews = new List<OrderOverview>();
-                    foreach (var orderOverview in orderOverViews)
+                    if (item.IsPackage == true)
                     {
-                        orderOverview.Order_Id = targetOrderObj.Id;
-                        orderOverview.Modified_By = userId;
-                        orderOverview.Modified_On = DateTime.Now;
-                        await _dBRepository.Update(orderOverview);
+                        childrenClone.MainPackageId = addedRow.Id;
+                        // nested!
+                        await copyNestedContentToOffer(overviewPackageContents, childrenClone, item.Id, userId, orderIndexObj);
+                    }
+                    else
+                    {
+                        childrenClone.PackageId = addedRow.Id;
+                        childrenClone.Order_Index = orderIndexObj.order_index;
+                        await _dBRepository.Add(childrenClone);
                     }
                 }
             }
-            return true;
         }
+
+        private OrderIndexReference getLastOrderIndexOnThisOffer(List<OrderOverview> orderOverviews)
+        {
+            OrderIndexReference orderIndexObj = new OrderIndexReference();
+            var lastOrderRow = orderOverviews.OrderByDescending(x => x.Order_Index).FirstOrDefault();
+            int orderIndex = 0;
+            if (lastOrderRow != null)
+            {
+                orderIndex = (lastOrderRow.Order_Index ?? 0);
+            }
+            orderIndexObj.order_index = orderIndex;
+            return orderIndexObj;
+        }
+
+        private OrderOverview clearReferences(OrderOverview orderOverViewClone, int userId)
+        {
+            orderOverViewClone.Id = 0;
+            orderOverViewClone.Entry_Id = 0;
+            orderOverViewClone.Invoice_Id = 0;
+            orderOverViewClone.Invoice_Item_Id = 0;
+            orderOverViewClone.Created_By = userId;
+            orderOverViewClone.Created_On = DateTime.Now;
+            orderOverViewClone.Modified_By = userId;
+            orderOverViewClone.Modified_On = DateTime.Now;
+            orderOverViewClone.Tripletex_Id = null;
+            orderOverViewClone.PcKasse_Id = null;
+            orderOverViewClone.Cordel_Id = null;
+            orderOverViewClone.Tripletex_Url = null;
+            orderOverViewClone.IsPacked = null;
+            orderOverViewClone.CopiedToOrderId = null;
+            orderOverViewClone.VismaBusiness_Id = null;
+            orderOverViewClone.SupplierOrderId = null;
+            orderOverViewClone.SupplierOrderItemId = null;
+            orderOverViewClone.SupplierOrderItemIdRef = null;
+            orderOverViewClone.Supplier_InvoiceNumber = null;
+            orderOverViewClone.IsSentForPriceRequest = null;
+            return orderOverViewClone;
+        }
+
+
+        //[HttpPost]
+        //[Route("move_overviews/{order_id}")]
+        //public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
+        //{
+        //    if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+        //    {
+        //        var targetOrderObj = await _ordersRepository.GetById(order_id);
+        //        if (targetOrderObj == null)
+        //        {
+        //            throw new Exception("Order not found !");
+        //        }
+        //        var userId = _authServices.GetUserId();
+        //        var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+        //        if (orderOverViews != null && orderOverViews.Count() > 0)
+        //        {
+        //            var newOrderOverViews = new List<OrderOverview>();
+        //            foreach (var orderOverview in orderOverViews)
+        //            {
+        //                orderOverview.Order_Id = targetOrderObj.Id;
+        //                orderOverview.Modified_By = userId;
+        //                orderOverview.Modified_On = DateTime.Now;
+        //                await _dBRepository.Update(orderOverview);
+        //            }
+        //        }
+        //    }
+        //    return true;
+        //}
 
         [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
@@ -243,43 +382,57 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = _authServices.GetUserId();
                 var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
 
+                var ownOrderId = orderOverViews.FirstOrDefault().Order_Id;
+
+                var orderOverviewList = await _dBRepository.GetMultiple(x => x.Order_Id == ownOrderId);
+                var overviewPackageContents = orderOverviewList.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                // get target offer order index!
+                var targetOrderOverviewList = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                var orderIndexObj = getLastOrderIndexOnThisOffer(targetOrderOverviewList.ToList());
+
                 if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
                     foreach (var orderOverview in orderOverViews)
                     {
+                        orderIndexObj.order_index++;
                         if (isMove)
                         {
                             orderOverview.Order_Id = targetOrderObj.Id;
                             orderOverview.Modified_By = userId;
                             orderOverview.Modified_On = DateTime.Now;
+                            orderOverview.Order_Index = orderIndexObj.order_index;
                             await _dBRepository.Update(orderOverview);
+
+                            if (orderOverview.IsPackage == true)
+                            {
+                                await moveNestedItemToo(overviewPackageContents, orderOverview, targetOrderObj.Id, userId, orderIndexObj);
+                            }
                         }
                         else
                         {
-                            var newOrderlineObj = CommonHelper.Clone(orderOverview);
-                            newOrderlineObj.Order_Id = targetOrderObj.Id;
-                            newOrderlineObj.Modified_By = userId;
-                            newOrderlineObj.Modified_On = DateTime.Now;
-                            newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+                            if (orderOverview.IsPackage == true)
+                            {
+                                await copyNestedItemToo(overviewPackageContents, orderOverview, 0, targetOrderObj.Id, userId, orderIndexObj);
+                            }
+                            else
+                            {
+                                var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                                newOrderlineObj.Order_Id = targetOrderObj.Id;
+                                newOrderlineObj.Modified_By = userId;
+                                newOrderlineObj.Modified_On = DateTime.Now;
+                                newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+                                newOrderlineObj.Order_Index = orderIndexObj.order_index;
 
-                            newOrderlineObj.Invoice_Id = null;
-                            newOrderlineObj.Invoice_Item_Id = null;
-                            newOrderlineObj.IsPacked = null;
-                            newOrderlineObj.SupplierOrderId = null;
-                            newOrderlineObj.SupplierOrderItemId = null;
-                            newOrderlineObj.Supplier_InvoiceId = null;
-                            newOrderlineObj.Supplier_InvoiceNumber = null;
-                            newOrderlineObj.Tripletex_Id = null;
-                            newOrderlineObj.Tripletex_Url = null;
-                            newOrderlineObj.Entry_Id = 0;
-                            newOrderlineObj.CopiedToOrderId = 0;
-                            newOrderlineObj.IsSentForPriceRequest = null;
+                                newOrderlineObj = clearOfferRowData(newOrderlineObj);
 
-                            await _dBRepository.Add(newOrderlineObj);
+                                await _dBRepository.Add(newOrderlineObj);
 
-                            orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                            orderOverview.Is_Excluded_From_Invoice = true;
-                            await _dBRepository.Update(orderOverview);
+                                orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                                orderOverview.Is_Excluded_From_Invoice = true;
+                                await _dBRepository.Update(orderOverview);
+                            }
                         }
                     }
                 }
@@ -289,17 +442,112 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        private async Task moveNestedItemToo(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview orderOverview, int orderId, int userId, OrderIndexReference orderIndexObj)
+        {
+            var children = overviewPackageContents.Where(x => x.PackageId == orderOverview.Id || x.MainPackageId == orderOverview.Id);
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                orderIndexObj.order_index++;
+                childItem.Order_Id = orderId;
+                childItem.Modified_By = userId;
+                childItem.Modified_On = DateTime.Now;
+                childItem.Order_Index = orderIndexObj.order_index;
+                await _dBRepository.Update(childItem);
+
+                if (childItem.IsPackage == true)
+                {
+                    await moveNestedItemToo(overviewPackageContents, childItem, orderId, userId, orderIndexObj);
+                }
+            }
+        }
+        private async Task copyNestedItemToo(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId, OrderIndexReference orderIndexObj)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
+            newOrderlineObj.Order_Id = targetOrderId;
+            newOrderlineObj.Modified_By = userId;
+            newOrderlineObj.Modified_On = DateTime.Now;
+            newOrderlineObj.CopiedFromOrderOverviewId = ownOrderOverview.Id;
+            newOrderlineObj.Order_Index = orderIndexObj.order_index;
+
+            newOrderlineObj = clearOfferRowData(newOrderlineObj);
+
+            var addedRow = await _dBRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _dBRepository.Update(addedRow);
+            }
+
+            ownOrderOverview.CopiedToOrderId = targetOrderId;
+            ownOrderOverview.Is_Excluded_From_Invoice = true;
+            await _dBRepository.Update(ownOrderOverview);
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                orderIndexObj.order_index++;
+                var childItemObj = CommonHelper.Clone(childItem);
+                if (childItemObj.IsPackage == true)
+                {
+                    await copyNestedItemToo(overviewPackageContents, childItemObj, addedRow.Id, targetOrderId, userId, orderIndexObj);
+                }
+                else
+                {
+                    childItemObj.Order_Id = targetOrderId;
+                    childItemObj.Modified_By = userId;
+                    childItemObj.Modified_On = DateTime.Now;
+                    childItemObj.CopiedFromOrderOverviewId = childItem.Id;
+                    childItemObj.Order_Index = orderIndexObj.order_index;
+                    childItemObj = clearOfferRowData(childItemObj);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _dBRepository.Add(childItemObj);
+
+                    childItem.CopiedToOrderId = targetOrderId;
+                    childItem.Is_Excluded_From_Invoice = true;
+                    await _dBRepository.Update(childItem);
+                }
+            }
+        }
+
+        private OrderOverview clearOfferRowData(OrderOverview newOrderlineObj)
+        {
+            newOrderlineObj.Invoice_Id = null;
+            newOrderlineObj.Invoice_Item_Id = null;
+            newOrderlineObj.IsPacked = null;
+            newOrderlineObj.SupplierOrderId = null;
+            newOrderlineObj.SupplierOrderItemId = null;
+            newOrderlineObj.SupplierOrderItemIdRef = null;
+            newOrderlineObj.Supplier_InvoiceId = null;
+            newOrderlineObj.Supplier_InvoiceNumber = null;
+            newOrderlineObj.Tripletex_Id = null;
+            newOrderlineObj.Tripletex_Url = null;
+            newOrderlineObj.VismaBusiness_Id = null;
+            newOrderlineObj.PcKasse_Id = null;
+            newOrderlineObj.Cordel_Id = null;
+            newOrderlineObj.Entry_Id = 0;
+            newOrderlineObj.CopiedToOrderId = 0;
+            newOrderlineObj.IsSentForPriceRequest = null;
+            return newOrderlineObj;
+        }
+
         [HttpPost]
         [Route("bulk_save/{order_id}")]
-        public async Task<ActionResult<List<OrderOverview>>> BulkSave(int order_id,
+        public async Task<ActionResult<List<OrderOverview>>> BulkSave(
+            int order_id,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderObj = await _ordersRepository.GetById(order_id);
-            if (items != null && items.Count > 0)
+            if (items != null && items.Any())
             {
+                var allWarehouseLocations = await warehouseLocationRepo.GetAll();
+
                 int orderIndex = 0;
                 foreach (var orderviewItem in items)
                 {
@@ -308,12 +556,31 @@ namespace Avalia.Urdal.API.Controllers
                     item.Order_Index = orderIndex;
 
                     item.Order_Id = order_id;
+
+                    // #21078 preventing invalid warehouse & location combination saved on order overview
+                    if ((item.LocationId != null && item.LocationId > 0)
+                            && (item.WarehouseId != null && item.WarehouseId > 0))
+                    {
+                        var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                        if (locationObj != null)
+                        {
+                            if (locationObj.WarehouseId != item.WarehouseId)
+                            {
+                                item.LocationId = 0;
+                            }
+                        }
+                    }
+
                     if (item.Id == 0)
                     {
                         item.Created_By = userId;
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+                        if (item.KickBack == null)
+                        {
+                            item.KickBack = 0;
+                        }
                         var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
@@ -329,6 +596,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+
+                        //if (orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
+                        //{
+                        //    item.Base_Price = item.Net_Price;
+                        //}
+
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
@@ -338,6 +611,10 @@ namespace Avalia.Urdal.API.Controllers
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                await _orderOverviewServices.AddAllRowsToFixedPriceRow(result);
+            }
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
         }
@@ -441,6 +718,274 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        //[HttpGet("get_contents_of_nested/{orderId}/{id}")]
+        //public async Task<ActionResult<List<OverviewNestedPackageView>>> GetPackageProducts(int orderId, int id,
+        //    [FromServices] IDBRepository<Product> productRepo,
+        //    [FromServices] IDBRepository<ProductPackage> productPackageRepo,
+        //    [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepo,
+        //    [FromServices] IDBRepository<Currency> currencyRepo)
+        //{
+
+        //    List<OverviewNestedPackageView> listOfProducts = new List<OverviewNestedPackageView>();
+        //    var orderObj = await _ordersRepository.GetById(orderId);
+        //    decimal exchangeRate = 1;
+        //    if (orderObj != null)
+        //    {
+        //        if (orderObj.InvoiceCurrencyId > 0)
+        //        {
+        //            var getList = await currencyRepo.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+        //            getList = getList.OrderByDescending(x => x.ValidFrom).ToList();
+        //            var getRate = getList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+        //            if (getRate != null)
+        //            {
+        //                exchangeRate = getRate.ExchangeRate;
+        //            }
+        //        }
+
+        //        var objs = await productPackageRepo.GetAll();
+        //        var productWorkFlows = await productWorkflowRepo.GetAllWithProjection<DTO_ProductWorkflowSimplifiedModel>();
+        //        var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelForNestedPackage>();
+        //        int paddingIndex = 1;
+
+        //        await NestedPackaeges(listOfProducts, products.ToList(), objs.ToList(), productWorkFlows.ToList(), id, paddingIndex, exchangeRate, true);
+
+        //        listOfProducts = await getEarningAndDiscountValue(orderId, listOfProducts);
+        //    }
+        //    return listOfProducts;
+        //}
+
+        //private async Task<bool> NestedPackaeges(List<OverviewNestedPackageView> listOfProducts, List<DTO_ProductSimplifiedModelForNestedPackage> products,
+        //    List<ProductPackage> productPackage, List<DTO_ProductWorkflowSimplifiedModel> workflows, int packageId, int paddingIndex, decimal exchangeRate, bool isMain)
+        //{
+        //    var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
+        //    var isSameContent = true;
+        //    for (int i = 0; i < contents.Count; i++)
+        //    {
+        //        OverviewNestedPackageView product = new OverviewNestedPackageView();
+        //        var getProduct = products.FirstOrDefault(x => x.Id == contents[i].ProductId);
+        //        if (getProduct != null)
+        //        {
+        //            if (!isMain && i == 0 && isSameContent)
+        //            {
+        //                paddingIndex = paddingIndex + 1;
+        //            }
+        //            else
+        //            {
+        //                isSameContent = false;
+        //            }
+
+        //            product.Id = getProduct.Id;
+        //            product.Number = getProduct.Number;
+        //            product.Name = getProduct.Name;
+
+        //            List<string> productMeta = new List<string>() { getProduct.Number, getProduct.Name };
+        //            productMeta = productMeta.Where(x => x != null).ToList();
+        //            product.NameWithNumber = string.Join(" - ", productMeta);
+
+        //            product.Qty = contents[i].Qty;
+        //            product.PaddingIndex = paddingIndex;
+
+        //            product.CostPrice = ((contents[i].UnitCost ?? 0) / exchangeRate);
+        //            product.SalesPrice = ((contents[i].SalesPrice ?? 0) / exchangeRate);
+        //            product.Group_Id = getProduct.Group_Id ?? 0;
+        //            product.StockItem = getProduct.StockItem;
+
+        //            // to calculate discountpercentage and earning percentage!
+        //            product.EarningGroupId = getProduct.EarningGroupId;
+        //            product.SetNoDiscountAndEarning = getProduct.SetNoDiscountAndEarning;
+
+        //            // warehouse related
+        //            bool isGenerateWIN = false;
+        //            var workflowObj = workflows.FirstOrDefault(x => x.Id == getProduct.Workflow_Id);
+        //            if (workflowObj != null)
+        //            {
+        //                isGenerateWIN = workflowObj.Is_Generate_WIN ?? false;
+        //            }
+        //            product.BatchRequired = getProduct.BatchRequired || isGenerateWIN;
+        //            product.WarehouseId = 0;
+        //            product.LocationId = 0;
+        //            if (product.StockItem == true)
+        //            {
+        //                // Get warehouse details!
+        //                var warehouseList = await _stockServices.GetProductStock(product.Id, 0, 0);
+        //                warehouseList = warehouseList.OrderBy(x => x.On_Stock).ToList();
+        //                if (warehouseList != null)
+        //                {
+        //                    foreach (var itemObj in warehouseList)
+        //                    {
+        //                        if (itemObj.On_Stock != null)
+        //                        {
+        //                            string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+        //                            itemObj.Warehouse_Name = $"{itemObj.Warehouse_Name} ({onStock})";
+        //                        }
+        //                        itemObj.Id = itemObj.Warehouse_Id ?? 0;
+        //                    }
+        //                    product.Warehouses = warehouseList;
+
+        //                    var defaultWarehouse = product.Warehouses.FirstOrDefault(x => x.IsDefault == true);
+        //                    if (defaultWarehouse != null)
+        //                    {
+        //                        product.WarehouseId = defaultWarehouse.Warehouse_Id;
+        //                        // Get location details!
+        //                        var locations = await _stockServices.GetLocationByOverview(product.Id, (product.WarehouseId ?? 0), 0, 0, string.Empty, false, 0);
+        //                        locations = locations.OrderBy(x => x.On_Stock).ToList();
+        //                        foreach (var itemObj in locations)
+        //                        {
+        //                            if (itemObj.On_Stock != null)
+        //                            {
+        //                                string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.On_Stock.Value, true);
+        //                                itemObj.Location_Name = $"{itemObj.Location_Name} ({onStock})";
+        //                            }
+        //                            itemObj.Id = itemObj.LocationId ?? 0;
+        //                        }
+        //                        product.Locations = locations;
+        //                        var defaultLocation = locations.FirstOrDefault(x => x.IsDefault == true);
+        //                        if (defaultLocation != null)
+        //                        {
+        //                            product.LocationId = defaultLocation.LocationId;
+        //                            // batch details!
+        //                            if (product.BatchRequired)
+        //                            {
+        //                                var batches = await GetBatchnumberForLocation(product.Id, product.LocationId ?? 0);
+        //                                foreach (var itemObj in batches)
+        //                                {
+        //                                    if (itemObj.OnStock != null)
+        //                                    {
+        //                                        string onStock = CommonHelper.FormatNumberToNorwegianFormat(itemObj.OnStock.Value, true);
+        //                                       itemObj.BatchNumber_Ref = $"{itemObj.BatchNumber} ({onStock})";
+        //                                    }
+        //                                    else
+        //                                    {
+        //                                        itemObj.BatchNumber_Ref = itemObj.BatchNumber;
+        //                                    }
+        //                                }
+        //                                product.BatchNumbers = batches;
+        //                            }
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //            else
+        //            {
+        //                product.Warehouses = new List<ProductInStockModel>();
+        //                product.Locations = new List<ProductInStockModel>();
+        //                product.BatchNumbers = new List<ReceivedOrderWrapper>();
+        //            }
+
+        //            product.Products = new List<ProductSearchModel>();
+        //            product.Products.Add(product);
+
+        //            listOfProducts.Add(product);
+        //            if (getProduct.IsPackage)
+        //            {
+        //                await NestedPackaeges(listOfProducts, products, productPackage, workflows, contents[i].ProductId, paddingIndex, exchangeRate, false);
+        //            }
+        //        }
+        //    }
+        //    return true;
+        //}
+
+        private async Task<List<ReceivedOrderWrapper>> GetBatchnumberForLocation(int product_id, int location_id)
+        {
+            List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
+            var getBatchNumbers = await _warehouseReceivedOrderRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                model.BatchNumber = groupedByBatchNumber.Key;
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
+                if (model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
+        }
+
+        private async Task<List<OverviewNestedPackageView>> getEarningAndDiscountValue(int orderid, List<OverviewNestedPackageView> OverviewNestedPackageViews)
+        {
+            if (orderid > 0)
+            {
+                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
+                                                                                                            && x.ModuleType == Constants.PRODUCT);
+
+                if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
+                {
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
+                                                                && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+                    var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+
+                    orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
+
+                    if (orderEarningAndDiscounts.Count() > 0 || earningWithoutGroupSelected != null || discountWithoutGroupSelected != null)
+                    {
+
+
+                        foreach (var product in OverviewNestedPackageViews)
+                        {
+                            product.EarningPercentageValue = 0;
+                            product.DiscountPercentageValue = 0;
+
+                            if (product.SetNoDiscountAndEarning == null || !(bool)product.SetNoDiscountAndEarning)
+                            {
+
+                                //set earning
+                                var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
+                                bool isOrderEarningSet = false;
+                                try
+                                {
+                                    var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)product.EarningGroupId));
+                                    if (earningPercentageObj != null)
+                                    {
+                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                        isOrderEarningSet = true;
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+
+                                if (!isOrderEarningSet && earningWithoutGroupSelected != null)
+                                {
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                }
+
+                                //set discount
+                                bool isOrderDiscountSet = false;
+                                var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                                try
+                                {
+                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)product.EarningGroupId));
+                                    if (discountPercentageObj != null)
+                                    {
+                                        product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                        isOrderDiscountSet = true;
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+                                if (!isOrderDiscountSet && discountWithoutGroupSelected != null)
+                                {
+                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return OverviewNestedPackageViews;
         }
 
         private async Task syncHourEntries(List<OrderOverview> items)
@@ -581,9 +1126,25 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
+
                 await deleteRelatedTaxRow(obj);
 
                 await deleteRespectiveOrderProducts(new List<OrderOverview> { obj });
+
+                await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
+
+                if (obj.IsPackage == true && !(obj.IsFixedPriceRow == true))
+                {
+                    await deleteRelatedPackageItems(obj);
+                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var item in packageItems)
+                        {
+                            await _dBRepository.Delete(item);
+                        }
+                    }
+                }
 
                 return true;
             }
@@ -601,11 +1162,33 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.Count > 0)
             {
                 List<OrderOverview> deletedLines = new List<OrderOverview>();
+                int orderId = 0;
+                Order orderObj = null;
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+
+                if (objs != null && objs.Any())
+                {
+                    orderId = objs.FirstOrDefault()?.Order_Id ?? 0;
+                    orderObj = await _ordersRepository.GetById(orderId);
+                }
+
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
+
+                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content))
+                    {
+                        await deleteRelatedPackageItems(obj);
+                        var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
+                        if (packageItems != null && packageItems.Any())
+                        {
+                            foreach (var item in packageItems)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+                    }
 
                     deletedLines.Add(obj);
 
@@ -613,7 +1196,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //then need to delete its children as well
                         var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
-                        if (allChildren != null && allChildren.Count() > 0)
+                        if (allChildren != null && allChildren.Any())
                         {
                             foreach (var item in allChildren)
                             {
@@ -623,7 +1206,17 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
+
+                    if (orderObj != null && orderObj.IsFixedPriceOrder == true && obj.IsFixedPriceRow == true)
+                    {
+                        // make this order as not fixed price order!
+                        orderObj.IsFixedPriceOrder = false;
+                        await _ordersRepository.Update(orderObj);
+                    }
                 }
+
+                await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
+
                 await deleteRespectiveOrderProducts(deletedLines);
             }
             return true;
@@ -732,7 +1325,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
         {
-            if (orderOverviews != null && orderOverviews.Count > 0)
+            if (orderOverviews != null && orderOverviews.Any())
             {
                 List<int> orderProductIds = new List<int>();
                 foreach (var orderOverview in orderOverviews)
@@ -742,7 +1335,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProductIds.Add(orderOverview.Entry_Id);
                     }
                 }
-                if (orderProductIds.Count > 0)
+                if (orderProductIds.Any())
                 {
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
                     foreach (var orderProduct in orderProducts)
@@ -751,6 +1344,139 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+        }
+
+        private async Task removeReferencesFromRespectiveSupplierOrderItems(List<OrderOverview> orderOverviews)
+        {
+            if (orderOverviews != null && orderOverviews.Any())
+            {
+                var supplierOrderItemIds = orderOverviews.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0).Select(x => x.SupplierOrderItemIdRef).ToList();
+
+                if (supplierOrderItemIds != null && supplierOrderItemIds.Any())
+                {
+                    var supplierOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
+                    foreach (var supplierOrderItem in supplierOrderItems)
+                    {
+                        supplierOrderItem.SaleOrderId = null;
+                        supplierOrderItem.SaleOrderlineId = null;
+
+                        await _warehouseOrderItemRepository.Update(supplierOrderItem);
+                    }
+                }
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_sale_report")]
+        public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
+           [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var parameters = constructProcedureParamsForSaleAccountReport(request);
+
+            var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+
+            return list;
+        }
+
+        [HttpPost]
+        [Route("generate_sale_excel_report")]
+        public async Task<ActionResult<string>> GenerateSaleXlsxReport(OrderOverviewSaleReportShareModel request,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var parameters = constructProcedureParamsForSaleAccountReport(request);
+            var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(request, list));
+            return resultFileName;
+        }
+
+        [HttpPost]
+        [Route("share_sale_report")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            OrderOverviewSaleReportShareModel shareReportModel,
+            [FromServices] IConfiguration _configuration)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
+            {
+                var parameters = constructProcedureParamsForSaleAccountReport(shareReportModel);
+                var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx(shareReportModel, list));
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Order sale account rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+
+        private DynamicParameters constructProcedureParamsForSaleAccountReport(OrderOverviewSaleReportShareModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@dateFrom", request.DateFrom);
+            parameters.Add("@dateTill", request.DateTill);
+
+            var saleAccountIds = string.Empty;
+            if (request.SaleAccountIds != null && request.SaleAccountIds.Any())
+            {
+                saleAccountIds = JsonConvert.SerializeObject(request.SaleAccountIds);
+            }
+            parameters.Add("@saleAccountIds", saleAccountIds);
+
+            var powerofficeDepartmentIds = string.Empty;
+            if (request.PowerOfficeDepartmentCodeIds != null && request.PowerOfficeDepartmentCodeIds.Any())
+            {
+                powerofficeDepartmentIds = JsonConvert.SerializeObject(request.PowerOfficeDepartmentCodeIds);
+            }
+            parameters.Add("@powerofficeDepartmentCodeIds", powerofficeDepartmentIds);
+
+            parameters.Add("@groupByDepartment", request.GroupByDepartment == true ? 1 : 0);
+            parameters.Add("@splitByInvoice", request.SplitByInvoice == true ? 1 : 0);
+
+            return parameters;
+        }
+
+        private async Task<bool> deleteRelatedPackageItems(OrderOverview obj)
+        {
+            var getNestedPackage = await _dBRepository.GetMultiple(x => x.IsPackage == true && x.MainPackageId == obj.Id);
+            if (getNestedPackage != null)
+            {
+                foreach (var item in getNestedPackage)
+                {
+                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == item.Id);
+                    if (packageItems != null && packageItems.Count() > 0)
+                    {
+                        foreach (var packageItem in packageItems)
+                        {
+                            await _dBRepository.Delete(packageItem);
+                        }
+                    }
+
+                    await _dBRepository.Delete(item);
+                    await deleteRelatedPackageItems(item);
+                }
+            }
+            return true;
         }
     }
 }

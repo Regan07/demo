@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services
         XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         private readonly ILoggerManager _logger;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
@@ -35,19 +35,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IDBRepository<User> usersRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
+
         public EHFServices(
             ILoggerManager logger,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            ICurrencyServices currencyServices, IDBRepository<User> usersRepository)
+            ICurrencyServices currencyServices, IDBRepository<User> usersRepository, IPricesCalculationServices pricesCalculationServices)
         {
             _logger = logger;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _documentManagementServices = documentManagementServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             this.usersRepository = usersRepository;
+            _pricesCalculationServices = pricesCalculationServices;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -86,6 +89,7 @@ namespace Avalia.Urdal.API.Services
                 CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+                CustomerAddress projectAddress = getInvoice.InvoiceEHF.ProjectAddressData != null ? JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData) : null;
 
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
@@ -155,8 +159,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, systemConfig);
@@ -278,6 +283,9 @@ namespace Avalia.Urdal.API.Services
                     // Accounting supplier party!
                     AddAccountingCustomerParty(invoiceParams.IsEinvoice, customer, customerAddress),
 
+                    // Add delivery location!
+                    AddDeliveryLocation(getInvoice.InvoiceEHF.Completed_Date, projectAddress),
+
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
@@ -321,14 +329,16 @@ namespace Avalia.Urdal.API.Services
                 //validate the EHF
                 //validateEHF(xmlFile);
 
-                await Task.Run(() => UploadToFtp(xmlFile));
+                await UploadToFtp(xmlFile);
                 return true;
             }
             catch (Exception ex)
             {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
                 _logger.LogError(ex.ToString());
                 var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
-                string subject = "Urdal: EHF generation failed!";
+                string subject = $"{_authServices.GetDomain()}: EHF generation failed!";
                 string mailBody = $"Hi, the EHF genereation for the invoice {getInvoice.InvoiceEHF.Number} failed with " +
                     $"following error: <br/> {ex.ToString()}";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
@@ -477,7 +487,7 @@ namespace Avalia.Urdal.API.Services
                     invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", currency), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
 
                     new XElement(cacXmlns + "Item", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
-                        !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
+                        (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
                         !string.IsNullOrEmpty(invoiceItem.ProductDescription) ? new XElement(cbcXmlns + "Name", invoiceItem.ProductDescription.Trim()) : null,
 
                         (!string.IsNullOrEmpty(invoiceItem.Number) && canShowProductNumberInEHF) ? new XElement(cacXmlns + "SellersItemIdentification",
@@ -708,6 +718,26 @@ namespace Avalia.Urdal.API.Services
                         );
             }
             return data;
+        }
+
+        private XElement AddDeliveryLocation(DateTime? invoiceCompletedDate, CustomerAddress projectAddress)
+        {
+            XElement xElement = null;
+            if (projectAddress != null && projectAddress.Id > 0)
+            {
+                xElement = new XElement(cacXmlns + "Delivery",
+                                new XElement(cacXmlns + "DeliveryLocation",
+                                    new XElement(cacXmlns + "Address", 
+                                    !string.IsNullOrEmpty(projectAddress.Address1) ? new XElement(cbcXmlns + "StreetName", projectAddress.Address1) : null,
+                                    !string.IsNullOrEmpty(projectAddress.City) ? new XElement(cbcXmlns + "CityName", projectAddress.City) : null,
+                                    !string.IsNullOrEmpty(projectAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", projectAddress.PostCode) : null,
+                                    new XElement(cacXmlns + "Country",
+                                        new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                    ))
+                                )
+                        );
+            }
+            return xElement;
         }
     }
 }

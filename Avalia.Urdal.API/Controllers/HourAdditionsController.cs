@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,23 +21,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class HourAdditionsController : ControllerBase
     {
-        private readonly IDBRepository<HourAddition> _commonManipulations;
-        public HourAdditionsController(IDBRepository<HourAddition> commonManipulations)
+        private readonly IHourAdditionServices _services;
+        public HourAdditionsController(
+            IHourAdditionServices services)
         {
-            _commonManipulations = commonManipulations;
+            _services = services;
         }
 
         [HttpGet]
         public async Task<IEnumerable<HourAddition>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.ToList();
+            var result = await _services.GetAll();
+            return result;
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<HourAddition>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -57,19 +60,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_active")]
+        public async Task<IEnumerable<HourAddition>> GetActive(MultipleIntIds ids)
+        {
+            return await _services.GetActive(ids);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<HourAddition>> Post(HourAddition obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<HourAddition>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -81,10 +91,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -98,13 +108,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _services.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
             }
         }
-
     }
 }

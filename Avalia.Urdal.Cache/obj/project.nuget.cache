@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "/6XAg5Lr6VHi2jVPRIcPYFYzBgZGem9FNZldHYs4k2yvyHfcXxsm201rwnNhSYORxd9PwCSluX/1ETtooN4x6g==",
+  "dgSpecHash": "xk7hDJIrZJ51Q9kMNl8pN3sXPy0X/gPzbyzmK6sYMqMMVgDPGCZiTO7O7cjB8USGVRTjxtk5dYN6Ewqe+fYNRw==",
   "success": true,
   "projectFilePath": "C:\\tfs\\UrdalAPI\\Avalia.Urdal.Cache\\Avalia.Urdal.Cache.csproj",
   "expectedPackageFiles": [
@@ -41,6 +41,7 @@
     "C:\\Users\\Ruban\\.nuget\\packages\\microsoft.win32.registry\\5.0.0\\microsoft.win32.registry.5.0.0.nupkg.sha512",
     "C:\\Users\\Ruban\\.nuget\\packages\\microsoft.win32.systemevents\\5.0.0\\microsoft.win32.systemevents.5.0.0.nupkg.sha512",
     "C:\\Users\\Ruban\\.nuget\\packages\\netstandard.library\\1.6.1\\netstandard.library.1.6.1.nupkg.sha512",
+    "C:\\Users\\Ruban\\.nuget\\packages\\newtonsoft.json\\13.0.3\\newtonsoft.json.13.0.3.nupkg.sha512",
     "C:\\Users\\Ruban\\.nuget\\packages\\nlog\\5.2.2\\nlog.5.2.2.nupkg.sha512",
     "C:\\Users\\Ruban\\.nuget\\packages\\nlog.extensions.logging\\5.3.2\\nlog.extensions.logging.5.3.2.nupkg.sha512",
     "C:\\Users\\Ruban\\.nuget\\packages\\nlog.web.aspnetcore\\5.3.2\\nlog.web.aspnetcore.5.3.2.nupkg.sha512",

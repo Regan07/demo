@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -76,15 +76,19 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = "Rapport_Timeføring_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
-            if (shareReportModel.FileSendType == 1)//pdf only
+            var fileTitle = $"{_configuration["SystemName"]} Rapport";
+            
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
+
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
@@ -92,21 +96,9 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
@@ -160,73 +152,71 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<HoursInDetail>> FilterHours(OrderHourReportFilter filter)
         {
             IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
+            
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            
             string orders = string.Empty;
-            if (filter.Orders != null && filter.Orders.Count > 0)
+            if (filter.Orders != null && filter.Orders.Any())
             {
-                orders = string.Join(',', filter.Orders);
+                orders = JsonConvert.SerializeObject(filter.Orders);
             }
-            string employees = string.Empty;
 
             List<int> validUsersList = new List<int>();
             validUsersList.Add(_authServices.GetUserId());
             var myEmployees = await getUsersForWhomIAmTheHRResponsible();
-            if (myEmployees != null && myEmployees.Count > 0)
+            if (myEmployees != null && myEmployees.Any())
             {
                 validUsersList.AddRange(myEmployees);
             }
 
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (filter.Employees != null && filter.Employees.Any())
             {
                 validUsersList = validUsersList.Where(x => filter.Employees.Contains(x)).ToList();
             }
-            if (validUsersList == null || validUsersList.Count == 0)
+
+            string employees = string.Empty;
+            if (validUsersList != null && validUsersList.Any())
             {
-                return hours.ToList();
+                employees = JsonConvert.SerializeObject(validUsersList);
             }
-            employees = string.Join(',', validUsersList);
+
+            string status = string.Empty;
+            if (filter.Status != null && filter.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(filter.Status);
+            }
+
+            string workTypes = string.Empty;
+            if (filter.WorkTypes != null && filter.WorkTypes.Any())
+            {
+                workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
+            }
+
+            string absenceTypes = string.Empty;
+            if (filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            {
+                absenceTypes = JsonConvert.SerializeObject(filter.AbsenceTypes);
+            }
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_NON_WORKING);
-            parameters.Add("@state", string.Empty);
+            parameters.Add("@state", status);
+            parameters.Add("@workTypes", workTypes);
+            parameters.Add("@absenceTypes", absenceTypes);
+
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
             parameters.Add("@orders", orders);
+            
             parameters.Add("@employees", employees);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
 
-            if (filter.Status != null && filter.Status.Count > 0)
-            {
-                hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
-            }
-
-            if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
-            {
-                hours = hours.Where(x => filter.WorkTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
-            }
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
             return hours.ToList();
         }
-        private string GeneratePdfReport(string content, string fileName)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + fileName + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
-        }
-
         private async Task<List<int>> getUsersForWhomIAmTheHRResponsible()
         {
             List<int> usersList = new List<int>();

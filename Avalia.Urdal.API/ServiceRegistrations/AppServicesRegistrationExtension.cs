@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.ReportServices;
+﻿using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Charts;
@@ -13,6 +14,8 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -25,8 +28,14 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterAppServices(this IServiceCollection services)
         {
+            services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
+
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
+
+            //cache service
+            services.AddSingleton<IRedisConnectionManager, RedisConnectionManager>();
 
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
@@ -49,6 +58,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IDigicareServices, DigicareServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
@@ -77,6 +87,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
+            services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
@@ -84,6 +95,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelServices, CordelServices>();
             services.AddScoped<IVismaServices, VismaServices>();
             services.AddScoped<IVismaSignServices, VismaSignServices>();
+            services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
 
 
@@ -94,6 +106,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
+            services.AddScoped<IAzureBlobServices, AzureBlobServices>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
@@ -109,7 +122,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
 
-            services.AddScoped<IBinServices, BinServices>();
+            // services.AddScoped<IBinServices, BinServices>();
 
             services.AddScoped<ISensorDashboardServices, SensorDashboardServices>();
             services.AddScoped<IOpenCallbackServices, OpenCallbackServices>();
@@ -134,18 +147,37 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IChemicalListServices, ChemicalListServices>();
             services.AddScoped<IProductionOrderServices, ProductionOrderServices>();
+            services.AddScoped<IReturnProductionServices, ReturnProductionServices>();
 
             services.AddScoped<ICurrencyServices, CurrencyServices>();
 
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
 
-            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<ILeadService, LeadService>();
+            services.AddScoped<ICallHistoryService, CallHistoryService>();
+
             services.AddScoped<IVismaLakksServices, VismaLakksServices>();
 
             services.AddScoped<IInspectionServices, InspectionServices>();
             services.AddScoped<IContactServices, ContactServices>();
+            services.AddScoped<ISmtp2GoServices, Smtp2GoServices>();
+
+            services.AddScoped<IPricesCalculationServices, PricesCalculationServices>();
+            services.AddScoped<IMailHistoryTrackingServices, MailHistoryTrackingServices>();
+            services.AddScoped<IDeviationBackgroundJob, DeviationBackgroundJob>();
+
+            services.AddScoped<ICostAccountServices, CostAccountServices>();
+
+            //Hangfire services
+            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
+            services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
+            services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
+            services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
+            services.AddScoped<ISendMailHangfireServices, SendMailHangfireServices>();
+            services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
+            services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
+            services.AddScoped<ICustomerHangfireServices, CustomerHangfireServices>();
         }
     }
 }

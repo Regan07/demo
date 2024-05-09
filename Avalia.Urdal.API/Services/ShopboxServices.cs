@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -8,9 +9,10 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.OpencartWrapper;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.OpencartWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,25 +25,40 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
 
         public ShopboxServices(IDBRepository<ShopboxConfiguration> shopboxConfigManipulations,
             IDBRepository<ProductCategory> productCategoryManipulations,
             IDBRepository<ProductUnit> productUnitManipulations,
             IDBRepository<Stock> stockManipulations,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<CustomerAddress> customerAddressRepository)
         {
             _productUnitManipulations = productUnitManipulations;
             _stockManipulations = stockManipulations;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _productCategoryManipulations = productCategoryManipulations;
             _shopboxConfigManipulations = shopboxConfigManipulations;
             _productsRepository = productsRepository;
             _customerAddressRepository = customerAddressRepository;
+        }
+
+        public ShopboxServices(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
+            string dbName)
+        {
+            _configuration = configuration;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
+            _productUnitManipulations = new DBRepository<ProductUnit>(_configuration, dbName);
+            _stockManipulations = new DBRepository<Stock>(_configuration, dbName);
+            _productCategoryManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
+            _shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
         }
 
         public async Task<List<ShopboxProduct>> GetProducts()
@@ -350,6 +367,11 @@ namespace Avalia.Urdal.API.Services
                 if (serviceCall.Response != null)
                 {
                     var newObj = serviceCall.Response;
+
+                    // if it is removed then, mark the reference null!
+                    product.Shopbox_Id = null;
+                    await _productsRepository.Update(product);
+
                     return newObj;
                 }
             }
@@ -487,6 +509,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    Thread.Sleep(2000);//sleep for 2 secs
+
                 }
                 catch (Exception ex)
                 {
@@ -497,8 +521,9 @@ namespace Avalia.Urdal.API.Services
             if (errorMsg.Count > 1)
             {
                 var body = errorMsg.Aggregate((a, b) => a + " " + b);
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 var to = _configuration["Responsible_Persons"].Split(';').Select(mail => mail.Trim()).ToList();
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Issues occured while product import", body, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Issues occured while product import", body, null);
             }
 
         }

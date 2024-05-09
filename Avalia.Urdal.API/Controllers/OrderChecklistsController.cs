@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -153,6 +154,9 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -264,6 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -353,6 +358,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
                 checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
                 checklist.OrderOverviewProducts= item.OrderOverviewProducts;
                 checklist.Updated_On = item.Updated_On;
@@ -382,6 +388,9 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -427,6 +436,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                         checklist.HasOpenDeviation = item.HasOpenDeviation;
                         checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                        checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
                         var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
                         if (modelObj != null)
                         {
@@ -494,6 +504,9 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                             checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                            checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                            checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                            checklist.Checklist_Template_Id = checklistTemplate.Id;
                         }
 
                         checklists.Add(checklist);
@@ -595,6 +608,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                     obj.ShowWarningForOverview = checklistObj.ShowWarningForOverview;
                     obj.OrderOverviewProducts = checklistObj.OrderOverviewProducts;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -637,12 +651,15 @@ namespace Avalia.Urdal.API.Controllers
 
                             string subFolderName = "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, subFolderName);
-                            var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                            if (uploadedFile != null)
+                            if (!string.IsNullOrEmpty(checklistFolderPath))
                             {
-                                newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                newObj.AzureSharePath = uploadedFile.AzurePath;
-                                await _dBRepository.Update(newObj);
+                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                if (uploadedFile != null)
+                                {
+                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                    newObj.AzureSharePath = uploadedFile.AzurePath;
+                                    await _dBRepository.Update(newObj);
+                                }
                             }
                         }
                         else

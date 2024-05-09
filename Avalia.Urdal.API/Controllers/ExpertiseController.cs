@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -19,6 +19,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,22 +33,28 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IAuthServices _authServices;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IModuleFolderServices sharePointFolderServices,
-            IDocumentManagementServices documentManagementServices)
+            IDocumentManagementServices documentManagementServices,
+            IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
             _dBProcedureRepository = dBProcedureRepository;
+            _translationRepository = translationRepository;
             _dBRepository = dBRepository;
             _expertiseTypeRepository = expertiseTypeRepository;
             _userRepository = userRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -166,22 +174,32 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
+        public async Task<ActionResult<Expertise>> Post([FromServices] INotificationHangfireServices notificationHangfireServices,
+                                                        [FromServices] IAuthServices authServices,
+                                                        Expertise obj)
         {
             //sync to sharepoint
-            obj = await sharePointFolderServices.SyncExpertiseFolder(obj);
+            obj = await _sharePointFolderServices.SyncExpertiseFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
+
+            var dbName = authServices.GetDbName();
+
+            await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
-                 [FromBody] Expertise parameters)
+        public async Task<ActionResult<Expertise>> Put([FromServices] INotificationHangfireServices notificationHangfireServices,
+                                                       [FromServices] IAuthServices authServices,
+                                                       [FromBody] Expertise parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldObjClone = CommonHelper.Clone(obj);
+
                 string oldTitle = obj.Title;
                 var newObj = await _dBRepository.Update(parameters);
 
@@ -191,6 +209,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
+
+                var newObjClone = CommonHelper.Clone(newObj);
+
+                if ((oldObjClone.Notification != newObjClone.Notification))
+                {
+                    var dbName = authServices.GetDbName();
+
+                    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+                }
+
                 return newObj;
             }
             else
@@ -205,6 +233,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                // delete the reminder jobs
+                if (!string.IsNullOrEmpty(obj.ExpertiseExpiredReminderJobId))
+                {
+                    Hangfire.BackgroundJob.Delete(obj.ExpertiseExpiredReminderJobId);
+                }
+
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -219,6 +253,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                // delete the reminder jobs
+                var records = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    foreach(var record in records)
+                    {
+                        if (!string.IsNullOrEmpty(record.ExpertiseExpiredReminderJobId))
+                        {
+                            Hangfire.BackgroundJob.Delete(record.ExpertiseExpiredReminderJobId);
+                        }
+                    }
+                }
+
                 return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -232,7 +279,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> ExportXlsx(ExpertisePaginationRequest paginationRequest)
         {
             var expertises = await PaginateExpertise(paginationRequest);
-            var filePath = ConstructXlsx(expertises.items);
+            var filePath = await ConstructXlsx(expertises.items);
             return Path.GetFileName(filePath);
         }
 
@@ -258,9 +305,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private string ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
+        private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
             string filePath = tempDir + "Expertise_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -271,15 +322,15 @@ namespace Avalia.Urdal.API.Controllers
                 int row = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Title";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations); // "Title";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Employee";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);  // "Employee";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Expertise Type";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);  // "Expertise Type";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Expires";
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);  // "Expires";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Description";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);  // "Description";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
 

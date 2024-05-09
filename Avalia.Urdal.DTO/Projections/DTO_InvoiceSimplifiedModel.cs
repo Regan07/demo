@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,19 +13,23 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Order_Id { get; set; }
         public virtual int? Number { get; set; }
         public virtual int Type { get; set; }
+        public virtual DateTime? Invoice_Date { get; set; }
+
     }
 
     public class DTO_InvoiceSimplifiedModelWithOnlyGrandTotal : DTO_IdEntity
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Grand_Total { get; set; }
     }
 
     public class DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus : DTO_InvoiceSimplifiedModel
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Total_Sum { get; set; }
-        public virtual decimal? Grand_Total { get; set; }
-        public virtual DateTime? Invoice_Date { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Grand_Total { get; set; }
         public virtual string Status { get; set; }
     }
 }

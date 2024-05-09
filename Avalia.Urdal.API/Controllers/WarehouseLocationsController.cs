@@ -1,13 +1,15 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -129,11 +131,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<Stock> stockRepository, 
+            int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                var stockExistsOnLocation = await stockRepository.GetSingle(x => x.LocationId == obj.Id && x.OnStock != 0);
+                if (stockExistsOnLocation != null)
+                {
+                    throw new Exception("Cannot delete location as it still contains stock.");
+                }
+
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -144,10 +154,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBRepository<Stock> stockRepository,
+            MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
+                var locationIDs = ids.ids;
+
+                var stockExistsOnLocation = await stockRepository.GetSingle(x => locationIDs.Contains(x.LocationId) && x.OnStock != 0);
+                if (stockExistsOnLocation != null)
+                {
+                    throw new Exception("Cannot delete location as it still contains stock.");
+                }
+
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -169,6 +189,39 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _commonManipulations.AddMultiple(dummyLocations);
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_warehouse_locations_for_ccsheet/{warehouse_id}")] // To Get only Locations that are not existing in on going ccsheet
+        public async Task<IEnumerable<WarehouseLocation>> GetWarehouseLocationsForCcsheet(
+            [FromServices] IDBRepository<CCSheet> ccsheetRepository,
+            int warehouse_id)
+        {
+            var locations = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
+            var ongoingCCsheets = await ccsheetRepository.GetMultiple(x => x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+            List<int> ccsheetOngoingLocations = new List<int>();
+            if (ongoingCCsheets != null && ongoingCCsheets.Count() > 0)
+            {
+                foreach (CCSheet ccsheet in ongoingCCsheets)
+                {
+                    if (!string.IsNullOrEmpty(ccsheet.LocationIds))
+                    {
+                        var ccsheetLocationIds = JsonConvert.DeserializeObject<List<int>>(ccsheet.LocationIds);
+                        if (ccsheetLocationIds != null && ccsheetLocationIds.Count() > 0)
+                        {
+                            ccsheetOngoingLocations.AddRange(ccsheetLocationIds);
+                        }
+                    }
+                }
+                // Get Locations From Location groups
+                var onGoingCheetLocationGroups = ongoingCCsheets.Where(x => !string.IsNullOrEmpty(x.GroupIds)).SelectMany(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).ToList();
+                if (onGoingCheetLocationGroups != null && onGoingCheetLocationGroups.Count() > 0)
+                {
+                    var locationIdsFromGroup = locations.Where(x => onGoingCheetLocationGroups.Contains(x.GroupId ?? 0)).Select(x => x.Id).ToList();
+                    ccsheetOngoingLocations.AddRange(locationIdsFromGroup);
+                }
+            }
+            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList().OrderBy(x => x.Name);
         }
 
         private async Task UpdateDefaultListItem(WarehouseLocation obj)

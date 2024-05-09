@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +14,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
+using GoApi.Party;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -119,9 +123,24 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                var oldObj = CommonHelper.Clone(obj);
+
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                if (update_all_prices)
+                bool currencyRateOrVaildFromUpdated = false;
+
+                if (oldObj.ValidFrom != newObj.ValidFrom)
+                {
+                    currencyRateOrVaildFromUpdated = true;
+                }
+
+                if (oldObj.ExchangeRate != newObj.ExchangeRate)
+                {
+                    currencyRateOrVaildFromUpdated = true;
+                }
+
+                // call this method when exchange rate or validFrom get updated
+                if (update_all_prices) // && currencyRateOrVaildFromUpdated
                 {
                     await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
                 }

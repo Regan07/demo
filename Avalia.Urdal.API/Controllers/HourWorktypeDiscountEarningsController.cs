@@ -1,9 +1,10 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -136,8 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 isUpdated = true;
 
                 // Update customer earning and discount of matching group
-                var listOfGroups = mapper.Map<List<ProdcutHourDiscountEarningCommonModel>>(objs);
-                await customerServices.UpdateDiscountAndEarning(listOfGroups, Constants.HOUR);
+                customerServices.UpdateDiscountAndEarning(Constants.HOUR);
             }
             return isUpdated;
         }

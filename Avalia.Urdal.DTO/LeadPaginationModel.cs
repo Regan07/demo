@@ -14,6 +14,7 @@ namespace Avalia.Urdal.DTO
         public int? Responsible { get; set; }
         public string Email { get; set; }
         public int? Status { get; set; }
+        public int? SecondaryStatus { get; set; }
         public string Phone_Dialcode { get; set; }
         public string Phone { get; set; }
         public string Address { get; set; }
@@ -32,6 +33,8 @@ namespace Avalia.Urdal.DTO
         public string ResponsibleName { get; set; }
         public string LeadStatus { get; set; }
         public string StatusColor { get; set; }
+        public string Secondary_Status_Name { get; set; }
+        public string Secondary_Status_Color { get; set; }
         public int ContactId { get; set; }
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
@@ -44,23 +47,25 @@ namespace Avalia.Urdal.DTO
         public string NextAppointmentStartAt { get; set; }
         public string NextAppointmentEndAt { get; set; }
         public bool IsAppointmentToday { get; set; }
+
         public int Total { get; set; }
+
+        public string AppointmentColor { get; set; }
+
+        public DateTime? LastMailSentAt { get; set; }
+        public DateTime? LastNoteAddedAt { get; set; }
+        public string LeadNoteContent { get; set; }
+        public int? SecondaryResponsibleId { get; set; }
+        public string SecondaryResponsibleName { get; set; }
+        public int? IntervalVisit { get; set; }
+        public string OldStatusName { get; set; }
+        public string OldStatusColor { get; set; }
     }
 
-    public class LeadNotePaginationModel
+    public class LeadIndustryCodesListModel
     {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public int? LeadId { get; set; }
-        public int? CustomerId { get; set; }
-        public DateTime? Date { get; set; }
-        public string Content { get; set; }
-        public int Total { get; set; }
-        public DateTime? CreatedOn { get; set; }
-        public DateTime? UpdatedOn { get; set; }
-        public string CreatedByName { get; set; }
-        public string UpdatedByName { get; set; }
-        public string CustomerName { get; set; }
-        public string LeadName { get; set; }
+        public string IndustryCode { get; set; }
+        public string IndustryText { get; set; }
+        public string IndustryCodeWithText { get; set; }
     }
 }

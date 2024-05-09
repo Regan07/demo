@@ -5,6 +5,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class AppointmentPaginationModel : Appointment
     {
         public string Customer_Name { get; set; }
+        public int? Customer_Id { get; set; }
         public string Lead_Name { get; set; }
         public string Order_Name { get; set; }
         public int? Order_Number { get; set; }

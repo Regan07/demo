@@ -1,0 +1,117 @@
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DTO.Projections;
+
+namespace Avalia.Urdal.BLL.Models
+{
+    public class EquipmentViewModel : Equipment
+    {
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
+    }
+
+    public class EquipmentSearchByBarCodeModel
+    {
+        public string Term { get; set; }
+    }
+
+    public class EquipmentWithRefrigerentDetail : Equipment
+    {
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
+    }
+
+
+    public class EquipmentViewWithBuilding : Equipment
+    {
+        public Building Building { get; set; }
+        public User UpdatedByUser { get; set; }
+        public DateTime? Next_Visit { get; set; }
+        public DateTime? Last_Visit { get; set; }
+        public bool IsDailyChecklistCreated { get; set; }
+        public string EquipmentInspectionStatus { get; set; }
+
+        public int EquipmentInspectionId { get; set; }
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
+        public string CustomerEmail { get; set; }
+    }
+
+    public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
+    {
+        public List<EquipmentSosTrackingOrderViewModel> Orders { get; set; }
+        public string Customer_Name { get; set; }
+        public virtual string Customer_Phone { get; set; }
+        public virtual string Customer_Phone_Dialcode { get; set; }
+    }
+
+    public class EquipmentSosTrackingOrderViewModel : DTO_OrderSimplifiedModelForSosResponse
+    {
+        public virtual string Status_Color { get; set; }
+        public virtual string Status_Name { get; set; }
+    }
+    public class EquipmentSosTriggeredModel
+    {
+        public string Sos_Data { get; set; }
+    }
+
+
+
+    public class EquipmentViewForRental : Equipment
+    {
+        public string Title { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ProductSalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ProductSalePrice_Month { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ProductInsuranceRate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PriceInclInsuranceAndVat { get; set; }
+        public string Fabricate_Name { get; set; }
+        public string Model_Name { get; set; }
+    }
+
+
+    public class EquipmentProductWithInsurance : EquipmentProduct
+    {
+        public int? InsuranceProduct_Id { get; set; }
+        public virtual string InsuranceProduct_CostType { get; set; }
+        public virtual decimal? InsuranceProduct_Value { get; set; }
+    }
+
+    public class OrderRentalEquipmentProductWithInsurance : OrderRentalEquipmentProduct
+    {
+        public int? InsuranceProduct_Id { get; set; }
+        public virtual string InsuranceProduct_CostType { get; set; }
+        public virtual decimal? InsuranceProduct_Value { get; set; }
+    }
+
+    public class EquipmentViewWithChecklists
+    {
+        public EquipmentPaginationModel Equipment { get; set; }
+        public List<EquipmentChecklistViewModel> Checklists { get; set; }
+    }
+
+    public class EquipmentCustomerSendSmsModel : SmsSendModel
+    {
+        public List<int> ids { get; set; }
+        public string Body { get; set; }
+        public List<string> Phone_Numbers { get; set; }
+    }
+}

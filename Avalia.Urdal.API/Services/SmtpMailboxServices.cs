@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -13,28 +13,58 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<OwnSmtpConfiguration> _ownSmtpConfigurationRepository;
         public SmtpMailboxServices(
             ISmtpConfiguration smtpConfiguration,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<OwnSmtpConfiguration> ownSmtpConfigurationRepository)
         {
             _smtpConfiguration = smtpConfiguration;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _ownSmtpConfigurationRepository = ownSmtpConfigurationRepository;
         }
 
         public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
         {
             _smtpConfiguration = smtpConfiguration;
-            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+
+            if (!string.IsNullOrEmpty(dbName))
+            {
+                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+            }
+            else
+            {
+                _systemConfigurationRepository = null;
+            }
         }
 
         public async Task<SmtpConfiguration> GetSmtpConfiguration()
         {
             var serialized = JsonConvert.SerializeObject(_smtpConfiguration);
             SmtpConfiguration smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serialized);
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
+
+            if (_systemConfigurationRepository != null)
             {
-                smtpConfiguration.From = systemConfig.FromEmailAddress;
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+                // Commenting this since we handle mail sending with SMTP2GO API!
+
+                //if (systemConfig != null && systemConfig.UseOwnSmtp == true)
+                //{
+                //    var ownConfig = await _ownSmtpConfigurationRepository.GetSingle(x => x.Id != 0);
+                //    if (ownConfig != null)
+                //    {
+                //        var serializedSMTP = JsonConvert.SerializeObject(ownConfig);
+                //        smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serializedSMTP);
+                //    }
+                //}
+                //else
+                //{
+                if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
+                {
+                    smtpConfiguration.From = systemConfig.FromEmailAddress;
+                }
+                //}
             }
             return smtpConfiguration;
         }

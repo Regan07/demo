@@ -1,21 +1,27 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using Spire.Pdf;
+using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Widget;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -35,9 +41,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
+        private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistServices(
@@ -53,7 +64,10 @@ namespace Avalia.Urdal.API.Services
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
                                         IConfiguration configuration,
-                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository)
+                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+                                        IDBRepository<ListConfiguration> listConfigurationRepository,
+                                        IDBRepository<Translation> translationRepository,
+                                        IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -66,8 +80,11 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _listConfigurationRepository = listConfigurationRepository;
             _configuration = configuration;
             _inspectionChecklistRepository = inspectionChecklistRepository;
+            _translationRepository = translationRepository;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -277,9 +294,11 @@ namespace Avalia.Urdal.API.Services
                 return copied;
             });
         }
-        public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
+        public async Task<List<CheckList>> CopyChecklistsForms(List<int> checklistFormIds)
         {
             var UserId = _authServices.GetUserId();
+            List<CheckList> newChecklistFormsList = new List<CheckList>();
+
             return await Task.Run(async () =>
             {
                 var allChecklistForms = await _checklistFormsRepository.GetAll();
@@ -304,14 +323,187 @@ namespace Avalia.Urdal.API.Services
                         checklistForm.Updated_On = DateTime.Now;
                         checklistForm.Updated_By = UserId;
                         await _checklistFormsRepository.Add(checklistForm);
+                        newChecklistFormsList.Add(checklistForm); // Add to the list
                     }
 
                 }
-                return true;
+                return newChecklistFormsList;
             });
         }
 
-        private string CopyChecklistPdfTemplate (string pdfTemplatePath)
+        public async Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists, string lang)
+        {
+            List<string> CommonChecklistAllColumns = new List<string>() { "modifiedname", "order_data", "equipment_data", "offer_data", "machineserviceradiostatus", "created_by_initial", "created_on", "updated_by_initial", "updated_on", "hasopendeviation", "checklistprogresspercentage", "status_actions"};
+            
+            List<string> visibleColumns = new List<string>();
+            var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "commonchecklists");
+            if (checklistColumnPreference != null && !string.IsNullOrEmpty(checklistColumnPreference.VisibleColumns))
+            {
+                visibleColumns = JsonConvert.DeserializeObject<List<string>>(checklistColumnPreference.VisibleColumns);
+            }
+            var columns = visibleColumns.Where(x => CommonChecklistAllColumns.Contains(x)).ToList();
+
+            List<AllModuleChecklistPagiantionModel> checklistsToExport = new List<AllModuleChecklistPagiantionModel>();
+            if (checklistsSelected != null && checklistsSelected.Any())
+            {
+                foreach (var checklist in checklistsSelected)
+                {
+                    checklistsToExport.AddRange(checklists.Where(x => x.Id == checklist.Id && x.ChecklistModule == checklist.ModuleId).ToList());
+                }
+            } else checklistsToExport = checklists.ToList();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var translations = await _translationRepository.GetAll();
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                bool hasProjectModule = false;
+                if (systemConfig != null && systemConfig.HasProjectModule == true) hasProjectModule = true;
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Checklists");
+
+                int row = 1;
+
+                int excelColumnIndex = 0;
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        string title = string.Empty;
+                        switch (columns[i])
+                        {
+                            case "modifiedname":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                break;
+                            case "order_data":
+                                title = TranslationHelper.GetTextByTranslationKey(hasProjectModule ? "message.common.orderName" : "message.reports.projectName", lang, translations);
+                                break;
+                            case "equipment_data":
+                                title = TranslationHelper.GetTextByTranslationKey("message.equipment.machine", lang, translations);
+                                break;
+                            case "offer_data":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.OfferName", lang, translations);
+                                break;
+                            case "machineserviceradiostatus":
+                                title = TranslationHelper.GetTextByTranslationKey("message.checklist.BrukAnbefalt", lang, translations);
+                                break;
+                            case "created_by_initial":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
+                                break;
+                            case "created_on":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdOn", lang, translations);
+                                break;
+                            case "updated_by_initial":
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.updatedBy", lang, translations);
+                                break;
+                            case "updated_on":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.updatedOn", lang, translations);
+                                break;
+                            case "hasopendeviation":
+                                title = TranslationHelper.GetTextByTranslationKey("message.hse.deviation", lang, translations);
+                                break;
+                            case "checklistprogresspercentage":
+                                title = $"{TranslationHelper.GetTextByTranslationKey("message.reports.progress", lang, translations)} %";
+                                break;
+                            case "status_actions":
+                                title = "Status"; // Completed, Not completed
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        excelColumnIndex++;
+                    }
+                }
+
+                if (checklistsToExport != null && checklistsToExport.Any()) {
+                    foreach (var item in checklistsToExport)
+                    {
+                        row++;
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            if (columns.Contains(columns[i]))
+                            {
+                                object value = string.Empty;
+                                switch (columns[i])
+                                {
+                                    case "modifiedname":
+                                        if (item.NameEdited == true || item.AllowCustomizedChecklistDownloadName == true) value = item.Name;
+                                        else value = string.Join(" - ", new[] { item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy  HH:mm") : string.Empty , item.Updated_By_Initial, item.Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "order_data":
+                                        value = string.Join(" - ", new[] { item.Order_Number.ToString(), item.Order_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "equipment_data":
+                                        value = string.Join(" - ", new[] { item.Equipment_Id != 0 ? item.Equipment_Id.ToString() : string.Empty, item.Equipment_Name, item.Equipment_Serial_Number, item.Equipment_Model_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        break;
+                                    case "offer_data":
+                                        {
+                                            value = string.Join(" - ", new[] { item.Offer_Id != 0 ? item.Offer_Id.ToString() : string.Empty, item.Offer_Number.ToString(), item.Offer_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        }
+                                        break;
+                                    case "machineserviceradiostatus":
+                                        {
+                                            value = item.MachineServiceRadioStatus;
+                                        }
+                                        break;
+                                    case "created_by_initial":
+                                        {
+                                            value = item.Created_By_Initial;
+                                        }
+                                        break;
+                                    case "created_on":
+                                        {
+                                            value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        }
+                                        break;
+                                    case "updated_by_initial":
+                                        {
+                                            value = item.Updated_By_Initial;
+                                        }
+                                        break;
+                                    case "updated_on":
+                                        {
+                                            value = item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        }
+                                        break;
+                                    case "hasopendeviation":
+                                        {
+                                            value = item.HasOpenDeviation == true ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations) : "";
+                                        }
+                                        break;
+                                    case "checklistprogresspercentage":
+                                        {
+                                            value = CommonHelper.FormatNumberToNorwegianFormat(item.ChecklistProgressPercentage ?? 0);
+                                        }
+                                        break;
+                                    case "status_actions":
+                                        {
+                                            value = TranslationHelper.GetTextByTranslationKey(item.Status == 2 ? "message.common.completed" : "message.common.notComplete", lang, translations);
+                                        }
+                                        break;
+                                }
+
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                                excelColumnIndex++;
+                            }
+                        }
+                    }
+                }
+                worksheet.Cells.AutoFitColumns();
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        private string CopyChecklistPdfTemplate(string pdfTemplatePath)
         {
             var newPdftemplatePath = string.Empty;
             var domain = _authServices.GetDomain();
@@ -413,7 +605,6 @@ namespace Avalia.Urdal.API.Services
                                             });
                                         }
                                     }
-
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)
@@ -427,7 +618,8 @@ namespace Avalia.Urdal.API.Services
                                         var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
                                         radioField.SelectedIndex = index;
                                     }
-                                } else if (field is PdfTextBoxFieldWidget)
+                                }
+                                else if (field is PdfTextBoxFieldWidget)
                                 {
                                     PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
                                     string selectedRadioText = string.Empty;
@@ -467,7 +659,7 @@ namespace Avalia.Urdal.API.Services
                                         List<string> selectedValueLabels = new List<string>();
                                         if (checklistField.options != null && checklistField.options.Count > 0)
                                         {
-                                            foreach(ChecklistFieldOptions option in checklistField.options)
+                                            foreach (ChecklistFieldOptions option in checklistField.options)
                                             {
                                                 if (selectedValues.Contains(option.value))
                                                 {
@@ -584,7 +776,7 @@ namespace Avalia.Urdal.API.Services
                 // Components not using name in field directly will be handled here // add condition above section to not enter there
                 // Type: 19, 
                 var surveyComponents = fields.FindAll(x => x.Type == 19);
-                if (surveyComponents != null && surveyComponents.Count() > 0)
+                if (surveyComponents != null && surveyComponents.Any())
                 {
                     foreach (var surveyComponent in surveyComponents)
                     {
@@ -594,41 +786,79 @@ namespace Avalia.Urdal.API.Services
                             string surveyProperty = $"{surveyComponent.Name}[{property}]";
                             if (property == "answer")
                             {
-                                if (surveyComponent.selecttype == 0) // radio select
+                                switch (surveyComponent.selecttype)
                                 {
-                                    var surveyAnswerRadioField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
-                                    if (surveyAnswerRadioField != null)
-                                    {
-                                        if (surveyAnswerRadioField is PdfRadioButtonListFieldWidget)
+                                    case 0: // Radio
+                                    case 2: // Text
+                                    case 3: // Select
+                                        var surveyAnswerField = listOfPdfFields.FirstOrDefault(x => x.Name == surveyProperty);
+                                        if (surveyAnswerField != null)
                                         {
-                                            PdfRadioButtonListFieldWidget radioField = surveyAnswerRadioField as PdfRadioButtonListFieldWidget;
-                                            if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                            if (surveyAnswerField is PdfRadioButtonListFieldWidget) // Radio
                                             {
-                                                var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
-                                                radioField.SelectedIndex = index;
+                                                PdfRadioButtonListFieldWidget radioField = surveyAnswerField as PdfRadioButtonListFieldWidget;
+                                                if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                                {
+                                                    var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
+                                                    radioField.SelectedIndex = index;
+                                                }
+                                            }
+                                            else if (surveyAnswerField is PdfTextBoxFieldWidget) // Text
+                                            {
+                                                PdfTextBoxFieldWidget textBoxField = surveyAnswerField as PdfTextBoxFieldWidget;
+                                                textBoxField.Text = surveyComponentValues.answer ?? "";
+                                            }
+                                            else if (surveyAnswerField is PdfListBoxWidgetFieldWidget) // Select by List
+                                            {
+                                                var listWidget = surveyAnswerField as PdfListBoxWidgetFieldWidget;
+                                                var selectedIndex = 0;
+                                                var selectedValue = surveyComponentValues.answer ?? "";
+                                                for (var x = 0; x < listWidget.Values.List.Count; x++)
+                                                {
+                                                    var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
+
+                                                    if (widgetItem.Value == selectedValue)
+                                                    {
+                                                        selectedIndex = x;
+                                                        listWidget.SelectedIndex = new[] { selectedIndex };
+                                                        listWidget.SelectedValue = selectedValue;
+                                                        listWidget.SetName(selectedValue);
+                                                    }
+                                                }
+                                            }
+                                            else if (surveyAnswerField is PdfComboBoxWidgetFieldWidget) // Select by combobox
+                                            {
+                                                var dropdownWidget = surveyAnswerField as PdfComboBoxWidgetFieldWidget;
+                                                var selectedIndex = 0;
+                                                var selectedValue = surveyComponentValues.answer ?? "";
+                                                for (var x = 0; x < dropdownWidget.Values.List.Count; x++)
+                                                {
+                                                    var widgetItem = dropdownWidget.Values.List[x] as PdfListWidgetItem;
+
+                                                    if (widgetItem.Value == selectedValue)
+                                                    {
+                                                        selectedIndex = x;
+                                                        dropdownWidget.SelectedIndex = new[] { selectedIndex };
+                                                        dropdownWidget.SelectedValue = selectedValue;
+                                                        dropdownWidget.SetName(selectedValue);
+                                                    }
+                                                }
                                             }
                                         }
-                                        else if (surveyAnswerRadioField is PdfTextBoxFieldWidget)
+                                        break;
+                                    case 1: // Checkbox
+                                        List<string> selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
+                                        foreach (var option in surveyComponent.options)
                                         {
-                                            PdfTextBoxFieldWidget textBoxField = surveyAnswerRadioField as PdfTextBoxFieldWidget;
-                                            textBoxField.Text = surveyComponent.Value.ToString();
+                                            var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
+                                            var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
+                                            if (surveyAnswerCheckboxField != null && surveyAnswerCheckboxField is PdfCheckBoxWidgetFieldWidget)
+                                            {
+                                                PdfCheckBoxWidgetFieldWidget checkBoxField = surveyAnswerCheckboxField as PdfCheckBoxWidgetFieldWidget;
+                                                if (selectedOptions.Contains(option.value)) checkBoxField.Checked = true;
+                                            }
                                         }
-                                    }
-                                }
-                                else if (surveyComponent.selecttype == 1) // checkbox select
-                                {
-                                    List<string> selectedOptions = null;
-                                    if (property == "answer" && surveyComponent.selecttype == 1) selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
-                                    foreach (var option in surveyComponent.options)
-                                    {
-                                        var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
-                                        var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
-                                        if (surveyAnswerCheckboxField != null && surveyAnswerCheckboxField is PdfCheckBoxWidgetFieldWidget)
-                                        {
-                                            PdfCheckBoxWidgetFieldWidget checkBoxField = surveyAnswerCheckboxField as PdfCheckBoxWidgetFieldWidget;
-                                            if (selectedOptions.Contains(option.value)) checkBoxField.Checked = true;
-                                        }
-                                    }
+                                        break;
                                 }
                             }
                             else
@@ -655,10 +885,38 @@ namespace Avalia.Urdal.API.Services
                         formWidget.FieldsWidget.Remove(item);
                     }
                 }
+               //set all fields as readonly
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        field.ReadOnly = true;
+                    }
+                }
                 doc.SaveToFile(pdfPath);
+                RemoveBlankPage(pdfPath); // in template mapping empty page adds, added handler to remove blank pages
             }
             return pdfPath;
         }
+        private static void RemoveBlankPage(string pdfPath)
+        {
+            using (PdfDocument originalDoc = new PdfDocument(pdfPath))
+            {
+                for (int i = originalDoc.Pages.Count - 1; i >= 0; i--)
+                {
+                    PdfPageBase originalPage = originalDoc.Pages[i];
+                    string text = originalPage.ExtractText();
+                    Image[] imgs = originalPage.ExtractImages();
+                    if ((text == null || text.Trim().Length == 0) && (imgs == null || imgs.Length == 0))
+                    {
+                        originalDoc.Pages.Remove(originalPage);
+                    }
+                }
+                originalDoc.SaveToFile(pdfPath);
+            }
+        }
+
         private static string SaveImage(string base64)
         {
             if (base64.Contains("data:image/png;base64,"))

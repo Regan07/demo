@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -10,6 +12,12 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public string Name { get; set; }
         public string Initial { get; set; }
+        public string Color { get; set; }
+    }
+
+    public class DTO_UserSimplifiedModelWithNumber : DTO_UserSimplifiedModel
+    {
+        public string Employee_Number { get; set; }
     }
 
     public class DTO_UserSimplifiedModelWithOnlyHrResponsible : DTO_IdEntity
@@ -20,6 +28,11 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_UserSimplifiedModelWithUserName : DTO_UserSimplifiedModel
     {
         public string UserName { get; set; }
+    }
+
+    public class DTO_UserSimpliedModelWithUserNameAndOutlookEmail : DTO_UserSimplifiedModelWithUserName
+    { 
+        public string OutlookEmailAddress { get; set; }
     }
 
     public class DTO_UserSimplifiedModelWithUserNameAndEmail : DTO_UserSimplifiedModelWithUserName
@@ -34,6 +47,8 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_UserSimplefiedModelWithCostPerHour : DTO_UserSimplifiedModel
     {
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost_Per_Hour { get; set; }
     }
     public class DTO_UserSimplefiedModelWithCordelId : DTO_UserSimplifiedModel
@@ -51,6 +66,6 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_UserimplifiedModelWithVismaBusniess : DTO_UserSimplifiedModel
     {
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 }

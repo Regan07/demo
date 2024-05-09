@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.Lib;
 using Dapper.FastCrud;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -12,6 +14,7 @@ using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Reflection.PortableExecutable;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL
@@ -22,6 +25,7 @@ namespace Avalia.Urdal.DAL
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
         private readonly string _connString;
+        private readonly int _userId = -1;
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -34,12 +38,16 @@ namespace Avalia.Urdal.DAL
 
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = tenantDbContextService;
+
+            _userId = _tenantProvider.GetUserId();
         }
 
         public DBRepository(
             IConfiguration configuration,
-            string dbName)
+            string dbName, int userId = -1)
         {
+            _userId = userId; // try to pass user id here
+
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
@@ -86,11 +94,30 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).CountAsync();
         }
 
+        public async Task AddToBin(SqlConnection _con, List<T> objs)
+        {
+            foreach (var obj in objs)
+            {
+                Bin bin = new Bin();
+                bin.ModuleId = -1;
+                bin.TableName = typeof(T).Name.ToLower();
+                bin.Data = JsonConvert.SerializeObject(obj);
+                bin.DeletedOn = System.DateTime.Now;
+                bin.DeletedBy = _userId;
+
+                await _con.InsertAsync(bin);
+            }
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
+
+                // add to bin before delete
+                await AddToBin(_con, new List<T>() { obj });
+
                 await _con.DeleteAsync(obj);
                 return true;
             }
@@ -103,6 +130,10 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var records = await _con.FindAsync<T>();
                 records = records.Where(condition);
+
+                // add to bin before delete
+                await AddToBin(_con, records.ToList());
+
                 foreach (var item in records)
                 {
                     await _con.DeleteAsync(item);
@@ -193,25 +224,43 @@ namespace Avalia.Urdal.DAL
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                        if (variableObj != null)
+                        if(!string.IsNullOrEmpty(item.Key))
                         {
-                            string variableName = variableObj.OriginalName;
-                            PropertyInfo propertyInfo = type.GetProperty(variableName);
-                            if (propertyInfo != null)
+                            var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
+                            if (variableObj != null)
                             {
-                                Type propertyType = propertyInfo.PropertyType;
-                                if (IsNullableType(propertyType) && item.Value == null)
+                                string variableName = variableObj.OriginalName;
+                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                if (propertyInfo != null)
                                 {
-                                    propertyInfo.SetValue(obj, item.Value, null);
-                                }
-                                else
-                                {
-                                    if (item.Value != null)
+                                    Type propertyType = propertyInfo.PropertyType;
+                                    if (IsNullableType(propertyType) && item.Value == null)
                                     {
-                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                        propertyInfo.SetValue(obj, value, null);
+                                        propertyInfo.SetValue(obj, item.Value, null);
+                                    }
+                                    else
+                                    {
+                                        if (item.Value != null)
+                                        {
+                                            var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+
+                                            //validate number values
+                                            if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
+                                                || propertyType == typeof(double) || propertyType == typeof(double?)
+                                                || propertyType == typeof(float) || propertyType == typeof(float?))
+                                            {
+                                                //check if the value passed is in correct number format
+                                                // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                                string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                                if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                                {
+                                                    throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                                }
+                                            }
+                                            var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                            propertyInfo.SetValue(obj, value, null);
+                                        }
                                     }
                                 }
                             }
@@ -236,28 +285,47 @@ namespace Avalia.Urdal.DAL
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                        if (variableObj != null)
+                        if (!string.IsNullOrEmpty(item.Key))
                         {
-                            string variableName = variableObj.OriginalName;
-                            PropertyInfo propertyInfo = type.GetProperty(variableName);
-                            if (propertyInfo != null)
+                            var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
+                            if (variableObj != null)
                             {
-                                Type propertyType = propertyInfo.PropertyType;
-                                if (IsNullableType(propertyType) && item.Value == null)
+                                string variableName = variableObj.OriginalName;
+                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                if (propertyInfo != null)
                                 {
-                                    propertyInfo.SetValue(obj, item.Value, null);
-                                }
-                                else
-                                {
-                                    if (item.Value != null)
+                                    Type propertyType = propertyInfo.PropertyType;
+                                    if (IsNullableType(propertyType) && item.Value == null)
                                     {
-                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                        propertyInfo.SetValue(obj, value, null);
+                                        propertyInfo.SetValue(obj, item.Value, null);
                                     }
-                                }
+                                    else
+                                    {
+                                        if (item.Value != null)
+                                        {
+                                            var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
 
+                                            //validate numbers
+                                            if (propertyType == typeof(decimal) || propertyType == typeof(decimal?)
+                                                || propertyType == typeof(double) || propertyType == typeof(double?)
+                                                || propertyType == typeof(float) || propertyType == typeof(float?))
+                                            {
+                                                //check if the value passed is in correct number format
+                                                // Explicitly convert the value to a string using CultureInfo.InvariantCulture
+                                                string stringValue = Convert.ToString(item.Value, CultureInfo.InvariantCulture);
+
+                                                if (stringValue.Contains(",") || string.IsNullOrWhiteSpace(stringValue))
+                                                {
+                                                    throw new Exception($"Error parsing {targetType.Name} value of property '{variableName}'");
+                                                }
+                                            }
+
+                                            var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                            propertyInfo.SetValue(obj, value, null);
+                                        }
+                                    }
+
+                                }
                             }
                         }
                     }

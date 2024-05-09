@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -8,6 +8,7 @@ using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -37,44 +38,43 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
         {
-            string notificationType = appointment.NotificationType;
-            if (!string.IsNullOrEmpty(notificationType))
+            if (!string.IsNullOrEmpty(appointment.NotificationType))
             {
-                var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(notificationType);
-                if (typesToSendNotification != null && typesToSendNotification.Count > 0)
+                var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(appointment.NotificationType);
+                if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
-                    AppointmentNotificationView notificationView = new AppointmentNotificationView();
-                    notificationView.Appointment = new Appointment();
-                    notificationView.Appointment = appointment;
-                    if (typesToSendNotification != null)
+                    AppointmentNotificationView notificationView = new AppointmentNotificationView
                     {
-                        foreach (var type in typesToSendNotification)
+                        Appointment = appointment
+                    };
+
+                    if (typesToSendNotification.Contains(Constants.APPOINTMENT_NOTIFY_IN_MAIL))
+                    {
+                        var emailModelObj = await EmailForAppointment(appointment, action);
+                        notificationView.Attendees = emailModelObj.Attendees;
+                        notificationView.Subject = emailModelObj.Subject;
+                        notificationView.Body = emailModelObj.Body;
+                        if (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED)
                         {
-                            if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
-                            {
-                                var emailModelObj = await EmailForAppointment(appointment, action);
-                                notificationView.Attendees = emailModelObj.Attendees;
-                                notificationView.Subject = emailModelObj.Subject;
-                                notificationView.Body = emailModelObj.Body;
-                                if (action != Constants.APPOINTMENT_REMINDER)
-                                {
-                                    await SendMail(notificationView);
-                                }
-                            }
-                            if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
-                            {
-                                var smsView = await SmsForAppointment(appointment, action);
-                                notificationView.SmsSendModels = smsView.SmsSendModels;
-                                if (action != Constants.APPOINTMENT_REMINDER)
-                                {
-                                    await SendSms(notificationView);
-                                }
-                            }
+                            await SendMail(notificationView);
                         }
                     }
+                    
+                    if (typesToSendNotification.Contains(Constants.APPOINTMENT_NOTIFY_IN_SMS))
+                    {
+                        var smsView = await SmsForAppointment(appointment, action);
+                        notificationView.SmsSendModels = smsView.SmsSendModels;
+
+                        if (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED)
+                        {
+                            await SendSms(notificationView);
+                        }
+                    }
+                        
                     return notificationView;
                 }
             }
+
             return null;
         }
 
@@ -94,31 +94,42 @@ namespace Avalia.Urdal.API.Services
             //    attendees.Add(appointment.Email);
             //}
 
-            // check if customer/lead added as attendees and add them on the list!
-            if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
+            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
             {
-                var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
-                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Email))
                 {
-                    attendees.Add(customerObj.Email);
+                    attendees.Add(appointmentForUser.Email);
                 }
             }
-            if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
+
+            // check if customer/lead added as attendees and add them on the list!
+            if (appointment.AddAsAttendee)
             {
-                var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
-                if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
+                if (appointment.CustomerId != null && appointment.CustomerId > 0)
                 {
-                    attendees.Add(leadObj.Email);
+                    var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                    if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                    {
+                        attendees.Add(customerObj.Email);
+                    }
+                }
+                else if (appointment.LeadId != null && appointment.LeadId > 0)
+                {
+                    var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                    if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
+                    {
+                        attendees.Add(leadObj.Email);
+                    }
                 }
             }
 
             if (!string.IsNullOrEmpty(appointment.Responsible))
             {
-                var responsibleUsers = new List<int>();
                 try
                 {
-                    responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                    if (responsibleUsers != null && responsibleUsers.Count > 0)
+                    var responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                    if (responsibleUsers != null && responsibleUsers.Any())
                     {
                         var participants = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
                         foreach (var participant in participants)
@@ -129,9 +140,12 @@ namespace Avalia.Urdal.API.Services
                 }
                 catch
                 {
-                    responsibleUsers = new List<int>();
+
                 }
             }
+
+            attendees = attendees.Distinct().ToList();
+
             notificationView.Attendees = attendees;
             notificationView.Subject = subject;
             notificationView.Body = body;
@@ -141,65 +155,86 @@ namespace Avalia.Urdal.API.Services
         public async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
         public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
         {
             List<string> attendees = new List<string>();
-            //if (!string.IsNullOrEmpty(appointment.MobileNumber))
-            //{
-            //    attendees.Add(appointment.MobileNumber);
-            //}
 
-            // check if customer/lead added as attendees and add them on the list!
-            if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
+            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
             {
-                var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
-                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Mobile))
                 {
-                    attendees.Add($"{customerObj.Phone_Dialcode} {customerObj.Phone}");
+                    var dialCode = string.IsNullOrEmpty(appointmentForUser.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : appointmentForUser.Phone_Dialcode;
+
+                    attendees.Add($"{dialCode}{appointmentForUser.Mobile}");
                 }
             }
-            if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
+
+            // check if customer/lead added as attendees and add them on the list!
+            if (appointment.AddAsAttendee)
             {
-                var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
-                if (leadObj != null && !string.IsNullOrEmpty(leadObj.Phone))
+                if (appointment.CustomerId != null && appointment.CustomerId > 0)
                 {
-                    attendees.Add($"{leadObj.Phone_Dialcode} {leadObj.Phone}");
+                    var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                    if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                    {
+                        var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+
+                        attendees.Add($"{dialCode}{customerObj.Phone}");
+                    }
+                }
+                else if (appointment.LeadId != null && appointment.LeadId > 0)
+                {
+                    var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                    if (leadObj != null && !string.IsNullOrEmpty(leadObj.Phone))
+                    {
+                        var dialCode = string.IsNullOrEmpty(leadObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : leadObj.Phone_Dialcode;
+
+                        attendees.Add($"{dialCode}{leadObj.Phone}");
+                    }
                 }
             }
 
             if (!string.IsNullOrEmpty(appointment.Responsible))
             {
-                var responsibleUsers = new List<int>();
                 try
                 {
-                    responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                    if (responsibleUsers != null && responsibleUsers.Count > 0)
+                    var responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                    if (responsibleUsers != null && responsibleUsers.Any())
                     {
                         var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Mobile));
                         foreach (var participant in participants)
                         {
-                            attendees.Add(participant.Mobile);
+                            var dialCode = string.IsNullOrEmpty(participant.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : participant.Phone_Dialcode;
+
+                            attendees.Add($"{dialCode}{participant.Mobile}");
                         }
                     }
                 }
                 catch
                 {
-                    responsibleUsers = new List<int>();
                 }
             }
 
             var smsList = new List<SmsSendModel>();
-            string content = await _defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = action, Module = (int)ModuleIdConstants.APPOINTMENT, RecordId = appointment.Id });
-            if (attendees.Count > 0 && !string.IsNullOrEmpty(content))
+            attendees = attendees.Distinct().ToList();
+
+            if (attendees.Any())
             {
-                foreach (var mobile in attendees)
+                string content = await _defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = action, Module = (int)ModuleIdConstants.APPOINTMENT, RecordId = appointment.Id });
+                
+                if (!string.IsNullOrEmpty(content))
                 {
-                    var smsModel = new SmsSendModel();
-                    smsModel.To = mobile;
-                    smsModel.SmsContent = content;
+                    var smsModel = new SmsSendModel
+                    {
+                        PhoneNumbers = attendees,
+                        RecordId = appointment.Id,
+                        ModuleId = (int)ModuleIdConstants.APPOINTMENT,
+                        SmsContent = content
+                    };
                     smsList.Add(smsModel);
                 }
             }

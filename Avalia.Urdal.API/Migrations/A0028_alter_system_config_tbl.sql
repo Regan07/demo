@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Enable_Only_PO_To_Digitool_Sync bit;

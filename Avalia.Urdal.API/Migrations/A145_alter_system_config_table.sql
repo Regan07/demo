@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Make_Create_Order_Option_Enabled bit

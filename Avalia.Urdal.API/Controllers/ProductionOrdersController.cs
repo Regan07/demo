@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
@@ -28,6 +28,8 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -251,6 +253,7 @@ namespace Avalia.Urdal.API.Controllers
             ProductionOrder obj)
         {
             obj.Number = await productionOrderServices.GetOrderNumber();
+            obj.IsCreatedFromSaleOrder = false;
             //sync to sharepoint
             obj = await sharePointFolderServices.SyncProductionOrder(obj);
             var newObj = await _commonManipulations.Add(obj);
@@ -279,6 +282,154 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_package_items_from_saleorder/{order_id}")]
+        public async Task<ActionResult<List<ProductionProductViewModel>>> GetPackageItemsForProductionOrder(int order_id,
+                                                                                        [FromServices] IDBRepository<OrderOverview> orderOverviewRepo,
+                                                                                        [FromServices] IDBRepository<Product> productRepo,
+                                                                                        [FromServices] IDBRepository<Order> orderRepo)
+        {
+            var productionProducts = new List<ProductionProductViewModel>();
+
+            var orderObj = await orderRepo.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            }
+
+            var allOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id);
+            var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
+            var productIdsList = await productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
+
+            var orderOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null
+                && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
+
+            var productionPackExists = false;
+            foreach (var item in orderOverviewList)
+            {
+                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                if (isProductionPack)
+                {
+                    productionPackExists = true;
+                    break;
+                }
+            }
+
+            if (productionPackExists && orderOverviewList.Any())
+            {
+                foreach (var material in orderOverviewList)
+                {
+                    var isProductionPack = isProductionPackage(material.Product_Id, productIdsList.ToList());
+                    if (isProductionPack)
+                    {
+                        ProductionProductViewModel product = new ProductionProductViewModel();
+                        product.Product_Id = material.Product_Id ?? 0;
+                        product.Order_Id = 0;
+                        product.Quantity = material.Qty;
+                        product.Remaining_Qty = 0;
+
+                        var productObj = productIdsList.FirstOrDefault(x => x.Id == product.Product_Id);
+                        if (productObj != null)
+                        {
+                            product.Product_Number = productObj.Number;
+                            product.Product_Name = productObj.Name;
+                        }
+
+                        productionProducts.Add(product);
+
+                    }
+                }
+            }
+
+            return productionProducts;
+        }
+
+
+        [HttpGet]
+        [Route("copy_products_from_saleorder/{productionorder_id}")]
+        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int productionorder_id,
+                                                                                        int order_id,
+                                                                                        [FromServices] IDBRepository<Order> orderRepo,
+                                                                                        [FromServices] IDBRepository<OrderOverview> orderOverviewRepo,
+                                                                                        [FromServices] IDBRepository<Product> productRepo,
+                                                                                        [FromServices] IDBRepository<ProductionProduct> productionProductRepo)
+        {
+            var orderObj = await orderRepo.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            }
+
+            var newObj = await _commonManipulations.GetById(productionorder_id);
+
+            if (newObj == null)
+            {
+                return NotFound();
+            }
+
+            var allOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id);
+            var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
+            var productIdsList = await productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
+
+            var orderOverviewList = await orderOverviewRepo.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null
+                                                                            && (x.ProductionOrderId == null || x.ProductionOrderId == 0) 
+                                                                            && (x.ProductionProductId == null || x.ProductionProductId == 0)
+                                                                            );
+            
+            var productionPackExists = false;
+            foreach (var item in orderOverviewList)
+            {
+                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                if (isProductionPack)
+                {
+                    productionPackExists = true;
+                    break;
+                }
+            }
+
+            if (productionPackExists && orderOverviewList.Count() > 0)
+            {
+                // create productionproducts from sales order materials                       
+                foreach (var material in orderOverviewList)
+                {
+                    var isProductionPack = isProductionPackage(material.Product_Id, productIdsList.ToList());
+                    if (isProductionPack)
+                    {
+                        ProductionProduct product = new ProductionProduct();
+                        product.Product_Id = material.Product_Id ?? 0;
+                        product.Order_Id = newObj.Id;
+                        product.Quantity = material.Qty;
+                        product.Remaining_Qty = 0;
+                        var addedProductionItem = await productionProductRepo.Add(product);
+
+                        // adding production refs on OrderOverview!
+                        material.ProductionOrderId = newObj.Id;
+                        material.ProductionProductId = addedProductionItem.Id;
+                        await orderOverviewRepo.Update(material);
+                    }
+                }
+                return newObj;
+            }
+            else
+            {
+                return new ProductionOrder() { Id = 0 };
+            }
+        }
+
+        private bool isProductionPackage(int? productId, List<Product> products)
+        {
+            if (productId == null) return false;
+            var resultedProduct = products.FirstOrDefault(x => x.Id == productId && x.IsPackage);
+            if (resultedProduct != null)
+            {
+                return resultedProduct.Workflow_Id != null && resultedProduct.Workflow_Id != 0;
+            }
+            else
+            {
+                return false;
             }
         }
 
@@ -430,7 +581,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
                 reportFileName = fileName;
@@ -548,7 +699,7 @@ namespace Avalia.Urdal.API.Controllers
                 //delete the older files
                 CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
 
-                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
 
                 byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
 

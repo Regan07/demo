@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,18 +29,21 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentChecklistsController : ControllerBase
     {
         private readonly IDBRepository<EquipmentChecklist> _dBRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerantRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
             _logger = logger;
+            _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
         }
 
         [HttpGet]
@@ -65,8 +70,90 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_count/{equipment_Id}")]
         public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            return records.Count();
+            var count = await _dBRepository.GetTotalCount(x => x.Equipment_Id == equipment_id);
+            return count;
+        }
+
+        [HttpGet]
+        [Route("get_equipment_inspection_checklists/{equipment_id}")]
+        public async Task<IEnumerable<EquipmentInspectionChecklistViewModel>> GetEquipmentAndInspectionChecklists(
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<Inspection> inspectionRepo,
+            [FromServices] IDBRepository<InspectionChecklist> inspectionChecklistRepo,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            int equipment_id)
+        {
+            //var models = await equipmentModelRepo.GetAll();
+            //var fabricates = await equipmentFabricateRepo.GetAll();
+            var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
+            //var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
+
+            List<EquipmentInspectionChecklistViewModel> checklists = new List<EquipmentInspectionChecklistViewModel>();
+            var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
+            foreach (var item in equipmentChecklists)
+            {
+                EquipmentInspectionChecklistViewModel checklist = JsonConvert.DeserializeObject<EquipmentInspectionChecklistViewModel>(JsonConvert.SerializeObject(item));
+                checklists.Add(checklist);
+            }
+
+            var inspections = await inspectionRepo.GetMultiple(x => x.EquipmentId == equipment_id);
+            if (inspections != null && inspections.Any())
+            {
+                var inspectionIds = inspections.Select(x => x.Id).ToList();
+                var inspectionChecklists = await inspectionChecklistRepo.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                if (inspectionChecklists != null && inspectionChecklists.Any())
+                {
+                    foreach (var item in inspectionChecklists)
+                    {
+                        EquipmentInspectionChecklistViewModel checklist = JsonConvert.DeserializeObject<EquipmentInspectionChecklistViewModel>(JsonConvert.SerializeObject(item));
+                        checklists.Add(checklist);
+                    }
+                }
+            }
+
+            if (checklists != null && checklists.Any())
+            {
+                foreach (var checklist in checklists)
+                {
+                    /* Set template obj */
+                    var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklist.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                        checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                        checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                        checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    }
+
+                    var userobj = users.FirstOrDefault(x => x.Id == checklist.Updated_By);
+                    if (userobj != null)
+                    {
+                        checklist.Updated_By_Name = userobj.Name;
+                        checklist.Updated_By_Initial = userobj.Initial;
+                    }
+                    checklist.Created_On = checklist.Created_On;
+                    checklist.Created_By = checklist.Created_By ?? 0;
+                    var createdByUserobj = users.FirstOrDefault(x => x.Id == checklist.Created_By);
+                    if (createdByUserobj != null)
+                    {
+                        checklist.Created_By_Name = createdByUserobj.Name;
+                        checklist.Created_By_Initial = createdByUserobj.Initial;
+                    }
+                }
+
+
+            }
+
+            return checklists;
         }
 
         [HttpGet]
@@ -78,6 +165,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
@@ -85,25 +173,46 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
+
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
-            var orderChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             if (order_id != 0)
             {
-                orderChecklists = orderChecklists.Where(x => x.Order_Id == order_id).ToList();
+                equipmentChecklists = equipmentChecklists.Where(x => x.Order_Id == order_id).ToList();
             }
             var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var orders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
 
-            foreach (var item in orderChecklists)
+            foreach (var item in equipmentChecklists)
             {
                 EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Id = item.Id;
                 checklist.Name = item.Name;
+                checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
+
+                /* Set template obj */
+                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+                if (checklistTemplate != null)
+                {
+                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
+                }
+
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
                 if (equipmentObj != null)
                 {
@@ -283,10 +392,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             EquipmentChecklist obj)
         {
+            var equipmentRefrigerants = await _equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == obj.Equipment_Id);
+            int circleNo = 0;
+            if (equipmentRefrigerants != null && equipmentRefrigerants.Any())
+            {
+                circleNo = equipmentRefrigerants.Max(x => x.CircleNo);
+            }
             obj.Created_On = DateTime.Now;
             obj.Created_By = authServices.GetUserId();
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
+            obj.CircleCount = circleNo;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -330,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IDBRepository<OrderHourPricing> _orderHourPricingRepository,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -343,6 +460,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -361,14 +479,22 @@ namespace Avalia.Urdal.API.Controllers
                         var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
 
                         //add to orderoverview
-                        var drainFillObj = await _drainFillRepository.GetSingle(x => x.ChecklistId == newObj.Id);
-                        if (drainFillObj != null && newObj.Order_Id != null)
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
+                        foreach (var drainFillObj in drainFillObjs)
                         {
-                            if (userObj == null)
+                            if (drainFillObj != null && newObj.Order_Id != null)
                             {
-                                userObj = new User();
+                                if (userObj == null)
+                                {
+                                    userObj = new User();
+                                }
+                                // Drain and fill!
+                                var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                                await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
                             }
-                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
@@ -396,13 +522,15 @@ namespace Avalia.Urdal.API.Controllers
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
+                                if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
+                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                    if (uploadedFile != null)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                        newObj.AzureSharePath = uploadedFile.AzurePath;
+                                        await _dBRepository.Update(newObj);
+                                    }
                                 }
                             }
                             else
@@ -410,10 +538,8 @@ namespace Avalia.Urdal.API.Controllers
                                 throw new Exception("No report file is found!");
                             }
                         }
-
                     }
                 }
-
                 return newObj;
             }
             else
@@ -421,7 +547,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
@@ -460,24 +585,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private string GeneratePdfReport(HtmlContentModel contentModel)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
-            string filePath = tempDir + fileNameWrapper + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
         }
     }
 }

@@ -1,10 +1,11 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -16,41 +17,64 @@ namespace Avalia.Urdal.API.Services
     public class OfferOrderOverviewService : IOfferOrderOverviewService
     {
         private readonly IConfiguration _configuration;
-        private readonly IDBRepository<Offer> _ordersRepository;
+        private readonly IDBRepository<Offer> _offersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
-        private readonly IDBRepository<OfferOrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
+        private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentRepository;
+        private readonly IDBRepository<ProductPackage> _productPackagesRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
+        private readonly IAuthServices _authServices;
+
         public OfferOrderOverviewService(
             IConfiguration configuration,
-            IDBRepository<Offer> ordersRepository,
+            IDBRepository<Offer> offersRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<User> usersRepository,
-            IDBRepository<OfferOrderOverview> orderOverviewRepository,
+            IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
-            IDBRepository<Currency> currencyRepository)
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository,
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<ProductPackage> productPackagesRepository,
+            IDBRepository<OfferHourPricing> offerHourPricingRepository,
+            IAuthServices authServices)
         {
             _configuration = configuration;
-            _ordersRepository = ordersRepository;
+            _offersRepository = offersRepository;
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
-            _orderOverviewRepository = orderOverviewRepository;
+            _offerOrderOverviewRepository = offerOrderOverviewRepository;
             _productTaxRepository = productTaxRepository;
             _unitsRepository = unitsRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
             _offerProductsRepository = offerProductsRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _currencyRepository = currencyRepository;
+            _customerSaleTypesRepository = customerSaleTypesRepository;
+            _productOfferAttachmentRepository = productOfferAttachmentRepository;
+            _offerAttachmentRepository = offerAttachmentRepository;
+            _productSupplierRepository = productSupplierRepository;
+            _offerHourPricingRepository = offerHourPricingRepository;
+
+            _productPackagesRepository = productPackagesRepository;
+            _authServices = authServices;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -68,14 +92,52 @@ namespace Avalia.Urdal.API.Services
             throw new NotImplementedException();
         }
 
-        public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts)
+        private async Task autoAddProductAttachmentsAsOfferAttachments(int offerId, List<int> productIds)
         {
-            if (orderProducts != null && orderProducts.Count > 0)
+            if (productIds != null && productIds.Any())
             {
+                var productAttachments = await _productOfferAttachmentRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+                if (productAttachments != null && productAttachments.Any())
+                {
+                    var existingAttachments = await _offerAttachmentRepository.GetMultiple(x => x.Offer_Id == offerId);
+                    foreach (var item in productAttachments)
+                    {
+                        var attachmentExists = existingAttachments.FirstOrDefault(x => x.FilePath == item.FileStorageReference);
+                        if (attachmentExists == null)
+                        {
+                            OfferAttachmentFile invoiceAttachment = new OfferAttachmentFile();
+                            invoiceAttachment.Offer_Id = offerId;
+                            invoiceAttachment.FileName = item.FileName;
+                            invoiceAttachment.FilePath = item.FileStorageReference;
+                            invoiceAttachment = await _offerAttachmentRepository.Add(invoiceAttachment);
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false)
+        {
+            if (orderProducts != null && orderProducts.Any())
+            {
+                var orderProductIds = orderProducts.Select(x => x.ProductId ?? 0).Where(x => x > 0).ToList();
+
                 int offerId = orderProducts.FirstOrDefault().OrderId;
-                var offerObj = await _ordersRepository.GetById(offerId);
-                var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+                var offerObj = await _offersRepository.GetById(offerId);
+                CustomerSaleType customerSaleTypeObj = null;
+                if (offerObj != null && offerObj.Customer_Id != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(offerObj.Customer_Id ?? 0);
+                    if (customerObj != null && customerObj.SaleTypeId != null && customerObj.SaleTypeId > 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerObj.SaleTypeId ?? 0);
+                    }
+                }
+
+                var item = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 var orderOverviews = item.ToList();
+
+                var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
                 // Get currency exchange rate & apply the calculation!
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
@@ -87,105 +149,710 @@ namespace Avalia.Urdal.API.Services
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
                 }
 
+                var fixedSalePriceItems = await _offerHourPricingRepository.GetMultiple(x => x.OfferId == offerId);
+
                 foreach (var orderProduct in orderProducts)
                 {
-                    OfferOrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-                    if (orderOverview == null)
+                    if (orderProduct.IsPackage)
                     {
-                        orderOverview = new OfferOrderOverview();
-                    }
-                    orderOverview.Offer_Id = orderProduct.OrderId;
-                    orderOverview.Entry_Id = orderProduct.Id;
-                    orderOverview.VismaBusiness_Id = orderProduct.VismaBusiness_Id;
-                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
-                    // decimal productTax = 0;
-                    if (productObj != null)
-                    {
-                        orderOverview.Product_Id = productObj.Id;
-                        orderOverview.Is_Rate = productObj.Is_Rate;
-                        orderOverview.Number = productObj.Number;
-                        orderOverview.Description = productObj.Name;
-
-                        if (string.IsNullOrEmpty(orderProduct.Product_Text))
+                        // this is used when a package is added from package!
+                        if (orderProduct.MainPackageId != null && orderProduct.MainPackageId != 0)
                         {
-                            orderOverview.Description = productObj.Name;
+                            var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.MainPackageId);
+                            var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
+                            if (parentRow != null)
+                            {
+                                int paddingIndex = (parentRow.PaddingIndex ?? 0) + 1;
+                                if (paddingIndex == 1 && offerObj.IsFixedPriceOffer == true)
+                                {
+                                    paddingIndex++; // by default all the content will be included inside the fixedpricerow!
+                                }
+                                OrderIndexReference orderIndexObj = new OrderIndexReference();
+                                orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                orderIndexObj.order_index++;
+                                await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, defaultUnit, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+
+                                currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
+                                // Update parent package prices
+                                if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                                {
+                                    var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
+                                    if (parentPackage != null)
+                                    {
+                                        await _offerOrderOverviewRepository.Update(parentPackage);
+                                    }
+                                }
+
+                                var allOverviewRecords = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+                                // update order index for rest of the rows!
+                                await updateOrderIndexWhenContentAdded(parentRow, allOverviewRecords.ToList());
+                            }
                         }
                         else
                         {
-                            orderOverview.Description = orderProduct.Product_Text;
-                        }
-
-                        // productTax = productObj.Tax ?? 0;
-
-                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                        if (unitObj != null)
-                        {
-                            orderOverview.Unit_Id = unitObj.Id;
-                        }
-
-                        orderOverview.Vat = productObj.VATId;
-
-                        if (orderOverview.Vat == null)
-                        {
-                            orderOverview.Vat = 25;
+                            OrderIndexReference orderIndexObj = new OrderIndexReference();
+                            // adding a package!
+                            await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, offerObj, defaultUnit, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, 0, orderIndexObj);
                         }
                     }
                     else
                     {
-                        orderOverview.Description = orderProduct.Product_Text;
-                        var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                        orderOverview.Unit_Id = productUnitId;
-                        orderOverview.Vat = 25;
+                        if (orderProduct.PackageId != null && orderProduct.PackageId != 0)
+                        {
+                            var oneOfTheRowsForPaddingIdx = await _offerOrderOverviewRepository.GetSingle(x => x.PackageId == (int)orderProduct.PackageId);
+                            if (oneOfTheRowsForPaddingIdx != null)
+                            {
+                                orderProduct.PaddingIndex = oneOfTheRowsForPaddingIdx.PaddingIndex;
+                            }
+
+                            var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.PackageId);
+                            var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
+
+                            int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                            orderIndex = orderIndex + 1;
+                            orderProduct.OrderIndex = orderIndex;
+                            var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
+                            if (newProduct != null)
+                            {
+                                currentPackageChildren.Add(newProduct);
+                            }
+                            // calculate total prices for the package!
+                            if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                            {
+                                var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
+                                if (parentPackage != null)
+                                {
+                                    await _offerOrderOverviewRepository.Update(parentPackage);
+                                }
+                            }
+
+                            var allOverviewRecords = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+                            // update order index for rest of the rows!
+                            await updateOrderIndexWhenContentAdded(parentRow, allOverviewRecords.ToList());
+                        }
+                        else
+                        {
+                            await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
+                        }
                     }
-
-                    orderOverview.Comments = orderProduct.Comments;
-                    orderOverview.Qty = (decimal)orderProduct.Qty;
-                    orderOverview.Entered_Qty = orderOverview.Qty;
-                    orderOverview.To_Invoice = (decimal)orderProduct.Qty;
-                    orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
-                    orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-                    orderOverview.Discount = orderProduct.Discount ?? 0;
-                    orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
-                    //if it is not a rate then set discount #8869
-                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                    //{
-                    //    var customerObj = await getInvoiceCustomer(orderOverview.Offer_Id);
-                    //    if (customerObj.Supply_Discount_Rate != null)
-                    //    {
-                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                    //    }
-                    //}
-
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
-                    orderOverview.Created_On = orderProduct.DateUsed;
-                    orderOverview.Created_By = orderProduct.UserId;
-                    orderOverview.Modified_On = DateTime.Now;
-                    orderOverview.Modified_By = orderProduct.UserId;
-                    if (orderOverview.Id == 0)
-                    {
-                        orderOverview.Order_Index = Int32.MaxValue;
-                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
-
-                        //set order
-                        await SetOrderIndexForNewRows(orderOverview);
-                        orderOverviews.Add(orderOverview);
-                    }
-                    else
-                    {
-                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
-                    }
-
-                    //9/5/23 commenting this out since no one wants this anymore
-                    //if (productTax > 0)
-                    //{
-                    //    //add productTaxRow
-                    //   // await addOrUpdateProductTaxRow(orderOverview, productTax);
-                    //}
                 }
+
+                await autoAddProductAttachmentsAsOfferAttachments(offerId, orderProductIds);
+
                 //set order index
                 //SetOrderIndex(orderOverviews);
+
+                //if (isOfferUpdated)
+                //{
+                //    offerObj = await _offersRepository.Update(offerObj);
+                //}
+
+                if (offerObj.IsFixedPriceOffer == true)
+                {
+                    // Move all the products to fixedprice row!
+                    await AddAllRowsToFixedPriceRow(orderOverviews.ToList());
+                }
             }
+        }
+
+        private async Task updateOrderIndexWhenContentAdded(OfferOrderOverview parentRow, List<OfferOrderOverview> orderOverviews)
+        {
+            List<OfferOrderOverview> getChildRecords = new List<OfferOrderOverview>();
+            allChildrenForParent(orderOverviews.ToList(), parentRow, getChildRecords);
+
+            int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+            if (packageMaxIndex != -1)
+            {
+                var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
+                if (packageItemIds != null)
+                {
+                    packageItemIds.Add(parentRow.Id);
+                    var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
+                    foreach (var item in listToBeUpdated)
+                    {
+                        packageMaxIndex++;
+                        item.Order_Index = packageMaxIndex;
+                        await _offerOrderOverviewRepository.Update(item);
+                    }
+                }
+            }
+        }
+
+        public async Task AddAllRowsToFixedPriceRow(List<OfferOrderOverview> allOrderOverviews)
+        {
+            var listOfRows = new List<OfferOrderOverview>();
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+            if (fixedPriceRow != null)
+            {
+                if (allOrderOverviews.Any())
+                {
+                    allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
+                    OrderIndexReference count = new OrderIndexReference() { order_index = 1 };
+                    List<int> alreadySetIds = new List<int>();
+                    foreach (var item in allOrderOverviews)
+                    {
+                        if (!alreadySetIds.Contains(item.Id))
+                        {
+                            if (item.IsFixedPriceRow == true)
+                            {
+                                item.Order_Index = count.order_index;
+                            }
+                            else if (item.AddToFixedPriceRow == true)
+                            {
+                                if (item.IsPackage == true)
+                                {
+                                    item.MainPackageId = fixedPriceRow.Id;
+                                }
+                                else
+                                {
+                                    item.PackageId = fixedPriceRow.Id;
+                                }
+                                item.PaddingIndex = 1;
+                                item.AddToFixedPriceRow = true;
+                                item.Order_Index = count.order_index;
+                                count.order_index++;
+                                await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count, alreadySetIds);
+                            }
+                            else
+                            {
+                                if (item.IsPackage == true)
+                                {
+                                    item.Order_Index = count.order_index;
+                                    count.order_index++;
+                                    await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count, alreadySetIds);
+                                }
+                                else
+                                {
+                                    if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
+                                    {
+                                        item.Order_Index = count.order_index;
+                                    }
+                                    else
+                                    {
+                                        var getParentPackage = allOrderOverviews.Find(x => x.Id == item.PackageId && x.AddToFixedPriceRow == true);
+                                        if (getParentPackage != null)
+                                        {
+                                            item.PaddingIndex = getParentPackage.PaddingIndex + 1;
+                                        }
+                                    }
+                                }
+                            }
+                            count.order_index++;
+                            await _offerOrderOverviewRepository.Update(item);
+                            alreadySetIds.Add(item.Id);
+                        }
+                        listOfRows.Add(item);
+                    }
+
+                    await calculateTotalCostPriceAsync(listOfRows, fixedPriceRow.Id);
+                }
+            }
+        }
+
+        private async Task updateOrderIndexToActualPackageAndContentAsync(List<OfferOrderOverview> allOrderOverviews, int packageId, OrderIndexReference count, List<int> alreadySetIds)
+        {
+            var getContents = new List<OfferOrderOverview>();
+            if (packageId > 0)
+            {
+                var parentPackage = allOrderOverviews.Find(x => x.Id == packageId);
+                getContents = allOrderOverviews.Where(x => (x.MainPackageId > 0 && x.MainPackageId == packageId) || x.PackageId == packageId).ToList();
+                foreach (var item in getContents)
+                {
+                    item.Order_Index = count.order_index;
+                    if (parentPackage != null)
+                    {
+                        item.PaddingIndex = parentPackage.PaddingIndex + 1;
+                    }
+
+                    await _offerOrderOverviewRepository.Update(item);
+
+                    alreadySetIds.Add(item.Id);
+
+                    count.order_index++;
+
+                    if (item.MainPackageId > 0)
+                    {
+                        await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count, alreadySetIds);
+                    }
+                }
+            }
+        }
+
+        private async Task calculateTotalCostPriceAsync(List<OfferOrderOverview> allOrderOverviews, int fixedRowId)
+        {
+            var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
+            if (fixedRowObj != null)
+            {
+                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && x.PackageId == fixedRowId).Sum(x => (x.Qty * x.Net_Price));
+                if (totalCost != null)
+                {
+                    fixedRowObj.Net_Price = totalCost;
+                    fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    await _offerOrderOverviewRepository.Update(fixedRowObj);
+                }
+            }
+        }
+
+        private async Task<OfferOrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Offer offerObj, OfferOrderOverview orderOverview)
+        {
+            if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
+            {
+                var fixedPriceRow = await _offerOrderOverviewRepository.GetSingle(x => x.Offer_Id == offerObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
+                if (fixedPriceRow != null)
+                {
+                    orderOverview.PackageId = fixedPriceRow.Id;
+                }
+            }
+            return orderOverview;
+        }
+
+        private void allChildrenForParent(List<OfferOrderOverview> orderOverviews, OfferOrderOverview parentRow, List<OfferOrderOverview> childRecords)
+        {
+            var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
+            foreach (var child in directChildren)
+            {
+                childRecords.Add(child);
+                if (child.MainPackageId != null)
+                {
+                    allChildrenForParent(orderOverviews, child, childRecords);
+                }
+            }
+            if (!childRecords.Exists(x => x.Id == parentRow.Id))
+            {
+                if (parentRow.MainPackageId != null)
+                {
+                    var subParent = orderOverviews.FirstOrDefault(x => x.Id == parentRow.MainPackageId);
+                    if (subParent != null)
+                    {
+                        childRecords.Add(subParent);
+                        allChildrenForParent(orderOverviews, subParent, childRecords);
+                    }
+                }
+            }
+        }
+
+        private async Task<bool> insertAllPackageContentIntoOrderOverview(OfferProduct orderProduct,
+                                                                        OfferOrderOverview parentRow,
+                                                                        List<OfferOrderOverview> orderOverviews,
+                                                                        Offer offerObj,
+                                                                        ProductUnit defaultUnit,
+                                                                        CustomerSaleType customerSaleType,
+                                                                        IEnumerable<OfferHourPricing> fixedSalePriceItems,
+                                                                        decimal exchangeRate, bool fromVismaLakksSync, int paddingIndex, OrderIndexReference orderIndexObj)
+        {
+            if (orderProduct.IsPackage)
+            {
+                // Insert only the contents of this package!
+                var contentProducts = await _productPackagesRepository.GetMultiple(x => x.PackageId == orderProduct.ProductId);
+
+                if (orderProduct.HasOnlyContent)
+                {
+                    if (contentProducts != null && contentProducts.Count() > 0)
+                    {
+                        foreach (var content in contentProducts)
+                        {
+                            var productObj = await _productsRepository.GetSingle(x => x.Id == content.ProductId);
+
+                            if (productObj != null)
+                            {
+                                OfferProduct contentProduct = new OfferProduct();
+                                contentProduct.OrderId = offerObj.Id;
+                                contentProduct.ProductId = content.ProductId;
+                                contentProduct.IsPackage = productObj.IsPackage;
+                                contentProduct.HasOnlyContent = false;
+                                contentProduct.Qty = content.Qty ?? 0;
+                                contentProduct.Cost = content.UnitCost;
+                                contentProduct.Price = content.SalesPrice;
+                                contentProduct.UserId = _authServices.GetUserId();
+                                contentProduct.AddToFixedPriceRow = offerObj.IsFixedPriceOffer;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
+
+                                if (productObj.IsPackage)
+                                {
+                                    // if it is a package then again, add it's contents!
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, offerObj, defaultUnit, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                }
+                                else
+                                {
+                                    var addedContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                                    if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
+                                    {
+                                        orderOverviews.Add(addedContent);
+                                    }
+                                    else
+                                    {
+                                        int findIndex = orderOverviews.FindIndex(x => x.Id == addedContent.Id);
+                                        if (findIndex != -1)
+                                        {
+                                            orderOverviews[findIndex] = addedContent;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    // Insert all the contents along with package!
+                    if (parentRow == null)
+                    {
+                        orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews) + 1;
+                        orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
+                    }
+                    var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                    addedContent.IsPackage = true;
+                    paddingIndex = paddingIndex + 1;
+                    if (parentRow != null)
+                    {
+                        addedContent.PaddingIndex = paddingIndex - 1;
+                        if (parentRow.Id != 0)
+                        {
+                            addedContent.PackageId = null;
+                            addedContent.MainPackageId = parentRow.Id;
+                        }
+                    }
+                    await _offerOrderOverviewRepository.Update(addedContent);
+                    if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
+                    {
+                        orderOverviews.Add(addedContent);
+                    }
+                    else
+                    {
+                        int findIndex = orderOverviews.FindIndex(x => x.Id == addedContent.Id);
+                        if (findIndex != -1)
+                        {
+                            orderOverviews[findIndex] = addedContent;
+                        }
+                    }
+
+                    if (contentProducts != null && contentProducts.Count() > 0)
+                    {
+                        foreach (var content in contentProducts)
+                        {
+                            var productObj = await _productsRepository.GetSingle(x => x.Id == content.ProductId);
+                            if (productObj != null)
+                            {
+                                orderIndexObj.order_index++;
+                                OfferProduct contentProduct = new OfferProduct();
+                                contentProduct.Id = 0;
+                                contentProduct.IsPackage = productObj.IsPackage;
+                                contentProduct.OrderId = offerObj.Id;
+                                contentProduct.ProductId = content.ProductId;
+                                contentProduct.IsPackage = productObj.IsPackage;
+                                contentProduct.HasOnlyContent = false;
+                                contentProduct.Qty = content.Qty ?? 0;
+                                contentProduct.Cost = content.UnitCost;
+                                contentProduct.Price = content.SalesPrice;
+                                contentProduct.UserId = _authServices.GetUserId();
+                                contentProduct.OrderIndex = orderIndexObj.order_index;
+
+                                contentProduct = await getProductEarningAndDiscount(contentProduct);
+
+                                if (productObj.IsPackage)
+                                {
+                                    // if it is a package then again, add it's contents!
+                                    await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, offerObj, defaultUnit, customerSaleType, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
+                                }
+                                else
+                                {
+                                    var addedChildContent = await constructProductFromOfferOverview(orderOverviews, contentProduct, offerObj, defaultUnit, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
+                                    addedChildContent.PaddingIndex = paddingIndex;
+                                    addedChildContent.PackageId = addedContent.Id;
+
+                                    await _offerOrderOverviewRepository.Update(addedChildContent);
+                                    if (!orderOverviews.Exists(x => x.Id == addedChildContent.Id))
+                                    {
+                                        orderOverviews.Add(addedChildContent);
+                                    }
+                                    else
+                                    {
+                                        int findIndex = orderOverviews.FindIndex(x => x.Id == addedChildContent.Id);
+                                        if (findIndex != -1)
+                                        {
+                                            orderOverviews[findIndex] = addedChildContent;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Update parent package prices
+                        var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == addedContent.Id) || (x.MainPackageId != null && x.MainPackageId == addedContent.Id)).ToList();
+                        if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                        {
+                            var parentPackage = calculateParentPackageRow(addedContent, currentPackageChildren, exchangeRate);
+                            if (parentPackage != null)
+                            {
+                                parentPackage = await _offerOrderOverviewRepository.Update(parentPackage);
+                                int findIndex = orderOverviews.FindIndex(x => x.Id == parentPackage.Id);
+                                if (findIndex != -1)
+                                {
+                                    orderOverviews[findIndex] = parentPackage;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private int getLastOrderIndexOnThisPackage(int offerId, List<OfferOrderOverview> orderOverviews)
+        {
+            var lastOrderRow = orderOverviews.Where(x => x.Offer_Id == offerId).OrderByDescending(x => x.Order_Index).FirstOrDefault();
+            int orderIndex = 0;
+            if (lastOrderRow != null)
+            {
+                orderIndex = (lastOrderRow.Order_Index ?? 0);
+            }
+            return orderIndex;
+        }
+
+        private OfferOrderOverview calculateParentPackageRow(OfferOrderOverview parentPackage, List<OfferOrderOverview> allChildren, decimal exchangeRate)
+        {
+            decimal? parentQty = parentPackage.Qty;
+            if (allChildren != null && allChildren.Count > 0)
+            {
+                decimal? costPrice = 0;
+                decimal? salesPrice = 0;
+                foreach (var childItem in allChildren)
+                {
+                    if (childItem.OriginalQty == null && childItem.Qty != null) childItem.OriginalQty = childItem.Qty;
+                    costPrice += childItem.Qty * childItem.Net_Price;
+                    var salePriceValuePerRow = (childItem.Qty * childItem.Base_Price);
+                    if (childItem.Earning_Percentage != null && childItem.Earning_Percentage != 0)
+                    {
+                        var earningValue = (salePriceValuePerRow * childItem.Earning_Percentage) / 100;
+                        salePriceValuePerRow = salePriceValuePerRow + earningValue;
+                    }
+                    if (childItem.Discount != null && childItem.Discount != 0)
+                    {
+                        var discountPrice = salePriceValuePerRow;
+                        var discountedValue = (discountPrice * childItem.Discount) / 100;
+                        salesPrice += discountPrice - discountedValue;
+                    }
+                    else
+                    {
+                        salesPrice += salePriceValuePerRow;
+                    }
+                }
+                costPrice = (costPrice / parentQty);
+                salesPrice = (salesPrice / parentQty);
+
+                parentPackage.Net_Price = costPrice;
+                parentPackage.Base_Price = salesPrice;
+
+                parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
+            }
+            return parentPackage;
+        }
+
+        private async Task<OfferOrderOverview> constructProductFromOfferOverview(List<OfferOrderOverview> orderOverviews,
+            OfferProduct orderProduct, Offer offerObj,
+            ProductUnit defaultUnit,
+            decimal exchangeRate,
+            CustomerSaleType customerSaleTypeObj,
+            IEnumerable<OfferHourPricing> fixedSalePriceItems,
+            bool fromVismaLakksSync,
+            bool skipOrderProduct)
+        {
+            OfferOrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            bool isProductAddedNewlyToOverview = false;
+            if (skipOrderProduct || orderOverview == null)
+            {
+                orderOverview = new OfferOrderOverview();
+                if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
+                {
+                    var productAlreadyExists = orderOverviews.FirstOrDefault(x => x.Product_Id == orderProduct.ProductId && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    if (productAlreadyExists == null)
+                    {
+                        isProductAddedNewlyToOverview = true;
+                    }
+                }
+            }
+            orderOverview.Offer_Id = orderProduct.OrderId;
+            orderOverview.Entry_Id = orderProduct.Id;
+            orderOverview.VismaBusiness_Id = orderProduct.VismaBusiness_Id;
+            orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+            orderOverview.PackageId = orderProduct.PackageId;
+            orderOverview.PaddingIndex = orderProduct.PaddingIndex;
+            orderOverview.SupplierId = orderProduct.Supplier_Id;
+
+            orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
+            orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
+
+            var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
+            // decimal productTax = 0;
+            if (productObj != null)
+            {
+                orderOverview.Product_Id = productObj.Id;
+                orderOverview.Is_Rate = productObj.Is_Rate;
+                orderOverview.Number = productObj.Number;
+                orderOverview.Description = productObj.Name;
+
+                if (string.IsNullOrEmpty(orderProduct.Product_Text))
+                {
+                    orderOverview.Description = productObj.Name;
+                }
+                else
+                {
+                    orderOverview.Description = orderProduct.Product_Text;
+                }
+
+                if (isProductAddedNewlyToOverview && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                {
+                    offerObj.StandardOrderText = string.IsNullOrEmpty(offerObj.StandardOrderText) ? productObj.StandardOfferText : (offerObj.StandardOrderText + "<br>" + productObj.StandardOfferText);
+                }
+
+                // productTax = productObj.Tax ?? 0;
+
+                var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                if (unitObj != null)
+                {
+                    orderOverview.Unit_Id = unitObj.Id;
+                }
+
+                orderOverview.Vat = productObj.VATId;
+
+                if (orderOverview.Vat == null)
+                {
+                    orderOverview.Vat = 25;
+                }
+
+                if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
+                {
+                    orderOverview.ProductGroupId = productObj.Group_Id;
+                }
+                // set main supplier in the order overview!
+                var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
+                if (mainSupplier != null && (orderOverview.SupplierId == null || orderOverview.SupplierId == 0))
+                {
+                    orderOverview.SupplierId = mainSupplier.SupplierId;
+                }
+            }
+            else
+            {
+                orderOverview.Description = orderProduct.Product_Text;
+                // var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
+                if (defaultUnit != null)
+                {
+                    orderOverview.Unit_Id = defaultUnit.Id;
+                }
+                orderOverview.Vat = 25;
+            }
+
+
+            if (fromVismaLakksSync == true)
+            {
+                orderOverview.Vat = orderProduct.Vat ?? 0;
+            }
+
+            orderOverview.Comments = orderProduct.Comments;
+            orderOverview.Qty = orderProduct.Qty;
+            orderOverview.Entered_Qty = orderOverview.Qty;
+            orderOverview.To_Invoice = orderProduct.Qty;
+            orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
+            orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+            orderOverview.Discount = orderProduct.Discount ?? 0;
+            orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
+            orderOverview.CostEarning_Percentage = orderProduct.CostEarning_Percentage ?? 0;
+
+            //calcuate the sale price with cost margin
+            orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+            if (orderProduct.ProductId != 0 && (offerObj.HasFixedPrice != null && offerObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+            {
+                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                if (orderHourPricing != null)
+                {
+                    orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _offerProductsRepository.Update(orderProduct);
+                }
+            }
+
+
+            //orderride the values by customer sale type
+            if (customerSaleTypeObj != null)
+            {
+                if (customerSaleTypeObj.DefaultVatValue != null)
+                {
+                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                    // orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                }
+                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                {
+                    orderOverview.Base_Price = orderOverview.Net_Price;
+
+                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                    orderOverview.Discount = 0;
+                    orderOverview.CostEarning_Percentage = 0;
+
+                    orderProduct.Discount = 0;
+                    orderProduct.CostEarning_Percentage = 0;
+                    await _offerProductsRepository.Update(orderProduct);
+                }
+            }
+
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+            //if it is not a rate then set discount #8869
+            //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+            //{
+            //    var customerObj = await getInvoiceCustomer(orderOverview.Offer_Id);
+            //    if (customerObj.Supply_Discount_Rate != null)
+            //    {
+            //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+            //    }
+            //}
+
+            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = orderProduct.UserId;
+            orderOverview.Modified_On = DateTime.Now;
+            orderOverview.Modified_By = orderProduct.UserId;
+            if (orderOverview.Id == 0)
+            {
+                orderOverview.Order_Index = Int32.MaxValue;
+                if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
+                {
+                    orderOverview.Order_Index = orderProduct.OrderIndex;
+                }
+
+                //check and add the line under fixed price row
+                await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(offerObj, orderOverview);
+
+                orderOverview = await _offerOrderOverviewRepository.Add(orderOverview);
+
+                if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
+                {
+                    //set order
+                    await SetOrderIndexForNewRows(orderOverview);
+                }
+                orderOverviews.Add(orderOverview);
+            }
+            else
+            {
+                orderOverview = await _offerOrderOverviewRepository.Update(orderOverview);
+            }
+
+            //9/5/23 commenting this out since no one wants this anymore
+            //if (productTax > 0)
+            //{
+            //    //add productTaxRow
+            //   // await addOrUpdateProductTaxRow(orderOverview, productTax);
+            //}
+            return orderOverview;
         }
 
         public OfferOrderOverview DoAllSummingForOrderOverview(OfferOrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
@@ -221,11 +888,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
             {
-                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                salePrice = salePrice + Math.Round(((salePrice * (decimal)orderOverview.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
             }
+
+            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+            
             var sumIncVat = sumExVat * (1 + vat);
             var sumVat = sumExVat * vat;
             orderOverview.Sum_Ex_Vat = sumExVat;
@@ -245,88 +914,165 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
-        private async Task<Customer> getInvoiceCustomer(int offer_id)
+        public decimal? DoSalePriceCalculationWithCostMargin(OfferOrderOverview orderOverview)
         {
-            var order = await _ordersRepository.GetById(offer_id);
-            if (order == null)
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            ////calculate saleprice with costprice earning if exists
+            if (orderOverview.CostEarning_Percentage == null)
             {
-                order = new Offer();
+                orderOverview.CostEarning_Percentage = 0;
             }
-            var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
-            if (customerObj != null)
+            if (orderOverview.CostEarning_Percentage != null && orderOverview.CostEarning_Percentage > 0)
             {
-                if (customerObj.Company_Id != null)
+                //if the costearning is available, calculate the earning and set to sale price
+                orderOverview.Base_Price = costPrice + Math.Round(((costPrice * (orderOverview.CostEarning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+            }
+            return orderOverview.Base_Price;
+        }
+
+        public decimal? GetCostMarginFromCostAndSalePrice(OfferOrderOverview orderOverview)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
+            {
+                decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
+                orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return orderOverview.CostEarning_Percentage;
+        }
+
+        //private async Task<Customer> getInvoiceCustomer(int offer_id)
+        //{
+        //    var order = await _offersRepository.GetById(offer_id);
+        //    if (order == null)
+        //    {
+        //        order = new Offer();
+        //    }
+        //    var customerObj = await _customersRepository.GetById(order.Customer_Id ?? 0);
+        //    if (customerObj != null)
+        //    {
+        //        if (customerObj.Company_Id != null)
+        //        {
+        //            customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+        //        }
+        //    }
+        //    if (customerObj == null)
+        //    {
+        //        customerObj = new Customer();
+        //    }
+        //    return customerObj;
+        //}
+        //private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
+        //{
+        //    var obj = await _offerOrderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
+        //    if (obj == null)
+        //    {
+        //        obj = new OfferOrderOverview();
+        //        obj.Description = "Statlig kuldemedieavgift";
+        //    }
+        //    obj.Offer_Id = orderOverview.Offer_Id;
+        //    obj.Entry_Id = orderOverview.Entry_Id;
+        //    obj.Entry_Type = orderOverview.Entry_Type;
+        //    obj.IsTaxRow = true;
+        //    obj.RelatedTaxProductRowId = orderOverview.Id;
+        //    obj.Qty = orderOverview.Qty;
+
+        //    obj.Entered_Qty = orderOverview.Qty;
+        //    obj.To_Invoice = (decimal)orderOverview.Qty;
+        //    obj.Net_Price = tax;
+        //    obj.Base_Price = tax;
+        //    obj.Discount = orderOverview.Discount;
+        //    obj.Earning_Percentage = orderOverview.Earning_Percentage;
+        //    obj.Cost = obj.Qty * obj.Net_Price;
+
+        //    decimal salePrice = obj.Base_Price ?? 0;
+        //    decimal qty = obj.Qty ?? 0;
+        //    obj.Vat = 0;
+        //    decimal vat = obj.Vat ?? 0;
+        //    if (vat != 0)
+        //    {
+        //        vat = vat / 100;
+        //    }
+
+        //    //new calculation from front-end logic
+
+        //    if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
+        //    {
+        //        salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
+        //    }
+        //    var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+        //    var sumIncVat = sumExVat * (1 + vat);
+        //    obj.Sum_Ex_Vat = sumExVat;
+        //    obj.Price = sumIncVat;
+        //    obj.DB = 0;
+        //    obj.DG = 0;
+        //    obj.Created_On = orderOverview.Created_On;
+        //    obj.Created_By = orderOverview.Created_By;
+        //    obj.Modified_On = orderOverview.Modified_On;
+        //    obj.Modified_By = orderOverview.Modified_By;
+        //    if (obj.Id == 0)
+        //    {
+        //        await _offerOrderOverviewRepository.Add(obj);
+        //    }
+        //    else
+        //    {
+        //        await _offerOrderOverviewRepository.Update(obj);
+        //    }
+        //}
+
+        public async Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones)
+        {
+            var result = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offer_id);
+            if (zones != null && zones.Any())
+            {
+                bool noZone = zones.Any(x => x == Constants.OFFER_FILTER_NO_ZONE);
+                if (noZone)
+                { 
+                    result = result.Where(x => zones.Contains(x.ZoneValue) || string.IsNullOrEmpty(x.ZoneValue));
+                }
+                else
                 {
-                    customerObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+                    result = result.Where(x => zones.Contains(x.ZoneValue));
                 }
             }
-            if (customerObj == null)
-            {
-                customerObj = new Customer();
-            }
-            return customerObj;
-        }
-        private async Task addOrUpdateProductTaxRow(OfferOrderOverview orderOverview, decimal tax)
-        {
-            var obj = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == orderOverview.Id);
-            if (obj == null)
-            {
-                obj = new OfferOrderOverview();
-                obj.Description = "Statlig kuldemedieavgift";
-            }
-            obj.Offer_Id = orderOverview.Offer_Id;
-            obj.Entry_Id = orderOverview.Entry_Id;
-            obj.Entry_Type = orderOverview.Entry_Type;
-            obj.IsTaxRow = true;
-            obj.RelatedTaxProductRowId = orderOverview.Id;
-            obj.Qty = orderOverview.Qty;
 
-            obj.Entered_Qty = orderOverview.Qty;
-            obj.To_Invoice = (decimal)orderOverview.Qty;
-            obj.Net_Price = tax;
-            obj.Base_Price = tax;
-            obj.Discount = orderOverview.Discount;
-            obj.Earning_Percentage = orderOverview.Earning_Percentage;
-            obj.Cost = obj.Qty * obj.Net_Price;
+            List<OfferOverviewModel> models = new List<OfferOverviewModel>();
+            
+            //var productIds = await _productsRepository.GetMultiple();
+            if (result != null)
+            {
+                var allUnits = await _unitsRepository.GetAll();
+                var productIds = result.Select(x => x.Product_Id);
+                var products = new List<Product>();
+                if (productIds != null)
+                {
+                    var list = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    products = list.ToList();
+                }
+                foreach (var item in result)
+                {
+                    OfferOverviewModel offerOverview = new OfferOverviewModel();
+                    var overview = JsonConvert.SerializeObject(item);
+                    offerOverview = JsonConvert.DeserializeObject<OfferOverviewModel>(overview);
 
-            decimal salePrice = obj.Base_Price ?? 0;
-            decimal qty = obj.Qty ?? 0;
-            obj.Vat = 0;
-            decimal vat = obj.Vat ?? 0;
-            if (vat != 0)
-            {
-                vat = vat / 100;
+                    if (offerOverview.Product_Id != null && offerOverview.Product_Id > 0)
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == offerOverview.Product_Id);
+                        if (productObj != null)
+                        {
+                            offerOverview.IsOpenStructure = productObj.OpenStructure ?? false;
+                        }
+                    }
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                    if (unitObj != null)
+                    {
+                        offerOverview.UnitName = unitObj.Name;
+                    }
+                    models.Add(offerOverview);
+                }
             }
-
-            //new calculation from front-end logic
-            var sumExVat = qty * salePrice * (1 - obj.Discount / 100);
-            if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
-            {
-                sumExVat = sumExVat + ((sumExVat * obj.Earning_Percentage) / 100);
-            }
-            var sumIncVat = sumExVat * (1 + vat);
-            obj.Sum_Ex_Vat = sumExVat;
-            obj.Price = sumIncVat;
-            obj.DB = 0;
-            obj.DG = 0;
-            obj.Created_On = orderOverview.Created_On;
-            obj.Created_By = orderOverview.Created_By;
-            obj.Modified_On = orderOverview.Modified_On;
-            obj.Modified_By = orderOverview.Modified_By;
-            if (obj.Id == 0)
-            {
-                await _orderOverviewRepository.Add(obj);
-            }
-            else
-            {
-                await _orderOverviewRepository.Update(obj);
-            }
-        }
-
-        public async Task<IEnumerable<OfferOrderOverview>> GetOverView(int offer_id)
-        {
-            var result = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            return result.OrderBy(x => x.Order_Index).ToList();
+            return models.OrderBy(x => x.Order_Index).ToList();
         }
 
         public bool ImportFromEHFXml(int orderId, string filePath, int userId)
@@ -336,7 +1082,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SetOrderIndexForNewRows(OfferOrderOverview item)
         {
-            var orderRecord = await _orderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Offer_Id == item.Offer_Id);
+            var orderRecord = await _offerOrderOverviewRepository.GetMultiple(x => x.Id != item.Id && x.Offer_Id == item.Offer_Id);
             var records = orderRecord.OrderBy(x => x.Order_Index).ToList();
 
             if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE)
@@ -424,7 +1170,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var record in records)
             {
                 record.Order_Index = orderIndex;
-                await _orderOverviewRepository.Update(record);
+                await _offerOrderOverviewRepository.Update(record);
                 orderIndex++;
             }
         }
@@ -432,7 +1178,7 @@ namespace Avalia.Urdal.API.Services
         public async Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId)
         {
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
-            var orderObj = await _ordersRepository.GetById(offerId);
+            var orderObj = await _offersRepository.GetById(offerId);
             var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
 
             if (equipmentProducts != null && equipmentProducts.Count() > 0)
@@ -484,18 +1230,18 @@ namespace Avalia.Urdal.API.Services
                     var orderEarningAndDiscounts = await _offerEarningAndDiscountRepository.GetMultiple(x => x.OfferId == orderProduct.OrderId
                                                                                                         && x.ModuleType == Constants.PRODUCT);
 
-                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                     var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
 
                     orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
-                    if (orderEarningAndDiscounts.Count() > 0
+                    if (orderEarningAndDiscounts.Any()
                         || earningWithoutGroupSelected != null
                         || discountWithoutGroupSelected != null)
                     {
-                        var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                        var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.PRICING_MARGIN);
                         bool isOfferEarningSet = false;
                         try
                         {

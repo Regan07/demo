@@ -1,10 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -16,14 +18,20 @@ namespace Avalia.Urdal.API.Controllers
     public class RentalApprovalsController : ControllerBase
     {
         private readonly IDBRepository<OrderRentalApproval> _dBRepository;
-        public RentalApprovalsController(IDBRepository<OrderRentalApproval> dBRepository)
+        private readonly IDBRepository<OrderRentalEquipment> _orderEquipmentRentalRepository;
+        private readonly IDBRepository<RentalApprovalAttachment_File> _attachmentRepository;
+        public RentalApprovalsController(IDBRepository<OrderRentalApproval> dBRepository,
+            IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepository,
+            IDBRepository<RentalApprovalAttachment_File> attachmentRepository)
         {
             _dBRepository = dBRepository;
+            _attachmentRepository = attachmentRepository;
+            _orderEquipmentRentalRepository = orderEquipmentRentalRepository;
         }
 
         [HttpPost]
         [Route("set_as_approved")]
-        public async Task<ActionResult<bool>> GetCustomerInvoice([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> SetAsApproved([FromBody] List<int> ids)
         {
             if (ids == null) return false;
             var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
@@ -33,6 +41,105 @@ namespace Avalia.Urdal.API.Controllers
                 await _dBRepository.Update(rentalApproval);
             }
             return true;
+        }
+
+        [HttpPost]
+        [Route("set_as_approved_by_order")]
+        public async Task<ActionResult<bool>> SetAsApprovedByOrder(
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            [FromBody] List<int> order_ids)
+        {
+            if (order_ids == null) return false;
+            var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => order_ids.Contains(x.OrderId));
+            if(rentalEquipments != null && rentalEquipments.Any())
+            {
+                var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
+                var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                foreach (var rentalApproval in allOrderRentalApprovals)
+                {
+                    rentalApproval.IsApproved = true;
+                    await _dBRepository.Update(rentalApproval);
+                }
+            }
+            return true;
+        }
+
+        [HttpGet]
+        [Route("get_rent_approval_attachmentFile")]
+        public async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            int orderId)
+        {
+            List<InvoiceAttachments> rentalApprovalAttachments = new List<InvoiceAttachments>();
+
+            List<int> approvalIds = new List<int>();
+            var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == orderId);
+            if (rentalEquipments != null && rentalEquipments.Any())
+            {
+                var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
+                var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                approvalIds = allOrderRentalApprovals.Select(x => x.Id).ToList();
+            }
+
+            var _datas = await _attachmentRepository.GetMultiple(x => x.RentalApproval_Id != null && approvalIds.Contains(x.RentalApproval_Id ?? 0));
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                rentalApprovalAttachments.Add(new InvoiceAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = (int)item.Position
+                });
+            }
+            return rentalApprovalAttachments;
+        }
+
+        [HttpPost]
+        [Route("rentalapproval_attachments_files")]
+        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(RentalApprovalAttachmentsRequest request)
+        {
+            try
+            {
+                if (request.RentalApprovalAttachments != null)
+                {
+                    await SaveRentalAttachments(request.RentalApprovalAttachments, request.OrderId);
+                }
+
+                return true;
+            }
+            catch
+            {
+
+                return false;
+            }
+        }
+        private async Task SaveRentalAttachments(List<InvoiceAttachments> invoiceAttachments, int orderId)
+        {
+            List<int> approvalIds = new List<int>();
+            var rentalEquipments = await _orderEquipmentRentalRepository.GetMultiple(x => x.OrderId == orderId);
+            if (rentalEquipments != null && rentalEquipments.Any())
+            {
+                var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
+                var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                approvalIds = allOrderRentalApprovals.Select(x => x.Id).ToList();
+            }
+            var rentalApprovalId = approvalIds.FirstOrDefault();//setting this to the very first approval
+
+            await _attachmentRepository.DeleteMultiple(x => x.RentalApproval_Id == rentalApprovalId);
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                await _attachmentRepository.Add(new RentalApprovalAttachment_File
+                {
+                    FileName = item.FileName,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                    RentalApproval_Id = rentalApprovalId,
+                    Position = _position,
+                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                });
+                _position = _position + 1;
+            }
         }
     }
 }

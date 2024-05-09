@@ -23,7 +23,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allSalesAccounts = await _salesAccountRepository.GetAll();
             List<SalesAccount> salesAccounts = new List<SalesAccount>();
-            if (ids != null && ids.Count() > 0)
+            if (ids != null && ids.Any())
             {
                 salesAccounts = allSalesAccounts.Where(x => ids.Contains(x.Id)).ToList();
             }

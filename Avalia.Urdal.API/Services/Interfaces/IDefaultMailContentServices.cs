@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 
@@ -9,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetBodyContent(MailContentGetModel obj);
         Task<string> GetMailSubjectContent(MailContentGetModel obj);
         Task<string> GetSmsBodyContent(MailContentGetModel obj);
+        Task<string> ReplacePlaceHoldersValues(string body, int module, int recordId);
     }
 }

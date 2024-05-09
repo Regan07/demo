@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -113,10 +113,14 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
             newObj = await _dBRepository.Update(newObj);
+
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
             {
                 await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
             }
+
+            await UpdateDefaultListItem(newObj);
+
             return newObj;
         }
 
@@ -127,6 +131,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(contactObj);
+
+                await UpdateDefaultListItem(newObj);
 
                 //sync to tripletex
                 newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
@@ -191,6 +197,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task UpdateDefaultListItem(Contact obj)
+        {
+            if (obj.IsMain == true)
+            {
+                var allRecords = await _dBRepository.GetMultiple(x => x.Customer_Id == obj.Customer_Id && x.IsMain == true);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsMain).ToLower(), false);
+                        await _dBRepository.Update(item, param);
+                    }
+                }
             }
         }
     }

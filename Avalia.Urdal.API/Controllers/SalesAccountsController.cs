@@ -1,9 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -66,7 +67,9 @@ namespace Avalia.Urdal.API.Controllers
             var allAccounts = await _commonManipulations.GetAll();
             if (allAccounts.Where(x => x.AccountNumber == obj.AccountNumber).Count() <= 0)
             {
-                return await _commonManipulations.Add(obj);
+                var newObj = await _commonManipulations.Add(obj);
+                await UpdateDefaultListItem(newObj);
+                return newObj;
             }
             else
             {
@@ -89,7 +92,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    return await _commonManipulations.Update(obj, parameters);
+                    var newObj = await _commonManipulations.Update(obj, parameters);
+                    await UpdateDefaultListItem(newObj);
+                    return newObj;
                 }
             }
             else
@@ -168,6 +173,22 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+        private async Task UpdateDefaultListItem(SalesAccount obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
             }
         }
     }

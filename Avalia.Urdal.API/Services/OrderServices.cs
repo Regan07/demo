@@ -1,11 +1,14 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -14,85 +17,220 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
     public class OrderServices : IOrderServices
     {
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
+        private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _logger;
+        private readonly IAuthServices _authServices;
+
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoriesRepository;
         private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<Product> _productsRepository;
-        private readonly ILoggerManager _logger;
-        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetpricessRepository;
-        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
+        private readonly IDBRepository<ResourcePlanning> _resourcePlanningRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
+        private readonly IDBRepository<OrderImage> _orderImageRepo;
+        private readonly IDBRepository<OrderStatusNotification> _orderStatusNotificationRepository;
+        private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBRepository<OrderParticipantStatu> _orderParticipantStatusRepository;
+        private readonly IDBRepository<SmsSetting> _smsSettingRepository;
+
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
+        private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
+        private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
+
+        private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOutlookServices _outlookServices;
+        private readonly IChecklistServices _checklistServices;
+        private readonly IAzureBlobServices _azureBlobServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly ISmsServices _smsServices;
+
+
+        private readonly IMapper _mapper;
+        private int userId = 0;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
 
-        public OrderServices(IDBRepository<Order> ordersRepository,
-            IDBRepository<OrderCategory> orderCategoriesRepository,
-            IDBRepository<OrderType> orderTypesRepository,
-            IDBRepository<Product> productsRepository,
+        public OrderServices(
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IConfiguration configuration,
             ILoggerManager logger,
             IAuthServices authServices,
+
+            IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderCategory> orderCategoriesRepository,
+            IDBRepository<OrderType> orderTypesRepository,
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Contact> contactRepository,
+            IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
-            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderBalance> orderBalanceRepository,
+            IDBRepository<OrderImage> orderImageRepo,
+            IDBRepository<OrderBuilding> orderBuildingsRepository,
+            IDBRepository<ResourcePlanning> resourcePlanningRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
+            IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
+            IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<Translation> translationRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            ICurrencyServices currencyServices)
+            IDBRepository<ProjectStatusList> projectStatusRepo,
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
+            IDBRepository<ProjectFixedPricing> projectFixedPricingRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
+            IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<SmsSetting> smsSettingRepository,
+            ISyncForIntegrations syncForIntegrations,
+            IModuleFolderServices sharePointFolderServices,
+            IOrderOverviewServices orderOverviewServices,
+            ICurrencyServices currencyServices,
+            IDocumentManagementServices documentManagementServices,
+            ISmtpMailboxServices smtpMailboxServices,
+            IChecklistServices checklistServices,
+            IOutlookServices outlookServices,
+            IAzureBlobServices azureBlobServices,
+            INotificationHangfireServices notificationHangfireServices,
+            ISmsServices smsServices,
+
+            IMapper mapper)
         {
-            _usersRepository = usersRepository;
-            _orderCategoriesRepository = orderCategoriesRepository;
-            _orderTypesRepository = orderTypesRepository;
-            _productsRepository = productsRepository;
+            _checklistApiConfiguration = checklistApiConfiguration;
+            _configuration = configuration;
             _logger = logger;
             _authServices = authServices;
-            _ordersRepository = ordersRepository;
-            _customerNetpricessRepository = customerNetpricessRepository;
-            _contactRepository = contactRepository;
+
             _dBProcedureRepository = dBProcedureRepository;
+            _orderCategoriesRepository = orderCategoriesRepository;
+            _orderTypesRepository = orderTypesRepository;
+            _buildingRepository = buildingRepository;
+            _productsRepository = productsRepository;
+            _equipmentRepository = equipmentRepository;
+            _usersRepository = usersRepository;
+            _contactRepository = contactRepository;
+            _customerNetpricessRepository = customerNetpricessRepository;
             _hoursRepository = hoursRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _ordersRepository = ordersRepository;
+            _orderProductRepository = orderProductRepository;
+            _checklistRepository = checklistRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
+            _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _orderBuildingsRepository = orderBuildingsRepository;
+            _resourcePlanningRepository = resourcePlanningRepository;
+            _orderPlanRepository = orderPlanRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderBalanceRepository = orderBalanceRepository;
+            _orderImageRepo = orderImageRepo;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
             _translationRepo = translationRepo;
+            _orderHistoriesRepository = orderHistoriesRepository;
+            _orderParticipantStatusRepository = orderParticipantStatusRepository;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
             _currencyListRepository = currencyListRepository;
+            _orderChecklistRepository = orderChecklistRepository;
+            _projectStatusRepo = projectStatusRepo;
+            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _customerFixedPricingRepository = customerFixedPricingRepository;
+            _projectFixedPricingRepository = projectFixedPricingRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+
+            _buildingHourPricingRepository = buildingHourPricingRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _smsSettingRepository = smsSettingRepository;
+
+            _hourCostMatrixRepository = hourCostMatrixRepository;
+
+            _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
+            _documentManagementServices = documentManagementServices;
+            _sharePointFolderServices = sharePointFolderServices;
+            _smtpMailboxServices = smtpMailboxServices;
+            _orderOverviewServices = orderOverviewServices;
+            _outlookServices = outlookServices;
+            _checklistServices = checklistServices;
+            _azureBlobServices = azureBlobServices;
+            _notificationHangfireServices = notificationHangfireServices;
+            _smsServices = smsServices;
+
+            _mapper = mapper;
+            userId = _authServices.GetUserId();
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -149,6 +287,7 @@ namespace Avalia.Urdal.API.Services
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
+                var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
 
 
                 var projectIds = allProjects.Select(x => x.Id).ToList();
@@ -196,7 +335,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var order in currentOrders)
                     {
                         var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee,
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true, request);
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, hourCostMatrices, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -243,7 +382,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Order_Id);
-                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && x.Main_Order_Id == request.Order_Id);
+
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && hasSubOrders(x.Main_Order_Id, request.Order_Id ?? 0));
                         foreach (var item in _subProjects)
                         {
                             _ids.Add(item.Id);
@@ -289,9 +429,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_By != null && x.Created_By == request.CreatedBy);
                 }
+
+                if (request.Standard_Id != null && request.Standard_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Standard_Id != null && x.Standard_Id == request.Standard_Id).ToList();
+                }
+
+                if (request.DepartmentIds != null && request.DepartmentIds.Count > 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => request.DepartmentIds.Contains(x.DepartmentId ?? 0));
+                }
             }
 
-            if (getAllOrders != null)
+            if (getAllOrders != null && getAllOrders.Any())
             {
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
@@ -303,6 +453,16 @@ namespace Avalia.Urdal.API.Services
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
+                var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+
+                var orderTypes = await _orderTypesRepository.GetAll();
+
+
+                var orderIds = getAllOrders.Select(x => x.Id).ToList();
+                var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+
+                var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id).ToList();
+                var allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
 
                 foreach (var order in getAllOrders)
                 {
@@ -337,7 +497,30 @@ namespace Avalia.Urdal.API.Services
                     reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours,
                                                             getHourCostFromEmployee, allUsers, workTypes,
                                                             allSupplierInvoices, allInvoices,
-                                                            allOrderBalances, false, request);
+                                                            allOrderBalances, hourCostMatrices, false, request);
+
+                    if (order.Type_Id != null && order.Type_Id > 0)
+                    {
+                        var orderTypeObj = orderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
+                        if (orderTypeObj != null)
+                        {
+                            reportItem.OrderTypeName = orderTypeObj.Name;
+                        }
+                    }
+
+                    var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == order.Id);
+                    if (orderEquipments.Any())
+                    {
+                        var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                        var equipments = allEquipments.Where(x => orderEquipmentIds.Contains(x.Id));
+
+                        if (equipments != null && equipments.Any())
+                        {
+                            var equipmentNumbers = equipments.Where(x => !string.IsNullOrEmpty(x.Number)).Select(x => x.Number);
+
+                            reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentNumbers);
+                        }
+                    }
 
                     results.Add(reportItem);
                 }
@@ -345,11 +528,17 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+        private bool hasSubOrders(string mainOrders, int orderId)
+        {
+            var orderList = JsonConvert.DeserializeObject<List<int>>(mainOrders);
+            return orderList.Contains(orderId);
+        }
+
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
                                                             IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
                                                             bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
                                                             IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
-                                                            IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
+                                                            IEnumerable<OrderBalance> allOrderBalances, IEnumerable<HourCostMatrix> hourCostMatrices, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
             decimal unInvoicedExcludingVat = 0;
@@ -359,15 +548,50 @@ namespace Avalia.Urdal.API.Services
 
             if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom && x.Created_On <= request.OrderItemCreatedTo);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
             }
             else if (request.OrderItemCreatedFrom != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
             }
             else if (request.OrderItemCreatedTo != null)
             {
-                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On <= request.OrderItemCreatedTo);
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+            }
+
+            //total invoiced
+            var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
+            }
+
+            if (request.OrderItemInvoicedFrom != null || request.OrderItemInvoicedTo != null)
+            {
+                if (request.OrderItemInvoicedFrom != null && request.OrderItemInvoicedTo != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                }
+                else if (request.OrderItemInvoicedFrom != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom);
+                }
+                else if (request.OrderItemInvoicedTo != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                }
+
+                var inovicedDateFilterRecordIds = invoices.Select(x => x.Id).ToList();
+
+                getOrderOverviews = getOrderOverviews.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0 && inovicedDateFilterRecordIds.Contains(x.Invoice_Id ?? 0));
             }
 
             if (getOrderOverviews != null)
@@ -395,7 +619,23 @@ namespace Avalia.Urdal.API.Services
             reportItem.TotalHours = 0;
 
             List<int> overviewHoursIds = new List<int>();
-            var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+            var getOverviewOrderHours = orderOverviewItems.Where(x => x.Order_Id == order.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+
+
+
+            if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedFrom != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOverviewOrderHours = getOverviewOrderHours.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+            }
+
             if (getOverviewOrderHours != null)
             {
                 foreach (var hour in getOverviewOrderHours)
@@ -413,7 +653,22 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+
+            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id));
+
+            if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date >= request.OrderItemCreatedFrom && x.Start_Date.Value.Date <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedFrom != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderHours = getOrderHours.Where(x => x.Start_Date != null && x.Start_Date.Value.Date <= request.OrderItemCreatedTo);
+            }
+
             if (getOrderHours != null)
             {
                 foreach (var hour in getOrderHours)
@@ -422,28 +677,10 @@ namespace Avalia.Urdal.API.Services
                     reportItem.TotalHours += getHours;
 
                     decimal workTypeCost = 0;
-                    if (order.IsHourlyBased == true)
+                    var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
+                    if (hourCostMartix != null)
                     {
-                        workTypeCost = order.HourCostPrice ?? 0;
-                    }
-                    else
-                    {
-                        if (getHourCostFromEmployee)
-                        {
-                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == (hour.User_Id ?? 0));
-                            if (hourUserObj != null && hourUserObj.Cost_Per_Hour != null)
-                            {
-                                workTypeCost = hourUserObj.Cost_Per_Hour ?? 0;
-                            }
-                        }
-                        else
-                        {
-                            var workTypeObj = workTypes.FirstOrDefault(x => x.Id == (hour.Work_Id ?? 0));
-                            if (workTypeObj != null && workTypeObj.Price != null)
-                            {
-                                workTypeCost = workTypeObj.Price ?? 0;
-                            }
-                        }
+                        workTypeCost = hourCostMartix.CostPrice ?? 0;
                     }
 
                     reportItem.HoursCost += getHours * workTypeCost;
@@ -455,6 +692,7 @@ namespace Avalia.Urdal.API.Services
 
             //calcualte from supplier invoice
             decimal sumOfSupplierInvoices = 0;
+            decimal sumOfUnImportedSupplierInvoices = 0;
             if (!isFromProjectAndDontCalculateSupplierInvCost)
             {
                 var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId != null && x.OrderId == order.Id);
@@ -490,7 +728,12 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+                    var importedSupplierInvoices = supplierInvoices.Where(x => x.IsImported);
+
+                    sumOfSupplierInvoices = importedSupplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+
+                    var unImportedSupplierInvoices = supplierInvoices.Where(x => x.IsImported == false);
+                    sumOfUnImportedSupplierInvoices = unImportedSupplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
                     // orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
                 }
             }
@@ -525,20 +768,7 @@ namespace Avalia.Urdal.API.Services
             actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
             reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
 
-            //total invoiced
-            var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-            if (request.StartDate != null && request.EndDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
-            }
-            else if (request.StartDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
-            }
-            else if (request.EndDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
-            }
+            reportItem.CostOfUnImportedSupplierInvoices = sumOfUnImportedSupplierInvoices;
 
             foreach (var invoice in invoices)
             {
@@ -550,15 +780,20 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
-
+            reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x => (x.KickBack ?? 0));
             return reportItem;
         }
 
-        public string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        public async Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
+            var translations = await _translationRepo.GetAll();
+
+            var orderStatusList = await GetOrderStatusWithTranslationText();
+
+            var lang = _authServices.GetSystemLang();
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -573,49 +808,61 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                                title = "Nummer";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
                                 break;
                             case "customer_name":
-                                title = "Kunde";
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                                 break;
                             case "startdate":
-                                title = "Startdato";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
                                 break;
                             case "status":
-                                title = "Status";
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                                break;
+                            case "ordertypename":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                                break;
+                            case "orderequipmentsnumber":
+                                title = TranslationHelper.GetTextByTranslationKey("message.layout.equipments", lang, translations);
                                 break;
                             case "totalhours":
-                                title = "Timer logget";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursLogged", lang, translations);
                                 break;
                             case "hourscost":
-                                title = "Timekostnad";
-                                break;
-                            case "materialcost":
-                                title = "Materialkostnad";
-                                break;
-                            case "invoiced_excl_vat":
-                                title = "Faktura eks. MVA";
-                                break;
-                            case "invoiced_incl_vat":
-                                title = "Faktura ink. MVA";
-                                break;
-                            case "total_uninvoiced_cost":
-                                title = "Total ufakturert kostnad";
-                                break;
-                            case "uninvoiced_excl_vat":
-                                title = "Total ufakturert pris";
-                                break;
-                            case "total_cost":
-                                title = "Total kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursCost", lang, translations);
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
-                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.actualCostOnlySupplierInvAndHours", lang, translations);
+                                break;
+                            case "materialcost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
+                                break;
+                            case "total_cost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
+                                break;
+                            case "total_uninvoiced_cost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUnInv", lang, translations);
+                                break;
+                            case "invoiced_excl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations);
+                                break;
+                            case "earning":
+                                title = TranslationHelper.GetTextByTranslationKey("message.invoice.earning", lang, translations);
+                                break;
+                            case "invoiced_incl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations);
+                                break;
+                            case "uninvoiced_excl_vat":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations);
+                                break;
+                            case "kickback":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.kickback", lang, translations);
                                 break;
                             case "total_db":
-                                title = "Total DB";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
                             case "createdbyinitial":
-                                title = "Laget av";
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
                         }
 
@@ -646,7 +893,13 @@ namespace Avalia.Urdal.API.Services
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0, orderStatusList);
+                                    break;
+                                case "ordertypename":
+                                    value = item.OrderTypeName;
+                                    break;
+                                case "orderequipmentsnumber":
+                                    value = item.OrderEquipmentsNumber;
                                     break;
                                 case "totalhours":
                                     {
@@ -722,6 +975,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "earning":
+                                    {
+                                        var earning = Math.Round((item.Invoiced_Excl_Vat - item.Total_Cost), 2, MidpointRounding.AwayFromZero);
+                                        if (earning != 0)
+                                        {
+                                            value = earning;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "totalcostonlysupplierinvoiceandhours":
                                     {
                                         var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
@@ -739,6 +1003,17 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedPrice != 0)
                                         {
                                             value = totalUninvoicedPrice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "kickback":
+                                    {
+                                        var totalKickback = Math.Round(item.KickBack, 2, MidpointRounding.AwayFromZero);
+                                        if (totalKickback != 0)
+                                        {
+                                            value = totalKickback;
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
@@ -806,11 +1081,17 @@ namespace Avalia.Urdal.API.Services
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
                                 break;
+                            case "earning":
+                                value = recordsList.Sum(x => Math.Round((x.Invoiced_Excl_Vat - x.Total_Cost), 2, MidpointRounding.AwayFromZero));
+                                break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "uninvoiced_excl_vat":
                                 value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "kickback":
+                                value = recordsList.Sum(x => Math.Round(x.KickBack, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
@@ -842,10 +1123,15 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        public async Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
+            var projectStatus = await _projectStatusRepo.GetAllWithProjection<DTO_ProjectStatusListSimplifiedModel>();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
+
+            var translations = await _translationRepo.GetAll();
+            var lang = _authServices.GetSystemLang();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -862,49 +1148,52 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                                title = "Projectnr";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
                                 break;
                             case "customer_name":
-                                title = "Kunde";
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                                 break;
                             case "startdate":
-                                title = "Startdato";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
                                 break;
                             case "status":
-                                title = "Status";
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                                 break;
                             case "totalhours":
-                                title = "Timer logget";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursLogged", lang, translations);
                                 break;
                             case "hourscost":
-                                title = "Timekostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.hoursCost", lang, translations);
                                 break;
                             case "materialcost":
-                                title = "Materialkostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
                                 break;
                             case "invoiced_excl_vat":
-                                title = "Faktura eks. MVA";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations);
+                                break;
+                            case "earning":
+                                title = TranslationHelper.GetTextByTranslationKey("message.invoice.earning", lang, translations);
                                 break;
                             case "invoiced_incl_vat":
-                                title = "Faktura ink. MVA";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations);
                                 break;
                             case "total_uninvoiced_cost":
-                                title = "Total ufakturert kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUnInv", lang, translations);
                                 break;
                             case "total_cost":
-                                title = "Total kostnad";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
-                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.actualCostOnlySupplierInvAndHours", lang, translations);
                                 break;
                             case "uninvoiced_excl_vat":
-                                title = "Total ufakturert pris";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations);
                                 break;
                             case "total_db":
-                                title = "Total DB";
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
                             case "createdbyinitial":
-                                title = "Laget av";
+                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
                         }
 
@@ -937,7 +1226,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    value = getProjectStatus(projectStatus.ToList(), item.Status ?? 0);
                                     break;
                                 case "totalhours":
                                     {
@@ -1008,6 +1297,17 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "earning":
+                                    {
+                                        var earning = Math.Round((item.Invoiced_Excl_Vat - item.Total_Cost), 2, MidpointRounding.AwayFromZero);
+                                        if (earning != 0)
+                                        {
+                                            value = earning;
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
@@ -1097,6 +1397,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
                                 break;
+                            case "earning":
+                                value = recordsList.Sum(x => Math.Round((x.Invoiced_Excl_Vat - x.Total_Cost), 2, MidpointRounding.AwayFromZero));
+                                break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
                                 break;
@@ -1133,6 +1436,45 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
+        private string getProjectStatus(List<DTO_ProjectStatusListSimplifiedModel> status, int state)
+        {
+            string stateText = "";
+            if (state <= 0)
+            {
+                return string.Empty;
+            }
+
+            if (state == 1)
+            {
+                stateText = "Venter på tildeling";
+            }
+            else if (state == 2)
+            {
+                stateText = "I gang";
+            }
+            else if (state == 3)
+            {
+                stateText = "Ferdig";
+            }
+            else if (state == 4)
+            {
+                stateText = "Kontrollert";
+            }
+            else if (state == 5)
+            {
+                stateText = "Fakturert";
+            }
+            else
+            {
+                var statusObj = status.FirstOrDefault(x => x.Status == state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+                }
+            }
+            return stateText;
+        }
+
         public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
         {
             var orderIds = filter.OrderIds;
@@ -1141,32 +1483,32 @@ namespace Avalia.Urdal.API.Services
             var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
             if (filter.CustomerId != 0)
             {
-                orders = orders.Where(x => x.CustomerId == filter.CustomerId).ToList();
+                orders = orders.Where(x => x.CustomerId == filter.CustomerId);
             }
 
             if (filter.ProjectLeadId != 0)
             {
-                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId).ToList();
+                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId);
             }
 
-            if (filter.ResponsibleId != null && filter.ResponsibleId.Count > 0)
+            if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
             {
-                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0));
             }
 
-            if (filter.Status != null && filter.Status.Count > 0)
+            if (filter.Status != null && filter.Status.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0)).ToList();
+                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0));
             }
 
-            if (filter.TypeId != null && filter.TypeId.Count > 0)
+            if (filter.TypeId != null && filter.TypeId.Any())
             {
-                orders = orders.Where(x => filter.Status.Contains(x.Type_Id ?? 0)).ToList();
+                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0));
             }
 
-            if (orderIds != null && orderIds.Count > 0)
+            if (orderIds != null && orderIds.Any())
             {
-                orders = orders.Where(x => orderIds.Contains(x.Id)).ToList();
+                orders = orders.Where(x => orderIds.Contains(x.Id));
             }
             var _allUsers = await _contactRepository.GetAll();
 
@@ -1466,26 +1808,26 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
-                    
+
                     if (number > 0)
                     {
                         Order order = new Order();
-                        
+
                         order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
                         order.Number = number;
-                        
+
                         order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
-                        
+
                         order.Name = cells[$"D{row}"].Text;
-                        
+
                         order.Description = cells[$"E{row}"].Text;
-                        
+
                         order.Tasks_Performed = cells[$"F{row}"].Text;
-                        
+
                         order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
 
                         order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
-                        
+
                         //Status
                         {
 
@@ -1535,17 +1877,17 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
-                        
+
                         order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
 
                         order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
-                        
+
                         order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
 
                         order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
                         order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
-                        
+
                         orders.Add(order);
                     }
                     else
@@ -1578,6 +1920,1466 @@ namespace Avalia.Urdal.API.Services
         {
             var list = await _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date);
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
+        }
+
+        public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
+        {
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+            // remove tripletex reference from new orders
+            obj.Tripletex_Id = null;
+            obj.Tripletex_Url = null;
+            obj.PowerOfficeId = null;
+            obj.AzureSharePath = null;
+            obj.SharePoint_Id = null;
+            obj.SharePoint_Link = null;
+            obj = validateResponsibleStatus(obj);
+
+            if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
+            {
+                obj.Participant = null;
+            }
+            List<int> participants = new List<int>();
+            if (!string.IsNullOrEmpty(obj.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if (orderState.userid != 0)
+                        {
+                            participants.Add(orderState.userid);
+                        }
+                    }
+                }
+            }
+
+            if (participants.Count > 0)
+            {
+                obj.Participant = JsonConvert.SerializeObject(participants);
+            }
+            else
+            {
+                obj.Participant = null;
+            }
+
+            if (obj.Type_Id == null)
+            {
+                // If type is null then set default!
+                var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultType != null)
+                {
+                    obj.Type_Id = defaultType.Id;
+                }
+            }
+
+            obj.Updated_By = userId;
+            obj.Updated_On = DateTime.Now;
+            obj.Created_By = userId;
+            obj.Created_On = DateTime.Now;
+
+            if (obj.Number == null || obj.Number == 0)
+            {
+                obj.Number = await getNumber();
+            }
+
+            Customer customerObj = null;
+            if (obj.CustomerId > 0)
+            {
+                customerObj = await _customersRepository.GetSingle(x => x.Id == obj.CustomerId);
+                if (customerObj != null)
+                {
+                    if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
+                    }
+                }
+            }
+            else
+            {
+                obj.InvoiceCurrencyId = nokCurrency.Id;
+            }
+
+            //sync to sharepoint
+            obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+
+            // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
+            var statusObj = await _orderStatusRepo.GetSingle(x => x.Status == obj.Status && !x.IsResponsibleOrParticipantRequired);
+            if (statusObj != null)
+            {
+                obj.Status = statusObj.Status;
+
+                //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                {
+                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
+                }
+            }
+            else
+            {
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                {
+                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
+                }
+
+                if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                {
+                    if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                    }
+                }
+
+                //check for response/participant status and set status to ongoing
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                {
+                    if (!string.IsNullOrEmpty(obj.Responsible_Status))
+                    {
+                        var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                        if (orderState.userid != 0)
+                        {
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                            {
+                                obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                            }
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(obj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            List<OrderStateModel> validStates = new List<OrderStateModel>();
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                    {
+                                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
+            {
+                obj.UserWhoChangedToControlled = userId;
+            }
+
+            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+            {
+                obj.CompletedBy = userId;
+                obj.CompletedOn = DateTime.Now;
+            }
+
+            obj = await _syncForIntegrations.On_OrderCreate(obj);
+
+            if (from_module == "projects" && obj.Project_Id != null && obj.Project_Id > 0)
+            {
+                var projectObj = await _projectsRepository.GetById(obj.Project_Id ?? 0);
+                if (projectObj != null)
+                {
+                    obj.HoursEstimation = projectObj.HoursEstimation;
+                    obj.HoursNotifyPercentage = projectObj.HoursNotifyPercentage;
+                    obj.NotifyWhenHoursReach = projectObj.NotifyWhenHoursReach;
+
+                    obj.SumEstimation = projectObj.SumEstimation;
+                    obj.SumNotifyPercentage = projectObj.SumNotifyPercentage;
+                    obj.NotifyWhenSumReach = projectObj.NotifyWhenSumReach;
+
+                    obj.ExpectedCost = projectObj.ExpectedCost;
+                    obj.ExpectedEarning = projectObj.ExpectedEarning;
+                    obj.ExpectedSale = projectObj.ExpectedSale;
+                }
+            }
+            bool wasAddedFromBuilding = false;
+            Building buildingObj = null;
+            if (from_module == "buildings" && building_id > 0)
+            {
+                var building = await _buildingRepository.GetById(building_id);
+                if (building != null)
+                {
+                    buildingObj = building;
+                    obj.ExpectedCost = building.ExpectedCost;
+                    obj.ExpectedEarning = building.ExpectedEarning;
+                    obj.ExpectedSale = building.ExpectedSale;
+
+                    obj.HoursEstimation = building.HoursEstimation;
+                    obj.HoursNotifyPercentage = building.HoursNotifyPercentage;
+                    obj.NotifyWhenHoursReach = building.NotifyWhenHoursReach;
+
+                    obj.SumEstimation = building.SumEstimation;
+                    obj.SumNotifyPercentage = building.SumNotifyPercentage;
+                    obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
+
+                    obj.IsHourlyBased = building.IsHourlyBased;
+                    obj.HasFixedPrice = building.HasFixedPrice;
+
+                    obj.RoundTrip_Km = building.RoundTrip_Km;
+
+                    wasAddedFromBuilding = true;
+                }
+            }
+
+            var newObj = await _ordersRepository.Add(obj);
+
+            bool pricesWereCopiedFromBuilding = false;
+
+            if (wasAddedFromBuilding)
+            {
+                // clone pricing options
+                var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == building_id);
+                if (buildingHourPricings != null && buildingHourPricings.Any())
+                {
+                    var orderHourPricings = new List<OrderHourPricing>();
+                    foreach (var buildingHourPricing in buildingHourPricings)
+                    {
+                        var offerHourPricing = new OrderHourPricing()
+                        {
+                            OrderId = newObj.Id,
+                            Type = buildingHourPricing.Type,
+                            ProductId = buildingHourPricing.ProductId,
+                            WorkTypeId = buildingHourPricing.WorkTypeId,
+                            SalePrice = buildingHourPricing.SalePrice
+                        };
+                        orderHourPricings.Add(offerHourPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromBuilding = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromBuilding(newObj.Id, building_id);
+                if (earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromBuilding = true;
+                }
+
+                //if (newObj.IsHourlyBased == true && newObj.HourSalePrice != null && newObj.HourSalePrice != 0)
+                //{//add sale price for all worktypes
+                //    var allWorkTypes = await _workTypesRepository.GetAll();
+                //    foreach (var worktype in allWorkTypes)
+                //    {
+                //        OrderHourPricing orderHourPricing = new OrderHourPricing();
+                //        orderHourPricing.Type = "worktype";
+                //        orderHourPricing.OrderId = newObj.Id;
+                //        orderHourPricing.WorkTypeId = worktype.Id;
+                //        orderHourPricing.SalePrice = newObj.HourSalePrice;
+                //        await _orderHourPricingRepository.Add(orderHourPricing);
+                //    }
+                //}
+            }
+
+            if (!pricesWereCopiedFromBuilding)
+            {
+                //quick fix for Blikra's scenario
+                if (newObj.Project_Id > 0)
+                {
+                    var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                    if (projectObj != null)
+                    {
+                        newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                        newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                        newObj = await _ordersRepository.Update(newObj);
+                    }
+                    // clone the earnings and discounts from project
+                    await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
+                }
+                else if (newObj.CustomerId > 0)
+                {
+                    if (customerObj != null)
+                    {
+                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                        newObj = await _ordersRepository.Update(newObj);
+                    }
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                }
+            }
+
+            //do auto add products
+            if (!isfrompartialcredit)
+            {
+                if (buildingObj == null && building_id != 0)
+                {
+                    buildingObj = await _buildingRepository.GetById(building_id);
+                }
+
+                await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
+            }
+            if (equipment_id > 0)
+            {
+                //add orderequipment relation
+                OrderEquipment orderEquipment = new OrderEquipment();
+                orderEquipment.Order_Id = newObj.Id;
+                orderEquipment.Equipment_Id = equipment_id;
+                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+
+                //include the equipment products to orderoverview
+                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+            }
+
+            if (building_id > 0)
+            {
+                //add orderequipment relation
+                OrderBuilding orderBuilding = new OrderBuilding();
+                orderBuilding.Order_Id = newObj.Id;
+                orderBuilding.Building_Id = building_id;
+                orderBuilding = await _orderBuildingsRepository.Add(orderBuilding);
+
+                if (from_module == "buildings")
+                {
+                    // #18161: Adding related Equipments when creating Orders from Facility Addresses
+                    var buildingRelatedEquipments = await _equipmentRepository.GetMultiple(x => x.Building_Id == building_id);
+                    if (buildingRelatedEquipments != null && buildingRelatedEquipments.Count() > 0)
+                    {
+                        foreach (var equipment in buildingRelatedEquipments)
+                        {
+                            //add orderequipment relation
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
+                    }
+                }
+            }
+
+            //add history
+            await AddHistory(newObj, "Created");
+
+            //check for response/participant status and set status to completed
+            if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
+            {
+                bool responsibleOrParticipantIsSet = false;
+                int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
+                if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                {
+                    var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
+                    if (orderState.userid != 0)
+                    {
+                        responsibleOrParticipantIsSet = true;
+                        if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                        {
+                            orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                            newObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                        }
+                        if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                        {
+                            state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+                    else
+                    {
+                        newObj.Responsible_Status = null;
+                    }
+                }
+                if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                {
+                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                    if (orderStates != null)
+                    {
+                        List<OrderStateModel> validStates = new List<OrderStateModel>();
+                        foreach (var orderState in orderStates)
+                        {
+                            if (orderState.userid != 0)
+                            {
+                                if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                                {
+                                    orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                }
+
+                                if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                {
+                                    state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                }
+                                validStates.Add(orderState);
+                            }
+                        }
+                        if (validStates.Count > 0)
+                        {
+                            responsibleOrParticipantIsSet = true;
+                            newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
+                        }
+                    }
+                }
+
+                if (responsibleOrParticipantIsSet)
+                {
+                    //if only the responsible or the participant was set, we can allow this changing from Ongoing to completed 
+                    newObj.Status = state;
+
+                    newObj = await _ordersRepository.Update(newObj);
+
+                    newObj = await _syncForIntegrations.On_OrderUpdate(newObj);
+                }
+            }
+
+            // send order status to project leader
+            await Task.Run(() => SendOrderStatusToProjectLeader(null, newObj));
+
+            //participant states in seperate table
+            await Task.Run(() => manageParticipantStates(newObj));
+
+            // sync resource plannings in seperate table
+            await SyncOrderResourcePlannings(newObj);
+
+            // create default checklists
+            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+
+            // sync order in outlook calendar
+            await _outlookServices.SyncOrderAsOutlookEvent(newObj);
+
+            var dbName = _authServices.GetDbName();
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
+
+            await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj));
+
+            return newObj;
+        }
+
+        public async Task SendOrderNotificationFromSmsSetting(Order order)
+        {
+            if (order != null)
+            {
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION && x.IsActive == true);
+                if (smsSettings != null && smsSettings.Any())
+                {
+                    foreach (var setting in smsSettings)
+                    {
+                        var settingOrderStatusIds = new List<int>();
+                        if (!string.IsNullOrEmpty(setting.OrderStatusIds))
+                        {
+                            try
+                            {
+                                settingOrderStatusIds = JsonConvert.DeserializeObject<List<int>>(setting.OrderStatusIds);
+                            }
+                            catch
+                            {
+                                settingOrderStatusIds = new List<int>();
+                            }
+                        }
+
+                        if ((settingOrderStatusIds.Count == 0 || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
+                                       && order.Type_Id == setting.OrderType)
+                        {
+                            var phone = string.Empty;
+                            var email = string.Empty;
+
+                            if (!string.IsNullOrEmpty(order.CustomerPhone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
+                                phone = $"{dialCode}{order.CustomerPhone}";
+                            }
+
+                            if (!string.IsNullOrEmpty(order.CustomerEmail))
+                            {
+                                email = order.CustomerEmail;
+                            }
+
+                            // if phone or email not exist on order, then get from the order respective customer
+                            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+                            {
+                                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
+                                if (string.IsNullOrEmpty(phone))
+                                {
+                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    {
+                                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+                                        phone = $"{dialCode}{orderCustomer.Phone}";
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(email))
+                                {
+                                    email = order.CustomerEmail;
+                                }
+                            }
+
+                            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+                            {
+                                string body = setting.SmsContent;
+                                string subject = setting.MailSubject;
+                                if (string.IsNullOrEmpty(body)) body = string.Empty;
+                                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                foreach (var item in moduleFieldValues)
+                                {
+                                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                }
+
+                                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    SmsSendModel smsSendModel = new SmsSendModel()
+                                    {
+                                        PhoneNumbers = new List<string>() { phone },
+                                        SmsContent = body,
+                                        ModuleId = (int)ModuleIdConstants.ORDER,
+                                        RecordId = order.Id
+                                    };
+
+                                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                }
+
+                                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                                {
+                                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task ManageParticipantStates(Order order)
+        {
+            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            var existingObjs = existingObjsEnumList.ToList();
+            List<int> addedUserIds = new List<int>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if (orderState.userid != 0)
+                        {
+                            addedUserIds.Add(orderState.userid);
+                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
+                            if (existingObj == null)
+                            {
+                                existingObj = new OrderParticipantStatu();
+                                existingObj.UserId = orderState.userid;
+                                existingObj.OrderId = order.Id;
+                                existingObj.State = orderState.state;
+                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
+                                existingObjs.Add(existingObj);
+                            }
+                            else
+                            {
+                                existingObj.State = orderState.state;
+                                await _orderParticipantStatusRepository.Update(existingObj);
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
+            foreach (var item in deletableObjs)
+            {
+                await _orderParticipantStatusRepository.Delete(item);
+            }
+        }
+
+
+        public async Task CopyOrder(CopyOrderModel model)
+        {
+            var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
+            var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
+            var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
+            var allOrderHourPricings = await _orderHourPricingRepository.GetMultiple(x => model.order_ids.Contains(x.OrderId));
+
+            foreach (var currentOrder in allOrders)
+            {
+                var item = CommonHelper.Clone(currentOrder);
+                if (model.copy_as_sub_order == false)
+                {
+                    item.Main_Order_Id = null;
+                }
+                else
+                {
+                    List<int> orders = new List<int>();
+                    orders.Add(item.Id);
+                    item.Main_Order_Id = JsonConvert.SerializeObject(orders);
+                }
+                item.Number = await getNumber();
+                item.SharePoint_Id = null;
+                item.SharePoint_Link = null;
+                item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                item.Tripletex_Id = null;
+                item.Tripletex_Url = null;
+                item.Cordel_Id = null;
+                item.ExpenseSharepoint_Id = null;
+                item.ParentOfferId = null;
+                item.PcKasse_Id = null;
+                item.UniMicro_Id = 0;
+                item.VismaBusiness_Id = null;
+                item.ExpenseSharepoint_Link = null;
+                item.ParentOfferId = null;
+                item.ChildOfferId = null;
+                item.Id = 0;
+
+                // sync to sharepoint
+                if (string.IsNullOrEmpty(item.SharePoint_Id))
+                {
+                    item = await _sharePointFolderServices.SyncOrderFolder(item);
+                }
+                // Now CoBuilder_Folder will store on server 
+                if (string.IsNullOrEmpty(item.CoBuilder_Folder_SharePoint_Id))
+                {
+                    item = await _sharePointFolderServices.SyncOrderCoBuilderFolder(item);
+                }
+
+                var newOrder = await _ordersRepository.Add(item);
+                if (newOrder != null)
+                {
+                    if (model.copy_products)
+                    {
+                        await CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
+                    }
+
+                    if (model.copy_equipments)
+                    {
+                        var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
+                        if (orderEquipments != null && orderEquipments.Count() > 0)
+                        {
+                            foreach (var orderEquipment in orderEquipments)
+                            {
+                                var newOrderEquipment = CommonHelper.Clone(orderEquipment);
+                                newOrderEquipment.Order_Id = newOrder.Id;
+                                newOrderEquipment.Id = 0;
+
+                                newOrderEquipment = await _orderEquipmentsRepository.Add(newOrderEquipment);
+                            }
+                        }
+                    }
+
+                    if (model.copy_buildings)
+                    {
+                        var orderBuildings = allOrderBuildings.Where(x => x.Order_Id == currentOrder.Id);
+                        if (orderBuildings != null && orderBuildings.Count() > 0)
+                        {
+                            foreach (var orderBuilding in orderBuildings)
+                            {
+                                var newOrderBuilding = CommonHelper.Clone(orderBuilding);
+                                newOrderBuilding.Order_Id = newOrder.Id;
+                                newOrderBuilding.Id = 0;
+
+                                newOrderBuilding = await _orderBuildingsRepository.Add(newOrderBuilding);
+                            }
+                        }
+                    }
+
+                    if (model.copy_checklists)
+                    {
+                        bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.ORDER, currentOrder.Id, (int)ModuleIdConstants.ORDER, newOrder.Id);
+                    }
+
+                    if (model.copy_images)
+                    {
+                        var orderImages = await _orderImageRepo.GetMultiple(x => x.Order_Id == currentOrder.Id);
+                        foreach (var image in orderImages)
+                        {
+                            var orderImage = CommonHelper.Clone(image);
+                            orderImage.Id = 0;
+                            orderImage.Order_Id = newOrder.Id;
+                            string filePath = string.Empty;
+
+                            if (orderImage.File_Path.StartsWith("https://"))
+                            {
+                                filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                            }
+                            else
+                            {
+                                string webRootPath = _configuration["FilesStorageLocation"];
+                                filePath = webRootPath + orderImage.File_Path;
+                            }
+
+                            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                            {
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                                orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                            }
+
+                            if (!string.IsNullOrEmpty(orderImage.File_Path))
+                            {
+                                await _orderImageRepo.Add(orderImage);
+                            }
+                        }
+                    }
+
+                    if (model.copy_folder_and_documents)
+                    {
+                        try
+                        {
+                            await _documentManagementServices.CopyFolder(currentOrder.SharePoint_Id, newOrder.SharePoint_Id, currentOrder.AzureSharePath, newOrder.AzureSharePath);
+                        }
+                        catch
+                        {
+
+                        }
+                    }
+
+                    await CloneEarningAndDiscountsFromAnotherOrder(newOrder.Id, currentOrder.Id);
+                    await CloneFixedPricingFromAnotherOrder(newOrder.Id, currentOrder.Id);
+
+                    var dbName = _authServices.GetDbName();
+                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
+
+                    await SendOrderNotificationFromSmsSetting(newOrder);
+
+                    await SyncOrderResourcePlannings(newOrder);
+                }
+            }
+        }
+
+        private async Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder)
+        {
+            var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
+
+            var overviewPackageContents = orderOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+            overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+            orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+            foreach (var offerOverviewObj in orderOverviews)
+            {
+                //add overview
+                var neworderOverview = CommonHelper.Clone(offerOverviewObj);
+                neworderOverview.Id = 0;
+
+                if (neworderOverview.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                {
+                    neworderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                    neworderOverview.Entry_Id = 0;
+                    neworderOverview.Product_Id = 0;
+                }
+
+                neworderOverview = clearOrderRowDataForOrder(neworderOverview, newOrder.Id);
+
+                if (offerOverviewObj.Entry_Id != 0)
+                {
+                    var oldOrderProduct = orderProducts.FirstOrDefault(x => x.Id == offerOverviewObj.Entry_Id);
+                    if (oldOrderProduct != null)
+                    {
+                        var newOrderProduct = CommonHelper.Clone(oldOrderProduct);
+                        newOrderProduct.Id = 0;
+                        newOrderProduct.OrderId = newOrder.Id;
+                        newOrderProduct.OrderId = newOrder.Id;
+                        newOrderProduct.Invoice_Id = null;
+                        newOrderProduct.Invoice_Item_Id = null;
+                        newOrderProduct.Supplier_Id = null;
+                        newOrderProduct.Supplier_InvoiceId = null;
+                        newOrderProduct.Supplier_InvoiceNumber = null;
+                        newOrderProduct = await _orderProductRepository.Add(newOrderProduct);
+
+                        neworderOverview.Id = 0;
+                        neworderOverview.Entry_Id = newOrderProduct.Id;
+                    }
+                }
+                if (neworderOverview.IsPackage == true)
+                {
+                    // copy it's nested as well!
+                    await copyNestedItemFromOrderToOrder(parentOrder, overviewPackageContents, offerOverviewObj, 0, newOrder.Id, userId);
+                }
+                else
+                {
+                    neworderOverview = await _orderOverviewRepository.Add(neworderOverview);
+                }
+            }
+
+            return true;
+        }
+
+        public async Task<List<OrderStatusWithTranslationText>> GetOrderStatusWithTranslationText()
+        {
+
+            var orderStatusList = await _orderStatusRepo.GetAll();
+            var results = new List<OrderStatusWithTranslationText>();
+            if (orderStatusList != null && orderStatusList.Any())
+            {
+                var conditionQueries = new List<string>();
+                foreach (var offerStatus in orderStatusList)
+                {
+                    if (offerStatus.IsInternal == true)
+                    {
+                        var translationProps = offerStatus.Name.Split(".");
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+                            var key = translationProps[2];
+
+                            var condionQuery = $"(SectionKey = '{sectionKey}' AND [Key] = '{key}')";
+
+                            conditionQueries.Add(condionQuery);
+                        }
+                    }
+                }
+
+                var translationGetQuery = @"SELECT [Id]
+                                                  ,[SectionKey]
+                                                  ,[Key]
+                                                  ,[En_Value]
+                                                  ,[No_Value]
+                                                  ,[Po_Value]
+                                                  ,[Sw_Value]
+                                              FROM [Translation]";
+
+                if (conditionQueries.Any())
+                {
+                    translationGetQuery += $" Where {string.Join(" OR ", conditionQueries)}";
+                }
+
+                var parameters = new DynamicParameters();
+
+                var translations = await _dBProcedureRepository.ExecuteCustomScript<Translation>(translationGetQuery, parameters);
+
+
+                foreach (var offerStatus in orderStatusList)
+                {
+                    var record = JsonConvert.DeserializeObject<OrderStatusWithTranslationText>(JsonConvert.SerializeObject(offerStatus));
+
+                    if (record.IsInternal == true)
+                    {
+                        if (translations != null && translations.Any())
+                        {
+                            var translationProps = record.Name.Split(".");
+                            if (translationProps != null && translationProps.Any() && translationProps.Length == 3)
+                            {
+                                var sectionKey = translationProps[1];
+                                var key = translationProps[2];
+
+                                var translationObj = translations.FirstOrDefault(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                                if (translationObj != null)
+                                {
+                                    record.TranslationObj = CommonHelper.ToDictionary<object>(translationObj);
+                                }
+                            }
+                        }
+                    }
+
+                    results.Add(record);
+                }
+            }
+
+            return results;
+        }
+
+        private async Task copyNestedItemFromOrderToOrder(Order order, IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowDataForOrder(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _orderOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOrderToOrder(order, overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowDataForOrder(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _orderOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OrderOverview clearOrderRowDataForOrder(OrderOverview neworderOverview, int orderId)
+        {
+            neworderOverview.Order_Id = orderId;
+            neworderOverview.Created_By = userId;
+            neworderOverview.Created_On = DateTime.Now;
+            neworderOverview.Modified_By = userId;
+            neworderOverview.Modified_On = DateTime.Now;
+            neworderOverview.Invoice_Id = null;
+            neworderOverview.Invoice_Item_Id = null;
+            neworderOverview.IsPacked = null;
+            neworderOverview.SupplierOrderId = null;
+            neworderOverview.SupplierOrderItemId = null;
+            neworderOverview.Supplier_InvoiceId = null;
+            neworderOverview.Supplier_InvoiceNumber = null;
+            neworderOverview.Tripletex_Id = null;
+            neworderOverview.Tripletex_Url = null;
+            neworderOverview.VismaBusiness_Id = null;
+            neworderOverview.PcKasse_Id = null;
+            neworderOverview.Is_Locked = null;
+            neworderOverview.RelatedInvoice_OrderOverviewId = null;
+            neworderOverview.ProductionOrderId = null;
+            neworderOverview.ProductionProductId = null;
+            neworderOverview.ExpenseItemId = null;
+            neworderOverview.EquipmentRentalProductId = null;
+            neworderOverview.EquipmentRentalId = null;
+            neworderOverview.Cordel_Id = null;
+            neworderOverview.ExpenseId = null;
+            neworderOverview.CopiedFromOrderOverviewId = null;
+            neworderOverview.CopiedToOrderId = null;
+            neworderOverview.SupplierOrderItemIdRef = null;
+            return neworderOverview;
+        }
+
+        private Order validateResponsibleStatus(Order obj)
+        {
+            if (!string.IsNullOrEmpty(obj.Responsible_Status))
+            {
+                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                if (orderState.userid != 0)
+                {
+                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                }
+                else
+                {
+                    obj.Responsible_Status = null;
+                }
+            }
+            else
+            {
+                if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
+                {
+                    var orderState = new OrderStateModel() { state = 2, userid = obj.Responsible_Id ?? 0 };
+                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                }
+            }
+            return obj;
+        }
+
+        private async Task<int> getNumber()
+        {
+            var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            return OrderHelper.GetNextOrderNumber(allRecords);
+        }
+
+        public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
+        {
+            bool pricesCopiedfromBuilding = false;
+            if (buildingId > 0)
+            {
+                var customerEarningAndDiscounts = await _buildingEarningAndDiscountRepository.GetMultiple(x => x.BuildingId == buildingId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromBuilding = true;
+                }
+            }
+            return pricesCopiedfromBuilding;
+        }
+
+        public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)
+        {
+            if (projectId > 0)
+            {
+                var customerEarningAndDiscounts = await _projectEarningAndDiscountRepository.GetMultiple(x => x.ProjectId == projectId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
+                    foreach (var item in orderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OrderId = orderId;
+                    }
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
+        }
+        public async Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sorceOrderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sorceOrderEarningAndDiscounts.Any())
+                {
+                    var targetOrderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(sorceOrderEarningAndDiscounts);
+                    foreach (var item in targetOrderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OrderId = targetOrderId;
+                    }
+                    await _orderEarningAndDiscountRepository.AddMultiple(targetOrderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId)
+        {
+            if (projectId > 0)
+            {
+                var projectFixedPricings = await _projectFixedPricingRepository.GetMultiple(x => x.ProjectId == projectId);
+                if (projectFixedPricings != null && projectFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var projectHourPricing in projectFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = projectHourPricing.Type,
+                            ProductId = projectHourPricing.ProductId,
+                            WorkTypeId = projectHourPricing.WorkTypeId,
+                            SalePrice = projectHourPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerFixedPricings != null && customerFixedPricings.Any())
+                {
+                    var orderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in customerFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = orderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        orderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sourceOrderFixedPricings = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sourceOrderFixedPricings != null && sourceOrderFixedPricings.Any())
+                {
+                    var targetOrderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in sourceOrderFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = targetOrderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        targetOrderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(targetOrderFixedPricings);
+                }
+            }
+        }
+
+        public async Task AddHistory(Order obj, string comments = null, string recipients = null, string mailId = null)
+        {
+            if (string.IsNullOrEmpty(comments))
+            {
+                comments = "Updated";
+            }
+            OrderHistory orderHistory = new OrderHistory
+            {
+                OrderId = obj.Id,
+                Status = obj.Status,
+                UpdatedOn = DateTime.Now,
+                Comments = comments,
+                UpdatedBy = _authServices.GetUserId(),
+                Recipients = recipients,
+                MailId = mailId
+            };
+            await _orderHistoriesRepository.Add(orderHistory);
+        }
+
+        public async Task SyncOrderResourcePlannings(Order order)
+        {
+            if (order.StartDate != null && (order.OccurOnSpecificDays == null || order.OccurOnSpecificDays == false))
+            {
+                var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
+                var updatedResourcePlanningIds = new List<int>();
+
+                var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order);
+                if (orderUserIds != null && orderUserIds.Any())
+                {
+                    var startDate = order.StartDate;
+                    var endDate = order.EndDate;
+
+                    if (endDate == null)
+                    {
+                        endDate = startDate;
+                    }
+
+                    if (startDate.Value.Date <= endDate.Value.Date)
+                    {
+
+                        var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
+
+                        if (users != null && users.Any())
+                        {
+
+                            var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
+                            if (allDates != null && allDates.Any())
+                            {
+                                foreach (var item in allDates)
+                                {
+                                    foreach (var user in users)
+                                    {
+                                        var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
+                                        if (resourcePlanObj != null)
+                                        {
+                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+
+                                            resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+
+                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                        }
+                                        else
+                                        {
+                                            resourcePlanObj = new ResourcePlanning();
+                                            resourcePlanObj.DateOn = item.Date.Date;
+
+                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+
+                                            resourcePlanObj.OrderId = order.Id;
+                                            resourcePlanObj.EmployeeId = user.Id;
+
+                                            resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+
+                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
+                {
+                    // 
+                    var unUsedResourcePlanIds = new List<int>();
+                    foreach (var resourcePlan in allResourcePlannings)
+                    {
+                        if (!updatedResourcePlanningIds.Contains(resourcePlan.Id))
+                        {
+                            unUsedResourcePlanIds.Add(resourcePlan.Id);
+                        }
+                    }
+                    if (unUsedResourcePlanIds != null && unUsedResourcePlanIds.Any())
+                    {
+                        await _resourcePlanningRepository.DeleteMultiple(x => unUsedResourcePlanIds.Contains(x.Id));
+                    }
+                }
+            }
+        }
+
+        private async Task<List<int>> getInvolvedEmployeesIdsFromOrder(Order order)
+        {
+            var orderUserIds = new List<int>();
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
+
+            if (!string.IsNullOrEmpty(order.Responsible_Status))
+            {
+                var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
+                {
+
+                }
+                orderUserIds.Add(order.Responsible_Id ?? 0);
+            }
+
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (participants != null && participants.Any())
+                {
+                    var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
+                    orderUserIds.AddRange(ongoingParticipants);
+                }
+            }
+
+            if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
+            {
+                orderUserIds.Add(order.ProjectLead_Id ?? 0);
+            }
+
+            return orderUserIds;
+        }
+
+        private async Task manageParticipantStates(Order order)
+        {
+            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            var existingObjs = existingObjsEnumList.ToList();
+            List<int> addedUserIds = new List<int>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if (orderState.userid != 0)
+                        {
+                            addedUserIds.Add(orderState.userid);
+                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
+                            if (existingObj == null)
+                            {
+                                existingObj = new OrderParticipantStatu();
+                                existingObj.UserId = orderState.userid;
+                                existingObj.OrderId = order.Id;
+                                existingObj.State = orderState.state;
+                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
+                                existingObjs.Add(existingObj);
+                            }
+                            else
+                            {
+                                existingObj.State = orderState.state;
+                                await _orderParticipantStatusRepository.Update(existingObj);
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
+            foreach (var item in deletableObjs)
+            {
+                await _orderParticipantStatusRepository.Delete(item);
+            }
+        }
+
+        public async Task CreateDefaultChecklistsForOrders(List<Order> orders)
+        {
+            try
+            {
+                if (orders != null && orders.Any())
+                {
+                    var allChecklists = await _checklistRepository.GetAll();
+                    foreach (Order order in orders)
+                    {
+                        if (order != null && order.ChecklistDefaultId != null && order.ChecklistDefaultId > 0)
+                        {
+                            var defaultChecklists = new List<CheckList>();
+
+                            foreach (var checklist in allChecklists)
+                            {
+                                try
+                                {
+                                    if (!string.IsNullOrEmpty(checklist.ChecklistDefaultIds) && checklist.ChecklistDefaultIds != "[]")
+                                    {
+                                        var parsedDefaultIds = JsonConvert.DeserializeObject<List<int>>(checklist.ChecklistDefaultIds);
+                                        if (parsedDefaultIds != null && parsedDefaultIds.Any() && parsedDefaultIds.Contains(order.ChecklistDefaultId ?? 0))
+                                        {
+                                            defaultChecklists.Add(checklist);
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+
+                                }
+                            }
+
+                            // defaultChecklists = _checklistRepository.GetMultiple(x => x.ChecklistDefaultId != null && x.ChecklistDefaultId == order.ChecklistDefaultId);
+                            if (defaultChecklists != null && defaultChecklists.Any())
+                            {
+                                var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                                foreach (var checklist in defaultChecklists)
+                                {
+                                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                                    {
+                                        Form_Id = checklist.Form_Id,
+                                        Data = "{}"
+                                    });
+                                }
+                                var savedChecklists = await makePostRequest<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
+
+                                if (savedChecklists != null && savedChecklists.Any())
+                                {
+                                    var orderChecklistBulkModel = new List<OrderChecklist>();
+                                    foreach (var checklist in savedChecklists)
+                                    {
+                                        var newOrderCheckList = new OrderChecklist()
+                                        {
+                                            Form_Id = checklist.Form_Id,
+                                            Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
+                                            Checklist_Id = checklist._id,
+                                            Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
+                                            Order_Id = order.Id,
+                                            Updated_On = DateTime.Now,
+                                            Updated_By = userId
+                                        };
+                                        orderChecklistBulkModel.Add(newOrderCheckList);
+                                    }
+
+                                    await _orderChecklistRepository.AddMultiple(orderChecklistBulkModel);
+                                }
+                            }
+                        }
+
+                    }
+                }
+            }
+            catch
+            {
+
+            }
+        }
+
+        private async Task<T> makePostRequest<T>(List<ChecklistAPISaveModel> models)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/bulk_save";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+
+                var json = JsonConvert.SerializeObject(models);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await httpClient.PostAsync(url, data);
+                var resposnseText = await response.Content.ReadAsStringAsync();
+                try
+                {
+
+                    return JsonConvert.DeserializeObject<T>(resposnseText);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"makePostRequest() : response: {resposnseText}");
+                    throw ex;
+                }
+            }
+        }
+
+        public async Task SendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj)
+        {
+            if (newOrderObj.Status != null && newOrderObj.Status > 0)
+            {
+                var sendClosedNotification = oldOrderObj == null || oldOrderObj.Status == null || oldOrderObj.Status == 0
+                       ? true
+                       : (newOrderObj.Status != oldOrderObj.Status ? true : false);
+                if (sendClosedNotification)
+                {
+                    var orderStatusObj = await _orderStatusNotificationRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
+                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
+                    {
+                        // send mail to project leader
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                        var projectLeader = await _usersRepository.GetById(newOrderObj.ProjectLead_Id ?? 0);
+                        if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
+                        {
+                            var subject = $"Order status updated";
+                            string webUrl = _configuration["WebUrl"];
+                            string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
+                            string body = orderStatusObj.NotificationTemplate;
+
+                            var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
+                            body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
+                            body += $"<br /> <a href='{taskUrl}'> Click here to view </a>";
+
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                        }
+                    }
+                }
+            }
+
+        }
+        private string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
+        {
+            foreach (var item in properties)
+            {
+                var replaceContent = item.Value != null ? item.Value.ToString() : string.Empty;
+                content = content.Replace("{" + item.Key + "}", replaceContent);
+            }
+            return content;
         }
     }
 }

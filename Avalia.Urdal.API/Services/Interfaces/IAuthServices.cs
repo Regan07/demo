@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string GetFromPwa();
         bool IsAdmin();
         bool IsSharePointUser();
+        bool IsCustomerUser();
         bool IsSharePointUserFromAnotherDomain();
         bool IsExternalEmployee();
         string GetDbName();

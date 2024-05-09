@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.ShopboxWrapper;
+using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {

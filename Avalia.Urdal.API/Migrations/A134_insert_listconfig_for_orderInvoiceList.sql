@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES (N'["number","customername","type_text","invoice_date","grand_total","due_date","total_sum","dg_percentage","partialCreditOrdersCount","completion_type","actions"]', N'order_invoices_list')
+GO

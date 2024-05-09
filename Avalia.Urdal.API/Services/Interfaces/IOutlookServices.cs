@@ -1,6 +1,7 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -9,5 +10,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false);
         Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false);
+        Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false);
+        Task CreateOrUpdateRecurrentEvents(Appointment appointment);
+        Task UpdateASpecificEvent(OccuranceView occuranceModel);
+        Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence);
+        Task DeleteOrderPlanFromOutlook(int orderPlanId);
     }
 }

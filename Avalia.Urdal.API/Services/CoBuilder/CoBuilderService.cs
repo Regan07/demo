@@ -1,5 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Models.CoBuilder;
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -195,8 +195,11 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                                 else
                                 {
                                     var docTypeFolder = await _sharePointGraphServices.FindOrCreateFolder(_folder.Id, doc.TypeName);
-                                    docTypeFolderId = docTypeFolder.Id;
-                                    documentTypeFolderIds.Add(doc.TypeName, docTypeFolderId);
+                                    if (docTypeFolder != null)
+                                    {
+                                        docTypeFolderId = docTypeFolder.Id;
+                                        documentTypeFolderIds.Add(doc.TypeName, docTypeFolderId);
+                                    }
                                 }
                             }
 

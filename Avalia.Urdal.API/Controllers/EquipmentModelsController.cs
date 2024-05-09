@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,23 +21,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class EquipmentModelsController : ControllerBase
     {
-        private readonly IDBRepository<EquipmentModel> _commonManipulations;
-        public EquipmentModelsController(IDBRepository<EquipmentModel> commonManipulations)
+        private readonly IEquipmentModelServices _services;
+        public EquipmentModelsController(
+            IEquipmentModelServices services)
         {
-            _commonManipulations = commonManipulations;
+            _services = services;
         }
 
         [HttpGet]
         public async Task<IEnumerable<EquipmentModel>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name).ToList();
+            var result = await _services.GetAll();
+            return result;
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<EquipmentModel>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -57,21 +60,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_active")]
+        public async Task<IEnumerable<EquipmentModel>> GetActive(MultipleIntIds ids)
+        {
+            return await _services.GetActive(ids);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<EquipmentModel>> Post(EquipmentModel obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentModel>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,10 +91,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -100,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _services.DeleteMultiple(ids);
             }
             else
             {
@@ -108,21 +116,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task UpdateDefaultListItem(EquipmentModel obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
-            }
-        }
     }
 }

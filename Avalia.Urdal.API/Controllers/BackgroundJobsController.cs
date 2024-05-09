@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -104,6 +105,32 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet("rerun/{id}")]
+        public async Task<ActionResult<BackgroundJob>> Retry(
+            [FromServices] IAuthServices authServices,
+            int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var newObj = CommonHelper.Clone<BackgroundJob>(obj);
+                newObj.CreatedBy = authServices.GetUserId();
+                newObj.CreatedAt = DateTime.Now;
+                newObj.CompletedAt = null;
+                newObj.Status = Constants.BG_JOB_STATUS_NEW;
+                newObj.StartedAt = null;
+                newObj.Id = 0;
+
+                newObj = await _commonManipulations.Add(newObj); 
+
+                return newObj;
             }
             else
             {

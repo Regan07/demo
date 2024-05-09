@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,18 +17,26 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat : DTO_OrderOverviewSimplifiedModel
     {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelForStockListPage : DTO_IdEntity
     {
         public virtual int Order_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
         public virtual int? Product_Id { get; set; }
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
+        public virtual string? BatchNumber { get; set; }
     }
 
     //public class DTO_OrderOverviewSimplifiedModelWithNecessaryFields : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
@@ -51,7 +61,30 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Invoice_Id { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? KickBack { get; set; }
+
     }
 
+
+    public class DTO_OrderOverviewSimplifiedModelForRentalEquipment : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+        public virtual int? PackageId { get; set; }
+        public virtual int? MainPackageId { get; set; }
+    }
 
 }

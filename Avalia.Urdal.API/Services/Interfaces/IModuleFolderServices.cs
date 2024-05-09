@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -7,12 +7,16 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IModuleFolderServices
     {
+        Task<int> GetDMSType();
         Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
         Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties);
         Task<Order> SyncOrderFolder(Order obj);
+        Task MoveFolderToCustomerFolder(int customerId, string folderId, int moduleId);
         //Task<Order> SyncOrderImagesFolder(Order obj);
         Task<Order> SyncOrderCoBuilderFolder(Order obj);
+        Task MoveLeadToCustomerBaseFolder(Lead lead, Customer customer);
         Task<Customer> SyncCustomerFolder(Customer obj);
+        Task<Lead> SyncLeadFolder(Lead obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);
         Task<Building> SyncBuildingFolder(Building obj);
@@ -33,5 +37,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Expense> SyncExpenseFolder(Expense obj);
         List<SharePointField> GetModuleFieldsByModule(int module);
         Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj);
+        Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content);
     }
 }

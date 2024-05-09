@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
                                 wp.Name_PO as po_name,
                                 wp.Name_SW as sw_name,
                                 wp.TranslationKey as translationkey 
-                                from WebPage as wp where Is_Mobile_Page = 0 and wp.IsEnabled = 1";
+                                from WebPage as wp where (Is_Mobile_Page is null OR Is_Mobile_Page = 0) and wp.IsEnabled = 1";
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
 
@@ -235,11 +235,11 @@ namespace Avalia.Urdal.API.Services
                             ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
                             IsEnabled = true,
-                            TranslationKey = item.TranslationKey,
-                            En_Name = item.En_Name,
-                            No_Name = item.No_Name,
-                            Po_Name = item.Po_Name,
-                            Sw_Name = item.Sw_Name
+                            TranslationKey = subPage.TranslationKey,
+                            En_Name = subPage.En_Name,
+                            No_Name = subPage.No_Name,
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }

@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,6 +27,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -153,6 +154,64 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("upload_to_dms/{expense_id}")]
+        public async Task<ActionResult<bool>> UploadRepotToDMS(
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int expense_id)
+        {
+            var expenseObj = await _commonManipulations.GetById(expense_id);
+            if (expenseObj == null)
+            {
+                return null;
+            }
+
+            var files = Request.Form.Files;
+            string filePath = string.Empty;
+
+            if (files != null && files.Any())
+            {
+                var file = files[0];
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (file.Length > 0)
+                {
+                    string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                    filePath = Path.Combine(storagePath, fileName);
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+                }
+            }
+            if (System.IO.File.Exists(filePath))
+            {
+                var pathOrSharePointId = expenseObj.Sharepoint_Id;
+                if (string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    pathOrSharePointId = expenseObj.AzureSharePath;
+                }
+                if (!string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    var doc = await documentManagementServices.UploadFile(pathOrSharePointId, filePath, new Dictionary<string, object>());
+
+                    if (doc != null)
+                    {
+                        expenseObj.Sharepoint_Id = doc.SharePointId;
+                        expenseObj.Sharepoint_Link = doc.SharepointWebUrl;
+                        expenseObj.AzureSharePath = doc.AzurePath;
+                        expenseObj.Sharepoint_ReceiptName = Path.GetFileName(filePath);
+                        await _commonManipulations.Update(expenseObj);
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ExpensePaginationModel>>> PaginateAndFilter(
          [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -195,6 +254,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@tilldate", paginationRequest.DateTil != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTil) : "9999-01-01 00:00:00");
 
             parameters.Add("@createdBy", paginationRequest.CreatedBy);
+            parameters.Add("@projectId", paginationRequest.ProjectId);
+            parameters.Add("@orderId", paginationRequest.OrderId);
 
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateExpenses(parameters);
@@ -276,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("scan_receipt")]
-        public async Task<ActionResult<List<ReceiptViewModel>>> Upload()
+        public async Task<ActionResult<List<ReceiptViewModel>>> Upload([FromServices] IAzureReceiptProcessConfiguration azureReceiptProcessConfiguration)
         {
             try
             {
@@ -290,12 +351,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             try
                             {
-                                string endpoint = "https://fr-digitool-prod-01.cognitiveservices.azure.com/";
-                                string key = "9646ce066bb845ada07b8f0bf9a26cb6";
-                                AzureKeyCredential credential = new AzureKeyCredential(key);
-                                DocumentAnalysisClient client = new DocumentAnalysisClient(new Uri(endpoint), credential);
+                                AzureKeyCredential credential = new AzureKeyCredential(azureReceiptProcessConfiguration.Token);
+                                DocumentAnalysisClient client = new DocumentAnalysisClient(new Uri(azureReceiptProcessConfiguration.Url), credential);
 
-                                AnalyzeDocumentOperation operation = client.AnalyzeDocument(WaitUntil.Completed, "prebuilt-receipt", stream);
+                                AnalyzeDocumentOperation operation = await client.AnalyzeDocumentAsync(WaitUntil.Completed, "prebuilt-receipt", stream);
 
                                 AnalyzeResult result = operation.Value;
 
@@ -393,6 +452,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDBRepository<DefaultMailContent> defaultMailContentRepo,
+            ShareAttachmentWithRecepientsRemember model)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            if (model.RememberRecepients == true && !string.IsNullOrEmpty(model.DefaultMailTemplateAction) && model.To != null && model.To.Any())
+            {
+                var mailContentObj = await defaultMailContentRepo.GetSingle(x => x.Action == model.DefaultMailTemplateAction);
+
+                if (mailContentObj != null)
+                {
+                    mailContentObj.DefaultRecepients = JsonConvert.SerializeObject(model.To);
+                    mailContentObj = await defaultMailContentRepo.Update(mailContentObj);
+                }
+            }
+
+            string body = model.Body;
+            string subject = model.Subject;
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
+            return true;
+        }
+
+
         [HttpPost]
         [Route("generate_report")]
         public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportFilter request)
@@ -436,11 +523,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (request.StartDate != null)
                 {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn >= request.StartDate);
+                    getAllExpenses = getAllExpenses.Where(x => x.Date != null && x.Date >= request.StartDate);
                 }
                 if (request.EndDate != null)
                 {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn <= request.EndDate);
+                    getAllExpenses = getAllExpenses.Where(x => x.Date != null && x.Date <= request.EndDate);
                 }
 
                 if (request.Employees != null && request.Employees.Count > 0)
@@ -492,7 +579,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.Order_Id = expense.Order_Id;
                     if (expense.Order_Id > 0)
                     {
-                        var orderObj = allOrders.First(x => x.Id == expense.Order_Id);
+                        var orderObj = allOrders.FirstOrDefault(x => x.Id == expense.Order_Id);
                         if (orderObj != null)
                         {
                             string orderName = !string.IsNullOrEmpty(orderObj.Name) ? " - " + orderObj.Name : string.Empty;
@@ -539,6 +626,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 reportItem.SaleAccount_Id = saleAccountObj.Id;
                                 reportItem.SaleAccount_Name = saleAccountObj.Name;
+                                reportItem.SaleAccount_Number = saleAccountObj.AccountNumber;
                             }
                         }
 
@@ -547,6 +635,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 }
             }
+
+            results = results.OrderBy(x => x.Date).ToList();
+
             return results;
         }
 

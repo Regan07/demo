@@ -1,8 +1,10 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Azure.Core;
 using Microsoft.Graph;
 using Newtonsoft.Json;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,6 +13,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -42,13 +45,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Microsoft.Graph.User> GetCurrentUser(string accessToken)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             var user = await _graphClient.Me.Request().GetAsync();
 
             //        var directoryRoles = _graphClient.DirectoryRoles
@@ -62,13 +59,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<SharePointDomain>> GetDomains(string accessToken)
         {
             List<SharePointDomain> sharePointDomains = new List<SharePointDomain>();
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             var domains = await _graphClient.Domains.Request().GetAsync();
             foreach (var item in domains)
             {
@@ -83,26 +74,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task GetCurrentUserMemberOf(string accessToken)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             var memberOf = await _graphClient.Me.MemberOf.Request().GetAsync();
-
         }
 
         public async Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
             var lists = await _graphClient.Sites[_siteId].Lists.Request().GetAsync();
             if (lists != null)
@@ -118,19 +96,79 @@ namespace Avalia.Urdal.API.Services
             return listsResult;
         }
 
+        public GraphServiceClient getClient(string accessToken)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+           (requestMessage) =>
+           {
+               requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+               return Task.FromResult(0);
+           });
+            var _graphClient = new GraphServiceClient(authProvider);
+
+            return _graphClient;
+        }
+
+        public async Task<List<SharePointSearchResult>> Search(string accessToken, SharePointSetting sharePointSetting, string term, string id, bool onlyDocument)
+        {
+            var _graphClient = getClient(accessToken);
+            List<SharePointSearchResult> searchResults = new List<SharePointSearchResult>();
+
+            IDriveItemSearchCollectionPage results = null;
+            if (!string.IsNullOrEmpty(id))
+            {
+                results = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Search(term).Request().GetAsync();
+            }
+            else
+            {
+                results = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Root.Search(term).Request().GetAsync();
+            }
+
+
+            if (results != null)
+            {
+
+                //results.NextPageRequest.t
+                foreach (var item in results)
+                {
+                    SharePointSearchResult result = new SharePointSearchResult();
+
+                    result.Id = item.Id;
+                    if (item.File != null)
+                    {
+                        result.IsDocument = true;
+                        result.Mimetype = item.File.MimeType;
+
+                    }
+
+                    result.LastModifiedTime = item.LastModifiedDateTime != null ? item.LastModifiedDateTime.Value.DateTime : DateTime.MinValue;
+
+                    result.Path = item.WebUrl;
+                    result.WebUrl = item.WebUrl;
+                    result.Title = item.Name;
+                    if (item.ParentReference != null)
+                    {
+                        result.ParentFolderId = item.ParentReference.Id;
+                        result.ParentFolderName = item.ParentReference.Name;
+                        // result.ParentFolderUrl = item.ParentReference.
+                    }
+                    searchResults.Add(result);
+                }
+            }
+            if (onlyDocument)
+            {
+                searchResults = searchResults.Where(x => x.IsDocument).ToList();
+            }
+            return searchResults;
+        }
+
         public async Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId)
         {
             var queryOptions = new List<QueryOption>()
             {
                 new QueryOption("expand", "fields")
             };
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
             var lists = await _graphClient.Sites[_siteId].Lists.Request(queryOptions).Select("id,name,system").GetAsync();
             if (lists != null)
@@ -148,13 +186,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
             if (string.IsNullOrEmpty(id) || id == "null")
             {
@@ -172,60 +204,118 @@ namespace Avalia.Urdal.API.Services
             };
 
             var items = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+
             if (items != null)
             {
-                foreach (var item in items)
+                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(items, properties));
+                if (items.NextPageRequest != null)
                 {
-                    SharePointItem sharePointItem = new SharePointItem();
-                    sharePointItem.Id = item.Id;
-                    sharePointItem.Name = item.Name;
-                    sharePointItem.WebUrl = item.WebUrl;
-
-                    if (item.Folder != null)
+                    bool isNextPageAvailable = true;
+                    queryOptions = new List<QueryOption>();
+                    foreach (var query in items.NextPageRequest.QueryOptions)
                     {
-                        sharePointItem.Is_Document = false;
-
+                        queryOptions.Add(new QueryOption(query.Name, query.Value));
                     }
-                    else if (item.File != null)
+                    while (isNextPageAvailable)
                     {
-                        sharePointItem.Is_Document = true;
-                        sharePointItem.Mimetype = item.File.MimeType;
+                        var nextPageItems = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(nextPageItems, properties));
 
-                        if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                        if (nextPageItems.NextPageRequest == null)
                         {
-                            sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                            isNextPageAvailable = false;
                         }
-                    }
-
-                    if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
-                    {
-                        sharePointItem.Properties = new List<SharePointProperty>();
-                        foreach (var property in properties)
+                        else
                         {
-                            SharePointProperty sharePointProperty = new SharePointProperty();
-                            sharePointProperty.Name = property;
-                            if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                            queryOptions = new List<QueryOption>();
+                            foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
                             {
-                                sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
                             }
-                            sharePointItem.Properties.Add(sharePointProperty);
                         }
                     }
-                    sharePointItems.Add(sharePointItem);
                 }
             }
+
+            return sharePointItems;
+        }
+
+        private List<SharePointItem> constructSharePointItemsFromDriveCollection(IDriveItemChildrenCollectionPage items, List<string> properties)
+        {
+            List<SharePointItem> sharePointItems = new List<SharePointItem>();
+            foreach (var item in items)
+            {
+                SharePointItem sharePointItem = new SharePointItem();
+                sharePointItem.Id = item.Id;
+                sharePointItem.Name = item.Name;
+                sharePointItem.WebUrl = item.WebUrl;
+                sharePointItem.Size = item.Size;
+
+                if (item.Folder != null)
+                {
+                    sharePointItem.Is_Document = false;
+                    sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
+
+                }
+                else if (item.File != null)
+                {
+                    sharePointItem.Is_Document = true;
+                    sharePointItem.Mimetype = item.File.MimeType;
+
+                    if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                    {
+                        sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                    }
+
+                    //to get thumbnails of the files
+                    //var thumbNails = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Thumbnails.Request().GetAsync().Result;
+                }
+
+                if (item.Thumbnails != null && item.Thumbnails.Any())
+                {
+                    var thumbnail = item.Thumbnails.FirstOrDefault();
+                    if (thumbnail != null)
+                    {
+                        sharePointItem.Thumbnail = new SharePointItemThumbnail();
+                        if (thumbnail.Small != null)
+                        {
+                            sharePointItem.Thumbnail.Small = thumbnail.Small.Url;
+                        }
+                        if (thumbnail.Medium != null)
+                        {
+                            sharePointItem.Thumbnail.Medium = thumbnail.Medium.Url;
+                        }
+                        if (thumbnail.Large != null)
+                        {
+                            sharePointItem.Thumbnail.Large = thumbnail.Large.Url;
+                        }
+                    }
+                }
+
+                if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
+                {
+                    if (!properties.Contains("CheckoutUserLookupId")) properties.Add("CheckoutUserLookupId"); // checkout info will be shown by default
+                    sharePointItem.Properties = new List<SharePointProperty>();
+                    foreach (var property in properties)
+                    {
+                        SharePointProperty sharePointProperty = new SharePointProperty();
+                        sharePointProperty.Name = property;
+                        if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                        {
+                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property].ToString();
+                        }
+                        sharePointItem.Properties.Add(sharePointProperty);
+                    }
+                }
+                sharePointItems.Add(sharePointItem);
+            }
+
             return sharePointItems;
         }
 
         public async Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointField> fields = new List<SharePointField>();
             var allFields = await GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name, sharePointSetting.UserListId);
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
@@ -238,13 +328,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
             var result = await _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync();
             var rootItems = result.Where(x => x.Folder != null);
@@ -271,13 +355,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     new QueryOption("expand", "fields")
                 };
-                var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-                var _graphClient = new GraphServiceClient(authProvider);
+                var _graphClient = getClient(accessToken);
                 var users = await _graphClient.Sites[_siteId].Lists[_userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
                 foreach (var item in users)
                 {
@@ -304,27 +382,138 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Microsoft.Graph.Event> GetEvent(string accessToken, string id)
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
 
-            var eventObj = await _graphClient.Me.Calendar.Events[id].Request().GetAsync();
+            // Create the request headers with Prefer header set to IdType=ImmutableId
+            var requestHeaders = new List<HeaderOption>
+            {
+                new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+            };
+
+            var eventObj = await _graphClient.Me.Calendar.Events[id].Request(requestHeaders).GetAsync();
             return eventObj;
+        }
+
+        public async Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime)
+        {
+            var _graphClient = getClient(accessToken);
+
+            var events = new List<Microsoft.Graph.Event>();
+            if (_graphClient != null)
+            {
+
+                var options = new List<QueryOption> { };
+
+                // Filter query
+                var filterQuery = $"start/dateTime ge '{startDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}' and end/dateTime le '{endDateTime.ToString("yyyy-MM-ddTHH:mm:ss")}'";
+
+                // Create the request headers with Prefer header set to IdType=ImmutableId
+                var requestHeaders = new List<HeaderOption>
+                {
+                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                };
+
+                var items = await _graphClient.Me.Events.Request(requestHeaders).Filter(filterQuery).GetAsync();
+                if (items != null)
+                {
+
+                    events.AddRange(items.CurrentPage.ToList());
+
+                    if (items.NextPageRequest != null)
+                    {
+                        bool isNextPageAvailable = true;
+                        var queryOptions = new List<QueryOption> { };
+                        foreach (var query in items.NextPageRequest.QueryOptions)
+                        {
+                            queryOptions.Add(new QueryOption(query.Name, query.Value));
+                        }
+                        while (isNextPageAvailable)
+                        {
+                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).Filter(filterQuery).GetAsync();
+
+
+                            events.AddRange(nextPageItems.CurrentPage.ToList());
+
+                            if (nextPageItems.NextPageRequest == null)
+                            {
+                                isNextPageAvailable = false;
+                            }
+                            else
+                            {
+                                queryOptions = new List<QueryOption> { };
+                                foreach (var query in items.NextPageRequest.QueryOptions)
+                                {
+                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return events;
+
+        }
+
+        public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username)
+        {
+            List<Microsoft.Graph.Event> eventsList = new List<Microsoft.Graph.Event>();
+            var _graphClient = getClient(accessToken);
+
+            if (_graphClient != null)
+            {
+                var startDate = eventObj.Recurrence.Range.StartDate;
+                var endDate = eventObj.Recurrence.Range.EndDate;
+                var queryOptions = new List<QueryOption>()
+                {
+                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
+                };
+
+                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).Header("Prefer", "IdType=\"ImmutableId\"").GetAsync();
+                if (result.Count > 0)
+                {
+                    eventsList.AddRange(result.ToList());
+                }
+                if (result.NextPageRequest != null)
+                {
+                    bool isNextPageAvailable = true;
+                    queryOptions = new List<QueryOption>();
+                    foreach (var query in result.NextPageRequest.QueryOptions)
+                    {
+                        queryOptions.Add(new QueryOption(query.Name, query.Value));
+                    }
+                    while (isNextPageAvailable)
+                    {
+                        var nextPageItems = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+
+                        if (nextPageItems != null && nextPageItems.Count > 0)
+                        {
+                            eventsList.AddRange(nextPageItems.ToList());
+                        }
+
+                        if (nextPageItems == null || nextPageItems.NextPageRequest == null)
+                        {
+                            isNextPageAvailable = false;
+                        }
+                        else
+                        {
+                            queryOptions = new List<QueryOption>();
+                            foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
+                            {
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
+                            }
+                        }
+                    }
+                }
+            }
+
+            return eventsList;
         }
 
         public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId)//incomplete
         {
-            var authProvider = new DelegateAuthenticationProvider(
-            (requestMessage) =>
-            {
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
-                return Task.FromResult(0);
-            });
-            var _graphClient = new GraphServiceClient(authProvider);
+            var _graphClient = getClient(accessToken);
             List<SharePointField> fields = new List<SharePointField>();
             List<SharePointUserLookup> users = new List<SharePointUserLookup>();
             var columns = await _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync();

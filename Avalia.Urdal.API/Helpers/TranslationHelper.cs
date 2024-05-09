@@ -32,6 +32,9 @@ namespace Avalia.Urdal.API.Helpers
                         case "sw":
                             result = translationObj.Sw_Value;
                             break;
+                        default:
+                            result = translationObj.No_Value;
+                            break;
                     }
                 }
             }

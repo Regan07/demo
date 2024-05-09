@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Net.Http;

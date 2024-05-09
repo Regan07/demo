@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITripletexServices
     {
+        Task<TripletexSetting> getTripletexConfiguration();
         Task<List<TripletexEmployee>> GetTripletexEmployees();
         Task<TripletexProductSyncResult> SyncProduct(Product product);
         Task DeleteProduct(Product product);
@@ -33,7 +34,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> SubscribeToProductEvents(string domain);
         Task<string> ListAllSubscribedEvents();
         Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
+        Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
         Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
         Task SyncAllCustomersFromTripletex(bool sync_only_new);
         Task SyncAllSuppliersFromTripletex(bool sync_only_new);
@@ -45,7 +46,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncAllEmployees();
         Task DeleteASubscription(int id);
         Task<string> DownloadSupplierInoicePdf(string filePath, int invoiceId);
-
         Task BulkSyncCustomersAndContactsToTripletex();
+        Task SyncAllProjectWorkTypesFromTripletex();
+        Task<TripletexTimeEntry> SyncTimeEntry(Hour hour);
+        Task DeleteTimeEntryOnNotApproved(Hour hour);
+        Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType);
+
+        Task SyncAllLedgerAccounts();
+        Task SyncAllLedgerVatTypes();
     }
 }

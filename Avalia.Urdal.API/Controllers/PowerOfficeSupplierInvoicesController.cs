@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -15,6 +15,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Extensions.Configuration;
 using System.Threading.Tasks;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -80,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_supplier_invoice_preview/{po_invoice_id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(string po_invoice_id,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int po_invoice_id,
             [FromServices] IAuthServices authServices,
             [FromServices] IConfiguration _configuration,
             [FromServices] IPowerOfficeServices powerOfficeServices)
@@ -95,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(filePath);
             }
-            var invoice = await _commonManipulations.GetSingle(x => x.InvoiceNumber == po_invoice_id);
+            var invoice = await _commonManipulations.GetSingle(x => x.SupplierInvoiceId == po_invoice_id);
             if (invoice == null)
             {
                 return NotFound();

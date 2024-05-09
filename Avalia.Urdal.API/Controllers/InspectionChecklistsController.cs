@@ -2,8 +2,10 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -105,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    checklist.Checklist_Template_Id = checklistTemplate.Id;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                 }
 
@@ -218,8 +221,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.Defect1TotalCount = checklistObj.Defect1TotalCount;
+                    obj.Defect2TotalCount = checklistObj.Defect2TotalCount;
                     obj.DefectCounts = checklistObj.DefectCounts;
                     obj.DefectsApproved = checklistObj.DefectsApproved;
+                    obj.Is_Approved = checklistObj.Is_Approved;
                     if (checklistObj.MachineServiceRadioStatus != null) obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;

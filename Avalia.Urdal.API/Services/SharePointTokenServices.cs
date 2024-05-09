@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -57,10 +57,26 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<SharePointCredential> MakeSureUserTokens(string username)
         {
-            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.Username == username);
+            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == username.ToLower());
             if (currentUserTokenObj != null)
             {
-                currentUserTokenObj = await makeSureTokens(currentUserTokenObj, false);
+                bool fromPwa = false;
+                //in the scenarios where user was never logged on to web but only pwa, we need to check if the access token exists, if not take from pwa access token
+                if(string.IsNullOrEmpty(currentUserTokenObj.AccessToken) && !string.IsNullOrEmpty(currentUserTokenObj.PWAAccessToken))
+                {
+                    fromPwa = true;
+                }
+                currentUserTokenObj = await makeSureTokens(currentUserTokenObj, fromPwa);
+
+                //in the scenarios where user was never logged on to web but only pwa, we need to check if the access token exists, if not take from pwa access token
+                if (string.IsNullOrEmpty(currentUserTokenObj.AccessToken) && !string.IsNullOrEmpty(currentUserTokenObj.PWAAccessToken))
+                {
+                    currentUserTokenObj.AccessToken = currentUserTokenObj.PWAAccessToken;
+                }
+            }
+            else
+            {
+                throw new Exception($"No sharepoint credentials found for this user '{username}' !");
             }
 
             return currentUserTokenObj;

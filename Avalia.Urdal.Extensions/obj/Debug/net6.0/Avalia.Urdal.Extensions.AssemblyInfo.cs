@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Avalia.Urdal.Extensions")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a97caedb764f82537e6283e9d8edae51874a932c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+880d33a53d1a812d188a75c8034219de4ba4101a")]
 [assembly: System.Reflection.AssemblyProductAttribute("Avalia.Urdal.Extensions")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Avalia.Urdal.Extensions")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

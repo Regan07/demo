@@ -1,4 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
+using Newtonsoft.Json;
+using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -6,9 +9,11 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string CustomerName { get; set; }
         public string ProjectLead_Name { get; set; }
+        public string ProjectLead_DepartmentIds { get; set; }
         public string ResponsibleName { get; set; }
         public string Type { get; set; }
         public string Standard { get; set; }
+        public string DepartmentName { get; set; }
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public string Status_IsInternal { get; set; }
@@ -24,18 +29,44 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Serial_Number { get; set; }
 
+        public int? Is_My_Order { get; set; } // 1-myorder, 2-unassigned,
+        public int? Is_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int Is_My_Order_Or_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int? NewSupplierInvoicesCount { get; set; }
 
+        public int? ResponsibleStatus_UserId { get; set; }
+        public int? ResponsibleStatus_State { get; set; }
+
+        public int? CurrentUserParticipantStatus_UserId { get; set; }
+        public int? CurrentUserParticipantStatus_State { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
+
+        public string ProjectName { get; set; }
+        public int ProjectNumber { get; set; }
+        public int? UpcomoingTaskId { get; set; }
+        public DateTime? UpcomoingTaskDueDate { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
     {
         public bool? IsCompleted { get; set; }
+    }
+
+    public class CustomerOpenOrderViewModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Status { get; set; }
+
     }
 }

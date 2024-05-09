@@ -2,6 +2,7 @@
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -32,26 +33,28 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             string query = @"SET NOCOUNT ON;    
                  SELECT     
                  sum(OrderOverview.Cost) as Cost,    
+                    SUM(OrderOverview.Sum_Ex_Vat) AS Sum_Ex_Vat,
                  ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning  ,  
                  Month(OrderOverview.Created_On) as InvoiceMonth,
                  1 as RecordType
                  FROM OrderOverview     
                 -- inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
   
-                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1 and (Parent_Row is null or Parent_Row = 0) and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId 
+                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1 and (Parent_Row is null or Parent_Row = 0)   #queryWithOrderId 
                  group by  Month(OrderOverview.Created_On) 
 
                  union all
 
                  SELECT     
-                 sum(OrderOverview.Cost) as Cost,    
+                 sum(OrderOverview.Cost) as Cost,  
+                SUM(OrderOverview.Sum_Ex_Vat) AS Sum_Ex_Vat,
                   ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning  ,  
                  Month(OrderOverview.Created_On) as InvoiceMonth,
                  0 as RecordType
                  FROM OrderOverview     
                  --inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
   
-                 where    Is_Hour_Or_UsedProduct=1 and (Parent_Row is null or Parent_Row = 0) and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId     
+                 where    Is_Hour_Or_UsedProduct=1 and (Parent_Row is null or Parent_Row = 0)   #queryWithOrderId     
                  group by  Month(OrderOverview.Created_On)";
 
             DynamicParameters parameters = new DynamicParameters();
@@ -163,11 +166,6 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                 return new List<DashboardSaleModel>();
             }
 
-            if(Actions == null || Actions.Count == 0)
-            {
-                return new List<DashboardSaleModel>();
-            }
-
             string query = "";
 
             List<string> widgetQueries = new List<string>();
@@ -178,7 +176,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
 	                    'thisYearSale' AS RecordType FROM  [Invoice] AS inv
 	                    WHERE 
-		                    YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("thisMonthSale"))
@@ -187,7 +185,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
 	                    'thisMonthSale' AS RecordType  FROM  [Invoice] AS inv
                         WHERE 
-		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    MONTH(inv.Invoice_Date) = MONTH(GETDATE()) AND YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("offerSumInThisMonth"))
@@ -266,6 +264,11 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 				                    WHERE YEAR(Offer.Created_On) = Year(GETDATE())) ");
             }
 
+            if(widgetQueries == null || widgetQueries.Count == 0)
+            {
+                return new List<DashboardSaleModel>();
+            }
+
             query = string.Join(" UNION ALL ", widgetQueries);
 
             DynamicParameters parameters = new DynamicParameters();
@@ -313,6 +316,42 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             DynamicParameters parameters = new DynamicParameters();
 
             return _con.Query<DashboardSaleModel>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+
+        public List<LeadAndStatusChartItem> GetLeadsChartDataForUserAndAdmin(UserFilter filter)
+        {
+
+            //TODO : After test, following query will convert in proc
+            string query = @"Select 
+	                    CASE 
+		                    WHEN [Lead].Responsible IS NULL OR [Lead].Responsible = 0 THEN -1 
+	                    ELSE [Lead].Responsible 
+	                    END AS Responsible,
+	                    [Lead].[Status],
+	                    CASE 
+		                    WHEN [Lead].Responsible IS NULL OR [Lead].Responsible = 0 THEN 'TILGJENGELIG'
+	                    ELSE [User].Name
+	                    END AS ResponsibleName,
+                        [User].IsSystemUser as IsSystemUser,
+	                    LeadStatus.Name as LeadStatusName,
+	                    LeadStatus.Color as LeadStatusColor
+                    from [Lead]
+                    Left join [User] On [User].Id = [Lead].Responsible
+                    Left join LeadStatus ON LeadStatus.Id = [Lead].Status
+                    Where 
+                        (IsSystemUser is null or IsSystemUser = 0)
+                    AND
+                    (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds))))";
+
+            DynamicParameters parameters = new DynamicParameters();
+            var userIds = string.Empty;
+            if (filter.UserIds != null && filter.UserIds.Count > 0)
+            {
+                userIds = JsonConvert.SerializeObject(filter.UserIds);
+            }
+            parameters.Add("@userIds", userIds);
+
+            return _con.Query<LeadAndStatusChartItem>(query, parameters, commandType: CommandType.Text).ToList();
         }
     }
 }

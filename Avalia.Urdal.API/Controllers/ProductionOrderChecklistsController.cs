@@ -1,10 +1,11 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -78,35 +79,55 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ProductionOrderChecklist>> PutAsync(int id, [FromBody] Dictionary<string, object> parameters,
+        public async Task<ActionResult<ProductionOrderChecklist>> PutAsync(int id, 
+            [FromBody] ChecklistSaveModel<ProductionOrderChecklist> checklistSaveModel,
             [FromServices] IAuthServices authServices)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                if (parameters.ContainsKey("updated_on"))
+                var checklistObj = checklistSaveModel.Checklist;
+                if (checklistObj != null)
                 {
-                    parameters["updated_on"] = DateTime.Now;
+                    obj.Status = checklistObj.Status;
                 }
-                else
-                {
-                    parameters.Add("updated_on", DateTime.Now);
-                }
-
-                if (parameters.ContainsKey("updated_by"))
-                {
-                    parameters["updated_by"] = authServices.GetUserId();
-                }
-                else
-                {
-                    parameters.Add("updated_by", authServices.GetUserId());
-                }
-                var newObj = await _dBRepository.Update(obj, parameters);
+                obj.Updated_On = DateTime.Now;
+                var userId = authServices.GetUserId();
+                obj.Updated_By = userId;
+                var newObj = await _dBRepository.Update(obj);
                 return newObj;
             }
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_name")]
+        public async Task<ActionResult<ProductionOrderChecklist>> Post(
+            [FromServices] IAuthServices authServices,
+            OrderEquipmentChecklistRenameModel model)
+        {
+            if (!string.IsNullOrEmpty(model.Name))
+            {
+                var checklistObj = await _dBRepository.GetById(model.Id);
+                if (checklistObj != null)
+                {
+                    checklistObj.Updated_On = DateTime.Now;
+                    checklistObj.NameEdited = model.NameEdited;
+                    checklistObj.Name = model.Name;
+                    checklistObj.Updated_By = authServices.GetUserId();
+                    return await _dBRepository.Update(checklistObj);
+                }
+                else
+                {
+                    return NotFound();
+                }
+            }
+            else
+            {
+                throw new Exception("Name Required");
             }
         }
 

@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var clonedSupplierObj = CommonHelper.Clone(supplierObj);
                         clonedSupplierObj.Id = 0;
-                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(_enabledIntegrations, allSupplierNumbersFromTargetDB);
+                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(toTenant.Domain, _enabledIntegrations, allSupplierNumbersFromTargetDB);
                         clonedSupplierObj.SharePoint_Id = null;
                         clonedSupplierObj.SharePoint_Link = null;
                         clonedSupplierObj.AzureSharePath = null;

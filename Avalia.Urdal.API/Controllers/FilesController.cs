@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +10,9 @@ using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net.Http;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,10 +22,16 @@ namespace Avalia.Urdal.API.Controllers
     public class FileController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
+        private readonly ILoggerManager _logger;
 
-        public FileController(IConfiguration configuration)
+        public FileController(IConfiguration configuration,
+            IChecklistApiConfiguration checklistApiConfiguration,
+            ILoggerManager logger)
         {
             _configuration = configuration;
+            _checklistApiConfiguration = checklistApiConfiguration;
+            _logger = logger;
 
             CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
         }
@@ -63,6 +71,10 @@ namespace Avalia.Urdal.API.Controllers
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
+            if (share.isAttachmentFromChecklistApi)
+            {
+                filePath = await getChecklistDocumentsPdf(share.FileName);
+            }
             if (!System.IO.File.Exists(filePath))
             {
                 return false;
@@ -97,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(HtmlContentModel contentModel)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") : contentModel.VisibleFileName;
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
@@ -116,6 +128,42 @@ namespace Avalia.Urdal.API.Controllers
             PdfConvert.Convert(pdfSetting);
 
             return filePath;
+        }
+
+        private async Task<string> getChecklistDocumentsPdf(string fileName)
+        {
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+            try
+            {
+                string filePath = Path.Combine(filesLocation, fileName);
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+
+                string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
+
+                var httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                byte[] bytes = await httpClient.GetByteArrayAsync(url);
+                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+                System.IO.Path.GetFileName(filePath);
+
+                if (System.IO.File.Exists(filePath))
+                {
+                    return filePath;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.ToString());
+            }
+            return string.Empty;
         }
     }
 }

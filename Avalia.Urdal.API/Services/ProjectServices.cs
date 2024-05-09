@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -23,14 +23,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
         private readonly IDBRepository<Translation> _translationRepo;
-        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
+        private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
             IDBRepository<Customer> customerRepo,
             IDBRepository<Contact> contactRepo,
             IDBRepository<User> userRepo,
             IDBRepository<OrderCategory> orderCategoryRepo,
-            IDBRepository<OrderStatusList> orderStatusRepo,
+            IDBRepository<ProjectStatusList> projectStatusRepo,
             IDBRepository<Translation> translationRepo,
             IModuleFolderServices sharePointFolderServices)
         {
@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepo = translationRepo;
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
-            _orderStatusRepo = orderStatusRepo;
+            _projectStatusRepo = projectStatusRepo;
 
         }
 
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
                 var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
-                var allOrderStatuses = await _orderStatusRepo.GetAll();
+                var allProjectStatuses = await _projectStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 while (read)
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Services
 
                                 if (model.Status == 0)
                                 {
-                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                    var statusObj = allProjectStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
                                     if (statusObj != null)
                                     {
                                         model.Status = statusObj.Status;
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Services
                 var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
                 var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
-                var allOrderStaus = await _orderStatusRepo.GetAll();
+                var allOrderStaus = await _projectStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
 
                 foreach (var item in records)

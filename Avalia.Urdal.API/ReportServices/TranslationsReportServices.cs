@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.ReportServices
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
                                 break;
                             case "sw":
-                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Sw_Value;
                                 break;
                         }
                     }

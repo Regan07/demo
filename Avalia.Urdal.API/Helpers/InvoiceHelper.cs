@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
@@ -36,6 +36,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createFikenKidNumber(invoiceNumber);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS)
+                {
+                    return createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -46,6 +50,8 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
+            int invoiceNumberLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
             invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
@@ -58,6 +64,8 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
+            int invoiceNumberLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
@@ -166,6 +174,35 @@ namespace Avalia.Urdal.API.Helpers
             return invoiceNumber;
         }
 
+        private static string createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(string invoiceNumber, string customerAccNo)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 5;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+            int invoiceNumLength = 5;
+
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}{invoiceNumber}";//as informed by Kent in #21088
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
 
         private static int checkKidDigit(string _serialNumber)
         {

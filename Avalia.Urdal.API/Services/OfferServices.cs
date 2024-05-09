@@ -1,13 +1,18 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
@@ -24,8 +29,26 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
 
+        private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+
+        private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
+
+        private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepo;
+        private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepo;
+
+        private readonly IDBRepository<OrderImage> _orderImagesRepository;
+        private readonly IDBRepository<OfferImage> _offerImagesRepository;
+
+        private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
+
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
@@ -36,22 +59,38 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
-        private readonly IDBRepository<OrderImage> _orderImagesRepository;
-        private readonly IDBRepository<OfferImage> _offerImagesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
+        private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
+        private readonly IOrderServices _orderServices;
+
+        private int userId = 0;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
+            IDBRepository<OfferEquipment> offerEquipmentRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<OfferBuilding> offerBuildingRepository,
+            IDBRepository<OrderBuilding> orderBuildingRepository,
+            IDBRepository<OfferHourPricing> offerHourPricingRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
+            IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
@@ -59,7 +98,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<SalesAccount> salesAccountsRepository,
+            IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
             IModuleFolderServices moduleFolderServices,
@@ -71,13 +113,31 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> customerContactsRepository,
             IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<OfferStatusList> offerStatusListRepository,
+            IDBRepository<Translation> translationRepository,
             ICurrencyServices currencyServices,
+            IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IWarehouseServices warehouseServices,
+            IOrderServices orderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
             _offerOverviewRepository = offerOverviewRepository;
+            
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _offerEquipmentRepository = offerEquipmentRepository;
+
+            _offerBuildingRepository = offerBuildingRepository;
+            _orderBuildingRepository = orderBuildingRepository;
+
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _offerHourPricingRepository = offerHourPricingRepository;
+
+            _orderEarningAndDiscountRepo = orderEarningAndDiscountRepo;
+            _offerEarningAndDiscountRepo = offerEarningAndDiscountRepo;
+
             _offerProductsRepository = offerProductsRepository;
             _projectRepository = projectRepository;
             _ordersRepository = ordersRepository;
@@ -91,6 +151,8 @@ namespace Avalia.Urdal.API.Services
             _customerContactsRepository = customerContactsRepository;
             _productWarehouseLocationRepository = productWarehouseLocationRepository;
 
+            _dBProcedureRepository = dBProcedureRepository;
+            _offerStatusListRepository = offerStatusListRepository;
             _moduleFolderServices = moduleFolderServices;
             _documentManagementServices = documentManagementServices;
 
@@ -98,15 +160,26 @@ namespace Avalia.Urdal.API.Services
             _offerImagesRepository = offerImagesRepository;
             _currencyListRepository = currencyListRepository;
             _customersRepository = customersRepository;
+            _userRepository = userRepository;
+            _salesAccountsRepository = salesAccountsRepository;
+            _costAccountsRepository = costAccountsRepository;
+
+            _translationRepository = translationRepository;
 
             _currencyServices = currencyServices;
 
             _authServices = authServices;
+            _warehouseServices = warehouseServices;
+
             _configuration = configuration;
+            _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
+            _orderServices = orderServices;
+
+            userId = _authServices.GetUserId();
         }
 
-        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages, bool copyChecklists)
+        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
         {
             var offerObj = await _offersRepository.GetById(offerId);
             if (offerObj == null)
@@ -117,6 +190,7 @@ namespace Avalia.Urdal.API.Services
             Order order = new Order();
             order.Number = nextOrderNumber;
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+            order.Name = offerObj.Name;
             if (offerObj.Customer_Id != null)
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
@@ -128,19 +202,24 @@ namespace Avalia.Urdal.API.Services
                 order.CustomerId = offerObj.Customer_Id ?? 0;
                 if (order.CustomerId > 0)
                 {
-                    // setting a customer default address
-                    var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
-                    if (customerAdresses.Count() > 0)
+                    // if address is selected in offer, copy it to order. Or else, set the order address by the customer default address
+                    if (offerObj.DeliveryAddress != null)
                     {
-                        var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
-                        if (customerAddressObj != null)
+                        order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
+                    } else
+                    {
+                        // setting a customer default address
+                        var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
+                        if (customerAdresses.Count() > 0)
                         {
-                            order.DeliveryAddress = customerAddressObj.Id;
-                            order.ProjectAddressId = customerAddressObj.Id;
+                            var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
+                            if (customerAddressObj != null)
+                            {
+                                order.DeliveryAddress = customerAddressObj.Id;
+                                order.ProjectAddressId = customerAddressObj.Id;
+                            }
                         }
                     }
-
-
 
                     var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
                     if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
@@ -168,11 +247,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
-
             var userId = _authServices.GetUserId();
-
-
 
             // setting a defualt order category
             var orderCategory = await _orderCategoryRepository.GetSingle(x => x.IsDefault == true);
@@ -181,8 +256,6 @@ namespace Avalia.Urdal.API.Services
                 order.Category_Id = orderCategory.Id;
             }
 
-
-
             // setting a defualt order type
             var orderType = await _orderTypeRepository.GetSingle(x => x.IsDefault == true);
             if (orderType != null)
@@ -190,6 +263,8 @@ namespace Avalia.Urdal.API.Services
                 order.Type_Id = orderType.Id;
             }
 
+            order.ProjectLead_Id = offerObj.ProjectLead_Id;
+            
             // setting a project lead id
             // From active User
             if (order.ProjectLead_Id == null || order.ProjectLead_Id <= 0)
@@ -207,7 +282,16 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
+            // setting a department based on the selected projectlead
+            if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
+            {
+                var projectLeadObj = await _userRepository.GetSingle(x => x.Id == order.ProjectLead_Id);
+                if (projectLeadObj != null)
+                {
+                    order.DepartmentId = projectLeadObj.Employee_DepartmentId;
+                    order.PowerOfficeDepartmentCodeId = projectLeadObj.PowerOfficeDepartmentCodeId;
+                }
+            }
 
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
@@ -217,8 +301,13 @@ namespace Avalia.Urdal.API.Services
             order.ParentOfferId = offerObj.Id;
             order.Contact_Id = offerObj.Contact_Id;
             order.Payment_Term = offerObj.Payment_Term;
+            order.StartDate = DateTime.Now;
+            
+            order.DeliveryTerm = offerObj.DeliveryTerm;
+            order.DeliveryTime = offerObj.DeliveryTime;
 
-
+            order.HasFixedPrice = offerObj.HasFixedPrice;
+            order.IsHourlyBased = offerObj.IsHourlyBased;
 
             //Order text and deliverty terms 
             order.StandardOrderText = offerObj.StandardOrderText;
@@ -226,7 +315,7 @@ namespace Avalia.Urdal.API.Services
             //sync to sharepoint
             order = await _moduleFolderServices.SyncOrderFolder(order);
 
-            if (copyFoldersAndDocuments)
+            if (copySubModuleRecordsSelect.copy_folder_and_documents)
             {
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
@@ -234,7 +323,9 @@ namespace Avalia.Urdal.API.Services
 
             order = await _ordersRepository.Add(order);
 
-            if (copyImages)
+            await _orderServices.SendOrderNotificationFromSmsSetting(order);
+
+            if (copySubModuleRecordsSelect.copy_images)
             {
                 var offerImages = await _offerImagesRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
                 foreach (var image in offerImages)
@@ -242,33 +333,60 @@ namespace Avalia.Urdal.API.Services
                     var orderImage = _mapper.Map<OrderImage>(image);
                     orderImage.Id = 0;
                     orderImage.Order_Id = order.Id;
-                    string webRootPath = _configuration["FilesStorageLocation"];
-                    string filePath = webRootPath + orderImage.File_Path;
-                    if (File.Exists(filePath))
+
+                    string filePath = string.Empty;
+
+                    if (orderImage.File_Path.StartsWith("https://"))
                     {
-                        string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), webRootPath, order.Id.ToString(), fileName);
-                        string destImagePath = webRootPath + newFilePath;
-                        if (File.Exists(destImagePath))
-                        {
-                            File.Delete(destImagePath);
-                        }
-                        File.Copy(filePath, destImagePath);
-                        orderImage.File_Path = newFilePath;
+                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
                     }
-                    await _orderImagesRepository.Add(orderImage);
+                    else
+                    {
+                        string webRootPath = _configuration["FilesStorageLocation"];
+                        filePath = webRootPath + orderImage.File_Path;
+                    }
+
+                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                    {
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                        orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                    }
+
+                    if (!string.IsNullOrEmpty(orderImage.File_Path))
+                    {
+                        await _orderImagesRepository.Add(orderImage);
+                    }
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
+            
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            var allWarehouses = await _warehouseServices.GetMyWarehouses();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+            SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            CostAccount defaultCostAccount = await _costAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
-            if (copyProducts)
+            if (copySubModuleRecordsSelect.copy_products)
             {
                 //need to copy the orderproducts && orderoverviews
                 var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
                 var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+
+                var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = offerOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    order.IsFixedPriceOrder = true;
+                    order = await _ordersRepository.Update(order);
+                }
+
                 foreach (var offerOverviewObj in offerOverviews)
                 {
                     //add overview
@@ -286,35 +404,11 @@ namespace Avalia.Urdal.API.Services
                             
                             if (orderProduct.ProductId != null && orderProduct.ProductId != 0)
                             {
-                                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
-                                if (productWarehouseLocation != null)
+                                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                                if (defaultWarehouseAndLocation != null)
                                 {
-                                    orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
-                                    orderProduct.LocationId = productWarehouseLocation.LocationId;
-                                }
-                                else
-                                {
-                                    //set default warehouse and location
-                                    if (allWarehouses != null)
-                                    {
-                                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
-                                        
-                                        if (defaultWarehouse != null)
-                                        {
-                                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                                            if (currentWarehouseLocations != null)
-                                            {
-                                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                                                if (warehouseLocation != null)
-                                                {
-                                                    orderProduct.WarehouseId = defaultWarehouse.Id;
-                                                    orderProduct.LocationId = warehouseLocation.Id;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                                    orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
                                 }
                             }
                             
@@ -336,23 +430,238 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
 
-                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                    if (orderOverview.IsPackage == true)
+                    {
+                        // copy it's nested as well!
+                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount);
+                    }
+                    else
+                    {
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                    }
                 }
             }
 
             // Copy checklist offer to order
-            if (copyChecklists)
+            if (copySubModuleRecordsSelect.copy_checklists)
             {
                 bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.OFFER, offerObj.Id, (int)ModuleIdConstants.ORDER, order.Id);
             }
-            
+
+            // copy offer equipments to order
+            if (copySubModuleRecordsSelect.copy_equipments)
+            {
+                var offerEquipments = await _offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerId);
+                if (offerEquipments != null && offerEquipments.Count() > 0)
+                {
+                    List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
+                    foreach (OfferEquipment offerEquipment in offerEquipments)
+                    {
+                        var orderEquipment = _mapper.Map<OrderEquipment>(offerEquipment);
+                        orderEquipment.Id = 0;
+                        orderEquipment.Order_Id = order.Id;
+                        orderEquipments.Add(orderEquipment);
+                    }
+                    await _orderEquipmentRepository.AddMultiple(orderEquipments);
+                }
+            }
+
+
+            if (copySubModuleRecordsSelect.copy_buildings)
+            {
+                // copy offer buildings to order
+                var offerBuildings = await _offerBuildingRepository.GetMultiple(x => x.Offer_Id == offerId);
+                if (offerBuildings != null && offerBuildings.Count() > 0)
+                {
+                    List<OrderBuilding> orderBuildings = new List<OrderBuilding>();
+                    foreach (OfferBuilding offerBuilding in offerBuildings)
+                    {
+                        var orderBuilding = _mapper.Map<OrderBuilding>(offerBuilding);
+                        orderBuilding.Id = 0;
+                        orderBuilding.Order_Id = order.Id;
+                        orderBuildings.Add(orderBuilding);
+                    }
+                    await _orderBuildingRepository.AddMultiple(orderBuildings);
+                }
+            }
+
+            // Copy Offer Earning and Discount data to order
+            var offerEarningAndDiscounts = await _offerEarningAndDiscountRepo.GetMultiple(x => x.OfferId == offerId);
+            if (offerEarningAndDiscounts != null && offerEarningAndDiscounts.Count() > 0)
+            {
+                List<OrderEearningAndDiscount> orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                foreach (OfferEarningAndDiscount offerEarningAndDiscount in offerEarningAndDiscounts)
+                {
+                    var orderEarningAndDiscount = _mapper.Map<OrderEearningAndDiscount>(offerEarningAndDiscount);
+                    orderEarningAndDiscount.Id = 0;
+                    orderEarningAndDiscount.OrderId = order.Id;
+                    orderEarningAndDiscounts.Add(orderEarningAndDiscount);
+                }
+                await _orderEarningAndDiscountRepo.AddMultiple(orderEarningAndDiscounts);
+            }
+
+            // clone pricing options
+            var offerHourPricings = await _offerHourPricingRepository.GetMultiple(x => x.OfferId == offerObj.Id);
+            if (offerHourPricings != null && offerHourPricings.Any())
+            {
+                var orderHourPricings = new List<OrderHourPricing>();
+                foreach(var offerHourPricing in offerHourPricings)
+                {
+                    var orderHourPricing = new OrderHourPricing()
+                    {
+                        OrderId = order.Id,
+                        Type = offerHourPricing.Type,
+                        ProductId = offerHourPricing.ProductId,
+                        WorkTypeId = offerHourPricing.WorkTypeId,
+                        SalePrice = offerHourPricing.SalePrice
+                    };
+                    orderHourPricings.Add(orderHourPricing);
+                }
+
+                await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+            }
+
+
             //update orderid in offer
             offerObj.ChildOrderId = order.Id;
             await _offersRepository.Update(offerObj);
             return order;
         }
 
-        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages, bool copyChecklists)
+        private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId,
+                IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses,
+                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount)
+        {
+            var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowData(newOrderlineObj, targetOrderId);
+            newOrderlineObj = setWarehouseIdAndLocationId(newOrderlineObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
+            if (defaultSaleAccount != null)
+            {
+                newOrderlineObj.SaleAccountId = defaultSaleAccount.Id;
+            }
+
+            if(defaultCostAccount != null)
+            {
+                newOrderlineObj.CostAccountId = defaultCostAccount.Id;
+            }
+
+            var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _orderOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount);
+                }
+                else
+                {   
+                    var childItemObj = _mapper.Map<OrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowData(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    childItemObj = setWarehouseIdAndLocationId(childItemObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
+                    if (defaultSaleAccount != null)
+                    {
+                        childItemObj.SaleAccountId = defaultSaleAccount.Id;
+                    }
+                    if(defaultCostAccount != null)
+                    {
+                        childItemObj.CostAccountId = defaultCostAccount.Id;
+                    }
+                    await _orderOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OrderOverview setWarehouseIdAndLocationId(OrderOverview orderOverview,
+            IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations)
+        {
+            // set the default warehouse and location, if not set from web
+            if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
+                    && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
+            {
+                var defaultWarehouseAndLocation = getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderOverview.Product_Id ?? 0);
+                if (defaultWarehouseAndLocation != null)
+                {
+                    orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                    orderOverview.LocationId = defaultWarehouseAndLocation.LocationId;
+                }
+            }
+            return orderOverview;
+        }
+
+        private ProductWarehouseLocation getProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
+        {
+            ProductWarehouseLocation result = null;
+
+            if (productId > 0)
+            {
+                var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId);
+                if (productWarehouseLocation != null)
+                {
+                    result = new ProductWarehouseLocation
+                    {
+                        WarehouseId = productWarehouseLocation.WarehouseId,
+                        LocationId = productWarehouseLocation.LocationId
+                    };
+                }
+                else
+                {
+                    //set default warehouse and location
+                    if (allWarehouses != null && allWarehouses.Any())
+                    {
+                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault == true);
+                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
+                        if (defaultWarehouse != null)
+                        {
+                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                            if (currentWarehouseLocations != null)
+                            {
+                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                if (warehouseLocation != null)
+                                {
+                                    result = new ProductWarehouseLocation
+                                    {
+                                        WarehouseId = defaultWarehouse.Id,
+                                        LocationId = warehouseLocation.Id
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private OrderOverview clearOrderRowData(OrderOverview orderOverview, int orderId)
+        {
+            orderOverview.Order_Id = orderId;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            orderOverview.Invoice_Id = null;
+            orderOverview.Invoice_Item_Id = null;
+            orderOverview.Is_Excluded = null;
+            return orderOverview;
+        }
+
+        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
@@ -380,6 +689,9 @@ namespace Avalia.Urdal.API.Services
             offer.ParentOrderId = orderObj.Id;
             offer.Contact_Id = orderObj.Contact_Id;
 
+            offer.DeliveryTerm = orderObj.DeliveryTerm;
+            offer.DeliveryTime = orderObj.DeliveryTime;
+
             offer.Payment_Term = orderObj.Payment_Term;
             offer.Our_Reference = userId;
             offer.Project_Id = orderObj.Project_Id;
@@ -387,19 +699,21 @@ namespace Avalia.Urdal.API.Services
             offer.StandardOrderText = orderObj.StandardOrderText;
             offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
 
+            offer.HasFixedPrice = orderObj.HasFixedPrice;
+            offer.IsHourlyBased = orderObj.IsHourlyBased;
+
             //sync to sharepoint
             offer = await _moduleFolderServices.SyncOfferFolder(offer);
 
-            if (copyFoldersAndDocuments)
+            offer = await _offersRepository.Add(offer);
+
+            if (copySubModuleRecordsSelect.copy_folder_and_documents)
             {
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(orderObj.SharePoint_Id, offer.SharePoint_Id, orderObj.AzureSharePath, offer.AzureSharePath);
             }
 
-            offer = await _offersRepository.Add(offer);
-
-
-            if (copyImages)
+            if (copySubModuleRecordsSelect.copy_images)
             {
                 var orderImages = await _orderImagesRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 foreach (var image in orderImages)
@@ -407,34 +721,55 @@ namespace Avalia.Urdal.API.Services
                     var offerImage = _mapper.Map<OfferImage>(image);
                     offerImage.Id = 0;
                     offerImage.Offer_Id = offer.Id;
-                    string webRootPath = _configuration["FilesStorageLocation"];
-                    string filePath = webRootPath + offerImage.File_Path;
-                    if (File.Exists(filePath))
-                    {
-                        string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), webRootPath, offer.Id.ToString(), fileName);
-                        string destImagePath = webRootPath + newFilePath;
-                        if(File.Exists(destImagePath))
-                        {
-                            File.Delete(destImagePath);
-                        }
-                        File.Copy(filePath, destImagePath);
 
-                        offerImage.File_Path = newFilePath;
+                    string filePath = string.Empty;
+
+                    if (offerImage.File_Path.StartsWith("https://"))
+                    {
+                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                    }
+                    else
+                    {
+                        string webRootPath = _configuration["FilesStorageLocation"];
+                        filePath = webRootPath + offerImage.File_Path;
                     }
 
-                    await _offerImagesRepository.Add(offerImage);
+                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                    {
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                        offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                    }
+
+                    if (!string.IsNullOrEmpty(offerImage.File_Path))
+                    {
+                        await _offerImagesRepository.Add(offerImage);
+                    }
                 }
             }
 
-            var allWarehouses = await _warehousesRepository.GetAll();
-            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+            // var allWarehouses = await _warehousesRepository.GetAll();
+            // var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
-            if (copyProducts)
+            if (copySubModuleRecordsSelect.copy_products)
             {
                 //need to copy the orderproducts && orderoverviews
                 var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == orderId);
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+
+                var overviewPackageContents = orderOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = orderOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    offer.IsFixedPriceOffer = true;
+                    offer = await _offersRepository.Update(offer);
+                }
+
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     //add overview
@@ -465,17 +800,98 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Id = null;
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
-
-                    orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                    
+                    if (orderOverview.IsPackage == true)
+                    {
+                        // copy it's nested as well!
+                        await copyNestedItemFromOrder(overviewPackageContents, orderOverviewObj, 0, offer.Id, userId);
+                    }
+                    else
+                    {
+                        orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                    }
                 }
 
             }
 
             // Copy checklist offer to order
-            if (copyChecklists)
+            if (copySubModuleRecordsSelect.copy_checklists)
             {
                 bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.ORDER, orderObj.Id, (int)ModuleIdConstants.OFFER, offer.Id);
             }
+
+            // copy order equipments to offer
+            if (copySubModuleRecordsSelect.copy_equipments)
+            {
+                var orderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
+                if (orderEquipments != null && orderEquipments.Count() > 0)
+                {
+                    List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
+                    foreach (OrderEquipment orderEquipment in orderEquipments)
+                    {
+                        var offerEquipment = _mapper.Map<OfferEquipment>(orderEquipment);
+                        offerEquipment.Id = 0;
+                        offerEquipment.Offer_Id = offer.Id;
+                        offerEquipments.Add(offerEquipment);
+                    }
+                    await _offerEquipmentRepository.AddMultiple(offerEquipments);
+                }
+            }
+            if (copySubModuleRecordsSelect.copy_buildings)
+            {
+                // copy order buildings to offer
+                var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderId);
+                if (orderBuildings != null && orderBuildings.Count() > 0)
+                {
+                    List<OfferBuilding> offerBuildings = new List<OfferBuilding>();
+                    foreach (OrderBuilding orderBuilding in orderBuildings)
+                    {
+                        var offerBuilding = _mapper.Map<OfferBuilding>(orderBuilding);
+                        offerBuilding.Id = 0;
+                        offerBuilding.Offer_Id = offer.Id;
+                        offerBuildings.Add(offerBuilding);
+                    }
+                    await _offerBuildingRepository.AddMultiple(offerBuildings);
+                }
+            }
+
+            // Copy Offer Earning and Discount data to order
+            var orderEarningAndDiscounts = await _orderEarningAndDiscountRepo.GetMultiple(x => x.OrderId == orderId);
+            if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
+            {
+                List<OfferEarningAndDiscount> offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
+                foreach (OrderEearningAndDiscount orderEarningAndDiscount in orderEarningAndDiscounts)
+                {
+                    var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(orderEarningAndDiscount);
+                    offerEarningAndDiscount.Id = 0;
+                    offerEarningAndDiscount.OfferId = offer.Id;
+                    offerEarningAndDiscounts.Add(offerEarningAndDiscount);
+                }
+                await _offerEarningAndDiscountRepo.AddMultiple(offerEarningAndDiscounts);
+            }
+
+            // clone pricing options
+
+            var orderHourPricings = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+            if (orderHourPricings != null && orderHourPricings.Any())
+            {
+                var offerHourPricings = new List<OfferHourPricing>();
+                foreach (var orderHourPricing in orderHourPricings)
+                {
+                    var offerHourPricing = new OfferHourPricing()
+                    {
+                        OfferId = offer.Id,
+                        Type = orderHourPricing.Type,
+                        ProductId = orderHourPricing.ProductId,
+                        WorkTypeId = orderHourPricing.WorkTypeId,
+                        SalePrice = orderHourPricing.SalePrice
+                    };
+                    offerHourPricings.Add(offerHourPricing);
+                }
+
+                await _offerHourPricingRepository.AddMultiple(offerHourPricings);
+            }
+
 
             //update orderid in offer
             orderObj.ChildOfferId = offer.Id;
@@ -484,82 +900,307 @@ namespace Avalia.Urdal.API.Services
             return offer;
         }
 
-        public async Task<List<Offer>> CopyOffers(List<int> offerIds, int nextOfferNumber)
+        private async Task copyNestedItemFromOrder(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId)
         {
-            List<Offer> result = new List<Offer>();
-            if (offerIds != null && offerIds.Count > 0)
+            var newOrderlineObj = _mapper.Map<OfferOrderOverview>(ownOrderOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOrderRowDataForOffer(newOrderlineObj, targetOrderId);
+
+            var addedRow = await _offerOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
             {
-                var offers = await _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
-                var allOfferProducts = await _offerProductsRepository.GetMultiple(x => offerIds.Contains(x.OrderId));
-                var allOfferOverviews = await _offerOverviewRepository.GetMultiple(x => offerIds.Contains(x.Offer_Id));
+                addedRow.MainPackageId = rowParentId;
+                await _offerOverviewRepository.Update(addedRow);
+            }
 
-                foreach (var offer in offers)
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOrderOverview.Id || x.MainPackageId == ownOrderOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
                 {
-                    var newObj = CommonHelper.Clone(offer);
-                    newObj.Id = 0;
-                    newObj.Number = nextOfferNumber;
-                    newObj.SharePoint_Id = null;
-                    newObj.SharePoint_Link = null;
-                    var userId = _authServices.GetUserId();
-                    newObj.Created_By = userId;
-                    newObj.Created_On = DateTime.Now;
-                    newObj.Updated_On = DateTime.Now;
-                    newObj.Updated_By = userId;
+                    await copyNestedItemFromOrder(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OfferOrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOrderRowDataForOffer(childItemObj, targetOrderId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _offerOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
 
-                    newObj.DeclinedComments = null;
-                    newObj.Status = Constants.OFFER_STATE_DRAFT;
-                    newObj.IsUserActionSubmitted = false;
-                    newObj.ParentOrderId = null;
-                    newObj.ChildOrderId = null;
+        private OfferOrderOverview clearOrderRowDataForOffer(OfferOrderOverview orderOverview, int offerId)
+        {
+            orderOverview.Offer_Id = offerId;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            orderOverview.Invoice_Id = null;
+            orderOverview.Invoice_Item_Id = null;
+            orderOverview.Is_Excluded = null;
+            return orderOverview;
+        }
 
-                    //sync to sharepoint
-                    newObj = await _moduleFolderServices.SyncOfferFolder(newObj);
+        private async Task<int> getNumber()
+        {
+            int numStarts = 0;
 
-                    newObj = await _offersRepository.Add(newObj);
+            var allRecords = await _offersRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
+            if (allRecords != null && allRecords.Any())
+            {
+                numStarts = (int)allRecords.Max(x => x.Number);
+            }
 
-                    result.Add(newObj);
+            numStarts += 1;
 
-                    //copy the offer products 
-                    var offerProducts = allOfferProducts.Where(x => x.OrderId == offer.Id);
-                    var offerOverviews = allOfferOverviews.Where(x => x.Offer_Id == offer.Id);
-                    foreach (var item in offerProducts)
+            return numStarts;
+        }
+
+        public async Task CopyOffers(CopyOfferModel model)
+        {
+            var allOrders = await _offersRepository.GetMultiple(x => model.Ids.Contains(x.Id));
+            var allOfferEquipments = await _offerEquipmentRepository.GetMultiple(x => model.Ids.Contains(x.Offer_Id));
+            var allOfferBuildings = await _offerBuildingRepository.GetMultiple(x => model.Ids.Contains(x.Offer_Id));
+            var allOfferProducts = await _offerProductsRepository.GetMultiple(x => model.Ids.Contains(x.OrderId));
+            var allOfferOverviews = await _offerOverviewRepository.GetMultiple(x => model.Ids.Contains(x.Offer_Id));
+            var allOfferHourPricings = await _offerHourPricingRepository.GetMultiple(x => model.Ids.Contains(x.OfferId));
+
+            var nextOfferNumber = await getNumber();
+            foreach (var currentOffer in allOrders)
+            {
+                var item = CommonHelper.Clone(currentOffer);
+                item.Number = nextOfferNumber;
+                nextOfferNumber += 1;
+                item.SharePoint_Id = null;
+                item.SharePoint_Link = null;
+                item.VismaBusiness_Id = null;
+                item.ParentOrderId = null;
+                item.ChildOrderId = null;
+                item.Id = 0;
+
+                // sync to sharepoint
+                if (string.IsNullOrEmpty(item.SharePoint_Id))
+                {
+                    item = await _moduleFolderServices.SyncOfferFolder(item);
+                }
+
+                var newOffer = await _offersRepository.Add(item);
+                if (newOffer != null)
+                {
+                    if (model.copy_products)
                     {
-                        var offerOverviewObj = offerOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-                        if (offerOverviewObj != null)
-                        {
-                            var orderProduct = CommonHelper.Clone(item);
-                            orderProduct.Id = 0;
-                            orderProduct.OrderId = newObj.Id;
-                            orderProduct = await _offerProductsRepository.Add(orderProduct);
+                        var offerOverviews = allOfferOverviews.Where(x => x.Offer_Id == currentOffer.Id);
+                        var offerProducts = allOfferProducts.Where(x => x.OrderId == currentOffer.Id);
 
+                        var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
+                        overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
+
+                        offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+                        foreach (var offerOverviewObj in offerOverviews)
+                        {
                             //add overview
-                            var orderOverview = CommonHelper.Clone(offerOverviewObj);
-                            orderOverview.Id = 0;
-                            orderOverview.Offer_Id = newObj.Id;
-                            orderOverview.Entry_Id = orderProduct.Id;
-                            orderOverview.Tripletex_Id = null;
-                            orderOverview.Tripletex_Url = null;
-                            orderOverview.Created_On = DateTime.Now;
-                            orderOverview.Created_By = userId;
-                            orderOverview.Modified_By = userId;
-                            orderOverview.Modified_On = DateTime.Now;
-                            orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                            var neworderOverview = CommonHelper.Clone(offerOverviewObj);
+                            neworderOverview = clearOfferRowDataForOffer(neworderOverview, newOffer.Id);
+                            if (offerOverviewObj.Entry_Id != 0)
+                            {
+                                var oldOrderProduct = offerProducts.FirstOrDefault(x => x.Id == offerOverviewObj.Entry_Id);
+                                if (oldOrderProduct != null)
+                                {
+                                    var newOrderProduct = CommonHelper.Clone(oldOrderProduct);
+                                    newOrderProduct.Id = 0;
+                                    newOrderProduct.Invoice_Id = null;
+                                    newOrderProduct.Invoice_Item_Id = null;
+                                    newOrderProduct.Supplier_Id = null;
+                                    newOrderProduct = await _offerProductsRepository.Add(newOrderProduct);
+
+                                    neworderOverview.Id = 0;
+                                    neworderOverview.Entry_Id = newOrderProduct.Id;
+                                }
+                            }
+
+                            if (neworderOverview.IsPackage == true)
+                            {
+                                // copy it's nested as well!
+                                await copyNestedItemFromOfferToOffer(overviewPackageContents, offerOverviewObj, 0, newOffer.Id, userId);
+                            }
+                            else
+                            {
+                                neworderOverview = await _offerOverviewRepository.Add(neworderOverview);
+                            }
                         }
                     }
 
-                    //increase the number
-                    nextOfferNumber++;
+                    if (model.copy_equipments)
+                    {
+                        var offerEquipments = allOfferEquipments.Where(x => x.Offer_Id == currentOffer.Id);
+                        if (offerEquipments != null && offerEquipments.Count() > 0)
+                        {
+                            foreach (var offerEquipment in offerEquipments)
+                            {
+                                var newOrderEquipment = CommonHelper.Clone(offerEquipment);
+                                newOrderEquipment.Offer_Id = newOffer.Id;
+                                newOrderEquipment.Id = 0;
+
+                                newOrderEquipment = await _offerEquipmentRepository.Add(newOrderEquipment);
+                            }
+                        }
+                    }
+
+                    if (model.copy_buildings)
+                    {
+                        var offerBuildings = allOfferBuildings.Where(x => x.Offer_Id == currentOffer.Id);
+                        if (offerBuildings != null && offerBuildings.Count() > 0)
+                        {
+                            foreach (var offerBuilding in offerBuildings)
+                            {
+                                var newOfferBuilding = CommonHelper.Clone(offerBuilding);
+                                newOfferBuilding.Offer_Id = newOffer.Id;
+                                newOfferBuilding.Id = 0;
+
+                                newOfferBuilding = await _offerBuildingRepository.Add(newOfferBuilding);
+                            }
+                        }
+                    }
+
+                    if (model.copy_checklists)
+                    {
+                        bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.OFFER, currentOffer.Id, (int)ModuleIdConstants.OFFER, newOffer.Id);
+                    }
+
+                    if (model.copy_images)
+                    {
+                        var offerImages = await _offerImagesRepository.GetMultiple(x => x.Offer_Id == currentOffer.Id);
+                        var domain = _authServices.GetDomain();
+                        foreach (var image in offerImages)
+                        {
+                            var offerImage = CommonHelper.Clone(image);
+                            offerImage.Id = 0;
+                            offerImage.Offer_Id = newOffer.Id;
+
+                            string filePath = string.Empty;
+
+                            if (offerImage.File_Path.StartsWith("https://"))
+                            {
+                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                            }
+                            else
+                            {
+                                string webRootPath = _configuration["FilesStorageLocation"];
+                                filePath = webRootPath + offerImage.File_Path;
+                            }
+
+                            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                            {
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                                offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                            }
+
+                            if (!string.IsNullOrEmpty(offerImage.File_Path))
+                            {
+                                await _offerImagesRepository.Add(offerImage);
+                            }
+                        }
+                    }
+
+                    if (model.copy_folder_and_documents)
+                    {
+                        try
+                        {
+                            await _documentManagementServices.CopyFolder(currentOffer.SharePoint_Id, newOffer.SharePoint_Id, currentOffer.AzureSharePath, newOffer.AzureSharePath);
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    var offerPricings = allOfferHourPricings.Where(x => x.OfferId == currentOffer.Id);
+                    if (offerPricings != null && offerPricings.Any())
+                    {
+                        var newOfferHourPricings = new List<OfferHourPricing>();
+                        foreach (var offerHourPricing in offerPricings)
+                        {
+                            var newOfferHourPricing = new OfferHourPricing()
+                            {
+                                OfferId = newOffer.Id,
+                                Type = offerHourPricing.Type,
+                                ProductId = offerHourPricing.ProductId,
+                                WorkTypeId = offerHourPricing.WorkTypeId,
+                                SalePrice = offerHourPricing.SalePrice
+                            };
+                            newOfferHourPricings.Add(newOfferHourPricing);
+                        }
+
+                        await _offerHourPricingRepository.AddMultiple(newOfferHourPricings);
+                    }
+
                 }
             }
-            return result;
         }
 
+        private async Task copyNestedItemFromOfferToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId)
+        {
+            var newOrderlineObj = CommonHelper.Clone(ownOfferOverview);
+            newOrderlineObj.Id = 0;
+            newOrderlineObj = clearOfferRowDataForOffer(newOrderlineObj, targetOfferId);
 
-        public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
+            var addedRow = await _offerOverviewRepository.Add(newOrderlineObj);
+            if (rowParentId > 0)
+            {
+                addedRow.MainPackageId = rowParentId;
+                await _offerOverviewRepository.Update(addedRow);
+            }
+
+            var children = overviewPackageContents.Where(x => x.PackageId == ownOfferOverview.Id || x.MainPackageId == ownOfferOverview.Id);
+
+            // move nested as well!
+            foreach (var childItem in children)
+            {
+                if (childItem.IsPackage == true)
+                {
+                    await copyNestedItemFromOfferToOffer(overviewPackageContents, childItem, addedRow.Id, targetOfferId, userId);
+                }
+                else
+                {
+                    var childItemObj = _mapper.Map<OfferOrderOverview>(childItem);
+                    childItemObj.Id = 0;
+                    childItemObj = clearOfferRowDataForOffer(childItemObj, targetOfferId);
+                    childItemObj.PackageId = addedRow.Id;
+                    await _offerOverviewRepository.Add(childItemObj);
+                }
+            }
+        }
+
+        private OfferOrderOverview clearOfferRowDataForOffer(OfferOrderOverview orderOverview, int offerId)
+        {
+            orderOverview.Id = 0;
+            orderOverview.Offer_Id = offerId;
+            orderOverview.Entry_Id = 0;
+            orderOverview.Tripletex_Id = null;
+            orderOverview.Tripletex_Url = null;
+            orderOverview.Created_On = DateTime.Now;
+            orderOverview.Created_By = userId;
+            orderOverview.Modified_By = userId;
+            orderOverview.Modified_On = DateTime.Now;
+            return orderOverview;
+        }
+
+        public async Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
+
+            var offerStatusList = await GetOfferStatusWithTranslationText();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -635,7 +1276,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.TypeName;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOfferStatus(item.Status ?? 0);
+                                    value = CommonHelper.GetOfferStatus(item.Status ?? 0, offerStatusList);
                                     break;
                                 case "total_cost":
                                     {
@@ -718,6 +1359,179 @@ namespace Avalia.Urdal.API.Services
                 package.Save();
             }
             return filePath;
+        }
+
+        public async Task<string> GenerateExcelReportPerProduct(string reportName, List<OfferPerProdctReportViewModel> records, ReportsOfferRequestModel filter)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;
+            FileInfo file = new FileInfo(filePath);
+
+            var offerStatusList = await GetOfferStatusWithTranslationText();
+
+            var translations = new List<InvoiceReportTranslatons>();
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "offerReport", Key = "productNumber" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "offerReport", Key = "productName" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "offerReport", Key = "total" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "offerReport", Key = "totalPercentage" });
+
+            var translationKeys = translations.Select(x => x.Key).ToList();
+            var translationsForOfferReport = await _translationRepository.GetMultiple(x => x.SectionKey == "offerReport" && translationKeys.Contains(x.Key));
+            string locale = "no";
+            if (!string.IsNullOrEmpty(filter.Locale)) locale = filter.Locale;
+            dynamic offerReportTranslations = CommonHelper.GetTranslationExpandoResult(locale, translationsForOfferReport, translations);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 1; // Status Row
+                var statusColumn = 2;
+                foreach (OfferStatusWithTranslationText status in offerStatusList)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}"].Value = CommonHelper.GetOfferStatus(status.Id, offerStatusList, filter.Locale);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}"].Style.Font.Bold = true;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[statusColumn]}{row}:{Constants.EXCEL_COLUMNS[statusColumn + 1]}{row}"].Merge = true;
+
+                    statusColumn += 2;
+                }
+
+                row++; // Product row
+                int productColumnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex ]}{row}"].Value = offerReportTranslations.productNumber;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                productColumnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex ]}{row}"].Value = offerReportTranslations.productName;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                productColumnIndex++;
+
+                foreach (OfferStatusWithTranslationText status in offerStatusList)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = "NOK";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                    productColumnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = offerReportTranslations.totalPercentage;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+                    productColumnIndex++;
+                }
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Value = offerReportTranslations.total;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                if (records != null && records.Count != 0)
+                {
+                    row++; // product resul
+                    foreach (var product in records)
+                    {
+                        int productItemColumnIndex = 0;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.Number;
+                        productItemColumnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.Description;
+                        productItemColumnIndex++;
+
+                        foreach (OfferStatusWithTranslationText status in offerStatusList)
+                        {
+                            string statusPrice = string.Empty;
+                            string percentageOfpricePerStatus = string.Empty;
+
+                            var totalByStatus = product.TotalByStatus.GetValueOrDefault(status.Id, new PriceAndPercentage());
+                            if (totalByStatus != null)
+                            {
+                                statusPrice = CommonHelper.FormatNumberToNorwegianFormat(totalByStatus.Price, false);
+                                percentageOfpricePerStatus = CommonHelper.FormatNumberToNorwegianFormat(totalByStatus.Percentage, false);
+                            }
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = statusPrice;
+                            productItemColumnIndex++;
+
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = percentageOfpricePerStatus;
+                            productItemColumnIndex++;
+                        }
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[productItemColumnIndex ]}{row}"].Value = product.PriceTotalSum;
+                        row++;
+                    }
+                }
+                worksheet.Cells.AutoFitColumns();
+
+                package.Save();
+            }
+            return filePath;
+        }
+        public async Task<List<OfferStatusWithTranslationText>> GetOfferStatusWithTranslationText()
+        {
+
+            var offerStatusList = await _offerStatusListRepository.GetAll();
+            var results = new List<OfferStatusWithTranslationText>();
+            if (offerStatusList != null && offerStatusList.Any())
+            {
+                var conditionQueries = new List<string>();
+                foreach (var offerStatus in offerStatusList)
+                {
+                    if (offerStatus.IsInternal == true)
+                    {
+                        var translationProps = offerStatus.Name.Split(".");
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+                            var key = translationProps[2];
+
+                            var condionQuery = $"(SectionKey = '{sectionKey}' AND [Key] = '{key}')";
+
+                            conditionQueries.Add(condionQuery);
+                        }
+                    }
+                }
+
+                var translationGetQuery = @"SELECT [Id]
+                                                  ,[SectionKey]
+                                                  ,[Key]
+                                                  ,[En_Value]
+                                                  ,[No_Value]
+                                                  ,[Po_Value]
+                                                  ,[Sw_Value]
+                                              FROM [Translation]";
+
+                if (conditionQueries.Any())
+                {
+                    translationGetQuery += $" Where {string.Join(" OR ", conditionQueries)}";
+                }
+
+                var parameters = new DynamicParameters();
+
+                var translations = await _dBProcedureRepository.ExecuteCustomScript<Translation>(translationGetQuery, parameters);
+
+
+                foreach (var offerStatus in offerStatusList)
+                {
+                    var record = JsonConvert.DeserializeObject<OfferStatusWithTranslationText>(JsonConvert.SerializeObject(offerStatus));
+
+                    if (record.IsInternal == true)
+                    {
+                        if (translations != null && translations.Any())
+                        {
+                            var translationProps = record.Name.Split(".");
+                            if (translationProps != null && translationProps.Any() && translationProps.Length == 3)
+                            {
+                                var sectionKey = translationProps[1];
+                                var key = translationProps[2];
+
+                                var translationObj = translations.FirstOrDefault(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                                if (translationObj != null)
+                                {
+                                    record.TranslationObj = CommonHelper.ToDictionary<object>(translationObj);
+                                }
+                            }
+                        }
+                    }
+
+                    results.Add(record);
+                }
+            }
+
+            return results;
         }
     }
 }

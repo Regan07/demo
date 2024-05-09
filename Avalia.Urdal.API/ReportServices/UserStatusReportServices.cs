@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.ReportServices
 {
@@ -55,9 +56,9 @@ namespace Avalia.Urdal.API.ReportServices
             var paramStart = CommonHelper.GetSQLDateTime(filter.StartDate);
             var paramEnd = CommonHelper.GetSQLDateTime(filter.TillDate);
             string employees = string.Empty;
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (filter.Employees != null && filter.Employees.Any())
             {
-                employees = string.Join(',', filter.Employees);
+                employees = JsonConvert.SerializeObject(filter.Employees);
             }
 
             parameters.Add("@fromdate", paramStart);
@@ -67,6 +68,8 @@ namespace Avalia.Urdal.API.ReportServices
             parameters.Add("@state", string.Empty);
             parameters.Add("@orders", string.Empty);
             parameters.Add("@customers", string.Empty);
+            parameters.Add("@departmentIds", string.Empty);
+            parameters.Add("@workTypes", string.Empty);
 
             var nonBillableWorkTypes = await _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
             var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();

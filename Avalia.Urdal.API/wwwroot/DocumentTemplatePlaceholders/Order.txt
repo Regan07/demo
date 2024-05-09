@@ -19,7 +19,9 @@
 {"title":"Kunde Post kode","name":"customerzipcode"},
 {"title":"Kunde Poststed","name":"customerpostalplace"},
 {"title":"Kunde Post and Poststed","name":"customerzipandpostal"},
+{"title":"Kundenummer","name":"custom_number"},
 {"title":"Prosjekt Nummer","name":"projectnumber"},
+{"title":"Prosjekt navn","name":"projectname"},
 {"title":"Prosjekt Leder","name":"projectleader"},
 {"title":"Prosjekt Ansvarlig","name":"projectresponsible"},
 {"title":"Anlegg Nummer","name":"equipmentnumber"},
@@ -32,5 +34,7 @@
 {"title":"Kundens adresse","name":"deliveryaddress"},
 {"title":"Faktura til kunde","name":"invoicetocustomername"},
 {"title":"Customer reference","name":"customerid"},
-{"title":"Invoice to customer reference","name":"invoiceto"}
+{"title":"Invoice to customer reference","name":"invoiceto"},
+{"title":"Order type","name":"Ordertype"},
+{"title":"Overviews","name":"overviewItems"}
 ]

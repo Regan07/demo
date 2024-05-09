@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Building_Zip { get; set; }
         public string Building_City { get; set; }
         public string Customer_Name { get; set; }
+        public int? Customer_Custom_Number { get; set; }
         public string Customer_Phone { get; set; }
         public string Customer_Email { get; set; }
         public string Fabricate_Name { get; set; }
@@ -16,9 +17,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Category_Name { get; set; }
         public DateTime? Last_Visit { get; set; }
         public DateTime? Next_Visit { get; set; }
+        public DateTime? ScheduledDate { get; set; } // added recently on 20.02.2024
         public string Refrigerant_Name { get; set; }
         public bool IsChecklistCreated { get; set; }
-        public int Total { get; set; }
         public string Order_Project_Lead_Name { get; set; }
         public string Type_Name { get; set; }
         public string Customer_District_Address { get; set; }
@@ -27,5 +28,23 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentStatus { get; set; }
         public bool RentedOut { get; set; }
         public string EquipmentInspectionStatus { get; set; }
+        public int RentedOrderId { get; set; }
+        public int RentedOrderNumber { get; set; }
+        public string RentedOrderName { get; set; }
+        public string RentedOrderYourReference { get; set; }
+        public string RentedOrderSharepointId { get; set; }
+        public int RentedOrderResponsibleId { get; set; }
+        public string RentedOrderParticipant { get; set; }
+        public int RentedOrderProjectLead { get; set; }
+        public int RentedOrderStatus { get; set; }
+        public string RentedOrderCustomerName { get; set; }
+        public int RentedOrderCustomerId { get; set; }
+        public int? OffersCount { get; set; }
+        public DateTime? LastNoteAddedAt { get; set; }
+        public string Status_Name { get; set; } // EquipmentOwnStatus
+        public DateTime? LastSmsSent { get; set; }
+        public DateTime? LastMailSent { get; set; }
+        //
+        // public int Total { get; set; }
     }
 }

@@ -10,4 +10,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Name { get; set; }
     }
+    public class DTO_LeadSimplifiedModelWithPhone : DTO_CustomerSimplifiedModel
+    {
+        public virtual string Phone { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+    }
 }

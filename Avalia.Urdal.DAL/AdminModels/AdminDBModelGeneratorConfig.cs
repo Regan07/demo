@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int Id { get; set; }
         public virtual int TenantId { get; set; }
         public virtual string OutlookEventId { get; set; }
+        public virtual string WebHookId { get; set; }
     }
 
     /// <summary>
@@ -83,6 +84,20 @@ namespace Avalia.Urdal.DAL.AdminModels
     }
 
     /// <summary>
+    /// A class which represents the OpenInvoiceLink table.
+    /// </summary>
+    [Table("OpenInvoiceLink", Schema = "dbo")]
+    public partial class OpenInvoiceLink
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Domain { get; set; }
+        public virtual int InvoiceId { get; set; }
+        public virtual string ShortenUrl { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SchemaVersions table.
     /// </summary>
     [Table("SchemaVersions", Schema = "dbo")]
@@ -118,6 +133,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Comments { get; set; }
         public virtual string OrganizationNumber { get; set; }
         public virtual bool? HaveOutlookEventSync { get; set; }
+        public virtual string GivenMSConsents { get; set; }
     }
 
     /// <summary>
@@ -172,6 +188,16 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string AccessToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string Scope { get; set; }
+    }
+
+    [Table("MailSentReference", Schema = "dbo")]
+    public partial class MailSentReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TenantId { get; set; }
+        public virtual string MailId { get; set; }
     }
 }
 

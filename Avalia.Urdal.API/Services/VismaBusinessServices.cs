@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -24,8 +24,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
+        private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
@@ -35,8 +39,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<SalesAccount> saleAccountsRepository,
+            IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<ProductTax> productTaxRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
@@ -45,8 +53,12 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
             _orderCategoryRepository = orderCategoryRepository;
             _saleAccountsRepository = saleAccountsRepository;
+            _costAccountsRepository = costAccountsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productTaxRepository = productTaxRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _equipmentRepository = equipmentRepository;
+            _pricesCalculationServices = pricesCalculationServices;
             _logger = logger;
         }
 
@@ -153,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                     if (vismaCustomer != null && vismaCustomer.id > 0)
                     {
                         customer.Custom_Number = vismaCustomer.customerNo;
-                        customer.VismaBusiness_Id = vismaCustomer.id;
+                        customer.VismaBusiness_Id = vismaCustomer.id.ToString();
                     }
                     else
                     {
@@ -187,7 +199,7 @@ namespace Avalia.Urdal.API.Services
                     if (vismaSupplier != null && vismaSupplier.id > 0)
                     {
                         customer.Custom_Number = vismaSupplier.supplierNo;
-                        customer.VismaBusiness_Id = vismaSupplier.id;
+                        customer.VismaBusiness_Id = vismaSupplier.id.ToString();
                     }
                     else
                     {
@@ -206,7 +218,7 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessCustomerModel mapCustomerToVismaCustomer(Customer customer)
         {
             VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
-            model.id = customer.VismaBusiness_Id ?? 0;
+            model.id = CommonHelper.ParseStringToInt(customer.VismaBusiness_Id);
             model.customerNo = customer.Custom_Number ?? 0;
             model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
@@ -226,7 +238,7 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessSupplierModel mapCustomerToVismaSupplier(Customer customer)
         {
             VismaBusinessSupplierModel model = new VismaBusinessSupplierModel();
-            model.id = customer.VismaBusiness_Id ?? 0;
+            model.id = CommonHelper.ParseStringToInt(customer.VismaBusiness_Id);
             model.supplierNo = customer.Custom_Number ?? 0;
             model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
@@ -263,11 +275,13 @@ namespace Avalia.Urdal.API.Services
                 }
                 var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
 
+                _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
+                _logger.LogInfo("Response: " + response);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
-                    invoice.VismaBusiness_Id = vismaOrder.id;
+                    invoice.VismaBusiness_Id = vismaOrder.id.ToString();
                     await _invoiceRepository.Update(invoice);
                 }
                 else
@@ -301,6 +315,12 @@ namespace Avalia.Urdal.API.Services
             {
                 defaultSaleAccount = allSaleAccounts.FirstOrDefault();
             }
+            var allCostAccounts = await _costAccountsRepository.GetAll();
+            var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+            if (defaultCostAccount == null)
+            {
+                defaultCostAccount = allCostAccounts.FirstOrDefault();
+            }
 
             var allProductTaxes = await _productTaxRepository.GetAll();
 
@@ -314,8 +334,12 @@ namespace Avalia.Urdal.API.Services
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@invoice_id", invoice.Id);
@@ -334,6 +358,17 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception("Cannot proceed. No default Konto found to be set!");
                     }
                 }
+                if (item.CostAccountNumber == null || item.CostAccountNumber == 0)
+                {
+                    if (defaultCostAccount != null)
+                    {
+                        item.CostAccountNumber = defaultCostAccount.AccountNumber;
+                    }
+                    else
+                    {
+                        throw new Exception("Cannot proceed. No default Cost Account found to be set!");
+                    }
+                }
             }
 
             var vismaBatch = new VismaBusinessBatch();
@@ -347,25 +382,74 @@ namespace Avalia.Urdal.API.Services
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
             vismaBatch.valueDate = (DateTime)invoice.Invoice_Date;
-            
+
+
+            var orderEquipments = new List<EquipmentData>();
+           // var invoiceEquipmentsList = new InvoiceEquipmentModel();
+            var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id);
+            IEnumerable<Equipment> allEquipments = null;
+            if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+            {
+                var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id);
+                allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+            }
+
+            foreach (var orderEquipment in allOrderEquipments)
+            {
+                var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
+                if (isExistingAlready == null)
+                {
+                    var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
+                    var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+
+                    var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                    if (equipmentObj != null)
+                    {
+                        orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
+                        orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
+                    }
+                    orderEquipments.Add(orderEquipmentModel);
+                }
+            }
+
+            string serialNumbers = string.Empty;
+            if (orderEquipments != null && orderEquipments.Count > 0)
+            {
+                //var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
+                var listOfMachineNumbers = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Number)).Select(x => x.Equipment_Number).ToList();
+                //invoiceEquipmentsList.MachineNames = string.Join(", ", listOfMachineNames);
+                serialNumbers = string.Join(", ", listOfMachineNumbers);
+            }
+
+
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
             {
-                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}";
+                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}.";
             }
             else
             {
-                string invoiceComments = CommonHelper.StripHTML(invoice.Comments.Trim());
-                if (invoiceComments.Length <= 79)
-                {
-                    description = invoiceComments;
-                }
-                else
-                {
-                    description = invoiceComments.Substring(0, 79);
-                }
+                description = CommonHelper.StripHTML(invoice.Comments.Trim());
             }
-            vismaBatch.description = description; 
+
+            if (!string.IsNullOrEmpty(serialNumbers) && !string.IsNullOrWhiteSpace(serialNumbers))
+            {
+                description = $"EQ num: {serialNumbers}. {description}";
+            }
+
+            var projectLeadName = invoice.OurReferenceName;
+
+            if(!string.IsNullOrEmpty(projectLeadName) && !string.IsNullOrWhiteSpace(projectLeadName)) 
+            {
+                description = $"Project lead: {projectLeadName}. {description}";
+            }
+
+            if (description.Length > 79)
+            {
+                description = description.Substring(0, 79);
+            }
+
+            vismaBatch.description = description;
             vismaBatch.period = DateTime.Now.Month;
             vismaBatch.year = DateTime.Now.Year;
             vismaBatch.vouchers = new List<VismaBusinessVocher>();
@@ -427,6 +511,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
                 invoiceVocher.amountDomestic = totalSumRoundedValue;
+                invoiceVocher.orgUnit7 = serialNumbers;
                 vismaBatch.vouchers.Add(invoiceVocher);
             }
             //lines by saleaccounts
@@ -438,14 +523,14 @@ namespace Avalia.Urdal.API.Services
                     //find the taxcode
                     int creditVatCode = 0;
                     var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
-                    if(taxCodeObj != null)
+                    if (taxCodeObj != null)
                     {
                         creditVatCode = (int)taxCodeObj.VatCode;
                     }
                     else
                     {
                         var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
-                        if(firstLineWithVat != null)
+                        if (firstLineWithVat != null)
                         {
                             var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == saleAccountNumber);
                             if (saleAccountObj != null)
@@ -511,8 +596,91 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // lines by costaccount
+            {
+                var groupedByCostAccountList = invoiceItems.GroupBy(x => x.CostAccountNumber);
+                foreach (var item in groupedByCostAccountList)
+                {
+                    int costAccountNumber = item.Key ?? 4000;
+                    //find the taxcode
+                    int creditVatCode = 0;
+                    var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
+                    if (taxCodeObj != null)
+                    {
+                        creditVatCode = (int)taxCodeObj.VatCode;
+                    }
+                    else
+                    {
+                        var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
+                        if (firstLineWithVat != null)
+                        {
+                            var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
+                            if (costAccountObj != null)
+                            {
+                                List<int> vatIds = new List<int>();
+                                if (costAccountObj.VatId != null)
+                                {
+                                    vatIds.Add((int)costAccountObj.VatId);
+                                }
+                                if (!string.IsNullOrEmpty(costAccountObj.RelatedVatCodes))
+                                {
+                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(costAccountObj.RelatedVatCodes);
+                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    {
+                                        vatIds.AddRange(relatedVatCodes);
+                                    }
+                                }
+                                if (vatIds.Count > 0)
+                                {
+                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == firstLineWithVat.Vat && vatIds.Contains(x.Id));
+                                    if (taxObj != null && taxObj.VatCode != null)
+                                    {
+                                        creditVatCode = (int)taxObj.VatCode;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    var costAccountLine = new VismaBusinessVocher();
+                    costAccountLine.invoiceNo = invoice.Number.ToString();
+                    costAccountLine.voucherDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.valueDate = (DateTime)invoice.Invoice_Date;
+                    costAccountLine.dueDate = (DateTime)invoice.Due_Date;
+                    costAccountLine.cid = kidNumber;
+                    costAccountLine.creditTaxCode = 0;
+                    costAccountLine.debitTaxCode = 0;
+
+                    var totalPerCostAccount = item.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
+
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
+                        costAccountLine.text = configModel.InvoiceVoucherName;
+
+                        costAccountLine.debitAccountNo = costAccountNumber;
+                        // costAccountLine.debitTaxCode = creditVatCode;
+
+                    }
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    {
+
+                        costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                        costAccountLine.text = configModel.CreditNoteVoucherName;
+
+                        costAccountLine.creditAccountNo = costAccountNumber;
+                        // costAccountLine.creditTaxCode = creditVatCode;
+
+                        totalPerCostAccount = totalPerCostAccount * -1;
+                    }
+                    costAccountLine.currencyNo = configModel.CurrencyNo ?? 0;
+                    costAccountLine.amountDomestic = totalPerCostAccount;
+                    vismaBatch.vouchers.Add(costAccountLine);
+                }
+            }
+
             //rounding line
-            if(roundValue != 0)
+            if (roundValue != 0)
             {
                 var roundingAccountLine = new VismaBusinessVocher();
                 roundingAccountLine.invoiceNo = invoice.Number.ToString();

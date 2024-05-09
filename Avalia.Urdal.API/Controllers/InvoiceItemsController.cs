@@ -1,5 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -179,6 +179,19 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
+
+
+                //check if this was created from akonto, if yes, then release that as well
+                if (obj.AkontoInvoiceItemId != null && obj.AkontoInvoiceItemId != 0)
+                {
+                    var akontoLine = await _dBRepository.GetById((int)obj.AkontoInvoiceItemId);
+                    if (akontoLine != null)
+                    {
+                        akontoLine.IsAddedToStandardInvoice = false;
+                        await _dBRepository.Update(akontoLine);
+                    }
+                }
+
                 if (obj.Is_Parent_Row != null && (bool)obj.Is_Parent_Row)
                 {
                     var childItems = await _dBRepository.GetMultiple(x => x.Parent_Row == obj.Id);
@@ -268,6 +281,18 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var obj in invoiceItems)
                     {
                         await _dBRepository.Delete(obj);
+
+
+                        //check if this was created from akonto, if yes, then release that as well
+                        if (obj.AkontoInvoiceItemId != null && obj.AkontoInvoiceItemId != 0)
+                        {
+                            var akontoLine = await _dBRepository.GetById((int)obj.AkontoInvoiceItemId);
+                            if (akontoLine != null)
+                            {
+                                akontoLine.IsAddedToStandardInvoice = false;
+                                await _dBRepository.Update(akontoLine);
+                            }
+                        }
                     }
                 }
 

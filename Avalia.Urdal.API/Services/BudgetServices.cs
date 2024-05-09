@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -69,8 +69,8 @@ namespace Avalia.Urdal.API.Services
             budget_ChartJsonData.sum_earning = viewObj.Quarter1_TotalInvoiceExVat + viewObj.Quarter2_TotalInvoiceExVat + viewObj.Quarter3_TotalInvoiceExVat + viewObj.Quarter4_TotalInvoiceExVat;
             budget_ChartJsonData.categories = new List<string>() { "Q1", "Q2", "Q3", "Q4" };
             budget_ChartJsonData.series = new List<Base_Chart_SeriesData>();
-            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "budget", data = new List<decimal> { viewObj.Quarter1 ?? 0, viewObj.Quarter2 ?? 0, viewObj.Quarter3 ?? 0, viewObj.Quarter4 ?? 0 } });
-            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "earning", data = new List<decimal> { viewObj.Quarter1_TotalInvoiceExVat, viewObj.Quarter2_TotalInvoiceExVat, viewObj.Quarter3_TotalInvoiceExVat, viewObj.Quarter4_TotalInvoiceExVat } });
+            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "message.budget.budget", data = new List<decimal> { viewObj.Quarter1 ?? 0, viewObj.Quarter2 ?? 0, viewObj.Quarter3 ?? 0, viewObj.Quarter4 ?? 0 } });
+            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "message.products.earning", data = new List<decimal> { viewObj.Quarter1_TotalInvoiceExVat, viewObj.Quarter2_TotalInvoiceExVat, viewObj.Quarter3_TotalInvoiceExVat, viewObj.Quarter4_TotalInvoiceExVat } });
 
             return budget_ChartJsonData;
         }
@@ -443,12 +443,12 @@ namespace Avalia.Urdal.API.Services
                         var order = orders.FirstOrDefault(x => x.Id == hours.Key);
                         if (order != null)
                         {
-                            if (order.IsHourlyBased == true)
-                            {
-                                orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
-                                hoursCost = hours.Sum(x => (float)x.To_Invoice * orderHourCostPrice);
-                            }
-                            else
+                            //if (order.IsHourlyBased == true)
+                            //{
+                            //    orderHourCostPrice = order.HourCostPrice ?? 0;
+                            //    hoursCost = hours.Sum(x => (float)x.To_Invoice * orderHourCostPrice);
+                            //}
+                            //else
                             {
                                 foreach (var hour in hours)
                                 {
