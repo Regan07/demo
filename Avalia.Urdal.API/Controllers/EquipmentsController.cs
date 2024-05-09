@@ -1079,18 +1079,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_equipments")]
-        public async Task<ActionResult<bool>> CopyEquipments(
+        public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromServices] IDBRepository<EquipmentPart> equipmentPartRepository,
+            [FromServices] IDBRepository<EquipmentDetailType> equipmentDetailTypesRepository,
+            [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantDetailRepository,
             [FromBody] List<int> equipmentIds)
         {
-            if (equipmentIds != null && equipmentIds.Count > 0)
+            var copiedNewEquipmentIds = new List<int>();
+            if (equipmentIds != null && equipmentIds.Any())
             {
-                var allEquipmentsEnumList = await _dBRepository.GetAll();
-                var allEquipments = allEquipmentsEnumList.ToList();
-                var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
-                var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
+
+                var allEquipments = await _dBRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                var allEquipmentProducts = await equipmentProductRepository.GetAll();
+                var allEquipmentParts = await equipmentPartRepository.GetAll();
+                var allEquipmentDetailTypes = await equipmentDetailTypesRepository.GetAll();
+                var allEquipmentRefrigerantDetails = await equipmentRefrigerantDetailRepository.GetAll();
+
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
                 foreach (var equipmentId in equipmentIds)
@@ -1156,13 +1164,11 @@ namespace Avalia.Urdal.API.Controllers
                         //add history
                         await addHistory(newObj, "Created");
 
-                        allEquipments.Add(newObj);
-
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
-                        List<EquipmentProduct> products = new List<EquipmentProduct>();
-                        if (equipmentProducts.Count() > 0)
+                        if (equipmentProducts.Any())
                         {
+                            List<EquipmentProduct> products = new List<EquipmentProduct>();
                             foreach (var item in equipmentProducts)
                             {
                                 item.Id = 0;
@@ -1172,11 +1178,53 @@ namespace Avalia.Urdal.API.Controllers
                             await equipmentProductRepository.AddMultiple(products);
                         }
 
-                        //Copy 
+                        //copy the equipment details
+                        var equipmentDetailTypes = allEquipmentDetailTypes.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentDetailTypes.Any())
+                        {
+                            List<EquipmentDetailType> detailTypes = new List<EquipmentDetailType>();
+                            foreach (var item in equipmentDetailTypes)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                detailTypes.Add(item);
+                            }
+                            await equipmentDetailTypesRepository.AddMultiple(detailTypes);
+                        }
+
+                        // copy refrigerent details
+                        var equipmentRefrigerantDetails = allEquipmentRefrigerantDetails.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentRefrigerantDetails.Any())
+                        {
+                            List<EquipmentRefrigerantDetail> refrigerantDetails = new List<EquipmentRefrigerantDetail>();
+                            foreach (var item in equipmentRefrigerantDetails)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                refrigerantDetails.Add(item);
+                            }
+                            await equipmentRefrigerantDetailRepository.AddMultiple(refrigerantDetails);
+                        }
+
+                        // copy refrigerent details
+                        var equipmentParts = allEquipmentParts.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentParts.Any())
+                        {
+                            List<EquipmentPart> parts = new List<EquipmentPart>();
+                            foreach (var item in equipmentParts)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                parts.Add(item);
+                            }
+                            await equipmentPartRepository.AddMultiple(parts);
+                        }
+
+                        copiedNewEquipmentIds.Add(newObj.Id);
                     }
                 }
             }
-            return true;
+            return copiedNewEquipmentIds;
         }
 
         [HttpPost]
