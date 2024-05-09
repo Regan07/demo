@@ -1595,7 +1595,6 @@ namespace Avalia.Urdal.API.Services
                                         warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
                                     }
                                 }
-                                var unitQty = warehouseOrderItem.UnitQty ?? 1;
 
                                 var netPrice = item.Net_Price ?? 0;
                                 var netPriceNOK = netPrice;
@@ -1668,8 +1667,8 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                decimal costPrice = Math.Round(netPrice / unitQty, 2, MidpointRounding.AwayFromZero);
-                                decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);
+                                decimal costPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                decimal costPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
                                 warehouseOrderItem.CostPrice = costPrice;
                                 warehouseOrderItem.CostPriceNOK = costPriceNOK;
                                 warehouseOrderItem.Discount = 0;
