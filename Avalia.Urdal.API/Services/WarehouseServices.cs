@@ -201,11 +201,17 @@ namespace Avalia.Urdal.API.Services
             CommonSetting commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
             var currencyList = await _currencyListManipulations.GetAll();
 
+            Warehouse warehouseObj = await _warehouseManipulations.GetSingle(x => x.Id == order.WarehouseId && x.DefaultSupplierId > 0 && x.DefaultDelivertAddressId > 0);
+
             Customer customerObj = order.DeliverTo != null && order.DeliverTo > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.DeliverTo) : null;
             CustomerAddress deliveryAddressObj = null;
             if (order.DeliveryAddress != null && order.DeliveryAddress > 0)
             {
                 deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress);
+            }
+            else if (warehouseObj != null)
+            {
+                deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == warehouseObj.DefaultDelivertAddressId);
             }
             else
             {
@@ -1638,9 +1644,9 @@ namespace Avalia.Urdal.API.Services
                                 decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);
                                 warehouseOrderItem.CostPrice = costPrice;
                                 warehouseOrderItem.CostPriceNOK = costPriceNOK;
-                                warehouseOrderItem.Discount = item.Discount;
-                                warehouseOrderItem.Discounted = item.Discount > 0 ? Math.Round(costPrice - (costPrice * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPrice;
-                                warehouseOrderItem.DiscountedNOK = item.Discount > 0 ? Math.Round(costPriceNOK - (costPriceNOK * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPriceNOK;
+                                warehouseOrderItem.Discount = 0;
+                                warehouseOrderItem.Discounted = costPrice;
+                                warehouseOrderItem.DiscountedNOK = costPriceNOK;
                                 warehouseOrderItem.ProductNumber = item.Number;
                                 warehouseOrderItem.ProductText = item.Description;
                                 warehouseOrderItem.SaleOrderId = saleOrderObj.Id;

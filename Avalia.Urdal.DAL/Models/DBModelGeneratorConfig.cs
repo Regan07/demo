@@ -2376,6 +2376,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncToOpencart { get; set; }
         public virtual bool? SyncToShopbox { get; set; }
         public virtual string DepartmentIds { get; set; }
+        public virtual int? DefaultSupplierId { get; set; }
+        public virtual int? DefaultDelivertAddressId { get; set; }
     }
 
     /// <summary>
@@ -4054,6 +4056,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual string ICalUId { get; set; }
     }
 
     /// <summary>

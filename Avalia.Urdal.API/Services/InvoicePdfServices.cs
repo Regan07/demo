@@ -346,7 +346,12 @@ namespace Avalia.Urdal.API.Services
             if(systemInfomation.HideEquipmentDetailsOnInvoice == null || systemInfomation.HideEquipmentDetailsOnInvoice == false)
             {
                 var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
-                var allEquipments = await _equipmentRepository.GetAll();
+                IEnumerable<Equipment> allEquipments = null;
+                if(allOrderEquipments != null && allOrderEquipments.Count() > 0)
+                {
+                    var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id);
+                    allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                }
 
                 foreach (var orderEquipment in allOrderEquipments)
                 {
@@ -1218,6 +1223,9 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper {
                         word-wrap: break-word;
                     }
+                    .word-wrapper div {
+                      width: auto !important;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1610,6 +1618,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2000,6 +2011,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2379,6 +2393,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2752,6 +2769,9 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper {
                             word-wrap: break-word;
                         }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3107,6 +3127,9 @@ namespace Avalia.Urdal.API.Services
                         }
                         .word-wrapper {
                             word-wrap: break-word;
+                        }
+                        .word-wrapper div {
+                          width: auto !important;
                         }
                         </style>
                         </head>
@@ -3528,6 +3551,9 @@ namespace Avalia.Urdal.API.Services
                         }
                         .word-wrapper {
                             word-wrap: break-word;
+                        }
+                        .word-wrapper div {
+                          width: auto !important;
                         }
                         </style>
                       </head>

@@ -3,8 +3,6 @@ name: digitool_staging-ci-cd
 on:
   push:
     branches: [ digitool_staging ]
-  pull_request:
-    branches: [ digitool_staging ]
 
 jobs:
   build:
