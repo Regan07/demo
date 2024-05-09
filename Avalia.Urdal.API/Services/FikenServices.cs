@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                     fikenLine.unitPrice = invoiceItem.Base_Price ?? 0;
 
                     fikenLine.unitPrice = fikenLine.unitPrice * 100;
-                    fikenLine.net = Math.Round(fikenLine.unitPrice * fikenLine.quantity, 2, MidpointRounding.AwayFromZero);
+                    fikenLine.net = Math.Round(fikenLine.unitPrice * fikenLine.quantity, 0, MidpointRounding.AwayFromZero);
 
                     if (invoiceItem.Product_Id != null)
                     {
