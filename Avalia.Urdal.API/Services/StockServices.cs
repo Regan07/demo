@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
+        private readonly IDBRepository<SupplierOrderCostHistory> _supplierOrderCostHistoryManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -88,6 +89,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<ProductStockHistory> productStockHistoryRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
+            IDBRepository<SupplierOrderCostHistory> supplierOrderCostHistoryManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -127,6 +129,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseServices = warehouseServices;
             _invoicesRepository = invoicesRepository;
             _productWarehouseLocationsManipulations = productWarehouseLocationsManipulations;
+            _supplierOrderCostHistoryManipulations = supplierOrderCostHistoryManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -1381,7 +1384,7 @@ namespace Avalia.Urdal.API.Services
                 var allCurrencies = await _currenciesRepository.GetAll();
                 var allProductSuppliers = await _productSupplierManipulations.GetAll();
                 var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => supplierOrderItemIds.Contains(x.SupplierOrderItemIdRef ?? 0)); // await _orderMaterialManipulations.GetAll();
-
+               
                 foreach (var item in orderItems)
                 {
                     var currentItemReceived = allReceivedOrders.Where(x => x.OrderItemId == item.Id).ToList();
@@ -1598,7 +1601,8 @@ namespace Avalia.Urdal.API.Services
                                             }
                                         }
                                     }
-                                } else
+                                }
+                                else
                                 {
                                     var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
                                     if (obj != null)
@@ -1632,6 +1636,73 @@ namespace Avalia.Urdal.API.Services
                     order.Status = orderStatus;
                     await _orderManipulations.Update(order, new Dictionary<string, object>());
                     result = await AddOrUpdateOrderItems(order, orderItems);
+                }
+            }
+            else if (order.Status.Equals(Constants.ORDER_STATE_RECEIVED))
+            {
+                var productIds = orderItems.Select(x => x.ProductId).Distinct().ToList();
+                if (productIds == null) productIds = new List<int>();
+
+                var allOrderList = await _orderItemsManipulations.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
+                var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
+                var allAdjustOrderList = await _adjustOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
+                if (productIds == null) productIds = new List<int>();
+                var productStockHistory = await _productStockHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+
+                foreach (var item in orderItems)
+                {
+                    // Update WarehouseOrderItem
+                    var orderItem = allOrderList.FirstOrDefault(x => x.Id == item.Id);
+                    if (orderItem != null)
+                    {
+                        orderItem.Discount = item.Discount;
+                        orderItem.Discounted = item.Discounted;
+                        orderItem.DiscountedNOK = item.DiscountedNOK;
+                        orderItem.CostPrice = item.CostPrice;
+                        orderItem.CostPriceNOK = item.CostPriceNOK;
+                        await _orderItemsManipulations.Update(orderItem);
+                    }
+
+                    // Update WarehouseAdjustOrder
+                    var warehouseAdjustOrderItem = allAdjustOrderList.FirstOrDefault(x => x.OrderItemId == item.Id);
+                    if (warehouseAdjustOrderItem != null)
+                    {
+                        warehouseAdjustOrderItem.Discounted = item.Discounted;
+                        warehouseAdjustOrderItem.DiscountedNOK = item.DiscountedNOK;
+                        warehouseAdjustOrderItem.CostPrice = item.CostPrice;
+                        warehouseAdjustOrderItem.CostPriceNOK = item.CostPriceNOK;
+                        await _adjustOrdersManipulations.Update(warehouseAdjustOrderItem);
+                    }
+
+                    if (item.ReceivedQty != null)
+                    {
+                        for (int i = 0; i < item.ReceivedOrders.Count; i++)
+                        {
+                            var recOrder = item.ReceivedOrders[i];
+                            // Update WarehouseReceivedOrder price details!
+                            var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                            if (obj != null)
+                            {
+                                obj.Discount = recOrder.Discount;
+                                obj.Discounted = recOrder.Discounted;
+                                obj.DiscountedNOK = recOrder.DiscountedNOK;
+                                obj.CostPrice = recOrder.CostPrice;
+                                obj.CostPriceNOK = recOrder.CostPriceNOK;
+                                await _receivedOrdersManipulations.Update(obj);
+                            }
+
+                            // Update the productstockhistory if exists and price is not same!
+                            var stockHistory = productStockHistory.FirstOrDefault(x => x.OrderId == item.OrderId && x.OrderItemId == recOrder.OrderItemId && x.ProductId == recOrder.ProductId);
+                            if (stockHistory != null)
+                            {
+                                stockHistory.CostPrice = recOrder.CostPrice;
+                                stockHistory.CostPriceNOK = recOrder.CostPriceNOK;
+                                stockHistory.Discounted = recOrder.Discounted;
+                                stockHistory.DiscountedNOK = recOrder.DiscountedNOK;
+                                await _productStockHistoryRepository.Update(stockHistory);
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1680,6 +1751,33 @@ namespace Avalia.Urdal.API.Services
             }
 
             return result;
+        }
+
+        private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems)
+        {
+            var allSupplierHistories = await _supplierOrderCostHistoryManipulations.GetMultiple(x => x.OrderId == order.Id);
+            //SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
+            foreach (var item in orderItems)
+            {
+                if (item.ReceivedQty != null && item.ReceivedOrders != null && item.ReceivedOrders.Count() > 0)
+                {
+                    // add history by orderreceivedid
+                    for (int i = 0; i < item.ReceivedOrders.Count; i++)
+                    {
+                        var recOrder = item.ReceivedOrders[i];
+                    }
+                }
+                else
+                {
+                    // add history by orderitemid
+                    SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
+                    supplierOrder.OrderId = order.Id;
+                    supplierOrder.OrderItemId = item.Id;
+                    supplierOrder.UnitId = item.UnitId;
+                    supplierOrder.UnitQty = item.UnitQty;
+                    supplierOrder.Discounted = item.Discounted;
+                }
+            }
         }
 
         private async Task<WarehousePurchaseOrder> AddPurchaseOrder(WarehouseOrderItemSaveModel item, int receivedIndex, WarehouseReceivedOrder recOrder)
