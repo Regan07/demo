@@ -536,6 +536,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    _logger.LogInfo("Fiken request body: " + jsonData);
                     _logger.LogError("Fiken error: " + responseBody);
                     try
                     {
