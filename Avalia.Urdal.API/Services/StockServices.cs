@@ -1280,7 +1280,6 @@ namespace Avalia.Urdal.API.Services
                                             orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(saleOrderObj, newCostPrice);
                                         }
                                     }
-                                    orderOverviewObj.Discount = item.Discount;
 
                                     //calculate the cost earning since new net price was set
                                     orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
@@ -1312,7 +1311,6 @@ namespace Avalia.Urdal.API.Services
                             orderProduct.Supplier_Id = order.SupplierId;
                             orderProduct.Qty = (item.Qty * (item.UnitQty ?? 0));
                             orderProduct.Cost = item.DiscountedNOK; // item.CostPriceNOK;
-                            orderProduct.Discount = item.Discount;
 
                             var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                             if (productObj != null)
