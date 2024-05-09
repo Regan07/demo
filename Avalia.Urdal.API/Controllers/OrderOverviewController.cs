@@ -541,35 +541,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(
             int order_id,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
-            [FromServices] IDBRepository<UnitMatrix> _unitMatrixManipulations,
-            [FromServices] IDBRepository<CurrencyList> _currencyListManipulations,
-            [FromServices] ICurrencyServices _currencyServices,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-
-            var warehouseOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => x.SaleOrderId == order_id);
-            var supplierOrders = warehouseOrderItems.Select(x => x.OrderId).Distinct().ToList();
-            if (supplierOrders == null)
-            {
-                supplierOrders = new List<int>();
-            }
-            var warehouseOrders = await _warehouseOrderRepository.GetMultiple(x => supplierOrders.Contains(x.Id));
-
-            var productIds = warehouseOrderItems.Select(x => x.ProductId).Distinct().ToList();
-            var unitMatrixes = new List<UnitMatrix>();
-            if (productIds != null)
-            {
-                var unitMatrixesResult = await _unitMatrixManipulations.GetMultiple(x => productIds.Contains(x.ProductId ?? 0));
-                unitMatrixes = unitMatrixesResult.ToList();
-            }
-
-            var defaultCurrencyName = await _currencyServices.GetDefaultCurrency();
-            var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
-            var listOfCurrencies = await _currencyRepository.GetAll();
-
             var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Any())
             {
@@ -632,25 +608,6 @@ namespace Avalia.Urdal.API.Controllers
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
-
-
-                    // Update the costprice to supplier order row, if the orderoverview has supplier order relation!
-                    if (orderviewItem.SupplierOrderId != null && orderviewItem.SupplierOrderId > 0)
-                    {
-                        var supplierOrder = warehouseOrders.FirstOrDefault(x => x.Id == orderviewItem.SupplierOrderId);
-                        if (supplierOrder != null && (supplierOrder.Status == Constants.ORDER_STATE_ORDERED || supplierOrder.Status == Constants.ORDER_STATE_READY))
-                        {
-                            if (warehouseOrderItems != null && warehouseOrderItems.Any() && orderviewItem.SupplierOrderItemIdRef != null && orderviewItem.SupplierOrderItemIdRef > 0)
-                            {
-                                var supplierOrderRow = warehouseOrderItems.FirstOrDefault(x => x.Id == orderviewItem.SupplierOrderItemIdRef);
-                                if (supplierOrderRow != null)
-                                {
-                                    supplierOrderRow = calculateCostPriceWithCurrency(orderObj, orderviewItem, supplierOrder, supplierOrderRow, defaultCurrencyObj, unitMatrixes, listOfCurrencies);
-                                    await _warehouseOrderItemRepository.Update(supplierOrderRow);
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -662,109 +619,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _orderOverviewServices.AddAllRowsToFixedPriceRow(result);
             }
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
-
             return result;
-        }
-
-        private WarehouseOrderItem calculateCostPriceWithCurrency(
-            Order saleOrderObj, 
-            OrderOverview item, 
-            WarehouseOrder warehouseOrder,
-            WarehouseOrderItem warehouseOrderItem,
-            CurrencyList defaultCurrencyObj,
-            List<UnitMatrix> unitMatrixes,
-            IEnumerable<Currency> listOfCurrencies)
-        {
-            if (item.Unit_Id != null)
-            {
-                var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
-                if (unitMatrixObj != null)
-                {
-                    warehouseOrderItem.UnitId = unitMatrixObj.Id;
-                    warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
-                }
-            }
-            var unitQty = warehouseOrderItem.UnitQty ?? 1;
-
-            var netPrice = item.Net_Price ?? 0;
-            var netPriceNOK = netPrice;
-
-            if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0
-                && warehouseOrder.CurrencyId != null && warehouseOrder.CurrencyId != 0
-                && saleOrderObj.InvoiceCurrencyId != warehouseOrder.CurrencyId)
-            {
-                //the currency is different in sale order and supplier order, so need to do the currency conversion now
-
-                decimal saleOrderExchangeRate = 1;
-                {
-                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
-                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyExchangeRate != null)
-                    {
-                        saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                    }
-                }
-
-                if (saleOrderExchangeRate != 0)
-                {
-                    netPrice *= saleOrderExchangeRate;
-
-                    netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-                }
-                //now the calculated netPrice is the price in NOK
-                netPriceNOK = netPrice;
-
-                decimal supplierOrderExchangeRate = 0;
-                {
-                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == warehouseOrder.CurrencyId);
-                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyExchangeRate != null)
-                    {
-                        supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                    }
-                }
-
-                if (supplierOrderExchangeRate == 0)
-                {
-                    supplierOrderExchangeRate = 1;
-                }
-
-                netPrice /= supplierOrderExchangeRate;
-
-                netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-            }
-            else if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
-            {
-                //if the sale order's currency is not the default currency then do the NOK calculation
-                decimal saleOrderExchangeRate = 1;
-                {
-                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
-                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyExchangeRate != null)
-                    {
-                        saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                    }
-                }
-
-                if (saleOrderExchangeRate != 0)
-                {
-                    netPriceNOK *= saleOrderExchangeRate;
-
-                    netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
-                }
-            }
-
-            decimal costPrice = Math.Round(netPrice / unitQty, 2, MidpointRounding.AwayFromZero);
-            decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);
-            warehouseOrderItem.CostPrice = costPrice;
-            warehouseOrderItem.CostPriceNOK = costPriceNOK;
-            warehouseOrderItem.Discount = item.Discount;
-            warehouseOrderItem.Discounted = item.Discount > 0 ? Math.Round(costPrice - (costPrice * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPrice;
-            warehouseOrderItem.DiscountedNOK = item.Discount > 0 ? Math.Round(costPriceNOK - (costPriceNOK * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPriceNOK;
-            return warehouseOrderItem;
         }
 
         [HttpPost]
