@@ -1122,29 +1122,56 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var offerPricings = allOfferHourPricings.Where(x => x.OfferId == currentOffer.Id);
-                    if (offerPricings != null && offerPricings.Any())
-                    {
-                        var newOfferHourPricings = new List<OfferHourPricing>();
-                        foreach (var offerHourPricing in offerPricings)
-                        {
-                            var newOfferHourPricing = new OfferHourPricing()
-                            {
-                                OfferId = newOffer.Id,
-                                Type = offerHourPricing.Type,
-                                ProductId = offerHourPricing.ProductId,
-                                WorkTypeId = offerHourPricing.WorkTypeId,
-                                SalePrice = offerHourPricing.SalePrice
-                            };
-                            newOfferHourPricings.Add(newOfferHourPricing);
-                        }
-
-                        await _offerHourPricingRepository.AddMultiple(newOfferHourPricings);
-                    }
-
+                    await CloneEarningAndDiscountsFromAnotherOffer(newOffer.Id, currentOffer.Id);
+                    await CloneFixedPricingFromAnotherOffer(newOffer.Id, currentOffer.Id);
                 }
             }
         }
+
+        public async Task CloneEarningAndDiscountsFromAnotherOffer(int targetOfferId, int sourceOfferId)
+        {
+            if (sourceOfferId > 0)
+            {
+                var sorceOrderEarningAndDiscounts = await _offerEarningAndDiscountRepo.GetMultiple(x => x.OfferId == sourceOfferId);
+                if (sorceOrderEarningAndDiscounts.Any())
+                {
+                    var targetOrderEarningAndDiscounts = _mapper.Map<List<OfferEarningAndDiscount>>(sorceOrderEarningAndDiscounts);
+                    foreach (var item in targetOrderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OfferId = targetOfferId;
+                    }
+                    await _offerEarningAndDiscountRepo.AddMultiple(targetOrderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromAnotherOffer(int targetOfferId, int? sourceOfferId)
+        {
+            if (sourceOfferId > 0)
+            {
+                var sourceOrderFixedPricings = await _offerHourPricingRepository.GetMultiple(x => x.OfferId == sourceOfferId);
+                if (sourceOrderFixedPricings != null && sourceOrderFixedPricings.Any())
+                {
+                    var targetOrderFixedPricings = new List<OfferHourPricing>();
+                    foreach (var customerFixedPricing in sourceOrderFixedPricings)
+                    {
+                        var orderFixedPricing = new OfferHourPricing()
+                        {
+                            OfferId = targetOfferId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        targetOrderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _offerHourPricingRepository.AddMultiple(targetOrderFixedPricings);
+                }
+            }
+        }
+
 
         private async Task copyNestedItemFromOfferToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId)
         {
