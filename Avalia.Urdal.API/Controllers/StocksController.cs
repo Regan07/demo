@@ -1145,14 +1145,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    
+
                     //decimal minqty = unitObj.MinQty ?? 0;
                     //minStock = qty * minqty;
 
                     //productObj.MinQty = unitObj.MinQty;
                     //productObj.OrderQty = unitObj.OrderQty;
 
-                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.UnitId == unitObj.UnitId && x.WarehouseId == warehouseId);
                     if (defaultWarehouseLocation != null)
                     {
                         productObj.OrderQty = defaultWarehouseLocation.OrderQty;
