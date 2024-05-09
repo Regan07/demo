@@ -614,10 +614,10 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 try
                 {
-                    var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
+                    var result = await _con.QueryAsync<int?>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
                     if (result != null && result.Any())
                     {
-                        return result.FirstOrDefault();
+                        return (result.FirstOrDefault() ?? 0);
                     }
                     else
                     {
