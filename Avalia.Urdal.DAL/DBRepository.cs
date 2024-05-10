@@ -52,6 +52,7 @@ namespace Avalia.Urdal.DAL
 
         public DBRepository(
             IConfiguration configuration,
+           // IDBBackgroundActionsManager backgroundActionsManager,
             string dbName, int userId = -1)
         {
             _userId = userId; // try to pass user id here
@@ -62,7 +63,7 @@ namespace Avalia.Urdal.DAL
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = new TenantDbContextService(configuration, dbName);
 
-            //_backgroundActionsManager = new DBBackgroundActionsManager(new EquipmentDBActionsServices(configuration));
+            //_backgroundActionsManager = backgroundActionsManager;
         }
 
         public async Task<T> Add(T obj)
