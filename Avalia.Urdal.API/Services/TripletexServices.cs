@@ -1794,56 +1794,62 @@ namespace Avalia.Urdal.API.Services
             productObj.Tripletex_Id = tripletexId;
             productObj.Tripletex_Url = tripletexUrl;
 
-            productObj.Number = tripletexObj.number;
-            productObj.Name = tripletexObj.name;
-            productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
-            //productObj.GrosMargin = tripletexObj.profitInPercent;
-            productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
-            //productObj.StockItem = tripletexObj.isStockItem;
-
-            // set default values
-            productObj.Tax = 25;
-
-
-            if (tripletexObj.vatType != null)
+            if(tripletexObj.resaleProduct == null)//if only the product passed in webhook is not a supplier product, then fill in these fields, because we found that the value from supplier product are wrong especially for prices.
             {
-                var vatTypesCount = await _tripletexVatTypeRepository.GetTotalCount();
-                if (vatTypesCount == 0)
-                {
-                    //sync the ledger vat types once
-                    await SyncAllLedgerVatTypes();
-                }
 
-                var vattype = await _tripletexVatTypeRepository.GetSingle(x => x.TripletexId == tripletexObj.vatType.id);
-                if (vattype != null)
+                productObj.Number = tripletexObj.number;
+                productObj.Name = tripletexObj.name;
+
+                productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
+                //productObj.GrosMargin = tripletexObj.profitInPercent;
+                productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
+                //productObj.StockItem = tripletexObj.isStockItem;
+
+                // set default values
+                productObj.Tax = 25;
+
+
+                if (tripletexObj.vatType != null)
                 {
-                    productObj.VATId = (int)vattype.Percentage;
+                    var vatTypesCount = await _tripletexVatTypeRepository.GetTotalCount();
+                    if (vatTypesCount == 0)
+                    {
+                        //sync the ledger vat types once
+                        await SyncAllLedgerVatTypes();
+                    }
+
+                    var vattype = await _tripletexVatTypeRepository.GetSingle(x => x.TripletexId == tripletexObj.vatType.id);
+                    if (vattype != null)
+                    {
+                        productObj.VATId = (int)vattype.Percentage;
+                    }
+                    else
+                    {
+                        productObj.VATId = 25;
+                    }
+
+                    //if (tripletexObj.vatType.id == 3)
+                    //{
+                    //    productObj.VATId = 25;
+                    //}
+                    //else if (tripletexObj.vatType.id == 5)
+                    //{
+                    //    productObj.VATId = 0;
+                    //}
                 }
                 else
                 {
                     productObj.VATId = 25;
                 }
 
-                //if (tripletexObj.vatType.id == 3)
-                //{
-                //    productObj.VATId = 25;
-                //}
-                //else if (tripletexObj.vatType.id == 5)
-                //{
-                //    productObj.VATId = 0;
-                //}
-            }
-            else
-            {
-                productObj.VATId = 25;
+                productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
+                productObj.Type = "product";
+                if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
+                {
+                    productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
+                }
             }
 
-            productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
-            productObj.Type = "product";
-            if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
-            {
-                productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
-            }
 
             if (tripletexObj.productUnit != null)
             {
