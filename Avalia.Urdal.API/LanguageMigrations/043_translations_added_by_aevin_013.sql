@@ -42,3 +42,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'resou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'resourcePlanner', N'showProjectNumber', N'Show project number on resource planner', N'Show project number on resource planner')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'keepAutoImportSupplierInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepAutoImportSupplierInvoice', N'Keep "Auto supplier import invoices" enabled by default', N'Keep "Auto supplier import invoices" enabled by default')
+END;
