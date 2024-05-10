@@ -12,5 +12,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
         Task UpdateEquipmentLastVisitDate_OnOrderUpdate(string dbName, int orderId);
         Task UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId);
         Task UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId);
+        Task UpdateEquipmentLastVisitDate_OnInspectionUpdate(string dbName, int equipmentId);
     }
 }
