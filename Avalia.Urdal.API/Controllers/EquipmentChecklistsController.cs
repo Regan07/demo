@@ -411,7 +411,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_name")]
         public async Task<ActionResult<EquipmentChecklist>> Post(
             [FromServices] IAuthServices authServices,
-            OrderEquipmentChecklistRenameModel model)
+            [FromBody] OrderEquipmentChecklistRenameModel model)
         {
             if (!string.IsNullOrEmpty(model.Name))
             {
