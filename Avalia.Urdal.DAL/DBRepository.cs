@@ -89,6 +89,10 @@ namespace Avalia.Urdal.DAL
                 foreach (var obj in objs)
                 {
                     await _con.InsertAsync(obj);
+
+                    //perform db background action
+                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+
                     result.Add(obj);
                 }
                 return result;
@@ -134,9 +138,11 @@ namespace Avalia.Urdal.DAL
                 // add to bin before delete
                 await AddToBin(_con, new List<T>() { obj });
 
+                await _con.DeleteAsync(obj);
+
+                //perform db background action
                 if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
-                await _con.DeleteAsync(obj);
                 return true;
             }
         }
@@ -155,6 +161,10 @@ namespace Avalia.Urdal.DAL
                 foreach (var item in records)
                 {
                     await _con.DeleteAsync(item);
+
+                    //perform db background action
+                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, item);
+
                 }
                 return true;
             }
@@ -230,8 +240,6 @@ namespace Avalia.Urdal.DAL
 
                 //perform db background action
                 if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
-                //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -294,8 +302,6 @@ namespace Avalia.Urdal.DAL
 
                 await _con.UpdateAsync(obj);
 
-                //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
                 //perform db background action
                 if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
