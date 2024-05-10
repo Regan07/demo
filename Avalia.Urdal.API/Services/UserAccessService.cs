@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;

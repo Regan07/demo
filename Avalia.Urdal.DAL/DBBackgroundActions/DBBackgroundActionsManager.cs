@@ -1,6 +1,10 @@
-﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+﻿using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,26 +17,79 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
     {
         
         private readonly IEquipmentDBActionsServices _equipmentActionsServices;
-        
-        public DBBackgroundActionsManager(IEquipmentDBActionsServices equipmentDBActionsServices) 
+        private readonly IRedisConnectionManager _redisConnectionManager;
+        private readonly IConfiguration _configuration;
+
+        public DBBackgroundActionsManager(IEquipmentDBActionsServices equipmentDBActionsServices,
+            IRedisConnectionManager redisConnectionManager,
+            IConfiguration configuration) 
         {
             _equipmentActionsServices = equipmentDBActionsServices;
-
+            _redisConnectionManager = redisConnectionManager;
+            _configuration = configuration;
         }
 
         public async Task ProcessAction<T>(string dbName, T obj)
         {
             switch(typeof(T).Name)
             {
-                case nameof(Order)://Order table
-                    int orderId = GetIntPropertyValue(obj, nameof(Order.Id));
+                case nameof(DAL.Models.Order)://Order table
+                    int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
                     if(orderId != 0)
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => _equipmentActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, orderId));//update next visit
-                        Hangfire.BackgroundJob.Enqueue(() => _equipmentActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, orderId));//update last visit
+
+                        IDatabase cache = _redisConnectionManager.GetDatabase();
+                        {
+                            string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            keyName = constructKeyName(dbName, keyName);
+                            var keyExists = await cache.KeyExistsAsync(keyName);
+                            if (!keyExists)
+                            {
+                                Hangfire.BackgroundJob.Schedule(() => _equipmentActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            }
+                        }
+
+                        {
+                            string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
+                            keyName = constructKeyName(dbName, keyName);
+                            var keyExists = await cache.KeyExistsAsync(keyName);
+                            if (!keyExists)
+                            {
+                                Hangfire.BackgroundJob.Schedule(() => _equipmentActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            }
+                        }
                     }
                     break;
                 case nameof(OrderEquipment):
+                    int equipmentId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderEquipment.Equipment_Id));
+                    if (equipmentId != 0)
+                    {
+
+                        IDatabase cache = _redisConnectionManager.GetDatabase();
+                        {
+                            string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{equipmentId}";
+                            keyName = constructKeyName(dbName, keyName);
+                            var keyExists = await cache.KeyExistsAsync(keyName);
+                            if (!keyExists)
+                            {
+                                Hangfire.BackgroundJob.Schedule(() => _equipmentActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            }
+                        }
+
+                        {
+                            string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate{equipmentId}";
+                            keyName = constructKeyName(dbName, keyName);
+                            var keyExists = await cache.KeyExistsAsync(keyName);
+                            if (!keyExists)
+                            {
+                                Hangfire.BackgroundJob.Schedule(() => _equipmentActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            }
+                        }
+                    }
 
                     break;
                 default: 
@@ -54,5 +111,23 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
             return 0;
         }
+
+        private string constructKeyName(string dbName, string keyName)
+        {
+            keyName = $"{getKeyPrefix(dbName)}:{keyName}";
+            return keyName;
+        }
+
+        private string getKeyPrefix(string dbName)
+        {
+            // Use a unique key for each tenant to isolate data
+            string envName = _configuration["Redis:EnvName"];
+            if (string.IsNullOrEmpty(envName))
+            {
+                throw new Exception("Env name is empty for caching!");
+            }
+            return $"{envName}:{dbName}";
+        }
+
     }
 }

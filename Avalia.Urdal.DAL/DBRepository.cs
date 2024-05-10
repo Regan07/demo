@@ -62,7 +62,7 @@ namespace Avalia.Urdal.DAL
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = new TenantDbContextService(configuration, dbName);
 
-            _backgroundActionsManager = new DBBackgroundActionsManager(new EquipmentDBActionsServices(configuration));
+            //_backgroundActionsManager = new DBBackgroundActionsManager(new EquipmentDBActionsServices(configuration));
         }
 
         public async Task<T> Add(T obj)
@@ -227,6 +227,8 @@ namespace Avalia.Urdal.DAL
 
                 //perform db background action
                 await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -289,6 +291,8 @@ namespace Avalia.Urdal.DAL
 
                 await _con.UpdateAsync(obj);
 
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
                 //perform db background action
                 await _backgroundActionsManager.ProcessAction(_dbName, obj);
 

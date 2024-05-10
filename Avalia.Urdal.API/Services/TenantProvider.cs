@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
