@@ -18,6 +18,8 @@ using Avalia.Urdal.Cache;
 using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
+
+            //DB background actions services
+            services.AddScoped<IDBBackgroundActionsManager, DBBackgroundActionsManager>();
+            services.AddScoped<IEquipmentDBActionsServices, EquipmentDBActionsServices>();
 
             //cache service
             services.AddSingleton<IRedisConnectionManager, RedisConnectionManager>();
