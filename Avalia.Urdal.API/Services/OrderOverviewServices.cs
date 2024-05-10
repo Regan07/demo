@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -103,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<DrainFill> drainFillRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -146,6 +148,7 @@ namespace Avalia.Urdal.API.Services
             _productPackagesRepository = productPackagesRepository;
             _productSupplierRepository = productSupplierRepository;
             _hourCostMatrixRepository = hourCostMatrixRepository;
+            _drainFillRepository = drainFillRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, ILoggerManager logger, string dbName)
@@ -3440,11 +3443,129 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+
+                    // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+                    // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
+
+                    // Reduce the stock for packed products!
+                    var overviewIds = models.Select(x => x.OrderLineId);
+                    if (overviewIds.Any())
+                    {
+                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+                        materials = materials.Where(x => x.Invoice_Id == null).ToList();
+
+                        // Reduce the stock for packed products
+                        await CalculateTotalStockOfProduct(materials.ToList());
+
+                        // Reduce the stock for drain and fill type products!
+                        var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+                        orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
+
+                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                        {
+                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                            if (drainFillObj != null)
+                            {
+                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                                //drainFillObj.IsInvoiced = true;
+                                await _drainFillRepository.Update(drainFillObj);
+                            }
+                        }
+                    }
                 }
                 return packingList;
             }
 
             return null;
+        }
+
+        public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            var packingItems = await _packingListItemsRepository.GetAll();
+            if (orderObj != null)
+            {
+
+                var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
+
+                if (models != null && models.Any())
+                {
+                    foreach (var item in models)
+                    {
+                        var orderMaterial = orderMaterials.FirstOrDefault(x => x.Id == item.OrderLineId);
+                        if (orderMaterial != null)
+                        {
+                            // release the overview from packing flag
+                            orderMaterial.IsPacked = false;
+                            await _orderOverviewRepository.Update(orderMaterial);
+                        }
+
+                        // Remove the packing and its items!
+                        var packItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == item.OrderLineId);
+                        if (packItem != null)
+                        {
+                            await _packingListItemsRepository.Delete(packItem);
+                        }
+                    }
+
+                    if (putBackStock)
+                    {
+                        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+                        // STOCK PICKING DURING INVOICING PROCESS method: putBackWarehouseQtiesOnDeletionOrCreditNoteCreation in InvoiceServices.cs
+
+                        // Put back the stock!
+                        var overviewIds = models.Select(x => x.OrderLineId);
+                        if (overviewIds.Any())
+                        {
+                            var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+                            productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+
+                            // Reduce stock for packed products
+                            await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList());
+                        }
+
+                        // Drain and fill put back the stock which is taken out
+                        // Stock handling for Drain & Fill!
+                        // Just check if the material rows are created by Partial credit!
+                        var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
+                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                        orderOverviewsTypeDrainAndFill = materials.Where(x => x.Invoice_Id == null).ToList();
+
+                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+                        bool isPartialCreditNote = false;
+                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                        {
+                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                            if (drainFillObj != null)
+                            {
+                                decimal qty = overviewDrainAndFill.Qty ?? 0;
+                                if (isPartialCreditNote)
+                                {
+                                    qty = qty * -1;
+                                }
+                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, qty, true, isPartialCreditNote);
+                                await DrainAndFillStockAdjustment(orderId, drainFillProducts.StockableProducts);
+
+                                if (!isPartialCreditNote)
+                                {
+                                    drainFillObj.IsInvoiced = false;
+                                }
+                                await _drainFillRepository.Update(drainFillObj);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         #endregion

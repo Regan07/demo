@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,6 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("reverse_packing/{order_id}")]
+        public async Task ReversePacking(int order_id, bool putBackStock, [FromBody] List<PackingListSaveModel> models)
+        {
+            await _orderOverviewServices.ReversePackingList(order_id, models, putBackStock);
+        }
+
+        [HttpPost]
+
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
@@ -89,6 +98,50 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_pack_list_for_order/{orderId}")]
+        public async Task<ActionResult<List<PackingListViewModel>>> GetPackForOrder(
+            [FromServices] IDBRepository<PackingList> packingListRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IMapper mapper,
+            int orderId)
+        {
+            List<PackingListViewModel> packingListViewModels = new List<PackingListViewModel>();
+            var packObjs = await packingListRepository.GetMultiple(x => x.OrderId == orderId);
+            if (packObjs != null)
+            {
+                var listOfIds = packObjs.Select(x => x.Id).ToList();
+                var packLists = await packingListItemRepository.GetMultiple(x => listOfIds.Contains(x.PackingListId));
+                if (packLists != null)
+                {
+                    foreach (var packObj in packObjs)
+                    {
+                        var products = packLists.Where(x => x.PackingListId == packObj.Id);
+
+                        if (products != null && products.Count() > 0)
+                        {
+                            var result = mapper.Map<PackingListViewModel>(packObj);
+
+                            if (result.PackedBy != null)
+                            {
+                                var userObj = await usersRepository.GetById((int)result.PackedBy);
+                                if (userObj != null)
+                                {
+                                    result.PackedByName = userObj.Name;
+                                }
+                            }
+
+                            result.ProductCount = products.Count();
+
+                            packingListViewModels.Add(result);
+                        }
+                    }
+                }
+            }
+            return packingListViewModels;
         }
     }
 }

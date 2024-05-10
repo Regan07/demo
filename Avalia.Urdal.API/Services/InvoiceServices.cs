@@ -1455,15 +1455,22 @@ namespace Avalia.Urdal.API.Services
             await releaseAkontoRows(invoiceObj);
         }
 
+        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+        // PACKING PROCESS method: SavePackingList in OrderOverviewSerives.cs
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
                                                                                 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            records = records.Where(x => x.IsPacked != true); // If it is packed then stock would have been reduced!
+
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
 
             // Stock handling for Drain & Fill!
             var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-            
+
+            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.IsPacked != true); // If it is packed then stock would have been reduced!
+
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
 
@@ -1481,6 +1488,8 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+        // PACKING PROCESS method: ReversePackingList in OrderOverviewSerives.cs
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
             var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
@@ -1488,7 +1497,8 @@ namespace Avalia.Urdal.API.Services
 
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-            // 
+            records = records.Where(x => x.IsPacked != true); // If it is packed then stock would have been reduced!
+            
             if (isPartialCreditNote)
             {
                 foreach (var record in records)
@@ -1504,7 +1514,8 @@ namespace Avalia.Urdal.API.Services
             // Just check if the material rows are created by Partial credit!
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
             var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-            orderOverviewsTypeDrainAndFill = materials.ToList();
+
+            orderOverviewsTypeDrainAndFill = materials.Where(x => x.IsPacked != true).ToList(); // If it is packed then stock would have been reduced!
 
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
