@@ -2672,3 +2672,15 @@ BEGIN
 END;
 
 --------------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'yearlyInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'yearlyInspection', N'Yearly inspections', N'Årskontroll', N'Yearly inspections', N'Yearly inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'dailyInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'dailyInspection', N'Daily inspections', N'Brukskontroll', N'Daily inspections', N'Daily inspections')
+END;
+
+-------------------------------
