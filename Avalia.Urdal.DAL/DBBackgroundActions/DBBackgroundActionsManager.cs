@@ -67,23 +67,23 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                         IDatabase cache = _redisConnectionManager.GetDatabase();
                         {
-                            string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{equipmentId}";
+                            string keyName = $"UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
                             keyName = constructKeyName(dbName, keyName);
                             var keyExists = await cache.KeyExistsAsync(keyName);
                             if (!keyExists)
                             {
-                                Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
                                 await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                             }
                         }
 
                         {
-                            string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate{equipmentId}";
+                            string keyName = $"UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
                             keyName = constructKeyName(dbName, keyName);
                             var keyExists = await cache.KeyExistsAsync(keyName);
                             if (!keyExists)
                             {
-                                Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
                                 await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                             }
                         }

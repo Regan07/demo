@@ -74,7 +74,7 @@ namespace Avalia.Urdal.DAL
                 await _con.InsertAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -133,6 +133,8 @@ namespace Avalia.Urdal.DAL
 
                 // add to bin before delete
                 await AddToBin(_con, new List<T>() { obj });
+
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 await _con.DeleteAsync(obj);
                 return true;
@@ -227,9 +229,9 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -293,9 +295,9 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -360,7 +362,7 @@ namespace Avalia.Urdal.DAL
                     var updatedObj = await _con.UpdateAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, updatedObj);
+                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, updatedObj);
 
                     if (updatedObj)
                     {

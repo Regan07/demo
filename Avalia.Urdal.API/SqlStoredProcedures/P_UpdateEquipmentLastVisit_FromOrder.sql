@@ -20,8 +20,9 @@ BEGIN
 					AND [Order].Type_Id IN (SELECT OrderType.Id FROM OrderType WHERE OrderType.Id = [Order].Type_Id AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1)
 							Order By [Order].StartDate DESC);
 
-		Update dbo.[Equipment] SET CalculatedLastVisitDate = @lastVisitDate
-									WHERE [Equipment].Id = @equipmentId;
+		Update dbo.[Equipment] SET CalculatedLastVisitDate = @lastVisitDate WHERE [Equipment].Id = @equipmentId;
 	END
+
+	EXEC sp_recompile P_UpdateEquipmentLastVisit_FromOrder
 
 END

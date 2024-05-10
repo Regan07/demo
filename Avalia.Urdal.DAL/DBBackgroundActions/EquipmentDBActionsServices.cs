@@ -56,7 +56,31 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         [AutomaticRetry(Attempts = 1)]
         public async Task UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId)
         {
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            connString = string.Format(connString, dbName);
 
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentNextVisit_FromOrderEquipment", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId)
+        {
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromOrderEquipment", parameters, commandType: CommandType.StoredProcedure);
+            }
         }
     }
 }

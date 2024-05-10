@@ -22,8 +22,9 @@ BEGIN
 								Order By [Order].StartDate ASC);
 
 		
-		Update dbo.[Equipment] SET CalculatedNextVisitDate = @nextVisitDate
-									WHERE [Equipment].Id = @equipmentId;
+		Update dbo.[Equipment] SET CalculatedNextVisitDate = @nextVisitDate WHERE [Equipment].Id = @equipmentId;
 	END
+
+	EXEC sp_recompile P_UpdateEquipmentNextVisit_FromOrder
 
 END
