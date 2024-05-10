@@ -37,3 +37,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'proje
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepCreateOrderEnabled', N'Keep "Create order" enabled by default', N'Keep "Create order" enabled by default')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'keepAutoImportSupplierInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepAutoImportSupplierInvoice', N'Keep "Auto supplier import invoices" enabled by default', N'Keep "Auto supplier import invoices" enabled by default')
+END;
