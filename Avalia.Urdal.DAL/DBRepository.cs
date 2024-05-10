@@ -52,7 +52,7 @@ namespace Avalia.Urdal.DAL
 
         public DBRepository(
             IConfiguration configuration,
-           // IDBBackgroundActionsManager backgroundActionsManager,
+            IDBBackgroundActionsManager backgroundActionsManager,
             string dbName, int userId = -1)
         {
             _userId = userId; // try to pass user id here
@@ -63,7 +63,7 @@ namespace Avalia.Urdal.DAL
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = new TenantDbContextService(configuration, dbName);
 
-            //_backgroundActionsManager = backgroundActionsManager;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         public async Task<T> Add(T obj)
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.DAL
                 await _con.InsertAsync(obj);
 
                 //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.DAL
                     await _con.InsertAsync(obj);
 
                     //perform db background action
-                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                     result.Add(obj);
                 }
@@ -141,7 +141,7 @@ namespace Avalia.Urdal.DAL
                 await _con.DeleteAsync(obj);
 
                 //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return true;
             }
@@ -163,7 +163,7 @@ namespace Avalia.Urdal.DAL
                     await _con.DeleteAsync(item);
 
                     //perform db background action
-                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, item);
+                    await _backgroundActionsManager.ProcessAction(_dbName, item);
 
                 }
                 return true;
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -303,7 +303,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, obj);
 
                 return obj;
             }
@@ -368,7 +368,7 @@ namespace Avalia.Urdal.DAL
                     var updatedObj = await _con.UpdateAsync(obj);
 
                     //perform db background action
-                    if (_backgroundActionsManager != null) await _backgroundActionsManager.ProcessAction(_dbName, updatedObj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, updatedObj);
 
                     if (updatedObj)
                     {

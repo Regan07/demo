@@ -23,6 +23,7 @@ using Avalia.Urdal.DTO.Projections;
 using ProcessDrive.Libs.PDOData.Models;
 using Hangfire;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly ITenantOpenServices _tenantOpenServices;
         private readonly IGraphAPIConfiguration _graphApiConfiguration;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             ILoggerManager logger,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             ISecondarySharePointGraphServices secondarySharePointGraphServices,
             ITenantOpenServices tenantOpenServices,
             IGraphAPIConfiguration graphApiConfiguration)
@@ -58,6 +61,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _logger = logger;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
             _tenantOpenServices = tenantOpenServices;
             _graphApiConfiguration = graphApiConfiguration;
@@ -107,7 +111,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     else
                     {
-                        ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _graphApiConfiguration, _sharePointCredentialsRepository);
+                        ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _backgroundActionsManager, _graphApiConfiguration, _sharePointCredentialsRepository);
                         var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
                         if (sharePointCredential != null)
                         {
@@ -139,7 +143,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain.ToLower().Trim() == domain.ToLower().Trim());
             if (tenantObj != null)
             {
-                ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _graphApiConfiguration, _sharePointCredentialsRepository);
+                ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenantObj, _configuration, _backgroundActionsManager, _graphApiConfiguration, _sharePointCredentialsRepository);
                 var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
                 if (sharePointCredential != null)
                 {
@@ -162,7 +166,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task deleteEvent(string userName, Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
         {
             string dbName = tenant.DBName;
-            IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
+            IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, _backgroundActionsManager, dbName);
             var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
 
             if (refObj != null && refObj.ModuleId != 0 && refObj.RecordId != 0 && !string.IsNullOrEmpty(refObj.Organizer) && !string.IsNullOrEmpty(userName) && refObj.Organizer.ToLower() == userName.ToLower())
@@ -171,7 +175,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                    //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
                     //var orderObj = await orderRepository.GetById(refObj.RecordId);
                     //if (orderObj != null)
                     //{
@@ -180,11 +184,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
                 {
-                    //IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
+                    //IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, _backgroundActionsManager, dbName);
                     //var orderPlanObj = await orderPlanRepository.GetById(refObj.RecordId);
                     //if (orderPlanObj != null)
                     //{
-                    //    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                    //    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
                     //    var orderObj = await orderRepository.GetById(refObj.RecordId);
                     //    if (orderObj != null)
                     //    {
@@ -194,13 +198,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
-                    IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
+                    IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, _backgroundActionsManager, dbName);
                     var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
                     if (appointmentObj != null)
                     {
                         await appointmentRepository.Delete(appointmentObj);
 
-                        IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
+                        IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, _backgroundActionsManager, dbName);
                         //delete recurrence if any
                         var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointmentObj.Id);
                         if (recurrences != null && recurrences.Any())
@@ -233,7 +237,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string dbName = tenant.DBName;
                     _logger.LogInfo($"Outlook event Obj: {JsonConvert.SerializeObject(outlookEvent)}");
 
-                    IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
+                    IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, _backgroundActionsManager, dbName);
                     var users = await usersRepository.GetAllWithProjection<DTO_UserSimpliedModelWithUserNameAndOutlookEmail>();
 
                     var userObjOfCurrentWebhook = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
@@ -248,18 +252,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-                    IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
+                    IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, _backgroundActionsManager, dbName);
 
-                    IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+                    IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
                     var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
 
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
-                    IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
+                    IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, _backgroundActionsManager, dbName);
 
-                    IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
-                    IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository = new DBRepository<CalendarMeetingType>(_configuration, dbName);
+                    IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository = new DBRepository<CalendarMeetingType>(_configuration, _backgroundActionsManager, dbName);
 
                     CalendarMeetingType defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                     if (defaultMeetingType == null)
@@ -314,7 +318,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                         {
-                            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
                             var orderObj = await orderRepository.GetById(refObj.RecordId);
                             if (orderObj != null)
                             {
@@ -324,15 +328,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 //clear all ResourcePlanning entries, so they will be created again!. Only if it is not occuring on specific days
                                 if (orderObj.OccurOnSpecificDays == null || !(bool)orderObj.OccurOnSpecificDays)
                                 {
-                                    IDBRepository<ResourcePlanning> resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, dbName);
+                                    IDBRepository<ResourcePlanning> resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, _backgroundActionsManager, dbName);
                                     await resourcePlanningRepository.DeleteMultiple(x => x.OrderId == orderObj.Id);
                                 }
                             }
                         }
                         else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
                         {
-                            IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
-                            IDBRepository<ResourcePlanning> resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, dbName);
+                            IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(_configuration, _backgroundActionsManager, dbName);
+                            IDBRepository<ResourcePlanning> resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, _backgroundActionsManager, dbName);
                             var orderPlanObj = await orderPlanRepository.GetById(refObj.RecordId);
                             if (orderPlanObj != null)
                             {
@@ -524,9 +528,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         //{
         //    if (order.StartDate != null)
         //    {
-        //        IDBRepository<ResourcePlanning> _resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, dbName);
-        //        IDBRepository<DAL.Models.User> _usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
-        //        IDBRepository<OrderPlan> _orderPlanRepository = new DBRepository<OrderPlan>(_configuration, dbName);
+        //        IDBRepository<ResourcePlanning> _resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, _backgroundActionsManager, dbName);
+        //        IDBRepository<DAL.Models.User> _usersRepository = new DBRepository<DAL.Models.User>(_configuration, _backgroundActionsManager, dbName);
+        //        IDBRepository<OrderPlan> _orderPlanRepository = new DBRepository<OrderPlan>(_configuration, _backgroundActionsManager, dbName);
 
         //        var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
         //        var updatedResourcePlanningIds = new List<int>();
@@ -655,7 +659,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         //{
         //    var orderUserIds = new List<int>();
 
-        //    IDBRepository<SystemConfiguration> _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+        //    IDBRepository<SystemConfiguration> _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
         //    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
         //    var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
 

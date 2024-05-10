@@ -13,3 +13,7 @@ GO
 INSERT INTO [dbo].[ProcedureMigrations]
            ([ProcedureName] ,[IsExecuted]) VALUES ('P_UpdateEquipmentNextVisit_FromOrderEquipment.sql' ,0)
 GO
+
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_UpdateEquipmentLastVisit_FromInspection.sql' ,0)
+GO

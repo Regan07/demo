@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -21,17 +22,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
         private readonly IDBRepository<EventType> _eventTypesRepository;
         private readonly IDeviationServices _deviationServices;
-        public EquipmentSensorServices(IConfiguration configuration, string dbName)
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        public EquipmentSensorServices(IConfiguration configuration, 
+                                        IDBBackgroundActionsManager backgroundActionsManager, 
+                                        string dbName)
         {
-            _equipmentsRepository = new DBRepository<Equipment>(configuration, dbName);
-            _sensorsDataRepository = new DBRepository<SensorData>(configuration, dbName);
-            _deviationRepository = new DBRepository<Event>(configuration, dbName);
-            _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, dbName);
-            _equipmentModelsRepository = new DBRepository<EquipmentModel>(configuration, dbName);
-            _equipmentTypesRepository = new DBRepository<EquipmentType>(configuration, dbName);
-            _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(configuration, dbName);
-            _eventTypesRepository = new DBRepository<EventType>(configuration, dbName);
-            _deviationServices = new DeviationServices(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _equipmentsRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, dbName);
+            _sensorsDataRepository = new DBRepository<SensorData>(configuration, _backgroundActionsManager, dbName);
+            _deviationRepository = new DBRepository<Event>(configuration, _backgroundActionsManager, dbName);
+            _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, dbName);
+            _equipmentModelsRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, dbName);
+            _equipmentTypesRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, dbName);
+            _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(configuration, _backgroundActionsManager, dbName);
+            _eventTypesRepository = new DBRepository<EventType>(configuration, _backgroundActionsManager, dbName);
+            _deviationServices = new DeviationServices(configuration, _backgroundActionsManager, dbName);
         }
 
         public async Task<bool> RegisterSensorData(SensorCallbackPostModel postModel)

@@ -14,6 +14,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -22,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly ILoggerManager _loggerManager;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
         private readonly int _fetchRecordsCount = 10000;
@@ -29,12 +31,14 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IConfiguration configuration,
             ILoggerManager loggerManager,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
             IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
             _loggerManager = loggerManager;
+            _backgroundActionsManager = backgroundActionsManager;
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
@@ -93,7 +97,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (model.ExpiresIn < DateTime.Now)
             {
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _loggerManager);
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _backgroundActionsManager, _loggerManager);
                 var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
                 
                 model = await updateTokenValues(model, tokenResponse);
