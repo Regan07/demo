@@ -2229,6 +2229,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
 
     }
 

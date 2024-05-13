@@ -3496,6 +3496,12 @@ namespace Avalia.Urdal.API.Services
                         // Reduce the stock for packed products
                         await CalculateTotalStockOfProduct(materials.ToList());
 
+                        foreach (var materialItem in materials)
+                        {
+                            materialItem.IsPackedAndStockAdjusted = true;
+                            await _orderOverviewRepository.Update(materialItem);
+                        }
+
                         // Reduce the stock for drain and fill type products!
                         var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
 
@@ -3515,6 +3521,9 @@ namespace Avalia.Urdal.API.Services
                                 //drainFillObj.IsInvoiced = true;
                                 await _drainFillRepository.Update(drainFillObj);
                             }
+
+                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                            await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
                 }
@@ -3594,6 +3603,12 @@ namespace Avalia.Urdal.API.Services
 
                             // Reduce stock for packed products
                             await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList());
+
+                            foreach (var materialItem in productMaterials)
+                            {
+                                materialItem.IsPackedAndStockAdjusted = true;
+                                await _orderOverviewRepository.Update(materialItem);
+                            }
                         }
 
                         // Drain and fill put back the stock which is taken out
@@ -3625,6 +3640,9 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 await _drainFillRepository.Update(drainFillObj);
                             }
+
+                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                            await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
                 }
