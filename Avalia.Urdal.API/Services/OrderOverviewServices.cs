@@ -3374,6 +3374,8 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                    List<int> contentIds = new List<int>();
                     foreach (var model in models)
                     {
                         var orderLine = allOrderLines.FirstOrDefault(x => x.Id == model.OrderLineId);
@@ -3393,6 +3395,29 @@ namespace Avalia.Urdal.API.Services
                             orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
                             orderLine.IsPacked = true;
                             orderLine = await _orderOverviewRepository.Update(orderLine);
+
+                            if (orderLine.IsPackage == true)
+                            {
+                                List<OrderOverview> childRecords = new List<OrderOverview>();
+                                allChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
+
+                                var childrenIds = childRecords.Select(x => x.Id).Distinct().ToList();
+                                contentIds = childrenIds;
+                                
+                                // Setting it's children as well packed!
+                                if (childrenIds != null && childrenIds.Count() > 0)
+                                {
+                                    foreach (var item in childrenIds)
+                                    {
+                                        var childRecord = allOrderLines.FirstOrDefault(x => x.Id == item);
+                                        if (childRecord != null)
+                                        {
+                                            childRecord.IsPacked = true;
+                                            childRecord = await _orderOverviewRepository.Update(childRecord);
+                                        }
+                                    }
+                                }
+                            }
 
                             //add packinglist item
                             PackingListItem packingListItem = new PackingListItem();
@@ -3448,7 +3473,8 @@ namespace Avalia.Urdal.API.Services
                     // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
 
                     // Reduce the stock for packed products!
-                    var overviewIds = models.Select(x => x.OrderLineId);
+                    var overviewIds = models.Select(x => x.OrderLineId).ToList();
+                    overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
                     if (overviewIds.Any())
                     {
                         var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -3498,6 +3524,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (models != null && models.Any())
                 {
+                    List<int> contentIds = new List<int>();
                     foreach (var item in models)
                     {
                         var orderMaterial = orderMaterials.FirstOrDefault(x => x.Id == item.OrderLineId);
@@ -3506,6 +3533,29 @@ namespace Avalia.Urdal.API.Services
                             // release the overview from packing flag
                             orderMaterial.IsPacked = false;
                             await _orderOverviewRepository.Update(orderMaterial);
+
+                            if (orderMaterial.IsPackage == true)
+                            {
+                                List<OrderOverview> childRecords = new List<OrderOverview>();
+                                allChildrenForParent(orderMaterials.ToList(), orderMaterial, childRecords);
+
+                                var childrenIds = childRecords.Select(x => x.Id).Distinct().ToList();
+                                contentIds = childrenIds;
+
+                                // Setting it's children as well packed!
+                                if (childrenIds != null && childrenIds.Count() > 0)
+                                {
+                                    foreach (var child in childrenIds)
+                                    {
+                                        var childRecord = orderMaterials.FirstOrDefault(x => x.Id == child);
+                                        if (childRecord != null)
+                                        {
+                                            childRecord.IsPacked = false;
+                                            childRecord = await _orderOverviewRepository.Update(childRecord);
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // Remove the packing and its items!
@@ -3522,7 +3572,8 @@ namespace Avalia.Urdal.API.Services
                         // STOCK PICKING DURING INVOICING PROCESS method: putBackWarehouseQtiesOnDeletionOrCreditNoteCreation in InvoiceServices.cs
 
                         // Put back the stock!
-                        var overviewIds = models.Select(x => x.OrderLineId);
+                        var overviewIds = models.Select(x => x.OrderLineId).ToList();
+                        overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
                         if (overviewIds.Any())
                         {
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
