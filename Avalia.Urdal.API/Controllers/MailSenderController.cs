@@ -17,6 +17,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {

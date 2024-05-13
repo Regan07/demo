@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -36,13 +37,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     public class NotificationHangfireServices : INotificationHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public NotificationHangfireServices(IConfiguration configuration,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
         }
 
@@ -51,7 +55,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             try
             {
 
-                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
+                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, dbName);
 
                 var expertiseObj = await expertiseRepo.GetById(id);
 
@@ -86,7 +90,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, dbName);
+                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, dbName);
 
                 var toDoObj = await toDoRepo.GetById(id);
 
@@ -123,7 +127,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, dbName);
+                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
 
                 var orderObj = await orderRepo.GetById(id);
 
@@ -158,7 +162,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
+                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, dbName);
 
                 var expertiseObj = await expertiseRepo.GetById(id);
 
@@ -167,7 +171,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var to = new List<string>();
                     var cc = new List<string>();
 
-                    IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                    IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
                     
                     var allUsers = await userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
                     if (expertiseObj.UserId > 0)
@@ -229,7 +233,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, dbName);
+                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, dbName);
                 var toDoObj = await toDoRepo.GetById(id);
 
                 if (toDoObj != null 
@@ -237,13 +241,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
                 {
                 
-                    IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, dbName);
+                    IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, dbName);
                     var statusObj = await toDoStatusRepo.GetById(toDoObj.TaskStatusId ?? 0);
 
                     if (statusObj != null && statusObj.IsIncludeDueNotification == true && statusObj.IsOpen == true)
                     {
                     
-                        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
                         var userObj = await userRepo.GetById(toDoObj.AssignedTo ?? 0);
 
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
@@ -284,8 +288,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, dbName);
-                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
 
                 var orderObj = await orderRepo.GetById(id);
 

@@ -29,6 +29,7 @@ using Dapper;
 using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
 using Newtonsoft.Json;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
@@ -75,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
@@ -94,6 +97,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _systemConfigRepo = systemConfigRepo;
             _documentManagementServices = documentManagementServices;
@@ -391,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, logger, tenant);
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _backgroundActionsManager, logger, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
             }
             return true;

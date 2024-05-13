@@ -14,6 +14,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -22,18 +23,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         public TenantServices(
             IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             ILoggerManager logger)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
         }
@@ -79,9 +83,9 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => ExecuteMigrations(tenant.DBName));
 
             //enable integrations
-            if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
+            if (model.EnabledIntegrations != null && model.EnabledIntegrations.Any())
             {
-                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, tenant.DBName);
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, tenant.DBName);
                 var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
 
                 if (record == null)
