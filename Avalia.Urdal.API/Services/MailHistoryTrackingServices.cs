@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<MailSentReference> _mailSentReferencesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly string _dbName = string.Empty;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
             IAdminDBRepository<MailSentReference> mailSentReferenceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager)
         {
             _authServices = authServices;
@@ -44,20 +46,24 @@ namespace Avalia.Urdal.API.Services
             _mailSentReferencesRepository = mailSentReferenceRepository;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
 
             _dbName = _authServices.GetDbName();
             _userId = _authServices.GetUserId();
         }
 
-        public MailHistoryTrackingServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, string dbName)
+        public MailHistoryTrackingServices(IConfiguration configuration, 
+                                            IConnectionStringProvider connectionStringProvider,     
+                                            IDBBackgroundActionsManager backgroundActionsManager, 
+                                            Tenant tenant)
         {
-            _dbName = dbName;
+            _dbName = tenant.DBName;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
             _mailSentReferencesRepository = new AdminDBRepository<MailSentReference>(configuration);
-            _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, _backgroundActionsManager, dbName);
+            _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<MailSentHistory> LogTracking(int moduleId, int recordId, string fromAddress, List<string> to, List<string> cc, List<string> bcc, string subject, string body, string mailId, int templateId, DateTime? scheduledAt = null, int mailSentHistoryId = 0)

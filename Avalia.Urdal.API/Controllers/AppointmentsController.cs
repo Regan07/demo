@@ -45,7 +45,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOutlookServices _outlookServices;
         private readonly ICalendarServices _calendarServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly IAppointmentBackgroundServices _appointmentReminderServices;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
                                        ICalendarServices calendarServices,
                                        ISmtpMailboxServices smtpMailboxServices,
                                        IConfiguration configuration,
+                                       IConnectionStringProvider connectionStringProvider,
                                        IDBBackgroundActionsManager backgroundActionsManager,
                                        IAuthServices authServices,
                                        IAppointmentBackgroundServices appointmentReminderServices,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
             _adminRepository = adminRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _appointmentReminderServices = appointmentReminderServices;
@@ -220,11 +224,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _backgroundActionsManager,  _smtpConfiguration, _loggerManager);
+                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _connectionStringProvider, _backgroundActionsManager,  _smtpConfiguration, _loggerManager);
                     var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
                     if (noticationView != null)
                     {
-                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
                         newObj.HangfireJobId = jobId;
                         newObj = await _commonManipulations.Update(newObj);
                     }
@@ -267,13 +271,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
 
                         var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
 
                         if (noticationView != null)
                         {
-                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
 
                             updateDataModel.HangfireJobId = jobId;
                         }

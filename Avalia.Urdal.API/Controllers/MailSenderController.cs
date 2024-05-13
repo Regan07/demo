@@ -18,6 +18,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -39,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IAuthServices _authServices;
         private readonly ILeadService _leadService;
+        private readonly IConfiguration _configuration;
         public MailSenderController(IDBRepository<MailTemplate> dBRepository,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -50,7 +54,8 @@ namespace Avalia.Urdal.API.Controllers
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
             IAuthServices authServices,
-            ILeadService leadService)
+            ILeadService leadService,
+            IConfiguration configuration)
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
@@ -64,6 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             _defaultMailContentServices = defaultMailContentServices;
             _authServices = authServices;
             _leadService = leadService;
+            _configuration = configuration;
         }
 
         [HttpPost]
@@ -229,6 +235,12 @@ namespace Avalia.Urdal.API.Controllers
             int userId = _authServices.GetUserId();
             var dbName = _authServices.GetDbName();
 
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
             // schedule logic implementation
             if (!string.IsNullOrEmpty(share.ScheduleType))
             {
@@ -303,7 +315,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                        Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, dbName, mailSentHistory.Id), share.ScheduledAt.Value);
+                        Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                     }
                 }
                 else
@@ -312,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                    Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, dbName, mailSentHistory.Id), share.ScheduledAt.Value);
+                    Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                 }
             }
             else
@@ -379,6 +391,14 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return mailSentHistory;
+        }
+
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
 
         private async Task addLeadHistoryWithCommnets(int leadId, int mailSentHistoryId, List<string> to)

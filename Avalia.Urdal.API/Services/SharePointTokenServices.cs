@@ -18,31 +18,37 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IAuthServices _authServices;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         public SharePointTokenServices(IGraphAPIConfiguration graphAPIConfiguration,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             IAuthServices authServices)
         {
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _graphAPIConfiguration = graphAPIConfiguration;
             _sharePointSettingRepository = sharePointSettingRepository;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _authServices = authServices;
         }
 
-        public SharePointTokenServices(Tenant tenantObj, 
+        public SharePointTokenServices(
+            Tenant tenantObj, 
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IGraphAPIConfiguration graphAPIConfiguration,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
-            _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, tenantObj.DBName);
+            _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
         }
 
         public async Task<SharePointCredential> MakeSureCurrentUserTokens()

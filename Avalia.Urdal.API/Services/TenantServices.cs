@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Services
             //enable integrations
             if (model.EnabledIntegrations != null && model.EnabledIntegrations.Any())
             {
-                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, tenant.DBName);
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
 
                 if (record == null)
@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Services
             catch(Exception ex)
             {
                 //log the error with tenant infor with _logger
-                _logger.LogError($"Error in ExecuteMigrations - Tenant : {dbName}, Error: {ex.ToString}");
+                _logger.LogError($"Error in ExecuteMigrations - Tenant : {tenant.DBName}, Error: {ex.ToString}");
             }
         }
 

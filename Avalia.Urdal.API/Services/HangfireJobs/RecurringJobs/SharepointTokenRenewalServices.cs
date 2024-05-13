@@ -34,12 +34,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
-        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager)
+        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, 
+                                                IConfiguration configuration, 
+                                                IConnectionStringProvider connectionStringProvider,
+                                                IDBBackgroundActionsManager backgroundActionsManager, 
+                                                ILoggerManager loggerManager)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _configuration = configuration;
             _loggerManager = loggerManager;
@@ -59,7 +65,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, tenant.DBName);
+                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null)

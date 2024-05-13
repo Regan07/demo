@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -16,19 +17,24 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         public PricesCalculationServices(IDBRepository<Currency> currenciesRepository,
+                                        IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager)
         {
             _currenciesRepository = currenciesRepository;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
         }
         public PricesCalculationServices(IConfiguration configuration,
+                                        IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager, 
                                         ILoggerManager logger, 
-                                        string dbName)
+                                        Tenant tenant)
         {
             _backgroundActionsManager = backgroundActionsManager;
-            _currenciesRepository = new DBRepository<Currency>(configuration, _backgroundActionsManager, dbName);
+            _connectionStringProvider = connectionStringProvider;
+            _currenciesRepository = new DBRepository<Currency>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public InvoiceGrandTotalAndRoundingValueModel CalculateInvoiceGrandTotalAndRound(bool? dontDoTotalRounding, decimal grandInvoiceTotalWithRounding)
