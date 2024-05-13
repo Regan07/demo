@@ -29,6 +29,7 @@ namespace Avalia.Urdal.DAL
         private readonly ITenantDbContextService _tenantDbContextService;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly string _connectionStringId;
         private readonly string _connString;
         private readonly string _dbName;
         private readonly int _userId = -1;
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.DAL
             _connectionStringProvider = connectionStringProvider;
 
             var connectionStringId = _tenantProvider.GetConnectionStringId();
+            _connectionStringId = connectionStringId;
 
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);// _configuration.GetConnectionString("DatabaseConnString");
 
@@ -70,10 +72,11 @@ namespace Avalia.Urdal.DAL
             _dbName = dbName;
 
             string connectionStringId = tenant.ConnectionString;
+            _connectionStringId = connectionStringId;
             string connString = connectionStringProvider.GetConnectionString(connectionStringId);
 
             _connString = string.Format(connString, dbName);
-            _tenantDbContextService = new TenantDbContextService(configuration, tenant);
+            _tenantDbContextService = new TenantDbContextService(configuration, connectionStringProvider, tenant);
 
             _backgroundActionsManager = backgroundActionsManager;
         }
@@ -86,7 +89,7 @@ namespace Avalia.Urdal.DAL
                 await _con.InsertAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
 
                 return obj;
             }
@@ -103,7 +106,7 @@ namespace Avalia.Urdal.DAL
                     await _con.InsertAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
 
                     result.Add(obj);
                 }
@@ -153,7 +156,7 @@ namespace Avalia.Urdal.DAL
                 await _con.DeleteAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
 
                 return true;
             }
@@ -175,7 +178,7 @@ namespace Avalia.Urdal.DAL
                     await _con.DeleteAsync(item);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, item);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item);
 
                 }
                 return true;
@@ -251,7 +254,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
 
                 return obj;
             }
@@ -315,7 +318,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
 
                 return obj;
             }
@@ -380,7 +383,7 @@ namespace Avalia.Urdal.DAL
                     var updatedObj = await _con.UpdateAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, updatedObj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj);
 
                     if (updatedObj)
                     {

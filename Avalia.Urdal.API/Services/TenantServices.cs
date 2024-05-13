@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         public TenantServices(
@@ -31,12 +32,14 @@ namespace Avalia.Urdal.API.Services
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IMapper mapper,
             ILoggerManager logger)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
@@ -80,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
-            await Task.Run(() => ExecuteMigrations(tenant.DBName));
+            await Task.Run(() => ExecuteMigrations(tenant));
 
             //enable integrations
             if (model.EnabledIntegrations != null && model.EnabledIntegrations.Any())
@@ -111,7 +114,7 @@ namespace Avalia.Urdal.API.Services
                 string dbName = tenant.DBName;
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 
-                string connectionString = _configuration.GetConnectionString("DatabaseConnString");
+                string connectionString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
                 connectionString = String.Format(connectionString, dbName);
                 {
                     //do DB migration here

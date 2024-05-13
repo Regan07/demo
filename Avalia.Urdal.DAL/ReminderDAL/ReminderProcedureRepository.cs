@@ -1,10 +1,13 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.Common;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,12 +17,17 @@ namespace Avalia.Urdal.DAL.ReminderDAL
     public class ReminderProcedureRepository : IReminderProcedureRepository
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly string _connString;
 
-        public ReminderProcedureRepository(IConfiguration configuration, string dbName)
+        public ReminderProcedureRepository(IConfiguration configuration, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             _configuration = configuration;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connectionStringProvider = connectionStringProvider;
+
+            string dbName = tenant.DBName;
+
+            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
             _connString = string.Format(connString, dbName);
         }
 
