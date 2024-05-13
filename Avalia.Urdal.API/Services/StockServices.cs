@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Text.Json;
+using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2816,7 +2817,8 @@ namespace Avalia.Urdal.API.Services
                 var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
                 if (productObj != null)
                 {
-                    var allStockTransactions = await _receivedOrdersManipulations.GetMultiple(x =>
+                    var allStockTransactions = await _receivedOrdersManipulations.GetMultiple(x => 
+                                                        x.Id != priceModel.OrderOverviewId &&
                                                         x.ProductId   == priceModel.ProductId   &&
                                                         x.WarehouseId == priceModel.WarehouseId &&
                                                         x.LocationId  == priceModel.LocationId  &&
@@ -2824,15 +2826,48 @@ namespace Avalia.Urdal.API.Services
                                                         (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
                                                         (productObj.BatchRequired ? x.BatchNumber == priceModel.BatchNumber : true));
 
+                    //take the orderoverview for finding the reserved qties
+                    var allOrderOverviewRecords = await  _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(
+                                                        x =>
+                                                        x.Product_Id == priceModel.ProductId &&
+                                                        x.WarehouseId == priceModel.WarehouseId &&
+                                                        x.LocationId == priceModel.LocationId &&
+                                                        (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                        && (x.IsPacked == null || x.IsPacked == false)
+                                                        );
+
+                    if(productObj.BatchRequired)
+                    {
+                        allOrderOverviewRecords = allOrderOverviewRecords.Where(x => 
+                                                    !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Contains(priceModel.BatchNumber)
+                                               );
+                    }
+                       
+                    decimal saleOrderReservedQty = 0;
+                    if(allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
+                    {
+                        saleOrderReservedQty = allOrderOverviewRecords.Sum(x => x.Qty ?? 0);
+                    }
+
                     var priceForQty = priceModel.Qty;
                     if (allStockTransactions != null && allStockTransactions.Count() > 0)
                     {
                         foreach (var stocks in allStockTransactions)
                         {
-                            var remainingQtyOnStock = stocks.ReceivedQty + stocks.AdjustedQty;
-                            var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
-                            priceForQty -= qtyToBeSubtracted ?? 0;
-                            costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+                            var remainingQtyOnStock = stocks.ReceivedQty + (stocks.AdjustedQty ?? 0);
+
+                            //check if the qty is not reserved
+                            if(remainingQtyOnStock <= saleOrderReservedQty)
+                            {
+                                saleOrderReservedQty = saleOrderReservedQty - remainingQtyOnStock;
+                            }
+                            if(saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
+                            {
+                                var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
+                                priceForQty -= qtyToBeSubtracted;
+                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+                            }
+                            
                         }
 
                         if (priceForQty > 0 && productObj != null)

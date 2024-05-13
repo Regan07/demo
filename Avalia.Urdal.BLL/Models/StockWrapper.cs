@@ -191,6 +191,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class CalculateFIFOPriceModel
     {
+        public int OrderOverviewId { get; set; }
         public int ProductId { get; set; }
         public int WarehouseId { get; set; }
         public int LocationId { get; set; }
