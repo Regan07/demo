@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
@@ -24,21 +25,31 @@ namespace Avalia.Urdal.DAL
         private readonly string _connString;
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+
         public DBProcedureRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connectionStringProvider = connectionStringProvider;
+
+            string connectionStringId = _tenantProvider.GetConnectionStringId();
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);// _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
         public DBProcedureRepository(
            IConfiguration configuration,
-           string dbName)
+           IConnectionStringProvider connectionStringProvider,
+           Tenant tenant)
         {
+            _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);// _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = tenant.DBName;
             _connString = string.Format(connString, dbName);
         }
 

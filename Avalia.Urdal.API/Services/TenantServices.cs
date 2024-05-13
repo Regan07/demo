@@ -104,10 +104,11 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public void ExecuteMigrations(string dbName)
+        public void ExecuteMigrations(Tenant tenant)
         {
             try
             {
+                string dbName = tenant.DBName;
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 
                 string connectionString = _configuration.GetConnectionString("DatabaseConnString");

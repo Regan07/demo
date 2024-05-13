@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.DBBackgroundActions;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.DAL
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly string _connString;
         private readonly string _dbName;
         private readonly int _userId = -1;
@@ -34,13 +36,18 @@ namespace Avalia.Urdal.DAL
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
             ITenantDbContextService tenantDbContextService,
-            IDBBackgroundActionsManager backgroundActionsManager)
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
 
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            var connectionStringId = _tenantProvider.GetConnectionStringId();
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);// _configuration.GetConnectionString("DatabaseConnString");
+
             string dbName = _tenantProvider.GetDBName();
             _dbName = dbName;
 
@@ -53,15 +60,20 @@ namespace Avalia.Urdal.DAL
         public DBRepository(
             IConfiguration configuration,
             IDBBackgroundActionsManager backgroundActionsManager,
-            string dbName, int userId = -1)
+            IConnectionStringProvider connectionStringProvider,
+            Tenant tenant, int userId = -1)
         {
             _userId = userId; // try to pass user id here
 
             _configuration = configuration;
+            string dbName = tenant.DBName;
             _dbName = dbName;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+
+            string connectionStringId = tenant.ConnectionString;
+            string connString = connectionStringProvider.GetConnectionString(connectionStringId);
+
             _connString = string.Format(connString, dbName);
-            _tenantDbContextService = new TenantDbContextService(configuration, dbName);
+            _tenantDbContextService = new TenantDbContextService(configuration, tenant);
 
             _backgroundActionsManager = backgroundActionsManager;
         }

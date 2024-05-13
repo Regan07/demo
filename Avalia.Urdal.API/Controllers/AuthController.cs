@@ -194,6 +194,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string connectionStringId = string.Empty;
                 string tenantCustomerDomain = string.Empty;
                 
                 var sharePointConfigDone = false;
@@ -229,6 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                         checkIfTenantIsActive(tenant);
 
                         dbName = tenant.DBName;
+                        connectionStringId = tenant.ConnectionString;
                         domain = tenant.Domain;
                         tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -338,6 +340,7 @@ namespace Avalia.Urdal.API.Controllers
                     checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
+                    connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
                     tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -478,6 +481,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
@@ -584,6 +588,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
                 string domain = string.Empty;
                 string tenantCustomerDomain = string.Empty;
 
@@ -606,6 +611,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 dbName = tenant.DBName;
+                connectionStringId = tenant.ConnectionString;
                 domain = tenant.Domain;
                 tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -755,6 +761,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, model.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
@@ -1034,6 +1041,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
@@ -1072,6 +1080,7 @@ namespace Avalia.Urdal.API.Controllers
                     checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
+                    connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
 
                     IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, dbName);
@@ -1178,6 +1187,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
