@@ -67,13 +67,15 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("share")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices, ShareAttachment share)
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
+            ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
             if (share.isAttachmentFromChecklistApi)
             {
-                filePath = await getChecklistDocumentsPdf(share.FileName);
+                filePath = await getChecklistDocumentsPdf(checklistApiServices, share.FileName);
             }
             if (!System.IO.File.Exists(filePath))
             {
@@ -130,7 +132,9 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private async Task<string> getChecklistDocumentsPdf(string fileName)
+        private async Task<string> getChecklistDocumentsPdf(
+            IChecklistApiServices checklistApiServices,
+            string fileName)
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
@@ -149,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
                 string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
 
                 var httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", await checklistApiServices.GetChecklistApiAccessToken());
                 byte[] bytes = await httpClient.GetByteArrayAsync(url);
                 await System.IO.File.WriteAllBytesAsync(filePath, bytes);
                 System.IO.Path.GetFileName(filePath);
