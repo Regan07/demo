@@ -14,6 +14,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,25 +24,29 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly ILoggerManager _loggerManager;
         private readonly IAuthServices _authServices;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
                             IDBRepository<SmsSentTrack> smsSentTrackRepository,
                             ILoggerManager loggerManager,
+                            IDBBackgroundActionsManager backgroundActionsManager,
                             IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _loggerManager = loggerManager;
+            _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
 
             _userId = _authServices.GetUserId();
         }
 
-        public SmsServices(IConfiguration configuration, ILoggerManager loggerManager, string dbName)
+        public SmsServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager, string dbName)
         {
             _loggerManager = loggerManager;
-            _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
-            _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, _backgroundActionsManager, dbName);
+            _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, _backgroundActionsManager, dbName);
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)

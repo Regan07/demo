@@ -14,20 +14,24 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class AppointmentBackgroundServices : IAppointmentBackgroundServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public AppointmentBackgroundServices(IConfiguration configuration,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
@@ -74,7 +78,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public async Task SendReminderFromHangFireAsync(AppointmentNotificationView reminderView, string dbName)
         {
-            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
+            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, _backgroundActionsManager, dbName);
 
             var appointmentObj = await _appointmentManipulations.GetById(reminderView.Appointment.Id);
             if (appointmentObj != null)
@@ -82,7 +86,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(appointmentObj.NotificationType);
                 if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
-                    ISmsServices _smsServices = new SmsServices(_configuration, _loggerManager, dbName);
+                    ISmsServices _smsServices = new SmsServices(_configuration, _backgroundActionsManager, _loggerManager, dbName);
                     ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
                     
                     foreach (var type in typesToSendNotification)

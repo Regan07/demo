@@ -19,6 +19,7 @@ using Newtonsoft.Json;
 using System.Xml.Linq;
 using Hangfire;
 using AutoMapper;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -27,21 +28,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         public ProductHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
         }
 
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(string dbName, int userId, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)
         {
-            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
+            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
 
             ProductExportResultModel resultModel = new ProductExportResultModel();
             var products = await getProductsForExport(dbName, isPackage, groupId, mainSupplierId, specificProductIds);
@@ -68,8 +72,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task<IEnumerable<Product>> getProductsForExport(string dbName, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
             if(specificProductIds != null && specificProductIds.Count > 0)
             {
                 return await _productRepository.GetMultiple(x => specificProductIds.Contains(x.Id));
@@ -108,25 +112,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task<string> ConstructXlsx(string dbName, List<Product> products)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
 
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, dbName);
-            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, dbName);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, dbName);
 
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
-            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, dbName);
-            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, dbName);
-            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, dbName);
-            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
-            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
 
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, dbName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
 
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
@@ -801,7 +805,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         [AutomaticRetry(Attempts = 0)]
         public async Task ImportProductsInBackground(string dbName, int userId, string filePath)
         {
-            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, dbName);
+            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, dbName);
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -835,7 +839,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         [AutomaticRetry(Attempts = 0)]
         public async Task ImportProductSuppliersIBackground(string dbName, int userId, string filePath)
         {
-            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, dbName);
+            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, dbName);
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -863,15 +867,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task importProducts(string dbName, int userId, List<ProductWithSupplier> productsWithSupliers)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, dbName);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, dbName);
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, dbName);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, dbName);
+            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _backgroundActionsManager, dbName);
 
             List<Product> importedProducts = new List<Product>();
             var existingObjs = await _productRepository.GetAll();
@@ -1134,13 +1138,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var _enabledIntegrations = await getEnabledIntegrations(dbName);
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-                IShopboxServices _shopboxServices = new ShopboxServices(_configuration, _smtpConfiguration, dbName);
+                IShopboxServices _shopboxServices = new ShopboxServices(_configuration, _backgroundActionsManager, _smtpConfiguration, dbName);
                 await _shopboxServices.OnProduct_ImportShopBox(products);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-                IOpencartServices _opencartServices = new OpencartServices(_configuration, _smtpConfiguration, dbName);
+                IOpencartServices _opencartServices = new OpencartServices(_configuration, _backgroundActionsManager, _smtpConfiguration, dbName);
                 await _opencartServices.OnProduct_ImportOpencart(products);
             }
 
@@ -1149,7 +1153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task<List<string>> getEnabledIntegrations(string dbName)
         {
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, dbName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
 
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
 
@@ -1201,20 +1205,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task<List<ProductWithSupplier>> ExtractDataFromXlsx(string dbName, string filePath)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
-            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, dbName);
-            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, dbName);
-            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, dbName);
-            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, dbName);
-            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
-            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, dbName);
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
@@ -1847,14 +1851,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private async Task importSuppliers(string dbName, int userId, List<ProductSupplier> productSuppliers)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, dbName);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, dbName);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, dbName);
+            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _backgroundActionsManager, dbName);
 
             var currencyHistories = await _currencyManipulations.GetAll();
             var existingProductSuppliers = await _productSupplierRepository.GetAll();
@@ -1874,8 +1878,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(
             string dbName, string filePath)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
 
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
             var allCurrencyList = await _currencyManipulations.GetAll();

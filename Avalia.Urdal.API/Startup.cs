@@ -31,6 +31,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API
 {

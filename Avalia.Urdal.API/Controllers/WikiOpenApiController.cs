@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -23,11 +24,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public WikiOpenApiController(IAdminDBRepository<Tenant> tenantsRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager)
         {
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         [HttpGet]
@@ -36,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var wikiInfo = getWikiInfo();
             var dbName = await getDbName(wikiInfo);
-            IDBRepository<Wiki> wikiRepository = new DBRepository<Wiki>(_configuration, dbName);
+            IDBRepository<Wiki> wikiRepository = new DBRepository<Wiki>(_configuration, _backgroundActionsManager, dbName);
 
             return await wikiRepository.GetById(wikiInfo.WikiId);
         }
@@ -47,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var wikiInfo = getWikiInfo();
             var dbName = await getDbName(wikiInfo);
-            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
+            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
             var users = await usersRepository.GetMultiple(x => x.Is_Active != null && (bool)x.Is_Active && x.Is_Employee != null && (bool)x.Is_Employee);
             return users.OrderBy(x => x.Name);
         }
@@ -62,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (module_id == (int)ModuleIdConstants.ORDER)
             {
-                IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+                IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, dbName);
                 var obj = await dbRepository.GetById(id);
                 if (obj == null)
                 {
@@ -84,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.NameEdited = obj.NameEdited;
 
                     /* Set template obj */
-                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
+                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, dbName);
 
                     var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
                     if (checklistTemplate != null)
@@ -102,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (module_id == (int)ModuleIdConstants.EQUIPMENT)
             {
-                IDBRepository<EquipmentChecklist> dbRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+                IDBRepository<EquipmentChecklist> dbRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, dbName);
                 var obj = await dbRepository.GetById(id);
                 if (obj == null)
                 {
@@ -124,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Order_Id = obj.Order_Id ?? 0;
 
                     /* Set template obj */
-                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
+                    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, dbName);
                     var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
                     if (checklistTemplate != null)
                     {
@@ -150,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if ((int)ModuleIdConstants.ORDER == module)
             {
-                IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
+                IDBRepository<OrderChecklist> _dBRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, dbName);
                 var obj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {
@@ -169,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if ((int)ModuleIdConstants.EQUIPMENT == module)
             {
-                IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
+                IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, dbName);
                 var obj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {

@@ -4,6 +4,7 @@ using Avalia.Urdal.Cache;
 using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -28,29 +29,38 @@ namespace Avalia.Urdal.BLL
         private readonly ICacheServices<User> _cacheServices;
         private readonly ICacheServices<ActiveUserModel> _cacheServicesForActiveUserModel;
         private readonly IMapper _mapper;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
-        public UserServices(IDBRepository<User> dBRepository,
+        public UserServices(
+            IDBRepository<User> dBRepository,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<Tenant> tenantRepository,
             ICacheServices<User> cacheServices,
             ICacheServices<ActiveUserModel> cacheServicesForActiveUserModel,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
             _systemUsersRepository = systemUsersRepository;
             _tenantRepository = tenantRepository;
             _cacheServices = cacheServices;
+            _backgroundActionsManager = backgroundActionsManager;
             _cacheServicesForActiveUserModel = cacheServicesForActiveUserModel;
             _mapper = mapper;
         }
 
-        public UserServices(IConfiguration configuration, IMapper mapper, IRedisConnectionManager redisConnectionManager, string dbName, string domain)
+        public UserServices(IConfiguration configuration, 
+                            IDBBackgroundActionsManager backgroundActionsManager, 
+                            IMapper mapper, 
+                            IRedisConnectionManager redisConnectionManager, 
+                            string dbName, 
+                            string domain)
         {
             _mapper = mapper;
-            _dBRepository = new DBRepository<User>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, dbName);
             _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
             _tenantRepository = new AdminDBRepository<Tenant>(configuration);
-
             _cacheServices = new CacheServices<User>(domain, configuration, redisConnectionManager);
             _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(domain, configuration, redisConnectionManager);
         }

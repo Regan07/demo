@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,10 +20,13 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public ChemicalListServices(IAdminDBRepository<Tenant> tenantsRepository,
-            IConfiguration configuration)
+                                    IDBBackgroundActionsManager backgroundActionsManager,
+                                    IConfiguration configuration)
         {
             _tenantsRepository = tenantsRepository;
+            _backgroundActionsManager = backgroundActionsManager;
             _configuration = configuration;
         }
 
@@ -43,12 +47,12 @@ namespace Avalia.Urdal.API.Services
             string templateDBName = fromTenant.DBName;
             string targetDBName = toTenant.DBName;
 
-            IDBRepository<ChemicalList> chemicalListTemplateRepo = new DBRepository<ChemicalList>(_configuration, templateDBName);
-            IDBRepository<Customer> suppliersTemplateRepo = new DBRepository<Customer>(_configuration, templateDBName);
+            IDBRepository<ChemicalList> chemicalListTemplateRepo = new DBRepository<ChemicalList>(_configuration, _backgroundActionsManager, templateDBName);
+            IDBRepository<Customer> suppliersTemplateRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, templateDBName);
 
-            IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, targetDBName);
-            IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, targetDBName);
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, targetDBName);
+            IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, _backgroundActionsManager, targetDBName);
+            IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, targetDBName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, targetDBName);
 
             var allChemicalList = await chemicalListTemplateRepo.GetAll();
 

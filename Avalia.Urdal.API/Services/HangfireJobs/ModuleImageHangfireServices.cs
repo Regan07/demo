@@ -24,17 +24,20 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class ModuleImageHangfireServices : IModuleImageHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
-        public ModuleImageHangfireServices(IConfiguration configuration, ILoggerManager loggerManager)
+        public ModuleImageHangfireServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
         }
 
@@ -48,7 +51,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     case (int)ModuleIdConstants.ORDER:
                         {
-                            IDBRepository<OrderImage> _imageRepository = new DBRepository<OrderImage>(_configuration, dbName);
+                            IDBRepository<OrderImage> _imageRepository = new DBRepository<OrderImage>(_configuration, _backgroundActionsManager, dbName);
                             var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
                             if (imageObj != null)
                             {
@@ -88,7 +91,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         break;
                     case (int)ModuleIdConstants.OFFER:
                         {
-                            IDBRepository<OfferImage> _imageRepository = new DBRepository<OfferImage>(_configuration, dbName);
+                            IDBRepository<OfferImage> _imageRepository = new DBRepository<OfferImage>(_configuration, _backgroundActionsManager, dbName);
                             var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
                             if (imageObj != null)
                             {
@@ -128,7 +131,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         break;
                     case (int)ModuleIdConstants.EQUIPMENT:
                         {
-                            IDBRepository<EquipmentImage> _imageRepository = new DBRepository<EquipmentImage>(_configuration, dbName);
+                            IDBRepository<EquipmentImage> _imageRepository = new DBRepository<EquipmentImage>(_configuration, _backgroundActionsManager, dbName);
                             var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
                             if (imageObj != null)
                             {
@@ -190,7 +193,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
 
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain, dbName);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, domain, dbName);
 
             props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
 
