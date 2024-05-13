@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using System.ServiceModel.Channels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ICurrencyServices _currencyServices;
         private readonly ILoggerManager _logger;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IWebHostEnvironment hostingEnvironment,
             ICurrencyServices currencyServices,
             ILoggerManager logger
@@ -114,6 +117,7 @@ namespace Avalia.Urdal.API.Services
 
             _mapper = mapper;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _hostingEnvironment = hostingEnvironment;
             _systemConfigurationRepository = systemConfigurationRepository;
             _equipmentRepository = equipmentRepository;
@@ -126,35 +130,40 @@ namespace Avalia.Urdal.API.Services
             _userId = _authServices.GetUserId();
         }
 
-        public InvoicePdfServices(IWebHostEnvironment hostingEnvironment, IConfiguration configuration, ILoggerManager logger, string dbName)
+        public InvoicePdfServices(IWebHostEnvironment hostingEnvironment, 
+                                    IConfiguration configuration, 
+                                    IDBBackgroundActionsManager backgroundActionsManager, 
+                                    ILoggerManager logger, 
+                                    string dbName)
         {
             _configuration = configuration;
             _logger = logger;
+            _backgroundActionsManager = backgroundActionsManager;
             _hostingEnvironment = hostingEnvironment;
 
-            _invoiceRepository = new DBRepository<Invoice>(_configuration, dbName);
-            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
-            _companyRepository = new DBRepository<Customer>(_configuration, dbName);
-            _orderRepository = new DBRepository<Order>(_configuration, dbName);
-            _usersRepository = new DBRepository<User>(_configuration, dbName);
-            _unitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, dbName);
-            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
-            _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
-            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, dbName);
-            _translationRepository = new DBRepository<Translation>(_configuration, dbName);
-            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, dbName);
+            _invoiceRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, dbName);
+            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, dbName);
+            _companyRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
+            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+            _unitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, dbName);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, dbName);
+            _translationRepository = new DBRepository<Translation>(_configuration, _backgroundActionsManager, dbName);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
 
-            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, dbName);
-            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
-            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
-            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, dbName);
-            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, dbName);
-            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, dbName);
-            _buildingRepository = new DBRepository<Building>(_configuration, dbName);
+            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, _backgroundActionsManager, dbName);
+            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, dbName);
+            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, dbName);
+            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, _backgroundActionsManager, dbName);
+            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, _backgroundActionsManager, dbName);
+            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, dbName);
+            _buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, dbName);
 
-            _pricesCalculationServices = new PricesCalculationServices(_configuration, _logger, dbName);
-            _currencyServices = new CurrencyServices(configuration, dbName);
+            _pricesCalculationServices = new PricesCalculationServices(_configuration, _backgroundActionsManager, _logger, dbName);
+            _currencyServices = new CurrencyServices(configuration, _backgroundActionsManager, dbName);
 
             _isAdmin = false;
         }

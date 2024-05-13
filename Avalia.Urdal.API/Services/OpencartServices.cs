@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,17 +29,20 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         public OpencartServices(IDBRepository<ProductCategory> productCategoriesManipulations,
             IDBRepository<OpencartConfiguration> opencartConfigManipulations,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductGroup> productGroupManipulations,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<Stock> stockRepository)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpMailboxServices = smtpMailboxServices;
             _opencartConfigManipulations = opencartConfigManipulations;
             _productCategoriesManipulations = productCategoriesManipulations;
@@ -49,16 +53,19 @@ namespace Avalia.Urdal.API.Services
         }
 
         public OpencartServices(IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration, string dbName)
+                                IDBBackgroundActionsManager backgroundActionsManager,
+                                ISmtpConfiguration smtpConfiguration, 
+                                string dbName)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
-            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, dbName);
-            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, dbName);
-            _stockRepository = new DBRepository<Stock>(_configuration, dbName);
-            _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, dbName);
+            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, _backgroundActionsManager, dbName);
+            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
+            _stockRepository = new DBRepository<Stock>(_configuration, _backgroundActionsManager, dbName);
+            _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()

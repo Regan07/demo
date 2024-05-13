@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,13 +25,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAdminDBRepository<Tenant> _adminDBRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _adminDBRepository = adminDBRepository;
             _smtpConfiguration = smtpConfiguration;
         }
@@ -45,7 +49,7 @@ namespace Avalia.Urdal.API.Controllers
                 return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
             }
 
-            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, _backgroundActionsManager, tenant.DbName);
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
@@ -67,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
                 return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
-            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, _backgroundActionsManager, tenant.DbName);
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null
                 && new List<int>() { Constants.OFFER_STATE_ACCEPTED, Constants.OFFER_STATE_DECLINED, Constants.OFFER_STATE_CONTACT_ME }.Contains(status))
@@ -83,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                 await offersRepository.Update(offerObj);
 
                 //add history
-                IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DbName);
+                IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, tenant.DbName);
                 await addHistory(offersHistoryRepository, offerObj);
 
                 //notify the offer creater on acceptance
@@ -102,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
         {
-            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
+            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, tenant.DbName);
             var userObj = await usersRepository.GetById(offer.Created_By ?? 0);
             if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
             {

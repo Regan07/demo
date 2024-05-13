@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
