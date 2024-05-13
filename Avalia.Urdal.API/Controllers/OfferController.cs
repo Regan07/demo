@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
 
         private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
             IDBRepository<OfferHourPricing> offerHoursPricingRepository,
+            IDBRepository<OfferOrderOverview> offerOverviewRepository,
             IMapper mapper
             )
         {
@@ -126,6 +128,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _customerFixedPricingRepository = customerFixedPricingRepository;
             _offerHoursPricingRepository = offerHoursPricingRepository;
+            _offerOverviewRepository = offerOverviewRepository;
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -310,6 +313,52 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetPaginateOffersCount(parameters);
         }
 
+        [HttpPost]
+        [Route("set_order_as_fixed_price/{id}")]
+        public async Task<ActionResult<bool>> SetOrderAsFixedPrice(int id, bool is_fixed_price)
+        {
+            var orderObj = await _offerRepository.GetById(id);
+            if (orderObj != null)
+            {
+                orderObj.IsFixedPriceOffer = is_fixed_price;
+                await _offerRepository.Update(orderObj);
+
+                if (is_fixed_price == true)
+                {
+                    // mark all the products to be included in the package!
+                    var allOrderOverview = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    allOrderOverview = allOrderOverview.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
+                    if (allOrderOverview.Any())
+                    {
+                        foreach (var item in allOrderOverview)
+                        {
+                            item.AddToFixedPriceRow = true;
+                            await _offerOverviewRepository.Update(item);
+                        }
+                    }
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("is_fixedprice_order/{id}")]
+        public async Task<ActionResult<bool>> IsFixedPriceOrder(int id)
+        {
+            var orderObj = await _offerRepository.GetById(id);
+            if (orderObj != null)
+            {
+                return orderObj.IsFixedPriceOffer == true;
+            }
+            else
+            {
+                return false;
+            }
+        }
 
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
         {
