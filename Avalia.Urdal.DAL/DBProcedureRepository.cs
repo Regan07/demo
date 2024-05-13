@@ -37,7 +37,7 @@ namespace Avalia.Urdal.DAL
 
             string connectionStringId = _tenantProvider.GetConnectionStringId();
 
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);// _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.DAL
         {
             _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
-            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);// _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
             string dbName = tenant.DBName;
             _connString = string.Format(connString, dbName);
         }
