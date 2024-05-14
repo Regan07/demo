@@ -2426,12 +2426,7 @@ namespace Avalia.Urdal.API.Services
                     orderObj.Standard_Id = defaultStandard.Id;
                 }
 
-                var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
-                if (defaultCategory != null)
-                {
-                    orderObj.Category_Id = defaultCategory.Id;
-                }
-
+                orderObj.Category_Id = projectObj.Category_Id;
 
                 orderObj = await CreateOrder(orderObj, 0, 0, "projects", false);
 
