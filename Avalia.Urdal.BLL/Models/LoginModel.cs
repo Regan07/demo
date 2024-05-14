@@ -35,6 +35,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> Permissions { get; set; }
         public IEnumerable<Notification> Notifications { get; set; }
         public UserMobileAppMenusResponse MobileAppMenus { get; set; }
+        public ChecklistApiSetting ChecklistApiConfig { get; set; }
     }
 
     public class AuthUserInfoRequestModel

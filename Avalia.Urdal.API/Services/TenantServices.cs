@@ -27,6 +27,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistApiServices _checklistApiServices;
+
         public TenantServices(
             IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
@@ -34,7 +36,8 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IMapper mapper,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IChecklistApiServices checklistApiServices)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
@@ -43,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
+            _checklistApiServices = checklistApiServices;
         }
 
         public async Task<Tenant> CreateNew(TenantViewModel model)
@@ -103,6 +107,9 @@ namespace Avalia.Urdal.API.Services
                     await enabledIntegrationRepo.Update(record);
                 }
             }
+
+            // Create checklist api tenant for this tenant
+            await CreateChecklistTenant(newObj);
 
             return newObj;
         }
@@ -224,6 +231,29 @@ namespace Avalia.Urdal.API.Services
             }    
         }
 
+        private async Task<bool> CreateChecklistTenant(Tenant tenant)
+        {
+            bool tenantCreated = false;
+            ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant();
+            string dbNamePrefix = _configuration["ChecklistTenantDBNamePrefix"];
+            var dbName = $"{dbNamePrefix}{tenant.DBName}";
+            dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
+            dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
+            checklistApiTenant.DBName = dbName;
+            checklistApiTenant.Domain = tenant.Domain;
+            checklistApiTenant.IsActive = true;
+            checklistApiTenant.AccessToken = Guid.NewGuid().ToString();
+            var checklistTenant = await _checklistApiServices.CreateChecklistTenant(checklistApiTenant);
+            if (checklistTenant != null)
+            {
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                ChecklistApiSetting checklistApiSetting = new ChecklistApiSetting();
+                checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                await _checklistApiConfigRepo.Add(checklistApiSetting);
+                tenantCreated = true;
+            }
+            return tenantCreated;
+        }
     }
 }
