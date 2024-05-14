@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,16 +12,16 @@ namespace Avalia.Urdal.DAL
 {
     public class ConnectionStringProvider : IConnectionStringProvider
     {
-        private readonly IDBServerModelList _dBServerModelList;
+        private readonly IDBServerOptions _dBServerOptions;
 
-        public ConnectionStringProvider(IDBServerModelList dBServerModelList) 
+        public ConnectionStringProvider(IDBServerOptions dBServerOptions) 
         {
-            _dBServerModelList = dBServerModelList;
+            _dBServerOptions = dBServerOptions;
         }
 
         public string GetConnectionString(string serverId)
         {
-            var dbServers = _dBServerModelList.DBServers;
+            var dbServers = _dBServerOptions.DBServers;
             if (dbServers == null || dbServers.Count == 0)
             {
                 throw new Exception("No DB server config found!");
