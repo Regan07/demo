@@ -16,12 +16,19 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         public AllChartsProcedureRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+
+            _connectionStringProvider = connectionStringProvider;
+
+            var connectionStringId = _tenantProvider.GetConnectionStringId();
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);

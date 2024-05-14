@@ -30,6 +30,8 @@ using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
 using Newtonsoft.Json;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -52,7 +54,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -60,7 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IStockServices _stockServices;
         private readonly IWarehouseServices _warehousServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
@@ -77,13 +81,14 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
             ICurrencyServices currencyServices,
             IWarehouseServices warehousServices,
-            IDBRepository<Translation> translationRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository)
         {
             _dBRepository = dBRepository;
@@ -96,7 +101,9 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingRepo = commonSettingRepo;
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
+
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _systemConfigRepo = systemConfigRepo;
@@ -380,7 +387,7 @@ namespace Avalia.Urdal.API.Controllers
             // List<string> productIds = new List<string>();
             api_key = EncryptDecryptHelper.Encrypt("Urdal");
 
-            string tenant = EncryptDecryptHelper.Decrypt(api_key);
+            string dbName = EncryptDecryptHelper.Decrypt(api_key);
             if (list != null)
             {
 
@@ -395,10 +402,23 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _backgroundActionsManager, logger, tenant);
+                var tenant = await getTenantByDbName(dbName);
+                if (tenant == null)
+                {
+                    return null;
+                }
+
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
             }
             return true;
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
 
 
