@@ -185,7 +185,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Project>> Post(Project obj,
+        public async Task<ActionResult<Project>> Post(
+            [FromBody] Project obj,
+            [FromServices] IOrderServices orderServices,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo,
             [FromServices] IDBRepository<Customer> customerRepository)
         {
@@ -227,6 +229,14 @@ namespace Avalia.Urdal.API.Controllers
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
             //clone fixed pricing
             cloneFixedPricingFromCustomerIntoProject(newObj.Id, newObj.Customer_Id ?? 0);
+            
+            if (newObj.WillCreateOrder == true)
+            {
+                var orderObj = await orderServices.CreateOrderFromProject(newObj);
+                newObj.OrderId = orderObj.Id;
+
+                newObj = await _dBRepository.Update(obj);
+            }
 
             return newObj;
         }

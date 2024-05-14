@@ -2358,9 +2358,8 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<Order> CreateOrderFromProject(int projectId)
+        public async Task<Order> CreateOrderFromProject(Project projectObj)
         {
-            var projectObj = await _projectsRepository.GetById(projectId);
             if (projectObj != null)
             {
                 var orderObj = new Order();
