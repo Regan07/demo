@@ -15,23 +15,27 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
     public class ChecklistApiServices : IChecklistApiServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
 
         public ChecklistApiServices(
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IChecklistApiConfiguration checklistApiConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<CheckList> checklistsRepository)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
             _checklistsRepository = checklistsRepository;
@@ -74,11 +78,11 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("TO Tenant is not found");
             }
 
-            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, fromTenant.DBName);
+            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, fromTenant.DBName);
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
-            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
+            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, toTenant.DBName);
 
             if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {

@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,14 +36,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IPasswordResetServices _passwordResetServices;
         private readonly IAuthServices _authServices;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public SystemUsersController(IAdminDBRepository<SystemUser> dBRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IPasswordResetServices passwordResetServices,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices)
         {
             _dBRepository = dBRepository;
             _tenantsRepository = tenantsRepository;
             _passwordResetServices = passwordResetServices;
+            _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
         }
 
@@ -97,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //check for employee
 
-            DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
+            DBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, tenant.DBName);
             var allUsersCount = await usersRepository.GetTotalCount();
             if (allUsersCount == 0)
             {
@@ -111,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
                 user.Is_Active = true;
                 user.Mobile = obj.Phone;
                 user.Name = obj.Name;
-                IUserServices userServices = new UserServices(configuration, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
+                IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
                 await userServices.Add(user);
             }
 
@@ -136,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dBRepository.GetSingle(x => x.UserName == obj.UserName);
             if (existingObj != null)
             {
-                DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
+                DBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, tenant.DBName);
                 var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithUserName>();
                 if (!allUsers.Any(x => x.UserName == obj.UserName))
                 {
@@ -151,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Mobile = existingObj.Phone;
                     user.Name = existingObj.Name;
 
-                    IUserServices userServices = new UserServices(configuration, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
+                    IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant.DBName, tenant.Domain);
                     await usersRepository.Add(user);
                 }
 

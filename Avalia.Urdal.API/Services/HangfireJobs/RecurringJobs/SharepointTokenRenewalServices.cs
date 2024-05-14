@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
@@ -33,11 +34,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
-        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, IConfiguration configuration, ILoggerManager loggerManager)
+        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _backgroundActionsManager = backgroundActionsManager;
             _configuration = configuration;
             _loggerManager = loggerManager;
         }
@@ -56,7 +59,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, tenant.DBName);
+                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, tenant.DBName);
 
                             var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null)
