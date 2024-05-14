@@ -16,6 +16,7 @@
     @followupTo varchar(50),
     @districtSearchTerm varchar(255),
     @customer_id int,
+    @customer_ids_for_cp varchar(255),--for customer portal
     @order_id int,
     @offer_id int,
     @typeId int,
@@ -181,6 +182,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
+        AND (@customer_ids_for_cp = '''' OR (Equipment.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 		AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
         AND (@typeIds = '''' OR (Equipment.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
