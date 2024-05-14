@@ -7,6 +7,15 @@ using System.Threading.Tasks;
 namespace Avalia.Urdal.DTO
 {
 
+    public interface IDBServerOptions
+    {
+        List<DBServerModel> DBServers { get; set; }
+    }
+
+    public class DBServerOptions : IDBServerOptions
+    {
+        public List<DBServerModel> DBServers { get; set; }
+    }
 
 
     public class DBServerModel
@@ -15,13 +24,5 @@ namespace Avalia.Urdal.DTO
         public string DatabaseConnString { get; set; }
     }
 
-    public interface IDBServerModelList
-    {
-        List<DBServerModel> DBServers { get; set; }
-    }
 
-    public class DBServerModelList : IDBServerModelList
-    {
-        public List<DBServerModel> DBServers { get; set; }
-    }
 }

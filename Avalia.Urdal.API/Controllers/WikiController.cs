@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPDOData<Wiki> pDOData, PDOQuery query)//, Query query
         {
 
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 

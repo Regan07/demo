@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
-            services.AddSingleton<IDBServerModelList>(Configuration.GetSection("DBServers").Get<DBServerModelList>());
+            services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
