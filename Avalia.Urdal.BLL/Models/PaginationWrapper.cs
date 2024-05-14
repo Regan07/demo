@@ -128,6 +128,7 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
+        public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
