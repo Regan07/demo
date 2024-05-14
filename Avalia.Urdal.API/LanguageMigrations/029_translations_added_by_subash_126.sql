@@ -1620,8 +1620,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'documentNo', N'Document no', N'Dokument nr.', N'Document no', N'Document no')
 END;
 
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistForm' AND [Key] = 'version')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'version', N'Version', N'Versjon', N'Version', N'Version')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistForm' AND [Key] = 'enableVersion')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'enableVersion', N'Enable version', N'Enable version', N'Enable version', N'Enable version')
 END;

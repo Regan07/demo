@@ -59,6 +59,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TemplateOriginalName { get; set; }
         public bool? NameEdited { get; set; }
         public bool IsMachineServiceChecklist { get; set; }
+        public bool? EnableVersion { get; set; }
+        public DateTime? VersionDate { get; set; }
+        public string VersionDocumentNumber { get; set; }
+        public string VersionNumber { get; set; }
         public string ChecklistHeader { get; set; }
         public string ChecklistFooter { get; set; }
         public bool IsBlikraComponent { get; set; }
