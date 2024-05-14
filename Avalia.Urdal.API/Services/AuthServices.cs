@@ -87,6 +87,12 @@ namespace Avalia.Urdal.API.Services
             return userId;
         }
 
+        public string GetConnectionString()
+        {
+            var dbName = _httpContextAccessor.HttpContext.User.FindFirst(Constants.CONNECTIONSTRING)?.Value;
+            return dbName;
+        }
+
         public string GetDbName()
         {
             var dbName = _httpContextAccessor.HttpContext.User.FindFirst(Constants.DBNAME)?.Value;

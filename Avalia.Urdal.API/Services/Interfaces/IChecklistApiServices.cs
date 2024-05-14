@@ -12,5 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ApiChecklistModel> CopyChecklist(string checklistRecordId);
         Task<AFForm> CopyChecklistsForms(string checklistRecordId);
         Task<T> CreateChecklists<T>(List<ChecklistAPISaveModel> models);
+        Task<ChecklistApiTenant> CreateChecklistTenant(ChecklistApiTenant checklistTenant);
+        Task<string> GetChecklistApiAccessToken();
     }
 }

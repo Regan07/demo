@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using System.ServiceModel.Channels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -36,7 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
-        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
 
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
@@ -54,6 +55,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ICurrencyServices _currencyServices;
@@ -73,7 +75,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
-            IDBRepository<Translation> translationRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -88,6 +90,7 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IWebHostEnvironment hostingEnvironment,
             ICurrencyServices currencyServices,
@@ -117,6 +120,7 @@ namespace Avalia.Urdal.API.Services
 
             _mapper = mapper;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _hostingEnvironment = hostingEnvironment;
             _systemConfigurationRepository = systemConfigurationRepository;
@@ -132,38 +136,40 @@ namespace Avalia.Urdal.API.Services
 
         public InvoicePdfServices(IWebHostEnvironment hostingEnvironment, 
                                     IConfiguration configuration, 
+                                    IConnectionStringProvider connectionStringProvider,
                                     IDBBackgroundActionsManager backgroundActionsManager, 
                                     ILoggerManager logger, 
-                                    string dbName)
+                                    Tenant tenant)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _logger = logger;
             _backgroundActionsManager = backgroundActionsManager;
             _hostingEnvironment = hostingEnvironment;
 
-            _invoiceRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, dbName);
-            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, dbName);
-            _companyRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
-            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
-            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
-            _unitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
-            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
-            _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, dbName);
-            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, dbName);
-            _translationRepository = new DBRepository<Translation>(_configuration, _backgroundActionsManager, dbName);
-            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
+            _invoiceRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _companyRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _unitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _commonSettingsRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, _backgroundActionsManager, dbName);
-            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, dbName);
-            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, dbName);
-            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, _backgroundActionsManager, dbName);
-            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, _backgroundActionsManager, dbName);
-            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, dbName);
-            _buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, dbName);
+            _invoiceChecklistRepository = new DBRepository<InvoiceChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderChecklistRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _pricesCalculationServices = new PricesCalculationServices(_configuration, _backgroundActionsManager, _logger, dbName);
-            _currencyServices = new CurrencyServices(configuration, _backgroundActionsManager, dbName);
+            _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+            _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             _isAdmin = false;
         }
@@ -888,7 +894,7 @@ namespace Avalia.Urdal.API.Services
             return kidNumberObject;
         }
 
-        private List<InvoiceReportProductHeader> invoiceReportHeaders(string locale, List<Translation> allTranslations)
+        private List<InvoiceReportProductHeader> invoiceReportHeaders(string locale, List<DAL.Models.Translation> allTranslations)
         {
             List<InvoiceReportProductHeader> headers = new List<InvoiceReportProductHeader>();
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "product", Value = "Number", Width = "6%", ReportWidth = "10%", Class = "text-left" });
@@ -968,7 +974,7 @@ namespace Avalia.Urdal.API.Services
 
             return GetTranslationExpandoResult(locale, matchingTranslations, translations);
         }
-        private ExpandoObject GetTranslationExpandoResult(string locale,IEnumerable<Translation> allTranslations,List<InvoiceReportTranslatons> translations)
+        private ExpandoObject GetTranslationExpandoResult(string locale,IEnumerable<DAL.Models.Translation> allTranslations,List<InvoiceReportTranslatons> translations)
         {
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -992,7 +998,7 @@ namespace Avalia.Urdal.API.Services
             return expando;
         }
 
-        private dynamic getInvoiceReportTranslationData(SystemConfiguration config, List<Translation> allTranslations, string locale)
+        private dynamic getInvoiceReportTranslationData(SystemConfiguration config, List<DAL.Models.Translation> allTranslations, string locale)
         {
             var translations = new List<InvoiceReportTranslatons>();
             translations.Add(new InvoiceReportTranslatons() { Property = "order_number", SectionKey = "invoice", Key = (config.HasProjectModule != null && (bool)config.HasProjectModule ? "order" : "project") });

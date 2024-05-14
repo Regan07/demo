@@ -31,19 +31,22 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class BoligmappaTokenServices : IBoligmappaTokenServices
     {
-        private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
         public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, 
                                         IConfiguration configuration,
+                                        IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager,
                                         ILoggerManager loggerManager)
         {
-            _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _loggerManager = loggerManager;
         }
         
@@ -61,7 +64,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, tenant.DBName);
+                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
 

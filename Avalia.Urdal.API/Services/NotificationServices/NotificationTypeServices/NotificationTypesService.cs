@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models.NotificationTemplate;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO.Enum;
@@ -13,10 +15,10 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
     {
         private readonly IReminderProcedureRepository _notificationTemplate;
         private readonly IConfiguration _configuration;
-        public NotificationTypesService(IConfiguration configuration, string dBName)
+        public NotificationTypesService(IConfiguration configuration, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             _configuration = configuration;
-            _notificationTemplate = new ReminderProcedureRepository(_configuration, dBName);
+            _notificationTemplate = new ReminderProcedureRepository(_configuration, connectionStringProvider, tenant);
         }
 
         public async Task<NotificationTemplate> GetNotificationTemplateByCode(Enum_NotificationCode TypeCode)

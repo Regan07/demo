@@ -14,6 +14,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.IdentityModel.Tokens;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
 
         private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly IProductHangfireServices _productHangfireServices;
@@ -54,6 +58,7 @@ namespace Avalia.Urdal.API.Services
 
             ILoggerManager logger,
             IAuthServices authServices,
+            IConfiguration configuration,
             IProductPriceHistoryServices productPriceServices,
             IProductHangfireServices productHangfireServices)
         {
@@ -72,10 +77,18 @@ namespace Avalia.Urdal.API.Services
             _warehouseLocationRepository = warehouseLocationRepository;
 
             _logger = logger;
+            _configuration = configuration;
             _authServices = authServices;
             _productPriceServices = productPriceServices;
             _productHangfireServices = productHangfireServices;
         }
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
             return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), isPackage, groupId, mainSupplierId, null);
@@ -511,14 +524,14 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void ImportProducts(string filePath)
+        public async Task ImportProducts(string filePath)
         {
-            _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
         }
 
-        public void ImportProductSuppliers(string filePath)
+        public async Task ImportProductSuppliers(string filePath)
         {
-            _productHangfireServices.ImportProductSuppliers(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProductSuppliers(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
         }
 
         public async Task ImportDefaultWarehouseLocations(string filePath)
