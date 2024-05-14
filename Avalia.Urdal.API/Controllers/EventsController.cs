@@ -30,6 +30,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Hangfire;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDeviationServices _deviationServices;
         private readonly IDeviationBackgroundJob _deviationBackgroundServices;
         private readonly IBackgroundJobClient _backgroundJobClient;
@@ -65,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IDBRepository<EventLocation> eventLocationRepository,
             IDBRepository<User> userRepository,
             IDBRepository<EventCategory> eventCategoryRepository,
@@ -80,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpConfiguration smtpConfig)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _eventStatusListRepository = eventStatusListRepository;
             _eventTypeRepository = eventTypeRepository;
             _eventLocationRepository = eventLocationRepository;
@@ -620,7 +624,7 @@ namespace Avalia.Urdal.API.Controllers
                     double totalHoursElapsed = timeElapsed.TotalHours;
                     if (totalHoursElapsed > 0)
                     {
-                        IDeviationBackgroundJob _bakgroundDeviationServices = new DeviationBackgroundJob(_configuration, _smtpConfig, _hostingEnvironment);
+                        IDeviationBackgroundJob _bakgroundDeviationServices = new DeviationBackgroundJob(_configuration, _backgroundActionsManager, _smtpConfig, _hostingEnvironment);
                         string jobId = _backgroundJobClient.Schedule(() => _bakgroundDeviationServices.SendReminderFromHangFireAsync(_authServices.GetDbName(), newObj.Id), TimeSpan.FromHours(totalHoursElapsed));
                         newObj.ReminderHangfireJobId = jobId;
                         _dBRepository.Update(newObj);

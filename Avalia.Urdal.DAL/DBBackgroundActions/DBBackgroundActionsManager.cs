@@ -1,0 +1,166 @@
+﻿using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json.Linq;
+using StackExchange.Redis;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DAL.DBBackgroundActions
+{
+    public class DBBackgroundActionsManager : IDBBackgroundActionsManager
+    {
+        private readonly IRedisConnectionManager _redisConnectionManager;
+        private readonly IConfiguration _configuration;
+
+        public DBBackgroundActionsManager(
+            IRedisConnectionManager redisConnectionManager,
+            IConfiguration configuration) 
+        {
+            _redisConnectionManager = redisConnectionManager;
+            _configuration = configuration;
+        }
+
+        public async Task ProcessAction<T>(string dbName, T obj)
+        {
+            IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Order)://Order table
+                    {
+                        int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                        if(orderId != 0)
+                        {
+                        
+                            IDatabase cache = _redisConnectionManager.GetDatabase();
+                            {
+                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                                keyName = constructKeyName(dbName, keyName);
+                                var keyExists = await cache.KeyExistsAsync(keyName);
+                                if (!keyExists)
+                                {
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                }
+                            }
+
+                            {
+                                string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
+                                keyName = constructKeyName(dbName, keyName);
+                                var keyExists = await cache.KeyExistsAsync(keyName);
+                                if (!keyExists)
+                                {
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case nameof(OrderEquipment):
+                    {
+                        int equipmentId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderEquipment.Equipment_Id));
+                        if (equipmentId != 0)
+                        {
+
+                            IDatabase cache = _redisConnectionManager.GetDatabase();
+                            {
+                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
+                                keyName = constructKeyName(dbName, keyName);
+                                var keyExists = await cache.KeyExistsAsync(keyName);
+                                if (!keyExists)
+                                {
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                }
+                            }
+
+                            {
+                                string keyName = $"UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
+                                keyName = constructKeyName(dbName, keyName);
+                                var keyExists = await cache.KeyExistsAsync(keyName);
+                                if (!keyExists)
+                                {
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                }
+                            }
+                        }
+
+                    }
+                    break;
+                case nameof(DAL.Models.Inspection)://Inspection table
+                    {
+                        int equipmentId = GetIntPropertyValue(obj, nameof(DAL.Models.Inspection.EquipmentId));
+                        if (equipmentId != 0)
+                        {
+
+                            IDatabase cache = _redisConnectionManager.GetDatabase();
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{equipmentId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
+
+                            {
+                                string keyName = $"UpdateEquipmentLastVisitDate_OnInspectionUpdate_{equipmentId}";
+                                keyName = constructKeyName(dbName, keyName);
+                                var keyExists = await cache.KeyExistsAsync(keyName);
+                                if (!keyExists)
+                                {
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnInspectionUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                }
+                            }
+                        }
+                    }
+                    break;
+                default: 
+                    break;
+            }
+        }
+
+        private int GetIntPropertyValue<T>(T obj, string propertyName)
+        {
+            var propertyInfo = typeof(T).GetProperty(propertyName);
+            if (propertyInfo != null)
+            {
+                var value = propertyInfo.GetValue(obj);
+                if (value != null && value is int intValue)
+                {
+                    // Handle the int value
+                    return intValue;
+                }
+            }
+            return 0;
+        }
+
+        private string constructKeyName(string dbName, string keyName)
+        {
+            keyName = $"{getKeyPrefix(dbName)}:{keyName}";
+            return keyName;
+        }
+
+        private string getKeyPrefix(string dbName)
+        {
+            // Use a unique key for each tenant to isolate data
+            string envName = _configuration["Redis:EnvName"];
+            if (string.IsNullOrEmpty(envName))
+            {
+                throw new Exception("Env name is empty for caching!");
+            }
+            return $"{envName}:{dbName}";
+        }
+
+    }
+}

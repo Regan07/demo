@@ -38,6 +38,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -47,18 +48,21 @@ namespace Avalia.Urdal.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly ITenantOpenServices _tenantOpenServices;
 
         public AuthController(IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             ISecondarySharePointGraphServices sharePointGraphServices,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             ITenantOpenServices tenantOpenServices)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _sharePointGraphServices = sharePointGraphServices;
             _systemUsersRepository = systemUsersRepository;
             _tenantsRepository = tenantsRepository;
@@ -234,8 +238,8 @@ namespace Avalia.Urdal.API.Controllers
                             sharePointConfigDone = true;
                         }
 
-                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
-                        IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+                        IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
 
                         user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                         if (user == null)
@@ -268,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user.Is_Employee = true;
 
-                            IUserServices userServices = new UserServices(_configuration, mapper, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, dbName, domain);
                             user = await userServices.Add(user);
                         }
                     }
@@ -345,8 +349,8 @@ namespace Avalia.Urdal.API.Controllers
                         sharePointConfigDone = true;
                     }
 
-                    IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
-                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                    IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
 
                     if (originalDomain.ToLower() == customerDomain.ToLower())
                     {
@@ -404,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
 
-                            IUserServices userServices = new UserServices(_configuration, mapper, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, dbName, domain);
                             user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)
@@ -425,12 +429,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
-                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _backgroundActionsManager, dbName, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
 
                 if (!sharePointConfigDone)
                 {
@@ -611,7 +615,7 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone = true;
                 }
 
-                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
                 user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
                 if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
@@ -636,11 +640,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
 
                 if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
                 {
@@ -1070,7 +1074,7 @@ namespace Avalia.Urdal.API.Controllers
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
 
-                    IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, dbName);
+                    IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, dbName);
                     var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
 
                     if (contact == null || contact.AllowCustomerPortalAccess == null || !(bool)contact.AllowCustomerPortalAccess)
@@ -1084,8 +1088,8 @@ namespace Avalia.Urdal.API.Controllers
                         sharePointConfigDone = true;
                     }
 
-                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
-                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
 
                     user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                     if (user == null)
@@ -1132,12 +1136,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
-                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _backgroundActionsManager, dbName, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
 
                 if (!sharePointConfigDone)
                 {
