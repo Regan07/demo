@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -63,7 +64,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerIds.Add(contactObj.Customer_Id);
                 }
-                if (customerIds != null && customerIds.Count > 0) customerPortalUser.IsActive = true;
+                if (customerIds != null && customerIds.Any())
+                {
+                    customerPortalUser.IsActive = true;
+                }
                 customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
                 await _customerPortalUserRepository.Update(customerPortalUser);
             }
@@ -101,7 +105,6 @@ namespace Avalia.Urdal.API.Services
 
                     // check the username in system user and user table and throw exception
                     var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
-                    systemUserObj.IsCustomerUser = true;
                     if (systemUser != null)
                     {
                         systemUser.IsCustomerUser = true;
@@ -109,8 +112,9 @@ namespace Avalia.Urdal.API.Services
                         await _systemUserRepository.Update(systemUser);
                     } else
                     {
+                        systemUserObj.IsCustomerUser = true;
                         // Save user in Admin Tenant's system user
-                        await _systemUserRepository.Add(systemUserObj);
+                        systemUserObj = await _systemUserRepository.Add(systemUserObj);
                     }
                     var user = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower()); ;
                     if (user == null)
@@ -136,15 +140,28 @@ namespace Avalia.Urdal.API.Services
                 var customerIds = new List<int>();
                 if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
                 {
-                    customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                    try
+                    {
+                        customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                    }
+                    catch
+                    {
+                        customerIds = new List<int>();
+                    }
+
                 }
-                if (customerIds != null)
+                
+                customerIds = customerIds.Where(x => x != contactObj.Customer_Id).ToList();
+                
+                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                
+                if (!customerIds.Any())
                 {
-                    if (contactObj.Customer_Id != 0) customerIds.Remove(contactObj.Customer_Id);
-                    if (customerIds.Count == 0) customerPortalUser.IsActive = false;
-                    customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                    customerPortalUser.IsActive = false;
                 }
-                else customerPortalUser.IsActive = false;
+                
+                customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
+                
                 await _customerPortalUserRepository.Update(customerPortalUser);
             }
         }
@@ -157,14 +174,42 @@ namespace Avalia.Urdal.API.Services
             var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
             if (customerPortalUser != null)
             {
-                await _customerPortalUserRepository.Delete(customerPortalUser);
-                var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == customerPortalUser.UserName.ToLower());
-                if (systemUser != null)
+                var customerIds =  new List<int>();
+                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
                 {
-                    systemUser.IsCustomerUser = false;
-                    // Make flag IsCustomUser to false when portal user is deleted
-                    await _systemUserRepository.Update(systemUser);
+                    try
+                    {
+                        customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                    } 
+                    catch
+                    {
+                        customerIds = new List<int>();
+                    }
+
                 }
+
+                customerIds = customerIds.Where(x => x != contactObj.Customer_Id).ToList();
+
+                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+
+                if (!customerIds.Any())
+                {
+                    customerPortalUser.IsActive = false;
+                }
+
+                customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
+                
+                if (!customerIds.Any())
+                {
+                    await _customerPortalUserRepository.Delete(customerPortalUser);
+                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == customerPortalUser.UserName.ToLower());
+                    if (systemUser != null)
+                    {
+                        systemUser.IsCustomerUser = false;
+                        await _systemUserRepository.Update(systemUser);
+                    }
+                }
+
                 isUserDeleted = true;
             }
             return isUserDeleted;
