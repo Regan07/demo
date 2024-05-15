@@ -11,6 +11,7 @@
 	@categoryIds NVARCHAR(max),
     @periodIds NVARCHAR(max),
 	@status	int, -- -1 - all, 1 - not completed, 2- completed
+	@inspectionType	int, -- -1 - all, 1 - yearly, 2- daily
 	@createdByIds NVARCHAR(max),
     @updatedByIds NVARCHAR(max),
 	@assignedToIds NVARCHAR(max),
@@ -87,10 +88,6 @@ BEGIN
 		[CheckList].IsManualSave as IsManualSave,
 		[CheckList].AllowCustomizedChecklistDownloadName,
 		[CheckList].CustomizedChecklistDownloadName,
-		[CheckList].EnableVersion,
-		[CheckList].VersionDate,
-		[CheckList].VersionDocumentNumber,
-		[CheckList].VersionNumber,
 		[Equipment].Machine as Equipment_Name,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
@@ -322,6 +319,9 @@ BEGIN
 				AND (@categoryIds = '''' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- category filter
 				AND (@periodIds = '''' OR (Results.Period_Id IN (SELECT value FROM OPENJSON(@periodIds)))) -- period filter
 				AND ((@status = -1) OR (@status = 1 AND (Results.[Status] = 1 OR Results.[Status] = 0 OR Results.[Status] is null)) OR (@status = 2 AND Results.[Status] = 2)) -- status filter
+
+				AND ((@inspectionType = -1) OR (@inspectionType = 1 AND Results.ChecklistModule = 20) OR (@inspectionType = 2 AND [Equipment].Daily_Checklist_Id = Results.Checklist_Template_Id)) -- status filter
+
 				AND (@createdByIds = '''' OR (Results.Created_By IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
 				AND (@updatedByIds = '''' OR (Results.Updated_By IN (SELECT value FROM OPENJSON(@updatedByIds)))) -- updated by filter
 				AND (@assignedToIds = '''' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
@@ -341,11 +341,11 @@ BEGIN
  
 	EXEC sp_executesql @SqlQuery, 
     N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @customerId int, @module int, @categoryIds NVARCHAR(max), 
-	@periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
+	@periodIds NVARCHAR(max), @status int, @inspectionType int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
 	@created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime,
 	@module_record_id int, @checklistTemplateIds NVARCHAR(max)',
     @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @customerId, @module, @categoryIds,
-	@periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, 
+	@periodIds, @status, @inspectionType, @createdByIds, @updatedByIds, @assignedToIds, 
 	@created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till,
 	@module_record_id, @checklistTemplateIds;
  

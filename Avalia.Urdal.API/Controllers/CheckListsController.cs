@@ -866,6 +866,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", checklistStatus);
 
+            var inspectionType = -1;
+            if (paginationRequest.InspectionType != null && paginationRequest.InspectionType > 0)
+            {
+                inspectionType = paginationRequest.InspectionType ?? -1;
+            }
+            parameters.Add("@inspectionType", inspectionType);
+
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
             
             parameters.Add("@module", paginationRequest.Module);
