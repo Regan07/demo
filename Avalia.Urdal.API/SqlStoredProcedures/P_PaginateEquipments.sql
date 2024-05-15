@@ -416,10 +416,10 @@ BEGIN
 
 EXEC sp_executesql @SqlQuery, 
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
-        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @order_id int, @offer_id int, @typeId int, @ids varchar(MAX), @fabricateId int, @modelId int, @orderEquipmentStatusId int, @categoryId int,
+        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), @fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
-        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @order_id, @offer_id, @typeId, @ids, @fabricateId, @modelId, @orderEquipmentStatusId, @categoryId,
+        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, @fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
 
 EXEC sp_recompile P_PaginateEquipments
