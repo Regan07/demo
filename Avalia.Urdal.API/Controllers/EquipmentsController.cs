@@ -1980,10 +1980,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
                 customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
-                parameters.Add("@customer_ids_for_cp", customerIdsForCP);
             }
 
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+            parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
 
