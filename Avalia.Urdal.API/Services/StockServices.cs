@@ -2812,6 +2812,21 @@ namespace Avalia.Urdal.API.Services
         public async Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel)
         {
             decimal costPrice = 0;
+            var priceForQty = priceModel.Qty;
+            if (priceModel.SupplierOrderItemId > 0)
+            {
+                var warehouseOrderItem = await _orderItemsManipulations.GetSingle(x => x.Id == priceModel.SupplierOrderItemId);
+                if (warehouseOrderItem != null)
+                {
+                    var isReceived = await _receivedOrdersManipulations.GetSingle(x => x.OrderItemId == warehouseOrderItem.Id);
+                    if (isReceived == null)
+                    {
+                        priceForQty -= warehouseOrderItem.Qty;
+                        costPrice += warehouseOrderItem.Qty * warehouseOrderItem.DiscountedNOK ?? 0;
+                    }
+                }
+            }
+
             if (priceModel.ProductId > 0)
             {
                 var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
@@ -2849,7 +2864,6 @@ namespace Avalia.Urdal.API.Services
                         saleOrderReservedQty = allOrderOverviewRecords.Sum(x => x.Qty ?? 0);
                     }
 
-                    var priceForQty = priceModel.Qty;
                     if (allStockTransactions != null && allStockTransactions.Count() > 0)
                     {
                         foreach (var stocks in allStockTransactions)
@@ -2881,12 +2895,12 @@ namespace Avalia.Urdal.API.Services
                         var productSupplier = await _productSupplierManipulations.GetSingle(x => x.ProductId == priceModel.ProductId && x.SupplierId == priceModel.SupplierId);
                         if (productSupplier != null)
                         {
-                            costPrice = priceModel.Qty * productSupplier.RealCostNOK ?? 0;
+                            costPrice += priceForQty * productSupplier.RealCostNOK ?? 0;
                         }
                         else
                         {
                             // read it from the Product card!
-                            costPrice = priceModel.Qty * productObj.CostPrice ?? 0;
+                            costPrice += priceForQty * productObj.CostPrice ?? 0;
                         }
                     }
 
