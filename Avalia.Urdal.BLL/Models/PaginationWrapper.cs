@@ -77,6 +77,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int Module { get; set; }
         public int Module_Record_Id { get; set; }
+        public int? Module_Checklist_Id { get; set; }
+        public bool? From_CustomerPortal { get; set; }
+        public int? ActiveUserId { get; set; }
+        public int? InspectionType { get; set; } // -1 - all, 1 - yearly inspection, 2 - daily inspection
         public int? CustomerId { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }

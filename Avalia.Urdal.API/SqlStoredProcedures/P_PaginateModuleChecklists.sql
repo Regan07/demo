@@ -25,6 +25,9 @@
 	@deadline_till datetime,
 	-- checklist by module
 	@module_record_id int, -- order_id, inspection_id, equipment_id
+	@module_checklist_id int, -- orderChecklistId, inspectionChecklistid, equipmentChecklsitId
+	@fromCustomerPortal int,
+	@userId int,
 	@checklistTemplateIds NVARCHAR(max)
 AS
 BEGIN
@@ -318,6 +321,15 @@ BEGIN
 				AND (@categoryIds = '''' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- category filter
 				AND (@periodIds = '''' OR (Results.Period_Id IN (SELECT value FROM OPENJSON(@periodIds)))) -- period filter
 				AND ((@status = -1) OR (@status = 1 AND (Results.[Status] = 1 OR Results.[Status] = 0 OR Results.[Status] is null)) OR (@status = 2 AND Results.[Status] = 2)) -- status filter
+
+				AND ((@inspectionType = -1) OR (@inspectionType = 1 AND Results.ChecklistModule = 20) OR (@inspectionType = 2 AND [Equipment].Daily_Checklist_Id = Results.Checklist_Template_Id)) -- status filter
+
+				AND (@module_checklist_id = 0
+						OR (@module = Results.ChecklistModule AND @module_checklist_id = Results.Id))
+
+				AND (@fromCustomerPortal = 0 
+						OR (Results.Status = 2 OR Results.Created_By = @userId))
+				
 				AND (@createdByIds = '''' OR (Results.Created_By IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
 				AND (@updatedByIds = '''' OR (Results.Updated_By IN (SELECT value FROM OPENJSON(@updatedByIds)))) -- updated by filter
 				AND (@assignedToIds = '''' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
@@ -339,11 +351,11 @@ BEGIN
     N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @customerId int, @module int, @categoryIds NVARCHAR(max), 
 	@periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
 	@created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime,
-	@module_record_id int, @checklistTemplateIds NVARCHAR(max)',
+	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int',
     @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @customerId, @module, @categoryIds,
 	@periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, 
 	@created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till,
-	@module_record_id, @checklistTemplateIds;
+	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId;
  
 	EXEC sp_recompile P_PaginateModuleChecklists
  
