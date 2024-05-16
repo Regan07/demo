@@ -40,6 +40,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? Next_Visit { get; set; }
         public DateTime? Last_Visit { get; set; }
         public bool IsDailyChecklistCreated { get; set; }
+        public int? CurrentUserDailyChecklistId { get; set; }
+        public int? CurrentUserDailyChecklistStatus { get; set; }
         public string EquipmentInspectionStatus { get; set; }
 
         public int EquipmentInspectionId { get; set; }

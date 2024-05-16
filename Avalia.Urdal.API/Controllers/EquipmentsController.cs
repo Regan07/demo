@@ -449,7 +449,12 @@ namespace Avalia.Urdal.API.Controllers
                                                                                                         && x.Checklist_Template_Id == model.Daily_Checklist_Id 
                                                                                                         && x.Created_By == userId 
                                                                                                         && (x.Created_On != null && x.Created_On.Value.Date == DateTime.Now.Date));
-                    if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
+                    if (userDailyChecklist != null)
+                    {
+                        model.IsDailyChecklistCreated = true;
+                        model.CurrentUserDailyChecklistId = userDailyChecklist.Id;
+                        model.CurrentUserDailyChecklistStatus = userDailyChecklist.Status;
+                    }
                 }
                 return model;
             }
