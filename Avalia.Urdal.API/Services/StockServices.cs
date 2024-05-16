@@ -2833,7 +2833,6 @@ namespace Avalia.Urdal.API.Services
                 if (productObj != null)
                 {
                     var allStockTransactions = await _receivedOrdersManipulations.GetMultiple(x => 
-                                                        x.Id != priceModel.OrderOverviewId &&
                                                         x.ProductId   == priceModel.ProductId   &&
                                                         x.WarehouseId == priceModel.WarehouseId &&
                                                         x.LocationId  == priceModel.LocationId  &&
@@ -2844,6 +2843,7 @@ namespace Avalia.Urdal.API.Services
                     //take the orderoverview for finding the reserved qties
                     var allOrderOverviewRecords = await  _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(
                                                         x =>
+                                                        x.Id != priceModel.OrderOverviewId &&
                                                         x.Product_Id == priceModel.ProductId &&
                                                         x.WarehouseId == priceModel.WarehouseId &&
                                                         x.LocationId == priceModel.LocationId &&
@@ -2874,6 +2874,12 @@ namespace Avalia.Urdal.API.Services
                             if(remainingQtyOnStock <= saleOrderReservedQty)
                             {
                                 saleOrderReservedQty = saleOrderReservedQty - remainingQtyOnStock;
+                            }
+                            else
+                            {
+                                //now the saleorderreservedqty
+                                remainingQtyOnStock = remainingQtyOnStock - saleOrderReservedQty;
+                                saleOrderReservedQty = -1;//set it to -1 so it can proceed in the next condition
                             }
                             if(saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
                             {
