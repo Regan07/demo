@@ -4906,6 +4906,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInPWA { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>
@@ -6306,6 +6307,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShareLink { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? UseAsTemplate { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>
