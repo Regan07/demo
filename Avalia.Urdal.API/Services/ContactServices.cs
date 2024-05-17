@@ -119,6 +119,7 @@ namespace Avalia.Urdal.API.Services
                         var userObj = _mapper.Map<User>(systemUserObj);
                         userObj.Is_Active = true;
                         userObj.IsCustomerUser = true;
+                        userObj.Initial = CommonHelper.GetInitialFromName(userObj.Name);
                         await _usersRepository.Add(userObj);
                     }
                     isUserCreated = true;
