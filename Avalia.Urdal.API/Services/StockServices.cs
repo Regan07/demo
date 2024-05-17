@@ -2832,13 +2832,30 @@ namespace Avalia.Urdal.API.Services
                 var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
                 if (productObj != null)
                 {
-                    var allStockTransactions = await _receivedOrdersManipulations.GetMultiple(x => 
-                                                        x.ProductId   == priceModel.ProductId   &&
-                                                        x.WarehouseId == priceModel.WarehouseId &&
-                                                        x.LocationId  == priceModel.LocationId  &&
-                                                        (x.ReceivedQty + x.AdjustedQty) > 0     &&
-                                                        (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
-                                                        (productObj.BatchRequired ? x.BatchNumber == priceModel.BatchNumber : true));
+                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
+                    if (productObj.BatchRequired && !string.IsNullOrEmpty(priceModel.BatchNumber))
+                    {
+                        var batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                        var result = await _receivedOrdersManipulations.GetMultiple(x =>
+                                                                                x.ProductId == priceModel.ProductId &&
+                                                                                x.WarehouseId == priceModel.WarehouseId &&
+                                                                                x.LocationId == priceModel.LocationId &&
+                                                                                (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
+                                                                                batches.Contains(x.BatchNumber));
+                        allStockTransactions = result.ToList();
+
+                    } else
+                    {
+                        var result = await _receivedOrdersManipulations.GetMultiple(x =>
+                                                                                x.ProductId == priceModel.ProductId &&
+                                                                                x.WarehouseId == priceModel.WarehouseId &&
+                                                                                x.LocationId == priceModel.LocationId &&
+                                                                                (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true));
+                        allStockTransactions = result.ToList();
+                    }
+                    
 
                     //take the orderoverview for finding the reserved qties
                     var allOrderOverviewRecords = await  _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(
