@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, dbName);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, dbName);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
 
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
 
@@ -1214,7 +1214,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
             IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
             IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, dbName);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
 
             IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
             IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
