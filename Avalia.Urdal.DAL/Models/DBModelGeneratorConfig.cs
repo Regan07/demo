@@ -1582,6 +1582,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
         public virtual bool? ResourcePlannerShowProjectNr { get; set; }
+        public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
     }
 
     /// <summary>
