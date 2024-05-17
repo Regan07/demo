@@ -6,20 +6,24 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
     public class SmtpMailboxServices : ISmtpMailboxServices
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<OwnSmtpConfiguration> _ownSmtpConfigurationRepository;
         public SmtpMailboxServices(
             ISmtpConfiguration smtpConfiguration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OwnSmtpConfiguration> ownSmtpConfigurationRepository)
         {
             _smtpConfiguration = smtpConfiguration;
+            _backgroundActionsManager = backgroundActionsManager;
             _systemConfigurationRepository = systemConfigurationRepository;
             _ownSmtpConfigurationRepository = ownSmtpConfigurationRepository;
         }
@@ -30,7 +34,7 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(dbName))
             {
-                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, dbName);
             }
             else
             {

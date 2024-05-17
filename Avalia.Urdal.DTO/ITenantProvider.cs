@@ -1,4 +1,4 @@
-﻿namespace Avalia.Urdal.DAL.Interfaces
+﻿namespace Avalia.Urdal.DTO
 {
     public interface ITenantProvider
     {

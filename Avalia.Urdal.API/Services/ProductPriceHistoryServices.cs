@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,13 +20,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackageRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IMapper _mapper;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
-        public ProductPriceHistoryServices(IConfiguration configuration, string dbName)
+        public ProductPriceHistoryServices(IConfiguration configuration,
+                                            IDBBackgroundActionsManager backgroundActionsManager, 
+                                            string dbName)
         {
-            _productRepository = new DBRepository<Product>(configuration, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, dbName);
-            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, dbName);
-            _productPackageRepository = new DBRepository<ProductPackage>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, dbName);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, dbName);
+            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, dbName);
+            _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, dbName);
         }
 
         public ProductPriceHistoryServices(IDBRepository<Product> productRepository,

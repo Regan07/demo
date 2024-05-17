@@ -1644,9 +1644,9 @@ namespace Avalia.Urdal.API.Services
                                 decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);
                                 warehouseOrderItem.CostPrice = costPrice;
                                 warehouseOrderItem.CostPriceNOK = costPriceNOK;
-                                warehouseOrderItem.Discount = item.Discount;
-                                warehouseOrderItem.Discounted = item.Discount > 0 ? Math.Round(costPrice - (costPrice * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPrice;
-                                warehouseOrderItem.DiscountedNOK = item.Discount > 0 ? Math.Round(costPriceNOK - (costPriceNOK * item.Discount / 100) ?? 0, 2, MidpointRounding.AwayFromZero) : costPriceNOK;
+                                warehouseOrderItem.Discount = 0;
+                                warehouseOrderItem.Discounted = costPrice;
+                                warehouseOrderItem.DiscountedNOK = costPriceNOK;
                                 warehouseOrderItem.ProductNumber = item.Number;
                                 warehouseOrderItem.ProductText = item.Description;
                                 warehouseOrderItem.SaleOrderId = saleOrderObj.Id;

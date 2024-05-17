@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -199,7 +200,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (employees.Any())
                         {
                             var viewModels = new List<ResourcePlanningViewModel>();
-                            if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays) // it occurs on selected dates
+                            if (order.OccurOnSpecificDays == true) // it occurs on selected dates
                             {
                                 viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
                             }
@@ -777,6 +778,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (projectObj != null)
                         {
                             viewModel.ProjectName = projectObj.Name;
+                            viewModel.ProjectNumber = projectObj.Number;
                         }
                         var orderStatus = allOrderStatus.FirstOrDefault(x => x.Id == order.Status);
                         if (orderStatus != null)
@@ -866,6 +868,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (projectObj != null)
                     {
                         viewModel.ProjectName = projectObj.Name;
+                        viewModel.ProjectNumber = projectObj.Number;
                     }
 
                     viewModel.Address = order.Address;
@@ -904,7 +907,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ResourcePlaningSaveResult>> Post(ResourcePlanningViewModel model)
+        public async Task<ActionResult<ResourcePlaningSaveResult>> Post(
+            [FromServices] IOutlookServices outlookServices,
+            ResourcePlanningViewModel model)
         {
             ResourcePlaningSaveResult result = new ResourcePlaningSaveResult();
             //check if date falls between the order date
@@ -965,6 +970,9 @@ namespace Avalia.Urdal.API.Controllers
                     planObj.StartAt = obj.StartAt;
                     planObj.EndAt = obj.EndAt;
                     await _orderPlansRepository.Update(planObj);
+
+                    //sync the order plan to outlook
+                    await outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, planObj);
                 }
             }
             result.ResourcePlanning = obj;
@@ -974,7 +982,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("delete")]
-        public async Task<ActionResult<bool>> Delete(ResourcePlanningViewModel model)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IOutlookServices outlookServices,
+            ResourcePlanningViewModel model)
         {
             var obj = await _dBRepository.GetById(model.Id);
 
@@ -991,6 +1001,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (planObj != null)
                 {
                     await _orderPlansRepository.Delete(planObj);
+
+                    //sync the order plan to outlook
+                    await outlookServices.DeleteOrderPlanFromOutlook(planObj.Id);
                 }
             }
 

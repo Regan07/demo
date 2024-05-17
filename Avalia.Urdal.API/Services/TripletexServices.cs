@@ -23,6 +23,7 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexServices(
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
@@ -96,6 +99,7 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
@@ -128,6 +132,7 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             ILoggerManager logger,
             string dbName
@@ -135,28 +140,29 @@ namespace Avalia.Urdal.API.Services
         {
             // _adminTenantRepository = adminTenantRepository;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _customerRepository = new DBRepository<Customer>(_configuration, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, dbName);
-            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
-            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
-            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, dbName);
-            _orderRepository = new DBRepository<Order>(_configuration, dbName);
-            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, dbName);
-            _invoicesRepository = new DBRepository<Invoice>(_configuration, dbName);
-            _projectsRepository = new DBRepository<Project>(_configuration, dbName);
-            _usersRepository = new DBRepository<User>(_configuration, dbName);
-            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, dbName);
+            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
+            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
+            _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, dbName);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
+            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, _backgroundActionsManager, dbName);
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
+            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, dbName);
+            _invoicesRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, dbName);
+            _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, dbName);
+            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, dbName);
             _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
-            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, dbName);
-            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, dbName);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
+            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, _backgroundActionsManager, dbName);
+            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, _backgroundActionsManager, dbName);
 
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
+            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -1794,56 +1800,62 @@ namespace Avalia.Urdal.API.Services
             productObj.Tripletex_Id = tripletexId;
             productObj.Tripletex_Url = tripletexUrl;
 
-            productObj.Number = tripletexObj.number;
-            productObj.Name = tripletexObj.name;
-            productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
-            //productObj.GrosMargin = tripletexObj.profitInPercent;
-            productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
-            //productObj.StockItem = tripletexObj.isStockItem;
-
-            // set default values
-            productObj.Tax = 25;
-
-
-            if (tripletexObj.vatType != null)
+            if(tripletexObj.resaleProduct == null)//if only the product passed in webhook is not a supplier product, then fill in these fields, because we found that the value from supplier product are wrong especially for prices.
             {
-                var vatTypesCount = await _tripletexVatTypeRepository.GetTotalCount();
-                if (vatTypesCount == 0)
-                {
-                    //sync the ledger vat types once
-                    await SyncAllLedgerVatTypes();
-                }
 
-                var vattype = await _tripletexVatTypeRepository.GetSingle(x => x.TripletexId == tripletexObj.vatType.id);
-                if (vattype != null)
+                productObj.Number = tripletexObj.number;
+                productObj.Name = tripletexObj.name;
+
+                productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
+                //productObj.GrosMargin = tripletexObj.profitInPercent;
+                productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
+                //productObj.StockItem = tripletexObj.isStockItem;
+
+                // set default values
+                productObj.Tax = 25;
+
+
+                if (tripletexObj.vatType != null)
                 {
-                    productObj.VATId = (int)vattype.Percentage;
+                    var vatTypesCount = await _tripletexVatTypeRepository.GetTotalCount();
+                    if (vatTypesCount == 0)
+                    {
+                        //sync the ledger vat types once
+                        await SyncAllLedgerVatTypes();
+                    }
+
+                    var vattype = await _tripletexVatTypeRepository.GetSingle(x => x.TripletexId == tripletexObj.vatType.id);
+                    if (vattype != null)
+                    {
+                        productObj.VATId = (int)vattype.Percentage;
+                    }
+                    else
+                    {
+                        productObj.VATId = 25;
+                    }
+
+                    //if (tripletexObj.vatType.id == 3)
+                    //{
+                    //    productObj.VATId = 25;
+                    //}
+                    //else if (tripletexObj.vatType.id == 5)
+                    //{
+                    //    productObj.VATId = 0;
+                    //}
                 }
                 else
                 {
                     productObj.VATId = 25;
                 }
 
-                //if (tripletexObj.vatType.id == 3)
-                //{
-                //    productObj.VATId = 25;
-                //}
-                //else if (tripletexObj.vatType.id == 5)
-                //{
-                //    productObj.VATId = 0;
-                //}
-            }
-            else
-            {
-                productObj.VATId = 25;
+                productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
+                productObj.Type = "product";
+                if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
+                {
+                    productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
+                }
             }
 
-            productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
-            productObj.Type = "product";
-            if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
-            {
-                productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
-            }
 
             if (tripletexObj.productUnit != null)
             {

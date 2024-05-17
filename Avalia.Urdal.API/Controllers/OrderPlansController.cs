@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,9 +25,15 @@ namespace Avalia.Urdal.API.Controllers
     public class OrderPlansController : ControllerBase
     {
         private readonly IDBRepository<OrderPlan> _dBRepository;
-        public OrderPlansController(IDBRepository<OrderPlan> dBRepository)
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IOutlookServices _outlookServices;
+        public OrderPlansController(IDBRepository<OrderPlan> dBRepository,
+            IDBRepository<Order> orderRepository,
+            IOutlookServices outlookServices)
         {
             _dBRepository = dBRepository;
+            _orderRepository = orderRepository;
+            _outlookServices = outlookServices;
         }
 
         [HttpGet("{order_id}")]
@@ -55,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<OrderPlan>> Put(int id, OrderPlan orderplanObj,
+        public async Task<ActionResult<OrderPlan>> Put(
+            int id, OrderPlan orderplanObj,
             DateTime lastdateon,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository)
         {
@@ -74,6 +82,15 @@ namespace Avalia.Urdal.API.Controllers
                         await resourcesRepository.Update(existingMatchingEvent);
                     }
                 }
+
+                var orderObj = await _orderRepository.GetById(obj.OrderId);
+
+                if (orderObj != null)
+                {
+                    //sync to outlook
+                    await _outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, newObj);
+                }
+
                 return newObj;
             }
             else
@@ -183,6 +200,15 @@ namespace Avalia.Urdal.API.Controllers
                         await Task.Run(() => orderServices.ManageParticipantStates(orderObj));
                     }
                 }
+
+                //sync to outlook
+                var orderObjForOutlookSync = await _orderRepository.GetById(orderId);
+
+                if (orderObjForOutlookSync != null)
+                {
+                    // sync order in outlook calendar
+                    await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(orderObjForOutlookSync));
+                }
             }
             return result;
         }
@@ -193,7 +219,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
+
+                await _outlookServices.DeleteOrderPlanFromOutlook(obj.Id);
+
+                return true;
             }
             else
             {
@@ -207,7 +237,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var id in ids.ids)
+                {
+                    await _outlookServices.DeleteOrderPlanFromOutlook(id);
+                }
+
+                await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                return true;
             }
             else
             {

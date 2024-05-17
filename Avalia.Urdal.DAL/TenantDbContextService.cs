@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;

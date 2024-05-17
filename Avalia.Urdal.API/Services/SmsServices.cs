@@ -14,6 +14,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,25 +24,29 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly ILoggerManager _loggerManager;
         private readonly IAuthServices _authServices;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
                             IDBRepository<SmsSentTrack> smsSentTrackRepository,
                             ILoggerManager loggerManager,
+                            IDBBackgroundActionsManager backgroundActionsManager,
                             IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _loggerManager = loggerManager;
+            _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
 
             _userId = _authServices.GetUserId();
         }
 
-        public SmsServices(IConfiguration configuration, ILoggerManager loggerManager, string dbName)
+        public SmsServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager, string dbName)
         {
             _loggerManager = loggerManager;
-            _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
-            _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, _backgroundActionsManager, dbName);
+            _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, _backgroundActionsManager, dbName);
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
@@ -187,7 +192,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     _loggerManager.LogInfo($"SMS sent response: " +  response);
                     var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                    if (result != null && result.data != null && result.data.messages != null && result.data.messages.Any())
                     {
                         var userId = _userId;
                         foreach (var message in result.data.messages)
@@ -198,6 +203,11 @@ namespace Avalia.Urdal.API.Services
                             smsSentTrack.SentBy = userId;
                             smsSentTrack.DateOn = DateTime.Now;
                             smsSentTrack.To = smsView.To;
+                            smsSentTrack.Body = smsView.Body;
+                            smsSentTrack.DateSent = smsView.DateSent;
+                            smsSentTrack.ScheduledAt = smsView.Schedule != null && smsView.Schedule > 0 ? CommonHelper.UnixTimeStampToDateTime(smsView.Schedule ?? 0) : null;
+                            smsSentTrack.MessageId = smsView.MessageId;
+                            
                             if (!string.IsNullOrEmpty(message.custom_string))
                             {
                                 try
@@ -215,7 +225,9 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                             }
+                            // later we can remove the smsModel column usage
                             smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                            
                             await _smsSentTrackRepository.Add(smsSentTrack);
                         }
                     } 

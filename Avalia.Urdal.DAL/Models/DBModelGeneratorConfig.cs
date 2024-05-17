@@ -791,6 +791,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SmsModel { get; set; }
         public virtual int? ModuleId { get; set; }
         public virtual int? RecordId { get; set; }
+        public virtual string Body { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? DateSent { get; set; }
+        public virtual string MessageId { get; set; }
+        public virtual DateTime? ScheduledAt { get; set; }
     }
 
     /// <summary>
@@ -1576,6 +1581,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
+        public virtual bool? ResourcePlannerShowProjectNr { get; set; 
         public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
     }
 
@@ -3165,6 +3171,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -3305,6 +3312,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CostEarning_Percentage { get; set; }
 
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -4057,6 +4065,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual string ICalUId { get; set; }
     }
 
     /// <summary>
@@ -4903,6 +4913,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInPWA { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>
@@ -6303,6 +6314,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShareLink { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? UseAsTemplate { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>

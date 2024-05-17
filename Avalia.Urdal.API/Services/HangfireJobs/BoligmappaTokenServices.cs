@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
@@ -32,12 +33,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     {
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
-        public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, IConfiguration configuration, ILoggerManager loggerManager)
+        public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, 
+                                        IConfiguration configuration,
+                                        IDBBackgroundActionsManager backgroundActionsManager,
+                                        ILoggerManager loggerManager)
         {
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
         }
         
@@ -55,7 +61,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, tenant.DBName);
+                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, tenant.DBName);
 
                             var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
 

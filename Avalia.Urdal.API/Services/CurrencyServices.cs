@@ -1,7 +1,10 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using System.Threading.Tasks;
 
@@ -10,14 +13,20 @@ namespace Avalia.Urdal.API.Services
     public class CurrencyServices : ICurrencyServices
     {
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-        public CurrencyServices(IDBRepository<SystemConfiguration> systemConfigRepository)
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        public CurrencyServices(IDBRepository<SystemConfiguration> systemConfigRepository,
+                                IDBBackgroundActionsManager backgroundActionsManager)
         {
+            _backgroundActionsManager = backgroundActionsManager;
             _systemConfigRepository = systemConfigRepository;
         }
 
-        public CurrencyServices(IConfiguration configuration, string dbName)
+        public CurrencyServices(IConfiguration configuration, 
+                                IDBBackgroundActionsManager backgroundActionsManager, 
+                                string dbName)
         {
-            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, backgroundActionsManager, dbName);
         }
 
         public async Task<string> GetDefaultCurrency()

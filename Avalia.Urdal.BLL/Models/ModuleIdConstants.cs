@@ -25,6 +25,7 @@
         LEAD = 21,
         EXPENSE = 22,
         APPOINTMENT_RECCURRENCE = 23,
-        PRODUCTION_ORDER_ITEM = 24
+        PRODUCTION_ORDER_ITEM = 24,
+        ORDER_PLAN = 25
     }
 }
