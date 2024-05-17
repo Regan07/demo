@@ -2892,28 +2892,34 @@ namespace Avalia.Urdal.API.Services
 
                         if (priceForQty > 0 && productObj != null)
                         {
-                            costPrice += priceForQty * productObj.CostPrice ?? 0;
+                            var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
+                            costPrice += priceForQty * productPrice;
                         }
                     }
                     else
                     {
-                        // read it from the product supplier!
-                        var productSupplier = await _productSupplierManipulations.GetSingle(x => x.ProductId == priceModel.ProductId && x.SupplierId == priceModel.SupplierId);
-                        if (productSupplier != null)
-                        {
-                            costPrice += priceForQty * productSupplier.RealCostNOK ?? 0;
-                        }
-                        else
-                        {
-                            // read it from the Product card!
-                            costPrice += priceForQty * productObj.CostPrice ?? 0;
-                        }
+                        var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
+                        costPrice += priceForQty * productPrice;
                     }
 
                     costPrice /= priceModel.Qty;
                 }
             }
             return costPrice;
+        }
+
+        private async Task<decimal> getCostBySupplierOrProduct(CalculateFIFOPriceModel priceModel, Product productObj)
+        {
+            var productSupplier = await _productSupplierManipulations.GetSingle(x => x.ProductId == priceModel.ProductId && x.SupplierId == priceModel.SupplierId);
+            if (productSupplier != null)
+            {
+                return productSupplier.RealCostNOK ?? 0;
+            }
+            else
+            {
+                // read it from the Product card!
+                return productObj.CostPrice ?? 0;
+            }
         }
 
         private async Task<List<WarehouseReservedStockForSaleOrder>> GetWarehouseReservedStocksForSaleOrder(int order_id, int orderoverview_id)
