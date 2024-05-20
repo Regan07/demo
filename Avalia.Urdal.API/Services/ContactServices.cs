@@ -105,6 +105,24 @@ namespace Avalia.Urdal.API.Services
                     if (systemUser != null)
                     {
                         systemUser.IsCustomerUser = true;
+                        
+                        var systemUsertenants = new List<string>();
+
+                        try
+                        {
+                            systemUsertenants = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                        }catch
+                        {
+                            systemUsertenants = new List<string>();
+                        }
+
+                        if (!systemUsertenants.Contains(tenant.CustomerSubDomain))
+                        {
+                            systemUsertenants.Add(tenant.CustomerSubDomain);
+                        }
+
+                        systemUser.Tenants = JsonConvert.SerializeObject(systemUsertenants);
+
                         // Make flag IsCustomUser to true
                         await _systemUserRepository.Update(systemUser);
                     } else
@@ -119,6 +137,7 @@ namespace Avalia.Urdal.API.Services
                         var userObj = _mapper.Map<User>(systemUserObj);
                         userObj.Is_Active = true;
                         userObj.IsCustomerUser = true;
+                        userObj.Initial = CommonHelper.GetInitialFromName(userObj.Name);
                         await _usersRepository.Add(userObj);
                     }
                     isUserCreated = true;

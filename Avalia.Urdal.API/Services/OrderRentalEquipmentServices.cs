@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -298,7 +299,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync(string searchTerm)
+        public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync(OrderRentalApprovalListFilterModel filterModel)
         {
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimpliedModelWithPaymentTerm>();
             var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef>();
@@ -439,14 +440,25 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (allOrderList != null && allOrderList.Any() && !string.IsNullOrEmpty(searchTerm))
+                if (allOrderList != null && allOrderList.Any())
                 {
-                    //Do search
-                    searchTerm = searchTerm.ToLower();
-                    allOrderList = allOrderList.Where(x => (!string.IsNullOrEmpty(x.CustomerName) && x.CustomerName.ToLower().Contains(searchTerm))
-                                                            || (x.OrderNumber != null && x.OrderNumber.Value.ToString().Contains(searchTerm))
-                                                            || (!string.IsNullOrEmpty(x.InvoiceReference) && x.InvoiceReference.Contains(searchTerm))
-                                                            ).ToList();
+                    if (filterModel != null)
+                    {
+                        if (filterModel.OrderResponsibleId != null && filterModel.OrderResponsibleId > 0)
+                        {
+                            allOrderList = allOrderList.Where(x => x.OrderResponsibleId == filterModel.OrderResponsibleId).ToList();
+                        }
+
+                        if (!string.IsNullOrEmpty(filterModel.SearchTerm))
+                        {
+                            //Do search
+                            var searchTerm = filterModel.SearchTerm.ToLower();
+                            allOrderList = allOrderList.Where(x => (!string.IsNullOrEmpty(x.CustomerName) && x.CustomerName.ToLower().Contains(searchTerm))
+                                                                    || (x.OrderNumber != null && x.OrderNumber.Value.ToString().Contains(searchTerm))
+                                                                    || (!string.IsNullOrEmpty(x.InvoiceReference) && x.InvoiceReference.Contains(searchTerm))
+                                                                    ).ToList();
+                        }
+                    }
                 }
 
                 if(allOrderList != null && allOrderList.Any())
@@ -454,12 +466,15 @@ namespace Avalia.Urdal.API.Services
                     var groupedByDateList = allOrderList.GroupBy(x => x.InvoiceDate).ToList();
                     foreach (var groupBy in groupedByDateList)
                     {
-                        OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
-                        newApprovalList.Date = groupBy.Key.Value;
-                        // same date orders, sorted by order number
-                        newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
+                        if (groupBy.Key != null) // the issue occurend here, some records have null as invoice date  04.05.2024
+                        {
+                            OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
+                            newApprovalList.Date = groupBy.Key.Value;
+                            // same date orders, sorted by order number
+                            newApprovalList.OrderList = groupBy.OrderBy(x => x.OrderNumber).ToList();
 
-                        approvalList.Add(newApprovalList);
+                            approvalList.Add(newApprovalList);
+                        }
                     }
                 }
             }

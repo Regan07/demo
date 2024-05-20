@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                     fikenLine.unitPrice = invoiceItem.Base_Price ?? 0;
 
                     fikenLine.unitPrice = fikenLine.unitPrice * 100;
-                    fikenLine.net = fikenLine.unitPrice * fikenLine.quantity;
+                    fikenLine.net = Math.Round(fikenLine.unitPrice * fikenLine.quantity, 0, MidpointRounding.AwayFromZero);
 
                     if (invoiceItem.Product_Id != null)
                     {
@@ -536,6 +536,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    _logger.LogInfo("Fiken request body: " + jsonData);
                     _logger.LogError("Fiken error: " + responseBody);
                     try
                     {

@@ -791,6 +791,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SmsModel { get; set; }
         public virtual int? ModuleId { get; set; }
         public virtual int? RecordId { get; set; }
+        public virtual string Body { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? DateSent { get; set; }
+        public virtual string MessageId { get; set; }
+        public virtual DateTime? ScheduledAt { get; set; }
     }
 
     /// <summary>
@@ -1576,6 +1581,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
+        public virtual bool? ResourcePlannerShowProjectNr { get; set; } 
+        public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
     }
 
     /// <summary>
@@ -2478,7 +2485,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsManualSave { get; set; }
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
-
+        // public virtual bool? EnableVersion { get; set; }
+        // public virtual DateTime? VersionDate { get; set; }
+        // public virtual string VersionDocumentNumber { get; set; }
+        // public virtual string VersionNumber { get; set; }
+        public virtual bool? IsDailyChecklist { get; set; }
     }
 
     /// <summary>
@@ -3164,6 +3175,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CostEarning_Percentage { get; set; }
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -3304,6 +3316,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CostEarning_Percentage { get; set; }
 
         public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual bool? AddToFixedPriceRow { get; set; }
     }
 
     /// <summary>
@@ -4501,6 +4514,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RentalPercentage { get; set; }
         public virtual int? Daily_Checklist_Id { get; set; }
         public virtual string? ProfileImageUrl { get; set; }
+        public virtual string? AnsweredMessage { get; set; }
     }
 
     /// <summary>
@@ -4904,6 +4918,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInPWA { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>
@@ -6304,6 +6319,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShareLink { get; set; }
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? UseAsTemplate { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
     }
 
     /// <summary>
