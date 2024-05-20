@@ -2631,6 +2631,29 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integrations', N'bankAccountCode', N'Bank account code', N'Bank account code', N'Bank account code', N'Bank account code')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderResponsible', N'Order responsible', N'Order responsible', N'Order responsible', N'Order responsible')
+END;
+
+---------------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'lastSmsSent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'lastSmsSent', N'Last sms sent', N'Last sms sent', N'Last sms sent', N'Last sms sent')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'lastMailSent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'lastMailSent', N'Last mail sent', N'Last mail sent', N'Last mail sent', N'Last mail sent')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'answered')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'answered', N'Answered', N'Besvart', N'Answered', N'Answered')
+END;
+
+--------------------
 ---------------------------------
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'eventSeverity' AND [Key] = 'low')
@@ -2649,7 +2672,14 @@ BEGIN
 END;
 
 --------------------------------
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderResponsible')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'yearlyInspection')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderResponsible', N'Order responsible', N'Order responsible', N'Order responsible', N'Order responsible')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'yearlyInspection', N'Yearly inspections', N'Årskontroll', N'Yearly inspections', N'Yearly inspections')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'dailyInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'dailyInspection', N'Daily inspections', N'Brukskontroll', N'Daily inspections', N'Daily inspections')
+END;
+
+-------------------------------

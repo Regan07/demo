@@ -284,6 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         model.CustomerEmail = customerObj.Email;
+                        model.CustomerName = customerObj.Name;
                     }
                 }
 
@@ -449,7 +450,12 @@ namespace Avalia.Urdal.API.Controllers
                                                                                                         && x.Checklist_Template_Id == model.Daily_Checklist_Id 
                                                                                                         && x.Created_By == userId 
                                                                                                         && (x.Created_On != null && x.Created_On.Value.Date == DateTime.Now.Date));
-                    if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
+                    if (userDailyChecklist != null)
+                    {
+                        model.IsDailyChecklistCreated = true;
+                        model.CurrentUserDailyChecklistId = userDailyChecklist.Id;
+                        model.CurrentUserDailyChecklistStatus = userDailyChecklist.Status;
+                    }
                 }
                 return model;
             }
@@ -1974,7 +1980,16 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
+
+            string customerIdsForCP = string.Empty;
+            if(paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            {
+                paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
+                customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
+            }
+
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+            parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
 

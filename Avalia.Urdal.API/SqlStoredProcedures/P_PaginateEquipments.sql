@@ -16,6 +16,7 @@
     @followupTo varchar(50),
     @districtSearchTerm varchar(255),
     @customer_id int,
+    @customer_ids_for_cp varchar(255),--for customer portal
     @order_id int,
     @offer_id int,
     @typeId int,
@@ -110,6 +111,7 @@ BEGIN
 		Equipment.Year,
 		Equipment.Pnr,
 		Equipment.RentalPercentage,
+	    Equipment.AnsweredMessage,
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		(SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
 			WHERE 
@@ -177,6 +179,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
+        AND (@customer_ids_for_cp = '''' OR (Equipment.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 		AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
 		AND (@availableForRental = 0 OR Equipment.AvailableForRental = @availableForRental) -- AvailableForRental
@@ -228,6 +231,7 @@ BEGIN
         IsChecklistCreated,
         AvailableForRental,
         Pnr,
+        AnsweredMessage,
 		RentalPercentage,
         RentedOut,
 		RentedOrderId,
@@ -264,6 +268,8 @@ BEGIN
     )
 
      SELECT *,
+     smsTrack.DateOn As LastSmsSent,
+	 mailHistory.SentOn As LastMailSent,
 	 OE.NumberOfOffers AS OffersCount
 	 FROM 
      (
@@ -321,6 +327,7 @@ BEGIN
 				RentedOrderCustomerName,
 				RentedOrderCustomerId,
                 Pnr,
+                AnsweredMessage,
 				RentalPercentage,
                 Year,
                 Type_Name,
@@ -386,15 +393,36 @@ BEGIN
 			FROM [OfferEquipment]
 			GROUP BY [Equipment_Id]
 		) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
+    
+    LEFT JOIN (
+		SELECT TOP(1)
+         smsSentTrack.Id as smsSentTrack_Id,
+        smsSentTrack.RecordId as smsSentTrack_RecordId,
+        smsSentTrack.DateOn
+		FROM smsSentTrack
+		WHERE ModuleId = 3
+		Order By DateOn Desc
+	) AS smsTrack ON smsTrack.smsSentTrack_RecordId = EquipmentResultRecords2.Id
+
+	LEFT JOIN (
+		SELECT TOP(1) 
+        MailSentHistory.Id as MailSentHistory_Id,
+        MailSentHistory.RecordId as MailSentHistory_RecordId,
+        MailSentHistory.SentOn
+		FROM MailSentHistory
+		WHERE ModuleId = 3
+		Order By SentOn Desc
+	) AS mailHistory ON mailHistory.MailSentHistory_RecordId = EquipmentResultRecords2.Id
+
 	 WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 	 '
 
 EXEC sp_executesql @SqlQuery, 
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
-        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @order_id int, @offer_id int, @typeId int, @ids varchar(MAX), @fabricateId int, @modelId int, @orderEquipmentStatusId int, @categoryId int,
+        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), @fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
-        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @order_id, @offer_id, @typeId, @ids, @fabricateId, @modelId, @orderEquipmentStatusId, @categoryId,
+        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, @fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
 
 EXEC sp_recompile P_PaginateEquipments
