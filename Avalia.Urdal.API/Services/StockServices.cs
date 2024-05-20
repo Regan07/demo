@@ -2832,11 +2832,14 @@ namespace Avalia.Urdal.API.Services
                 var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
                 if (productObj != null)
                 {
-                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
-                    if (productObj.BatchRequired && !string.IsNullOrEmpty(priceModel.BatchNumber))
+                    List<string> batches = new List<string>();
+                    if (!string.IsNullOrEmpty(priceModel.BatchNumber))
                     {
-                        var batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
-
+                        batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                    }
+                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
+                    if (productObj.BatchRequired)
+                    {
                         if(batches != null && batches.Count > 0)
                         {
                             var result = await _receivedOrdersManipulations.GetMultiple(x =>
@@ -2850,7 +2853,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         
 
-                    } else
+                    } 
+                    else
                     {
                         var result = await _receivedOrdersManipulations.GetMultiple(x =>
                                                                                 x.ProductId == priceModel.ProductId &&
@@ -2875,11 +2879,6 @@ namespace Avalia.Urdal.API.Services
 
                     if(productObj.BatchRequired)
                     {
-                        List<string> batches = new List<string>();
-                        if(!string.IsNullOrEmpty(priceModel.BatchNumber))
-                        {
-                            batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
-                        }
                         if(batches != null && batches.Count > 0)
                         {
                             allOrderOverviewRecords = allOrderOverviewRecords.Where(x =>
