@@ -26,5 +26,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string AppointmentColor { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
         public string SecondaryResponsibleName { get; set; }
+        public DateTime? LastSmsSent { get; set; }
+        public DateTime? LastMailSent { get; set; }
     }
 }
