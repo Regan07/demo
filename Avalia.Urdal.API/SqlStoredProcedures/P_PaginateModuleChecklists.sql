@@ -91,6 +91,7 @@ BEGIN
 		[CheckList].VersionDate,
 		[CheckList].VersionNumber,
 		[CheckList].VersionDocumentNumber,
+		[CheckList].CertificateNumber,
 		[Equipment].Machine as Equipment_Name,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,

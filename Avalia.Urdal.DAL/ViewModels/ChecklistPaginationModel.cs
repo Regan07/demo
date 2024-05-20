@@ -61,6 +61,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? EnableVersion { get; set; }
         public DateTime? VersionDate { get; set; }
         public string VersionDocumentNumber { get; set; }
+        public string CertificateNumber { get; set; }
         public string VersionNumber { get; set; }
         public string ChecklistHeader { get; set; }
         public string ChecklistFooter { get; set; }
