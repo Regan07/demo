@@ -284,6 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         model.CustomerEmail = customerObj.Email;
+                        model.CustomerName = customerObj.Name;
                     }
                 }
 
