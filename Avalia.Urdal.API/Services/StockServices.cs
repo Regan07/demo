@@ -2920,8 +2920,11 @@ namespace Avalia.Urdal.API.Services
                                 var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
                                 priceForQty -= qtyToBeSubtracted;
                                 costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+
+                                //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
+                                saleOrderReservedQty = 0;
                             }
-                            
+
                         }
 
                         if (priceForQty > 0 && productObj != null)
