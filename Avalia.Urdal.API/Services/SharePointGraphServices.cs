@@ -490,7 +490,7 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
-        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder)
+        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var init = await initialize();
             if (string.IsNullOrEmpty(id) || id == "null")
@@ -517,7 +517,7 @@ namespace Avalia.Urdal.API.Services
                         SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
                         sharePointFolderItems.Folder_Id = item.Id;
                         sharePointFolderItems.Folder_Name = item.Name;
-                        sharePointFolderItems.Items = await GetFolderItems(item.Id);
+                        sharePointFolderItems.Items = await GetFolderItems(item.Id, null, null, fromCustomerPortal);
                         result.ChildrenFolderItems.Add(sharePointFolderItems);
                     }
                 } catch
@@ -580,7 +580,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC")
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false)
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
@@ -668,7 +668,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (_authServices.IsCustomerUser())
+                if (fromCustomerPortal || _authServices.IsCustomerUser())
                 {
                     sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
                 }
