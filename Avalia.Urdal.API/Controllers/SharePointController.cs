@@ -181,19 +181,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_all_folder_items_and_fields/{id}")]
-        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(string id)
+        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(string id, bool fromCustomerPortal)
         {
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = await _sharePointGraphServices.GetFolderItems(id);
+            result.Items = await _sharePointGraphServices.GetFolderItems(id, null, null, fromCustomerPortal);
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
         [HttpGet]
         [Route("get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id, string sortColumn, string sortOrder)
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
-            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder);
+            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal);
         }
 
         [HttpGet]

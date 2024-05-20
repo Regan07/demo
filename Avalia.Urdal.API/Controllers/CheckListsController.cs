@@ -863,12 +863,26 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", checklistStatus);
 
+            var inspectionType = -1;
+            if (paginationRequest.InspectionType != null && paginationRequest.InspectionType > 0)
+            {
+                inspectionType = paginationRequest.InspectionType ?? -1;
+            }
+            parameters.Add("@inspectionType", inspectionType);
+
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
             
             parameters.Add("@module", paginationRequest.Module);
 
             // Module Record Id 
             parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
+            parameters.Add("@module_checklist_id", paginationRequest.Module_Checklist_Id ?? 0);
+
+            parameters.Add("@fromCustomerPortal", paginationRequest.From_CustomerPortal == true ? 1 : 0);
+
+            paginationRequest.ActiveUserId = _authServices.GetUserId();
+            parameters.Add("@userId", paginationRequest.ActiveUserId);
+            
 
             // Checklist template based checklist filter
             var checklistTemplateIds = string.Empty;

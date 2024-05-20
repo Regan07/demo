@@ -16,6 +16,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class AllModuleChecklistPagiantionModel
     {
         public int Id { get; set; }
+        public int? Checklist_Template_Id { get; set; }
         public int? Customer_Id { get; set; }
         public string Customer_Name { get; set; }
         public int Equipment_Id { get; set; }

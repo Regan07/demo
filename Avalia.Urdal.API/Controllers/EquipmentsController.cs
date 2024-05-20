@@ -284,6 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         model.CustomerEmail = customerObj.Email;
+                        model.CustomerName = customerObj.Name;
                     }
                 }
 
@@ -449,7 +450,12 @@ namespace Avalia.Urdal.API.Controllers
                                                                                                         && x.Checklist_Template_Id == model.Daily_Checklist_Id 
                                                                                                         && x.Created_By == userId 
                                                                                                         && (x.Created_On != null && x.Created_On.Value.Date == DateTime.Now.Date));
-                    if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
+                    if (userDailyChecklist != null)
+                    {
+                        model.IsDailyChecklistCreated = true;
+                        model.CurrentUserDailyChecklistId = userDailyChecklist.Id;
+                        model.CurrentUserDailyChecklistStatus = userDailyChecklist.Status;
+                    }
                 }
                 return model;
             }
@@ -1079,18 +1085,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_equipments")]
-        public async Task<ActionResult<bool>> CopyEquipments(
+        public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromServices] IDBRepository<EquipmentPart> equipmentPartRepository,
+            [FromServices] IDBRepository<EquipmentDetailType> equipmentDetailTypesRepository,
+            [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantDetailRepository,
             [FromBody] List<int> equipmentIds)
         {
-            if (equipmentIds != null && equipmentIds.Count > 0)
+            var copiedNewEquipmentIds = new List<int>();
+            if (equipmentIds != null && equipmentIds.Any())
             {
-                var allEquipmentsEnumList = await _dBRepository.GetAll();
-                var allEquipments = allEquipmentsEnumList.ToList();
-                var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
-                var allEquipmentProducts = await equipmentProductRepository.GetAll();
                 var userId = _authServices.GetUserId();
+
+                var allEquipments = await _dBRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                var allEquipmentProducts = await equipmentProductRepository.GetAll();
+                var allEquipmentParts = await equipmentPartRepository.GetAll();
+                var allEquipmentDetailTypes = await equipmentDetailTypesRepository.GetAll();
+                var allEquipmentRefrigerantDetails = await equipmentRefrigerantDetailRepository.GetAll();
+
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
                 foreach (var equipmentId in equipmentIds)
@@ -1156,13 +1170,11 @@ namespace Avalia.Urdal.API.Controllers
                         //add history
                         await addHistory(newObj, "Created");
 
-                        allEquipments.Add(newObj);
-
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
-                        List<EquipmentProduct> products = new List<EquipmentProduct>();
-                        if (equipmentProducts.Count() > 0)
+                        if (equipmentProducts.Any())
                         {
+                            List<EquipmentProduct> products = new List<EquipmentProduct>();
                             foreach (var item in equipmentProducts)
                             {
                                 item.Id = 0;
@@ -1172,11 +1184,53 @@ namespace Avalia.Urdal.API.Controllers
                             await equipmentProductRepository.AddMultiple(products);
                         }
 
-                        //Copy 
+                        //copy the equipment details
+                        var equipmentDetailTypes = allEquipmentDetailTypes.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentDetailTypes.Any())
+                        {
+                            List<EquipmentDetailType> detailTypes = new List<EquipmentDetailType>();
+                            foreach (var item in equipmentDetailTypes)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                detailTypes.Add(item);
+                            }
+                            await equipmentDetailTypesRepository.AddMultiple(detailTypes);
+                        }
+
+                        // copy refrigerent details
+                        var equipmentRefrigerantDetails = allEquipmentRefrigerantDetails.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentRefrigerantDetails.Any())
+                        {
+                            List<EquipmentRefrigerantDetail> refrigerantDetails = new List<EquipmentRefrigerantDetail>();
+                            foreach (var item in equipmentRefrigerantDetails)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                refrigerantDetails.Add(item);
+                            }
+                            await equipmentRefrigerantDetailRepository.AddMultiple(refrigerantDetails);
+                        }
+
+                        // copy refrigerent details
+                        var equipmentParts = allEquipmentParts.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentParts.Any())
+                        {
+                            List<EquipmentPart> parts = new List<EquipmentPart>();
+                            foreach (var item in equipmentParts)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                parts.Add(item);
+                            }
+                            await equipmentPartRepository.AddMultiple(parts);
+                        }
+
+                        copiedNewEquipmentIds.Add(newObj.Id);
                     }
                 }
             }
-            return true;
+            return copiedNewEquipmentIds;
         }
 
         [HttpPost]
@@ -1926,14 +1980,22 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
+
+            string customerIdsForCP = string.Empty;
+            if(paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            {
+                paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
+                customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
+            }
+
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+            parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
             parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
-
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
@@ -1967,6 +2029,30 @@ namespace Avalia.Urdal.API.Controllers
                 ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
             }
             parameters.Add("@ownStatusIds", ownStatusIds);
+
+            // TypeIds
+            string typeIds = string.Empty;
+            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Count > 0)
+            {
+                typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
+            }
+            parameters.Add("@@typeIds", typeIds);
+
+            // FabricateIds
+            string fabricateIds = string.Empty;
+            if (paginationRequest.FabricateIds != null && paginationRequest.FabricateIds.Count > 0)
+            {
+                fabricateIds = JsonConvert.SerializeObject(paginationRequest.FabricateIds);
+            }
+            parameters.Add("@fabricateIds", fabricateIds);
+
+            // ModelIds
+            string modelIds = string.Empty;
+            if (paginationRequest.ModelIds != null && paginationRequest.ModelIds.Count > 0)
+            {
+                modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
+            }
+            parameters.Add("@modelIds", modelIds);
             return parameters;
         }
 
