@@ -2832,20 +2832,29 @@ namespace Avalia.Urdal.API.Services
                 var productObj = await _productManipulations.GetSingle(x => x.Id == priceModel.ProductId);
                 if (productObj != null)
                 {
-                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
-                    if (productObj.BatchRequired && !string.IsNullOrEmpty(priceModel.BatchNumber))
+                    List<string> batches = new List<string>();
+                    if (!string.IsNullOrEmpty(priceModel.BatchNumber))
                     {
-                        var batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
-                        var result = await _receivedOrdersManipulations.GetMultiple(x =>
+                        batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                    }
+                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
+                    if (productObj.BatchRequired)
+                    {
+                        if(batches != null && batches.Count > 0)
+                        {
+                            var result = await _receivedOrdersManipulations.GetMultiple(x =>
                                                                                 x.ProductId == priceModel.ProductId &&
                                                                                 x.WarehouseId == priceModel.WarehouseId &&
                                                                                 x.LocationId == priceModel.LocationId &&
                                                                                 (x.ReceivedQty + x.AdjustedQty) > 0 &&
                                                                                 (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
                                                                                 batches.Contains(x.BatchNumber));
-                        allStockTransactions = result.ToList();
+                            allStockTransactions = result.ToList();
+                        }
+                        
 
-                    } else
+                    } 
+                    else
                     {
                         var result = await _receivedOrdersManipulations.GetMultiple(x =>
                                                                                 x.ProductId == priceModel.ProductId &&
@@ -2870,9 +2879,17 @@ namespace Avalia.Urdal.API.Services
 
                     if(productObj.BatchRequired)
                     {
-                        allOrderOverviewRecords = allOrderOverviewRecords.Where(x => 
-                                                    !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Contains(priceModel.BatchNumber)
-                                               );
+                        if(batches != null && batches.Count > 0)
+                        {
+                            allOrderOverviewRecords = allOrderOverviewRecords.Where(x =>
+                                                   !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
+                                              );
+                        }
+                        else
+                        {
+                            //make the allOrderOverviewRecords empty
+                            allOrderOverviewRecords = null;
+                        }
                     }
                        
                     decimal saleOrderReservedQty = 0;
@@ -2903,8 +2920,11 @@ namespace Avalia.Urdal.API.Services
                                 var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
                                 priceForQty -= qtyToBeSubtracted;
                                 costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+
+                                //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
+                                saleOrderReservedQty = 0;
                             }
-                            
+
                         }
 
                         if (priceForQty > 0 && productObj != null)
