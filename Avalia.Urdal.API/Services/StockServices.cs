@@ -2836,14 +2836,19 @@ namespace Avalia.Urdal.API.Services
                     if (productObj.BatchRequired && !string.IsNullOrEmpty(priceModel.BatchNumber))
                     {
                         var batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
-                        var result = await _receivedOrdersManipulations.GetMultiple(x =>
+
+                        if(batches != null && batches.Count > 0)
+                        {
+                            var result = await _receivedOrdersManipulations.GetMultiple(x =>
                                                                                 x.ProductId == priceModel.ProductId &&
                                                                                 x.WarehouseId == priceModel.WarehouseId &&
                                                                                 x.LocationId == priceModel.LocationId &&
                                                                                 (x.ReceivedQty + x.AdjustedQty) > 0 &&
                                                                                 (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
                                                                                 batches.Contains(x.BatchNumber));
-                        allStockTransactions = result.ToList();
+                            allStockTransactions = result.ToList();
+                        }
+                        
 
                     } else
                     {
@@ -2875,9 +2880,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
                         }
-                        allOrderOverviewRecords = allOrderOverviewRecords.Where(x => 
-                                                    !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
-                                               );
+                        if(batches != null && batches.Count > 0)
+                        {
+                            allOrderOverviewRecords = allOrderOverviewRecords.Where(x =>
+                                                   !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
+                                              );
+                        }
+                        else
+                        {
+                            //make the allOrderOverviewRecords empty
+                            allOrderOverviewRecords = null;
+                        }
                     }
                        
                     decimal saleOrderReservedQty = 0;
