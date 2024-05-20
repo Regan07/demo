@@ -328,6 +328,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Cordel_Id = null;
             orderOverViewClone.Tripletex_Url = null;
             orderOverViewClone.IsPacked = null;
+            orderOverViewClone.IsPackedAndStockAdjusted = null;
             orderOverViewClone.CopiedToOrderId = null;
             orderOverViewClone.VismaBusiness_Id = null;
             orderOverViewClone.SupplierOrderId = null;
@@ -517,6 +518,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Invoice_Id = null;
             newOrderlineObj.Invoice_Item_Id = null;
             newOrderlineObj.IsPacked = null;
+            newOrderlineObj.IsPackedAndStockAdjusted = null;
             newOrderlineObj.SupplierOrderId = null;
             newOrderlineObj.SupplierOrderItemId = null;
             newOrderlineObj.SupplierOrderItemIdRef = null;
