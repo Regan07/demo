@@ -26,5 +26,5 @@ BEGIN
 					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1))
 				)
 			AND ( OrderOverview.Product_Id = IIF(@productId != 0, @productId, OrderOverview.Product_Id))
-			AND ( OrderOverview.IsPacked is null OR OrderOverview.IsPacked = 0)
+			AND ( OrderOverview.IsPackedAndStockAdjusted is null OR OrderOverview.IsPackedAndStockAdjusted = 0)
 END
