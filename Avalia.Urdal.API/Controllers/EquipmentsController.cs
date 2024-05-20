@@ -1941,7 +1941,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
-            parameters.Add("@@customer_ids_for_cp", customerIdsForCP);
+            parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
 
