@@ -1,7 +1,7 @@
 ﻿﻿
 ALTER TABLE [CheckList]
 	ADD 
-		CertificateNumber varchar(255);
+		CertificateNumber varchar(255)
 
 GO
 
