@@ -11,6 +11,7 @@
 	@categoryIds NVARCHAR(max),
     @periodIds NVARCHAR(max),
 	@status	int, -- -1 - all, 1 - not completed, 2- completed
+	@inspectionType	int, -- -1 - all, 1 - yearly, 2- daily
 	@createdByIds NVARCHAR(max),
     @updatedByIds NVARCHAR(max),
 	@assignedToIds NVARCHAR(max),
@@ -349,11 +350,11 @@ BEGIN
  
 	EXEC sp_executesql @SqlQuery, 
     N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @customerId int, @module int, @categoryIds NVARCHAR(max), 
-	@periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
+	@periodIds NVARCHAR(max), @status int, @inspectionType int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
 	@created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime,
 	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int',
     @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @customerId, @module, @categoryIds,
-	@periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, 
+	@periodIds, @status, @inspectionType, @createdByIds, @updatedByIds, @assignedToIds, 
 	@created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till,
 	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId;
  
