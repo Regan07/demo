@@ -2870,8 +2870,13 @@ namespace Avalia.Urdal.API.Services
 
                     if(productObj.BatchRequired)
                     {
+                        List<string> batches = new List<string>();
+                        if(!string.IsNullOrEmpty(priceModel.BatchNumber))
+                        {
+                            batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                        }
                         allOrderOverviewRecords = allOrderOverviewRecords.Where(x => 
-                                                    !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Contains(priceModel.BatchNumber)
+                                                    !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
                                                );
                     }
                        
