@@ -3445,6 +3445,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Invoice_Id = null;
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
+                                newOrderOverview.IsPackedAndStockAdjusted = null;
                                 newOrderOverview.SupplierOrderId = null;
                                 newOrderOverview.SupplierOrderItemId = null;
                                 newOrderOverview.Supplier_InvoiceId = null;
@@ -3595,7 +3596,7 @@ namespace Avalia.Urdal.API.Services
 
                             foreach (var materialItem in productMaterials)
                             {
-                                materialItem.IsPackedAndStockAdjusted = true;
+                                materialItem.IsPackedAndStockAdjusted = null;
                                 await _orderOverviewRepository.Update(materialItem);
                             }
                         }
@@ -3630,7 +3631,7 @@ namespace Avalia.Urdal.API.Services
                                 await _drainFillRepository.Update(drainFillObj);
                             }
 
-                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                            overviewDrainAndFill.IsPackedAndStockAdjusted = null;
                             await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
@@ -3673,6 +3674,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.Invoice_Id = null;
                         newOrderLine.Invoice_Item_Id = null;
                         newOrderLine.IsPacked = null;
+                        newOrderLine.IsPackedAndStockAdjusted = null;
                         newOrderLine.SupplierOrderId = null;
                         newOrderLine.SupplierOrderItemId = null;
                         newOrderLine.SupplierOrderItemIdRef = null;
