@@ -2497,6 +2497,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VersionDocumentNumber { get; set; }
         public virtual string VersionNumber { get; set; }
         public virtual bool? IsDailyChecklist { get; set; }
+        public virtual string CertificateNumber { get; set; }
     }
 
     /// <summary>
