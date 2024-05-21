@@ -160,8 +160,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allOperationTypes = await _workflowStatesRepository.GetAll();
             var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
-            var allCostAccounts = await _costAccountRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
+            var allCostAccounts = await _costAccountRepository.GetAll();
 
             var shopboxEnabled = false;
             var openCartEnabled = false;

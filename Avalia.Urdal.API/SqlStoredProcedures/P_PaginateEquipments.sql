@@ -400,7 +400,6 @@ BEGIN
 			FROM [OfferEquipment]
 			GROUP BY [Equipment_Id]
 		) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
-
     LEFT JOIN (
 		SELECT RecordId, MAX(Id) AS MaxId
 		FROM smsSentTrack
