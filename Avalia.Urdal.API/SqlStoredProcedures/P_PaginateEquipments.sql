@@ -273,7 +273,8 @@ BEGIN
         FROM EquipmentRecords
     )
 
-     SELECT *,
+     SELECT 
+     EquipmentResultRecords2.*,
      smsTrack.DateOn As LastSmsSent,
 	 mailHistory.SentOn As LastMailSent,
 	 OE.NumberOfOffers AS OffersCount
