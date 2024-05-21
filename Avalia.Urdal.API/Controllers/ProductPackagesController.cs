@@ -467,15 +467,17 @@ namespace Avalia.Urdal.API.Controllers
                         supplierCurrencyId = (int)supplierObj.CurrencyId;
                     }
                 }
-                if(supplierCurrencyId == 0)
-                {
-                    //if supplier currency is still emptpy, then take the default currency of the tenant
+                int defaultCurrencyId = 0;
+                
+                if (supplierCurrencyId == 0)
+                {//if supplier currency is still emptpy, then take the default currency of the tenant
                     var defaultCurrencyName = await currencyServices.GetDefaultCurrency();
                     var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
                     if (defaultCurrencyObj != null)
                     {
-                        supplierCurrencyId = defaultCurrencyObj.Id;
+                        defaultCurrencyId = defaultCurrencyObj.Id;
                     }
+                    supplierCurrencyId = defaultCurrencyId;
                 }
                 
                 var productIds = supplierProductPackages.Select(p => p.ProductId).ToList();
@@ -500,8 +502,8 @@ namespace Avalia.Urdal.API.Controllers
                         supplierProductPackage.UnitQty = unitObj.Qty;
                         supplierProductPackage.UnitMatrixId = unitObj.Id;
 
-                        supplierProductPackage.CostPriceNOK = supplierProductPackage.CostPriceNOK / qty;
-                        supplierProductPackage.Discounted = supplierProductPackage.CostPriceNOK;
+                        supplierProductPackage.CostPriceNOK = supplierProductPackage.CostPriceNOK;
+                        supplierProductPackage.Discounted = supplierProductPackage.Discounted;
                     }
 
                     //if the product's currency is different then do the conversion

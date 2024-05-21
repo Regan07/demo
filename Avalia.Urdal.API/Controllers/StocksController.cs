@@ -1223,6 +1223,13 @@ namespace Avalia.Urdal.API.Controllers
             return getProductWithMinStock;
         }
 
+        [HttpPost]
+        [Route("get_cost_for_product_by_fifo")]
+        public async Task<ActionResult<decimal>> CalculateCostPriceForFIFO(CalculateFIFOPriceModel priceModel)
+        {
+            return await _stockServices.CalculateFIFOPriceForProduct(priceModel);
+        }
+
 
         private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<OrderOverview> orderMaterials)
         {
