@@ -732,8 +732,9 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var item in orderItems)
                         {
-                            item.SupplierId = 0;
+                            item.SupplierOrderId = 0;
                             item.SupplierOrderItemId = 0;
+                            item.SupplierOrderItemIdRef = 0;
                             await _orderMaterialsManipulations.Update(item);
                         }
                     }

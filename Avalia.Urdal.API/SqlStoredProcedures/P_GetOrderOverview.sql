@@ -113,6 +113,7 @@ BEGIN
 	OrderOverview.IsFixedPriceRow,
 	OrderOverview.AddToFixedPriceRow,
 	OrderOverview.CostAccountId,
+	OrderOverview.IsPackedAndStockAdjusted,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

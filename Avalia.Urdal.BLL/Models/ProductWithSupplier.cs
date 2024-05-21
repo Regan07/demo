@@ -21,6 +21,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? MinQty { get; set; }
     }
 
+
     public class PackageProduct
     {
         public string SupplierCurrency { get; set; }
@@ -41,6 +42,11 @@ namespace Avalia.Urdal.BLL.Models
 
         //
         public List<UnitMatrixViewModel> UnitMatrices { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProductCostPriceNOK { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct
