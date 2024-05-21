@@ -2876,7 +2876,7 @@ namespace Avalia.Urdal.API.Services
                                                         x.WarehouseId == priceModel.WarehouseId &&
                                                         x.LocationId == priceModel.LocationId &&
                                                         (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                        && (x.IsPacked == null || x.IsPacked == false)
+                                                        && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false)
                                                         );
 
                     if(productObj.BatchRequired)
