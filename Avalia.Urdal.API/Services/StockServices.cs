@@ -1775,7 +1775,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var recOrder = item.ReceivedOrders[i];
 
-                        var supplierPriceHistory = allSupplierHistories.Last(x => x.OrderReceivedId == recOrder.Id);
+                        var supplierPriceHistory = allSupplierHistories.LastOrDefault(x => x.OrderReceivedId == recOrder.Id);
                         if (supplierPriceHistory == null || (supplierPriceHistory != null && supplierPriceHistory.DiscountedNok != recOrder.DiscountedNOK))
                         {
                             SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
@@ -1796,7 +1796,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    var supplierPriceHistory = allSupplierHistories.Last(x => x.OrderItemId == item.Id);
+                    var supplierPriceHistory = allSupplierHistories.LastOrDefault(x => x.OrderItemId == item.Id);
 
                     if (supplierPriceHistory == null || (supplierPriceHistory != null && supplierPriceHistory.DiscountedNok != item.DiscountedNOK))
                     {
