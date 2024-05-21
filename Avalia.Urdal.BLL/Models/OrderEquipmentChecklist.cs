@@ -1,6 +1,7 @@
 ﻿using System;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -17,6 +18,8 @@ namespace Avalia.Urdal.BLL.Models
         public string Equipment_SharePoint_Id { get; set; }
         public bool Is_User_Included_In_Order { get; set; }
     }
+
+    
 
     public class EquipmentChecklistViewModel
     {
@@ -87,6 +90,35 @@ namespace Avalia.Urdal.BLL.Models
         public string Offer_Name { get; set; }
         public int? Offer_Number { get; set; }
     }
+
+    public class EquipmentInspectionChecklistViewModel : EquipmentChecklist
+    {
+        public virtual int Inspection_Id { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual int? ChecklistModule { get; set; }
+        public virtual string PdfTemplatePath { get; set; }
+        public virtual string TemplateOriginalName { get; set; }
+        public virtual string ChecklistHeader { get; set; }
+        public virtual string ChecklistFooter { get; set; }
+        public virtual int? Defect1TotalCount { get; set; }
+        public virtual int? Defect2TotalCount { get; set; }
+        public virtual int? DefectCounts { get; set; } // Defects3TotalCount
+        public virtual int? DefectsApproved { get; set; }
+        // 
+        public string Created_By_Name { get; set; }
+        public string Created_By_Initial { get; set; }
+        public string Updated_By_Name { get; set; }
+        public string Updated_By_Initial { get; set; }
+
+        //
+
+        public bool IsMachineServiceChecklist { get; set; }
+        public bool IsBlikraComponent { get; set; }
+        public bool? AllowCustomizedChecklistDownloadName { get; set; }
+        public string CustomizedChecklistDownloadName { get; set; }
+        public bool IsManualSave { get; set; }
+    }
+
 
     public class InspectionChecklistViewModel : OrderEquipmentChecklist
     {

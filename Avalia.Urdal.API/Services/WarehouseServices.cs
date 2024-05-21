@@ -152,8 +152,14 @@ namespace Avalia.Urdal.API.Services
                     userDepartments = new List<int>();
                 }
 
-                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds)
-                                           || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
+                if (userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+                {
+                    userDepartments.Add(userObj.Employee_DepartmentId ?? 0);
+                }
+                
+                result = result.Where(x => userDepartments.Contains(x.DepartmentId ?? 0));
+
+                // result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
 
                 return result.OrderBy(x => x.Name).ToList();
             }
