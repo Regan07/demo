@@ -149,9 +149,16 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+        }
+
+        [HttpGet]
+        [Route("available_for_stock_reverse/{invoiceId}")]
+        public async Task<bool> CanStockBePutBack(int invoiceId)
+        {
+            return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
         }
 
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
