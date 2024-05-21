@@ -1804,6 +1804,7 @@ namespace Avalia.Urdal.API.Services
                         SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
                         supplierOrder.OrderId = order.Id;
                         supplierOrder.OrderItemId = item.Id;
+                        supplierOrder.OrderReceivedId = 0;
                         supplierOrder.UnitId = item.UnitId;
                         supplierOrder.UnitQty = item.UnitQty;
                         supplierOrder.Discounted = item.Discounted;
