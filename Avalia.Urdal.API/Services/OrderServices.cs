@@ -2373,7 +2373,7 @@ namespace Avalia.Urdal.API.Services
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
 
             var dbName = _authServices.GetDbName();
-            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, obj.Id);
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj));
 
@@ -2753,6 +2753,9 @@ namespace Avalia.Urdal.API.Services
                     await SendOrderNotificationFromSmsSetting(newOrder);
 
                     await SyncOrderResourcePlannings(newOrder);
+
+                    // send order status to project leader
+                    await Task.Run(() => SendOrderStatusToProjectLeader(null, newOrder));
                 }
             }
         }
