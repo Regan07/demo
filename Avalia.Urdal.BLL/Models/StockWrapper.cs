@@ -198,7 +198,6 @@ namespace Avalia.Urdal.BLL.Models
         public int LocationId { get; set; }
         public string BatchNumber { get; set; }
         public decimal Qty { get; set; }
-
         public int SupplierId { get; set; }
     }
 }

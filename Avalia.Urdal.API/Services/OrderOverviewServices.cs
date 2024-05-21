@@ -4030,14 +4030,37 @@ namespace Avalia.Urdal.API.Services
             stock.Qty = receivedQty;
             stock.Date = DateTime.Now;
             stock.Type = Constants.CUSTOMER;
-            var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
-            if (productObj != null)
+            decimal? stockCostPrice = order.Net_Price;
+            if (stockCostPrice == null)
             {
-                stock.CostPrice = productObj.CostPrice;
-                stock.CostPriceNOK = productObj.CostPrice;
-                stock.Discounted = productObj.CostPrice;
-                stock.DiscountedNOK = productObj.CostPrice;
+                var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
+                if (productObj != null)
+                {
+                    stockCostPrice = productObj.CostPrice;
+                }
             }
+            else
+            {
+                var orderObj = await _ordersRepository.GetById(order.Order_Id);
+                if (orderObj != null)
+                {
+                    var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    decimal exchangeRate = 1;
+                    if (currencyExchangeRateObj != null)
+                    {
+                        exchangeRate = currencyExchangeRateObj.ExchangeRate;
+
+                        // currency conversion!
+                        stockCostPrice = stockCostPrice * exchangeRate;
+                    }
+                }
+            }
+            stock.CostPrice = stockCostPrice;
+            stock.CostPriceNOK = stockCostPrice;
+            stock.Discounted = stockCostPrice;
+            stock.DiscountedNOK = stockCostPrice;
 
             var locationObj = await _warehouseLocationRepository.GetById(stock.LocationId);
             if (locationObj != null)

@@ -1757,14 +1757,15 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Update the cost price history on supplier order!
-            await Task.Run(() => addSupplierCostHistory(order, orderItems));
+            await Task.Run(() => addSupplierCostHistory(order, orderItems, _authServices.GetUserId()));
 
             return result;
         }
 
-        private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems)
+        private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, int userId)
         {
             var allSupplierHistories = await _supplierOrderCostHistoryManipulations.GetMultiple(x => x.OrderId == order.Id);
+            allSupplierHistories = allSupplierHistories.ToList();
             foreach (var item in orderItems)
             {
                 if (item.ReceivedQty != null && item.ReceivedOrders != null && item.ReceivedOrders.Count() > 0)
@@ -1774,8 +1775,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         var recOrder = item.ReceivedOrders[i];
 
-                        var supplierPriceHistory = allSupplierHistories.Any(x => x.OrderReceivedId == recOrder.Id && x.DiscountedNok != recOrder.DiscountedNOK);
-                        if (supplierPriceHistory)
+                        var supplierPriceHistory = allSupplierHistories.Last(x => x.OrderReceivedId == recOrder.Id);
+                        if (supplierPriceHistory == null || (supplierPriceHistory != null && supplierPriceHistory.DiscountedNok != recOrder.DiscountedNOK))
                         {
                             SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
                             supplierOrder.OrderId = order.Id;
@@ -1785,7 +1786,7 @@ namespace Avalia.Urdal.API.Services
                             supplierOrder.UnitQty = recOrder.UnitQty;
                             supplierOrder.Discounted = recOrder.Discounted;
                             supplierOrder.DiscountedNok = recOrder.DiscountedNOK;
-                            supplierOrder.CreatedBy = _authServices.GetUserId();
+                            supplierOrder.CreatedBy = userId;
                             supplierOrder.CreatedOn = DateTime.Now;
                             supplierOrder.Costprice = recOrder.CostPrice;
                             supplierOrder.CostPriceNok = recOrder.CostPriceNOK;
@@ -1795,8 +1796,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    var supplierPriceHistory = allSupplierHistories.Any(x => x.OrderItemId == item.Id && x.DiscountedNok != item.DiscountedNOK);
-                    if (supplierPriceHistory)
+                    var supplierPriceHistory = allSupplierHistories.Last(x => x.OrderItemId == item.Id);
+
+                    if (supplierPriceHistory == null || (supplierPriceHistory != null && supplierPriceHistory.DiscountedNok != item.DiscountedNOK))
                     {
                         // add history by orderitemid
                         SupplierOrderCostHistory supplierOrder = new SupplierOrderCostHistory();
@@ -1806,7 +1808,7 @@ namespace Avalia.Urdal.API.Services
                         supplierOrder.UnitQty = item.UnitQty;
                         supplierOrder.Discounted = item.Discounted;
                         supplierOrder.DiscountedNok = item.DiscountedNOK;
-                        supplierOrder.CreatedBy = _authServices.GetUserId();
+                        supplierOrder.CreatedBy = userId;
                         supplierOrder.CreatedOn = DateTime.Now;
                         supplierOrder.Costprice = item.CostPrice;
                         supplierOrder.CostPriceNok = item.CostPriceNOK;
