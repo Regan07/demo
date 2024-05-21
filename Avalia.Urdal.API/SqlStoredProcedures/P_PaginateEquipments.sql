@@ -273,9 +273,10 @@ BEGIN
         FROM EquipmentRecords
     )
 
-     SELECT *,
-     smsTrack.DateOn As LastSmsSent,
-	 mailHistory.SentOn As LastMailSent,
+     SELECT 
+     EquipmentResultRecords2.*,
+     smsSentTrack.DateOn As LastSmsSent,
+	 MailSentHistory.SentOn As LastMailSent,
 	 OE.NumberOfOffers AS OffersCount
 	 FROM 
      (
@@ -400,25 +401,21 @@ BEGIN
 			GROUP BY [Equipment_Id]
 		) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
     
-    LEFT JOIN (
-		SELECT TOP(1)
-         smsSentTrack.Id as smsSentTrack_Id,
-        smsSentTrack.RecordId as smsSentTrack_RecordId,
-        smsSentTrack.DateOn
+      LEFT JOIN (
+		SELECT RecordId, MAX(Id) AS MaxId
 		FROM smsSentTrack
 		WHERE ModuleId = 3
-		Order By DateOn Desc
-	) AS smsTrack ON smsTrack.smsSentTrack_RecordId = EquipmentResultRecords2.Id
+		GROUP BY RecordId
+    ) AS LastSmsSentActivity ON EquipmentResultRecords2.Id = LastSmsSentActivity.RecordId
+    LEFT JOIN smsSentTrack ON LastSmsSentActivity.MaxId = smsSentTrack.Id
 
-	LEFT JOIN (
-		SELECT TOP(1) 
-        MailSentHistory.Id as MailSentHistory_Id,
-        MailSentHistory.RecordId as MailSentHistory_RecordId,
-        MailSentHistory.SentOn
-		FROM MailSentHistory
-		WHERE ModuleId = 3
-		Order By SentOn Desc
-	) AS mailHistory ON mailHistory.MailSentHistory_RecordId = EquipmentResultRecords2.Id
+    LEFT JOIN (
+		    SELECT RecordId, MAX(Id) AS MaxId
+		    FROM MailSentHistory
+		    WHERE ModuleId = 3
+		    GROUP BY RecordId
+    ) AS LastMailSentActivity ON EquipmentResultRecords2.Id = LastMailSentActivity.RecordId
+    LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
 
 	 WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 	 '

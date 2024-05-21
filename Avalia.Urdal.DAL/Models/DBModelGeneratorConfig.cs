@@ -2382,6 +2382,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SyncToOpencart { get; set; }
         public virtual bool? SyncToShopbox { get; set; }
+        public virtual int? DepartmentId { get; set; }
         public virtual string DepartmentIds { get; set; }
         public virtual int? DefaultSupplierId { get; set; }
         public virtual int? DefaultDelivertAddressId { get; set; }
