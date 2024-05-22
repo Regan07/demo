@@ -2948,6 +2948,19 @@ namespace Avalia.Urdal.API.Services
             return costPrice;
         }
 
+        public async Task GetProductsForBackOrder(List<int> supplierIds)
+        {
+            var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => 
+                                                        (x.Invoice_Id == null || x.Invoice_Id == 0) &&
+                                                        (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) &&
+                                                         x.IsSupplierOrderCreatedByBackOrder != true
+                                                    );
+            foreach (var item in orderMaterials)
+            {
+                
+            }
+        }
+
         private async Task<decimal> getCostBySupplierOrProduct(CalculateFIFOPriceModel priceModel, Product productObj)
         {
             var productSupplier = await _productSupplierManipulations.GetSingle(x => x.ProductId == priceModel.ProductId && x.SupplierId == priceModel.SupplierId);

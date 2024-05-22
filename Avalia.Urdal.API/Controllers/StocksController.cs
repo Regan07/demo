@@ -1224,6 +1224,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("back_orders")]
+        public async Task GetProductsForBackOrder([FromBody] List<int> supplierIds)
+        {
+            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0));
+        }
+
+        [HttpPost]
         [Route("get_cost_for_product_by_fifo")]
         public async Task<ActionResult<decimal>> CalculateCostPriceForFIFO(CalculateFIFOPriceModel priceModel)
         {

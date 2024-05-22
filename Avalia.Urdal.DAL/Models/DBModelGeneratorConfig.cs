@@ -2218,6 +2218,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsPackedAndStockAdjusted { get; set; }
+        public virtual bool? IsSupplierOrderCreatedByBackOrder { get; set; }
 
     }
 
@@ -2594,6 +2595,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual int? SaleOrderId { get; set; }
     }
 
     /// <summary>
