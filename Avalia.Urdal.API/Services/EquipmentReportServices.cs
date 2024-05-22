@@ -972,98 +972,118 @@ namespace Avalia.Urdal.API.Services
         private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments, bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
-            var equipmentsGroupById = equipments.GroupBy(x => x.Id);
 
-            foreach (var equipmentGroupById in equipmentsGroupById)
+            var equipmentsWithIds = equipments.Where(x => x.Id > 0);
+            var equipmentsWithNoIds = equipments.Where(x => x.Id == 0);
+
+            if (equipmentsWithIds != null && equipmentsWithIds.Count() > 0)
             {
-                var items = equipmentGroupById.ToList();
+                var equipmentsGroupById = equipments.GroupBy(x => x.Id);
 
-                var item = items.FirstOrDefault();
-                
-                var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-
-                if (existingObj == null) existingObj = new Equipment();
-
-                existingObj.Customer_Id = item.Customer_Id;
-                existingObj.Number = item.Number;
-                existingObj.Machine = item.Machine;
-                existingObj.Type_Id = item.Type_Id;
-                existingObj.Fabricate_Id = item.Fabricate_Id;
-                existingObj.Model_Id = item.Model_Id;
-                existingObj.Serial_Number = item.Serial_Number;
-                existingObj.Barcode = item.Barcode;
-                existingObj.ServiceInterval = item.ServiceInterval;
-                existingObj.IsActive = item.IsActive;
-                existingObj.AvailableForRental = item.AvailableForRental;
-                existingObj.Info = item.Info;
-                existingObj.Comment = item.Comment;
-                existingObj.FollowUp = item.FollowUp;
-                existingObj.CalculatedNextVisitDate = item.CalculatedNextVisitDate;
-                if (equipmenntAsMachine)
+                foreach (var equipmentGroupById in equipmentsGroupById)
                 {
-                    existingObj.Pnr = item.Pnr;
-                    existingObj.CategoryId = item.CategoryId;
-                    existingObj.Model_Details = item.Model_Details;
-                    existingObj.Location = item.Location;
-                    existingObj.HourMeter = item.HourMeter;
-                    existingObj.Year = item.Year;
-                    existingObj.Swl = item.Swl;
-                    existingObj.DeactivateNotification = item.DeactivateNotification;
-                }
-                else
-                {
-                    existingObj.Warrenty_Due = item.Warrenty_Due;
-                    existingObj.Install_Date = item.Install_Date;
-                    existingObj.LeakInterval = item.LeakInterval;
-                    existingObj.Unit_Placement = item.Unit_Placement;
-                    existingObj.IsServiceAgreement = item.IsServiceAgreement;
-                }
+                    var items = equipmentGroupById.ToList();
 
+                    var item = items.FirstOrDefault();
 
-                if (existingObj.Id == 0)
-                {
-                    existingObj.IsActive = true;
-                    existingObj = await _equipmentRepository.Add(existingObj);
-                }
-                else
-                {
-                    existingObj = await _equipmentRepository.Update(existingObj);
-                }
-
-                if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
-                {
-                    var newRefrigerentDetails = new List<EquipmentRefrigerantDetail>();
-                    int circleNo = 0;
-                    foreach (var equipmentRow in items)
-                    {
-                        if (item.Refrigerant_Id != null && item.Refrigerant_Id > 0)
-                        {
-                            circleNo++;
-
-                            var newRefrigerentDetail = new EquipmentRefrigerantDetail()
-                            {
-                                EquipmentId = existingObj.Id,
-                                Refrigerant_Id = equipmentRow.Refrigerant_Id,
-                                Refrigerant_Volume = equipmentRow.Refrigerant_Volume,
-                                Cooling_Performance = equipmentRow.Cooling_Performance,
-                                Heat_Performance = equipmentRow.Heat_Performance,
-                                CO2 = equipmentRow.CO2,
-                                GWP = equipmentRow.GWP,
-                                LDS = equipmentRow.LDS,
-                                HLS = equipmentRow.HLS,
-                                CircleNo = circleNo
-                            };
-
-                            newRefrigerentDetails.Add(newRefrigerentDetail);
-                        }
-                    }
-
-                    await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id);
-                    await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails);
-
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine);
                 }
             }
 
+            if (equipmentsWithNoIds != null && equipmentsWithNoIds.Count() > 0)
+            {
+                foreach (var item in equipmentsWithNoIds)
+                {
+                    var items = new List<EquipmentWithRefrigerentDetail>() { item };
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine);
+                }
+            }
+        }
+
+        private async Task constructEquipmentList(IEnumerable<Equipment> existingObjs, EquipmentWithRefrigerentDetail item, List<EquipmentWithRefrigerentDetail> items,  bool equipmenntAsMachine)
+        {
+            var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+
+            if (existingObj == null) existingObj = new Equipment();
+
+            existingObj.Customer_Id = item.Customer_Id;
+            existingObj.Number = item.Number;
+            existingObj.Machine = item.Machine;
+            existingObj.Type_Id = item.Type_Id;
+            existingObj.Fabricate_Id = item.Fabricate_Id;
+            existingObj.Model_Id = item.Model_Id;
+            existingObj.Serial_Number = item.Serial_Number;
+            existingObj.Barcode = item.Barcode;
+            existingObj.ServiceInterval = item.ServiceInterval;
+            existingObj.IsActive = item.IsActive;
+            existingObj.AvailableForRental = item.AvailableForRental;
+            existingObj.Info = item.Info;
+            existingObj.Comment = item.Comment;
+            existingObj.FollowUp = item.FollowUp;
+            existingObj.CalculatedNextVisitDate = item.CalculatedNextVisitDate;
+            if (equipmenntAsMachine)
+            {
+                existingObj.Pnr = item.Pnr;
+                existingObj.CategoryId = item.CategoryId;
+                existingObj.Model_Details = item.Model_Details;
+                existingObj.Location = item.Location;
+                existingObj.HourMeter = item.HourMeter;
+                existingObj.Year = item.Year;
+                existingObj.Swl = item.Swl;
+                existingObj.DeactivateNotification = item.DeactivateNotification;
+            }
+            else
+            {
+                existingObj.Warrenty_Due = item.Warrenty_Due;
+                existingObj.Install_Date = item.Install_Date;
+                existingObj.LeakInterval = item.LeakInterval;
+                existingObj.Unit_Placement = item.Unit_Placement;
+                existingObj.IsServiceAgreement = item.IsServiceAgreement;
+            }
+
+
+            if (existingObj.Id == 0)
+            {
+                existingObj.IsActive = true;
+                existingObj = await _equipmentRepository.Add(existingObj);
+            }
+            else
+            {
+                existingObj = await _equipmentRepository.Update(existingObj);
+            }
+
+            if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
+            {
+                var newRefrigerentDetails = new List<EquipmentRefrigerantDetail>();
+                int circleNo = 0;
+                foreach (var equipmentRow in items)
+                {
+                    if (item.Refrigerant_Id != null && item.Refrigerant_Id > 0)
+                    {
+                        circleNo++;
+
+                        var newRefrigerentDetail = new EquipmentRefrigerantDetail()
+                        {
+                            EquipmentId = existingObj.Id,
+                            Refrigerant_Id = equipmentRow.Refrigerant_Id,
+                            Refrigerant_Volume = equipmentRow.Refrigerant_Volume,
+                            Cooling_Performance = equipmentRow.Cooling_Performance,
+                            Heat_Performance = equipmentRow.Heat_Performance,
+                            CO2 = equipmentRow.CO2,
+                            GWP = equipmentRow.GWP,
+                            LDS = equipmentRow.LDS,
+                            HLS = equipmentRow.HLS,
+                            CircleNo = circleNo
+                        };
+
+                        newRefrigerentDetails.Add(newRefrigerentDetail);
+                    }
+                }
+
+                await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id);
+                await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails);
+
+            }
         }
         
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
