@@ -2905,6 +2905,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
+        public virtual bool? IsCreatedFromBackOrder { get; set; }
     }
 
     /// <summary>
