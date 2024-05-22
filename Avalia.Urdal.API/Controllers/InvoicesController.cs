@@ -422,6 +422,91 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_reserve_report")]
+        public async Task<IEnumerable<InvoiceReserveModel>> GetReserveReport(
+            ReportInvoiceReverse request)
+        {
+            return await FilterInvoiceReserveForReport(request);
+        }
+
+        [HttpPost]
+        [Route("generate_excel_reserve_report")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            ReportInvoiceReverse filter)
+        {
+            var results = await FilterInvoiceReserveForReport(filter);
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReserveReport(results));
+        }
+
+        private async Task<IEnumerable<InvoiceReserveModel>> FilterInvoiceReserveForReport(ReportInvoiceReverse request)
+        {
+            var parameters = ConstructReserveReportParameter(request);
+
+            IEnumerable<InvoiceReserveModel> invoiceReserve = await _dBProcedureRepository.GetOrderFinancialData(parameters);
+            return invoiceReserve;
+        }
+
+        private DynamicParameters ConstructReserveReportParameter(ReportInvoiceReverse request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@filterdate", request.FilterDate != null ? CommonHelper.GetSQLDateTime((DateTime)request.FilterDate) : null);
+            parameters.Add("@orderstatus_to_exclude_ids", request.OrderStatus_To_Exclude_Ids);
+            return parameters;
+        }
+
+        [HttpPost]
+        [Route("share_reserve_report")]
+        public async Task<ActionResult<bool>> ShareReserveReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            InvoiceReverseReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            string pdfFileName = "Faktura_reserve_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            string pdfTitle = $"{_configuration["SystemName"]} Faktura reserve rapport";
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await FilterInvoiceReserveForReport(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReserveReport(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+
+                var results = await FilterInvoiceReserveForReport(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReserveReport(results);
+
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Faktura reserve rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        [HttpPost]
         [Route("manually_sync_invoice_to_tripletex/{id}")]
         public async Task<ActionResult<Invoice>> ManuallySyncInvoiceToTripletex(int id)
         {
