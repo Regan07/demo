@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Services
                             smsSentTrack.DateOn = DateTime.Now;
                             smsSentTrack.To = smsView.To;
                             smsSentTrack.Body = smsView.Body;
-                            smsSentTrack.DateSent = smsView.DateSent;
+                            smsSentTrack.DateSent = DateTime.Now;
                             smsSentTrack.ScheduledAt = smsView.Schedule != null && smsView.Schedule > 0 ? CommonHelper.UnixTimeStampToDateTime(smsView.Schedule ?? 0) : null;
                             smsSentTrack.MessageId = smsView.MessageId;
                             
