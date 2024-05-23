@@ -22,6 +22,9 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2179,6 +2182,38 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return equipmentsResult;
+        }
+
+        [HttpGet]
+        [Route("temp_eq_import")]
+        public async Task<ActionResult<bool>> TempEquipmentImport(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
+            string filename)
+        {
+            string dbName = "digitool_sis_sandefjord_no";
+            IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
+                new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
+
+            await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
+
+            return true;
+
         }
     }
 }
