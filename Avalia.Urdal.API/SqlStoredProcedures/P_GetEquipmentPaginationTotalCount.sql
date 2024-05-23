@@ -101,7 +101,7 @@ BEGIN
 			Then 
 				Equipment.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
 		When sysConfig.InspectionBy = 'default_inspection'
-		Then LastInspection.[Date]  /* implement trigger as we did for order */
+		Then IIF(LastInspection.[Date] is not null, LastInspection.[Date], Equipment.CalculatedLastVisitDate)  /* implement trigger as we did for order */
 		Else (Null)
 	END AS Last_Visit,
     -- Next Visit
