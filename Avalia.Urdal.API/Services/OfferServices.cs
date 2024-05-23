@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
+        private readonly IDBRepository<Product> _productsRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
+            IDBRepository<Product> productsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
@@ -163,6 +165,8 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _costAccountsRepository = costAccountsRepository;
+
+            _productsRepository = productsRepository;
 
             _translationRepository = translationRepository;
 
@@ -429,6 +433,20 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Id = null;
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
+
+                    //set the saleaccountId
+                    var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
+                    if(productObj != null)
+                    {
+                        orderOverview.SaleAccountId = productObj.SalesAccountId;
+                        orderOverview.CostAccountId = productObj.CostAccountId;
+                    }
+                    else
+                    {
+                        orderOverview.SaleAccountId = defaultSaleAccount.Id;
+                        orderOverview.CostAccountId = defaultCostAccount.Id;
+                    }
+
 
                     if (orderOverview.IsPackage == true)
                     {
