@@ -21,6 +21,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder);
         Task<string> GetTypeOfOrderOrProduct(string value);
         Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations();
-        Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder();
+        Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(bool isMail);
     }
 }
