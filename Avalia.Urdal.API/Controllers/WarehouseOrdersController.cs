@@ -417,9 +417,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_picking_report")]
         public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
-            [FromServices] IWarehouseServices warehouseServices)
+            [FromServices] IWarehouseServices warehouseServices,
+            [FromBody] StockPickFilter filter)
         {
-            return await warehouseServices.GenerateReportToBePickedFromBackOrder(false);
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
         }
         
 

@@ -249,6 +249,12 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? NetPrice { get; set; }
     }
 
+    public class StockPickFilter
+    {
+        public List<int> SaleOrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+    }
+
     public class StockPickReport
     {
         public int SaleOrderId { get; set; }

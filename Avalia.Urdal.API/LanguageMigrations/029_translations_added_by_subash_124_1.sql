@@ -1649,3 +1649,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backO
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'createBackOrder', N'Create back order', N'Create back order', N'Create back order', N'Create back order')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'warehouseReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'warehouseReport', N'Warehouse report', N'Warehouse report', N'Warehouse report', N'Warehouse report')
+END;
