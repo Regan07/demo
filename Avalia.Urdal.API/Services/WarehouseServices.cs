@@ -1768,12 +1768,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
 
-                    foreach (var reservedItem in alreadyReservedItems)
+                    foreach (var reservedItem in alreadySentItems)
                     {
-                        var stockList = receivedOrders.Where(x => x.OrderItemId == reservedItem.SupplierOrderItemIdRef);
-                        var totalReceivedStock = stockList.Sum(x => x.ReceivedQty + x.AdjustedQty);
-
-                        totalStockToBeSubtractedFromSent += totalReceivedStock ?? 0;
+                        totalStockToBeSubtractedFromSent += reservedItem.Qty ?? 0;
                     }
 
                     orderOverviewItems = orderOverviewItems.Where(x => !alreadySentItems.Contains(x));
