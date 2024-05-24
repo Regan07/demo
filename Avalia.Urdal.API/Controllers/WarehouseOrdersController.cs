@@ -735,6 +735,7 @@ namespace Avalia.Urdal.API.Controllers
                             item.SupplierOrderId = 0;
                             item.SupplierOrderItemId = 0;
                             item.SupplierOrderItemIdRef = 0;
+                            item.IsSupplierOrderCreatedByBackOrder = false;
                             await _orderMaterialsManipulations.Update(item);
                         }
                     }

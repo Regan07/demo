@@ -1275,7 +1275,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 if (orderOverviewObj.Order_Id == item.SaleOrderId)
                                 {
-                                    orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0));
+                                    // orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0)); // since they can receive more if needed!
                                     if (item.DiscountedNOK != null)
                                     {
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
@@ -2741,7 +2741,7 @@ namespace Avalia.Urdal.API.Services
                 draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
             }
             var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+                                                                                || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
 
             var defaultWarehouse = await _productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
 
@@ -2884,7 +2884,6 @@ namespace Avalia.Urdal.API.Services
                                                         x.LocationId == priceModel.LocationId &&
                                                         (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                         && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false)
-                                                        && (x.IsSupplierOrderCreatedByBackOrder == null || x.IsSupplierOrderCreatedByBackOrder == false) // it used only for reserved! but actual stock is not taken!
                                                         );
 
                     if(productObj.BatchRequired)
@@ -2966,7 +2965,7 @@ namespace Avalia.Urdal.API.Services
                                         (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) &&
                                         (x.SupplierOrderItemIdRef == null || 
                                             (x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef == 0))    &&
-                                            x.IsSupplierOrderCreatedByBackOrder != true
+                                        x.IsSupplierOrderCreatedByBackOrder != true
                                     );
 
             if (supplierIds != null && supplierIds.Count() > 0)
@@ -3038,7 +3037,7 @@ namespace Avalia.Urdal.API.Services
 
                                 if (availableQty > 0)
                                 {
-                                    decimal toBeSuggested = (materialProduct.Qty ?? 0 - (availableQty ?? 0));
+                                    decimal toBeSuggested = (materialProduct.Qty ?? 0) - (availableQty ?? 0);
                                     if (toBeSuggested > 0)
                                     {
                                         // Suggest the remaining quantity to be added
@@ -3313,7 +3312,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Id != orderoverview_id && x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
                                                                                 && ((x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id)))
+                                                                                && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
 
                     if(warehouseReservedStockForSaleOrders != null && warehouseReservedStockForSaleOrders.Count > 0)
                     {

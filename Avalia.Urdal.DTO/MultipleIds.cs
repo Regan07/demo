@@ -28,5 +28,7 @@ namespace Avalia.Urdal.DTO
         public int OrderId { get; set; }
         public int OrderItemId { get; set; }
         public decimal? OrderedQty { get; set; }
+        public string Comments { get; set; }
+        public decimal? NetPrice { get; set; }
     }
 }

@@ -1460,7 +1460,7 @@ namespace Avalia.Urdal.API.Services
 
             var allSaleOrderIds = orderlines.Select(x => x.OrderId).Distinct().ToList();
 
-            var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => allSaleOrderIds.Contains(x.Id));
+            var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => allSaleOrderIds.Contains(x.Order_Id));
 
             var allSalesOrders = await _saleOrdersRepository.GetMultiple(x => allSaleOrderIds.Contains(x.Id));
 
@@ -1617,6 +1617,16 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             var netPrice = item.Net_Price ?? 0;
+                            if (isFromBackOrder)
+                            {
+                                var suggestedObj = orderlines.FirstOrDefault(x => x.OrderItemId == item.Id);
+                                if (suggestedObj != null)
+                                {
+                                    netPrice = suggestedObj.NetPrice ?? 0;
+                                    warehouseOrderItem.Comments = suggestedObj.Comments;
+                                }
+                                
+                            }
                             var netPriceNOK = netPrice;
 
                             var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id == item.Order_Id);

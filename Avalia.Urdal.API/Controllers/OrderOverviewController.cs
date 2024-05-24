@@ -1366,6 +1366,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
+                        supplierOrderItem.IsCreatedFromBackOrder = false;
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }
