@@ -1976,6 +1976,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
+            parameters.Add("@lastVisitFromDate", paginationRequest.LastVisitFromDate != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastVisitFromDate) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastVisitToDate", paginationRequest.LastVisitToDate != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastVisitToDate) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
             parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 

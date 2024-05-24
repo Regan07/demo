@@ -5,6 +5,8 @@
     @search varchar(255),
     @sortcolumn NVARCHAR(MAX),
     @sortOrder NVARCHAR(MAX),
+	@lastVisitFromDate varchar(50),
+	@lastVisitToDate varchar(50),
     @fromdate varchar(50),
     @tilldate varchar(50),
     @buildingid int,
@@ -269,6 +271,7 @@ BEGIN
             FROM Records
             WHERE
             ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
+			 AND ((@lastVisitFromDate = '1950-01-01 00:00:00' AND  @lastVisitToDate = '9999-01-01 00:00:00') OR (Last_Visit >= CONVERT(DATETIME, @lastVisitFromDate, 102) AND Last_Visit <= CONVERT(DATETIME, @lastVisitToDate, 102)))
             AND ((@followupFrom = '1950-01-01 00:00:00' AND @followupTo = '9999-01-01 00:00:00') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR

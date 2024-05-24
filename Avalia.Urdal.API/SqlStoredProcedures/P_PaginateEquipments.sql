@@ -5,6 +5,8 @@
     @search varchar(255),
     @sortcolumn NVARCHAR(MAX),
     @sortOrder NVARCHAR(MAX),
+	@lastVisitFromDate varchar(50),
+	@lastVisitToDate varchar(50),
     @fromdate varchar(50),
     @tilldate varchar(50),
     @buildingid int,
@@ -349,6 +351,7 @@ BEGIN
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
+            AND ((@lastVisitFromDate = ''1950-01-01 00:00:00'' AND  @lastVisitToDate = ''9999-01-01 00:00:00'') OR (Last_Visit >= CONVERT(DATETIME, @lastVisitFromDate, 102) AND Last_Visit <= CONVERT(DATETIME, @lastVisitToDate, 102)))
             AND ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
@@ -421,11 +424,13 @@ BEGIN
 	 '
 
 EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
-        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), @fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
+        N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
+        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
+		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
-        @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
-        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, @fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
+        @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
+        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
+		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
 
 EXEC sp_recompile P_PaginateEquipments

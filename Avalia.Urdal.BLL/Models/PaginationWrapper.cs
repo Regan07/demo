@@ -145,6 +145,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? Offer_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
+        public DateTime? LastVisitFromDate { get; set; }
+        public DateTime? LastVisitToDate { get; set; }
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
