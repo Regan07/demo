@@ -951,7 +951,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_pnr")]
         public async Task<ActionResult<int>> GetNextPnr()
         {
-            var nextAvailablePnr = await getPnrNumber();
+            var nextAvailablePnr = await getNextPnrNumber();
             return nextAvailablePnr;
         }
 
@@ -1072,14 +1072,14 @@ namespace Avalia.Urdal.API.Controllers
             return model;
         }
 
-        private async Task<int> getPnrNumber()
+        private async Task<int> getNextPnrNumber()
         {
             int numStarts = 1000;
 
             var allRecords = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithPnr>();
-            if (allRecords != null && allRecords.Count() > 0)
+            if (allRecords != null && allRecords.Any())
             {
-                numStarts = (int)allRecords.Max(x => x.Pnr ?? 0);
+                numStarts = allRecords.Max(x => x.Pnr ?? 0);
             }
 
             if (numStarts == 0) numStarts = 1000;
@@ -1114,6 +1114,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
+                var nextAvailablePnr = await getNextPnrNumber();
+
                 foreach (var equipmentId in equipmentIds)
                 {
                     var equipment = allEquipments.FirstOrDefault(x => x.Id == equipmentId);
@@ -1133,6 +1135,12 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             newObj.Number = nextNumber.ToString();
                             createNumber = false;
+                        }
+
+                        if (newObj.Pnr != null &&  newObj.Pnr > 0)
+                        {
+                            newObj.Pnr = nextAvailablePnr;
+                            nextAvailablePnr++;
                         }
 
                         if (!string.IsNullOrEmpty(newObj.Machine))
@@ -1488,7 +1496,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
 
                 if (equipmenntAsMachine)
                 {
