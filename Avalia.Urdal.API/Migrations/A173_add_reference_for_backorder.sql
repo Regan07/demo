@@ -10,7 +10,7 @@ GO
 
 ALTER TABLE OrderOverview
 	ADD IsSupplierOrderCreatedByBackOrder bit,
-		HasNotificationSentForPicking bit;
+		HasEnoughStock bit;
 
 GO
 

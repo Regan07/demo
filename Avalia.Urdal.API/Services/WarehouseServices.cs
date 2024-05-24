@@ -1763,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
             if (isMail)
             {
                 // take only the Products that are not sent already!
-                var alreadySentItems = orderOverviewItems.Where(x => x.HasNotificationSentForPicking == true);
+                var alreadySentItems = orderOverviewItems.Where(x => x.HasEnoughStock == true);
                 if (alreadySentItems.Any())
                 {
                     var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
@@ -1844,7 +1844,7 @@ namespace Avalia.Urdal.API.Services
                                         if (isMail)
                                         {
                                             // Update that this has been sent!
-                                            materialProduct.HasNotificationSentForPicking = true;
+                                            materialProduct.HasEnoughStock = true;
                                             await _orderOverviewManipulations.Update(materialProduct);
                                         }
                                     }
