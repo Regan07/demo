@@ -110,6 +110,13 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in inspectionChecklists)
                     {
                         EquipmentInspectionChecklistViewModel checklist = JsonConvert.DeserializeObject<EquipmentInspectionChecklistViewModel>(JsonConvert.SerializeObject(item));
+                        var inspectionObj = inspections.FirstOrDefault(x => x.Id == item.Inspection_Id);
+
+                        if (inspectionObj != null)
+                        {
+                            checklist.Inspection_ControlNumber = inspectionObj.ControlNumber;
+                        }
+
                         checklists.Add(checklist);
                     }
                 }
