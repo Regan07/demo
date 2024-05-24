@@ -2960,11 +2960,9 @@ namespace Avalia.Urdal.API.Services
                                         x.Product_Id.HasValue && x.Product_Id > 0                                   &&
                                         x.SupplierId.HasValue && x.SupplierId > 0                                   &&
                                         x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT                 &&
-                                        x.IsSupplierOrderCreatedByBackOrder != true                                 &&
                                         (x.Invoice_Id == null || x.Invoice_Id == 0)                                 &&
                                         (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) &&
-                                        (x.SupplierOrderItemIdRef == null || 
-                                            (x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef == 0))    &&
+                                        (x.SupplierOrderItemIdRef == null ||  x.SupplierOrderItemIdRef == 0)    &&
                                         x.IsSupplierOrderCreatedByBackOrder != true
                                     );
 
