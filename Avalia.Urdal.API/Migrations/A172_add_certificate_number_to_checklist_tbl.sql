@@ -1,5 +1,4 @@
-﻿﻿
-ALTER TABLE [CheckList]
+﻿ALTER TABLE [CheckList]
 	ADD 
 		CertificateNumber varchar(255)
 
