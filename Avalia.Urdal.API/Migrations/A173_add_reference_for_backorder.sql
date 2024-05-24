@@ -9,7 +9,8 @@ ALTER TABLE WarehouseOrderItem
 GO
 
 ALTER TABLE OrderOverview
-	ADD IsSupplierOrderCreatedByBackOrder bit;
+	ADD IsSupplierOrderCreatedByBackOrder bit,
+		HasNotificationSentForPicking bit;
 
 GO
 

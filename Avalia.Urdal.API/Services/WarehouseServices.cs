@@ -1737,7 +1737,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder()
+        public async Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(bool isMail)
         {
             List<StockPickReport> stockPickReports = new List<StockPickReport>();
 
@@ -1751,8 +1751,34 @@ namespace Avalia.Urdal.API.Services
             }
 
             // take entries that are not picked!
-            var orderOverviewItems = await _orderOverviewManipulations.GetMultiple(x => x.IsSupplierOrderCreatedByBackOrder == true && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+            var orderOverviewItems = await _orderOverviewManipulations.GetMultiple(x => ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                 || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
+
+            var involvedWarhouseItems = orderOverviewItems.Select(x => x.SupplierOrderItemIdRef).ToList();
+            if (involvedWarhouseItems == null) involvedWarhouseItems = new List<int?>();
+
+            var receivedOrders = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => involvedWarhouseItems.Contains(x.OrderItemId) && (x.ReceivedQty + x.AdjustedQty) > 0);
+
+            decimal totalStockToBeSubtractedFromSent = 0;
+            if (isMail)
+            {
+                // take only the Products that are not sent already!
+                var alreadySentItems = orderOverviewItems.Where(x => x.HasNotificationSentForPicking == true);
+                if (alreadySentItems.Any())
+                {
+                    var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
+
+                    foreach (var reservedItem in alreadyReservedItems)
+                    {
+                        var stockList = receivedOrders.Where(x => x.OrderItemId == reservedItem.SupplierOrderItemIdRef);
+                        var totalReceivedStock = stockList.Sum(x => x.ReceivedQty + x.AdjustedQty);
+
+                        totalStockToBeSubtractedFromSent += totalReceivedStock ?? 0;
+                    }
+
+                    orderOverviewItems = orderOverviewItems.Where(x => !alreadySentItems.Contains(x));
+                }
+            }
 
             var involvedProducts = orderOverviewItems.Select(x => x.Product_Id).Distinct().ToList();
             if (involvedProducts == null) involvedProducts = new List<int?>();
@@ -1760,26 +1786,28 @@ namespace Avalia.Urdal.API.Services
             var involvedSaleOrders = orderOverviewItems.Select(x => x.Order_Id).Distinct().ToList();
             if (involvedSaleOrders == null) involvedSaleOrders = new List<int>();
 
-            var saleOrders = await _saleOrdersRepository.GetMultiple(x => involvedSaleOrders.Contains(x.Id));
-            if (saleOrders == null) saleOrders = new List<Order>();
+            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => involvedSaleOrders.Contains(x.Id));
+            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModel>();
 
             var involvedCustomerIds = saleOrders.Select(x => x.CustomerId).Distinct().ToList();
             if (involvedCustomerIds == null) involvedCustomerIds = new List<int>();
 
-            var allCustomers = await _customerManipulations.GetMultiple(x => involvedCustomerIds.Contains(x.Id));
-            if (allCustomers == null) allCustomers = new List<Customer>();
+            var allCustomers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => involvedCustomerIds.Contains(x.Id));
+            if (allCustomers == null) allCustomers = new List<DTO_CustomerSimplifiedModel>();
 
             var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
 
+            
+
             if (orderOverviewItems != null)
             {
-                var groupByProduct = orderOverviewItems.GroupBy(x => new { x.Product_Id, x.Order_Id });
+                var groupByProduct = orderOverviewItems.OrderByDescending(x => x.SupplierOrderItemIdRef).GroupBy(x => new { x.Product_Id, x.Order_Id });
 
                 foreach (var productList in groupByProduct)
                 {
                     var qtyReserved = productList.Sum(x => x.Qty);
                     var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
-                    var qtyOnStock = availableStock.Sum(x => x.OnStock);
+                    var qtyOnStock = (availableStock.Sum(x => x.OnStock)) - totalStockToBeSubtractedFromSent;
 
                     decimal? availableQty = qtyOnStock;
                     decimal? suggestQty = qtyReserved - qtyOnStock;
@@ -1788,10 +1816,45 @@ namespace Avalia.Urdal.API.Services
                     {
                         foreach (var materialProduct in productList)
                         {
-                            if (materialProduct.Qty <= availableQty)
+                            var qtyToPicked = materialProduct.Qty;
+                            if (availableQty > 0)
                             {
-                                // suggest this to picking list!
-                                toBePickedList.Add(materialProduct);
+                                if (materialProduct.SupplierOrderItemIdRef != null && materialProduct.SupplierOrderItemIdRef > 0)
+                                {
+                                    var stockList = receivedOrders.Where(x => x.OrderItemId == materialProduct.SupplierOrderItemIdRef);
+                                    var totalReceivedStock = stockList.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                    
+                                    if (totalReceivedStock > 0)
+                                    {
+                                        // take the stock from WRO table for which we have direct connection!
+                                        qtyToPicked -= totalReceivedStock;
+                                        availableQty -= totalReceivedStock;
+                                    }
+                                    if (qtyToPicked > 0 && qtyToPicked <= availableQty)
+                                    {
+                                        // we have enough stock
+                                        availableQty -= qtyToPicked;
+                                        qtyToPicked = 0;
+                                    }
+                                    
+                                    if (qtyToPicked == 0)
+                                    {
+                                        toBePickedList.Add(materialProduct);
+
+                                        if (isMail)
+                                        {
+                                            // Update that this has been sent!
+                                            materialProduct.HasNotificationSentForPicking = true;
+                                            await _orderOverviewManipulations.Update(materialProduct);
+                                        }
+                                    }
+                                }
+                                else if (materialProduct.Qty <= availableQty)
+                                {
+                                    // it is not directly ordered from sale order!
+                                    toBePickedList.Add(materialProduct);
+                                    availableQty -= materialProduct.Qty;
+                                }
                             }
                         }
                     }

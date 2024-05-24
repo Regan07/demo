@@ -2956,7 +2956,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds)
         {
-            var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => 
+            var orderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithBackOrderModel>(x => 
                                         x.Product_Id.HasValue && x.Product_Id > 0                                   &&
                                         x.SupplierId.HasValue && x.SupplierId > 0                                   &&
                                         x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT                 &&
@@ -2979,7 +2979,7 @@ namespace Avalia.Urdal.API.Services
             var involvedSaleOrderIds = orderMaterials.Select(x => x.Order_Id).Distinct().ToList();
             if (involvedSaleOrderIds == null) involvedSaleOrderIds = new List<int>();
 
-            var saleOrderList = await _customerOrderManipulations.GetMultiple(x => involvedSaleOrderIds.Contains(x.Id));
+            var saleOrderList = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithName>(x => involvedSaleOrderIds.Contains(x.Id));
 
             var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
 
@@ -2997,11 +2997,6 @@ namespace Avalia.Urdal.API.Services
             var productUnits = await _unitManipulations.GetAll();
 
             var currencyListObj = await _currencyListRepository.GetAll();
-
-            if (supplierIds != null && supplierIds.Any())
-            {
-                getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
-            }
 
             var groupByProduct = orderMaterials.GroupBy(x => new { x.Product_Id, x.Order_Id });
 
@@ -3068,8 +3063,8 @@ namespace Avalia.Urdal.API.Services
 
         private PackageProductWithSupplierName suggestMaterialForBackOrder(
             Product productModel,
-            OrderOverview materialProduct,
-            Order saleOrderObj,
+            DTO_OrderOverviewSimplifiedModelWithBackOrderModel materialProduct,
+            DTO_OrderSimplifiedModelWithName saleOrderObj,
             IEnumerable<UnitMatrix> productUnitMatices,
             IEnumerable<ProductUnit> productUnits,
             IEnumerable<ProductSupplier> getProductSuppliers,

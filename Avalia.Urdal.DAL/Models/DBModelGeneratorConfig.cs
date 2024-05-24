@@ -2219,6 +2219,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsPackedAndStockAdjusted { get; set; }
         public virtual bool? IsSupplierOrderCreatedByBackOrder { get; set; }
+        public virtual bool? HasNotificationSentForPicking { get; set; }
 
     }
 

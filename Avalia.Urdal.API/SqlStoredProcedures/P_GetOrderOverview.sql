@@ -115,6 +115,7 @@ BEGIN
 	OrderOverview.CostAccountId,
 	OrderOverview.IsPackedAndStockAdjusted,
 	OrderOverview.IsSupplierOrderCreatedByBackOrder,
+	OrderOverview.HasNotificationSentForPicking,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
