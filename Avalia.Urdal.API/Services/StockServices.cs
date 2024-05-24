@@ -2976,8 +2976,10 @@ namespace Avalia.Urdal.API.Services
             orderMaterials = orderMaterials.OrderBy(x => x.Created_On);
 
             var involvedProducts = orderMaterials.Select(x => x.Product_Id).Distinct().ToList();
+            if (involvedProducts == null) involvedProducts = new List<int?>();
 
             var involvedSaleOrderIds = orderMaterials.Select(x => x.Order_Id).Distinct().ToList();
+            if (involvedSaleOrderIds == null) involvedSaleOrderIds = new List<int>();
 
             var saleOrderList = await _customerOrderManipulations.GetMultiple(x => involvedSaleOrderIds.Contains(x.Id));
 
@@ -2988,6 +2990,7 @@ namespace Avalia.Urdal.API.Services
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 
             var getProductSuppliers = await _productSupplierManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
+            if (getProductSuppliers == null) getProductSuppliers = new List<ProductSupplier>();
 
             var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
 
