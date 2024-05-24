@@ -114,6 +114,8 @@ BEGIN
 	OrderOverview.AddToFixedPriceRow,
 	OrderOverview.CostAccountId,
 	OrderOverview.IsPackedAndStockAdjusted,
+	OrderOverview.IsSupplierOrderCreatedByBackOrder,
+	OrderOverview.HasEnoughStock,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

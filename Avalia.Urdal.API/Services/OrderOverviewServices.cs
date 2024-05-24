@@ -25,6 +25,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using PdfSharp.Charting;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -3466,6 +3467,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
                                 newOrderOverview.IsPackedAndStockAdjusted = null;
+                                newOrderOverview.IsSupplierOrderCreatedByBackOrder = null;
                                 newOrderOverview.SupplierOrderId = null;
                                 newOrderOverview.SupplierOrderItemId = null;
                                 newOrderOverview.Supplier_InvoiceId = null;
@@ -3695,6 +3697,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.Invoice_Item_Id = null;
                         newOrderLine.IsPacked = null;
                         newOrderLine.IsPackedAndStockAdjusted = null;
+                        newOrderLine.IsSupplierOrderCreatedByBackOrder = null;
                         newOrderLine.SupplierOrderId = null;
                         newOrderLine.SupplierOrderItemId = null;
                         newOrderLine.SupplierOrderItemIdRef = null;

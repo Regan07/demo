@@ -2937,6 +2937,7 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.Invoice_Item_Id = null;
             neworderOverview.IsPacked = null;
             neworderOverview.IsPackedAndStockAdjusted = null;
+            neworderOverview.IsSupplierOrderCreatedByBackOrder = null;
             neworderOverview.SupplierOrderId = null;
             neworderOverview.SupplierOrderItemId = null;
             neworderOverview.Supplier_InvoiceId = null;
