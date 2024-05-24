@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -17,7 +18,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<WarehouseOrderItemViewModel>> GetWarehouseOrderItemsForReportByOrderId(int orderId);
         Task SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems);
         string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
-        Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds);
+        Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder);
         Task<string> GetTypeOfOrderOrProduct(string value);
         Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations();
     }

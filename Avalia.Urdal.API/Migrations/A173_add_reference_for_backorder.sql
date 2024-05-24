@@ -1,5 +1,5 @@
 ﻿ALTER TABLE WarehouseOrder
-	ADD SaleOrderId int;
+	ADD SaleOrderIds varchar(MAX);
 
 GO
 

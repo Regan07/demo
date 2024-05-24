@@ -19,6 +19,7 @@ using System.Text.Json;
 using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Microsoft.AspNetCore.Http.Metadata;
 using Avalia.Urdal.DAL.ViewModels;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2883,6 +2884,7 @@ namespace Avalia.Urdal.API.Services
                                                         x.LocationId == priceModel.LocationId &&
                                                         (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                         && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false)
+                                                        && (x.IsSupplierOrderCreatedByBackOrder == null || x.IsSupplierOrderCreatedByBackOrder == false) // it used only for reserved! but actual stock is not taken!
                                                         );
 
                     if(productObj.BatchRequired)
@@ -2953,18 +2955,34 @@ namespace Avalia.Urdal.API.Services
             return costPrice;
         }
 
-        public async Task GetProductsForBackOrder(List<int> supplierIds)
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds)
         {
             var orderMaterials = await _orderMaterialManipulations.GetMultiple(x => 
-                                                        (x.Invoice_Id == null || x.Invoice_Id == 0) &&
-                                                        (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) &&
-                                                         x.IsSupplierOrderCreatedByBackOrder != true
-                                                    );
-            var involvedProducts = orderMaterials.Select(x => x.Product_Id);
+                                        x.Product_Id.HasValue && x.Product_Id > 0                                   &&
+                                        x.SupplierId.HasValue && x.SupplierId > 0                                   &&
+                                        x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT                 &&
+                                        x.IsSupplierOrderCreatedByBackOrder != true                                 &&
+                                        (x.Invoice_Id == null || x.Invoice_Id == 0)                                 &&
+                                        (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) &&
+                                        (x.SupplierOrderItemIdRef == null || 
+                                            (x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef == 0))    &&
+                                            x.IsSupplierOrderCreatedByBackOrder != true
+                                    );
 
-            var stocks = await _receivedOrdersManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
+            if (supplierIds != null && supplierIds.Count() > 0)
+            {
+                orderMaterials = orderMaterials.Where(x => supplierIds.Contains(x.SupplierId ?? 0));
+            }
 
-            var groupByProduct = orderMaterials.GroupBy(x => new { x.Product_Id, x.Order_Id });
+            orderMaterials = orderMaterials.OrderBy(x => x.Created_On);
+
+            var involvedProducts = orderMaterials.Select(x => x.Product_Id).Distinct().ToList();
+
+            var involvedSaleOrderIds = orderMaterials.Select(x => x.Order_Id).Distinct().ToList();
+
+            var saleOrderList = await _customerOrderManipulations.GetMultiple(x => involvedSaleOrderIds.Contains(x.Id));
+
+            var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
 
             var productsList = await _productManipulations.GetMultiple(x => involvedProducts.Contains(x.Id));
 
@@ -2985,6 +3003,8 @@ namespace Avalia.Urdal.API.Services
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
+            var groupByProduct = orderMaterials.GroupBy(x => new { x.Product_Id, x.Order_Id });
+
             IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
             productUnitMatices = await _unitMatrixManipulations.GetAll();
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
@@ -2994,92 +3014,148 @@ namespace Avalia.Urdal.API.Services
                 foreach (var productList in groupByProduct)
                 {
                     var qtyReserved = productList.Sum(x => x.Qty);
-                    var availableStock = stocks.Where(x => x.ProductId == productList.Key.Product_Id);
-                    var qtyAvailable = availableStock.Sum(x => (x.ReceivedQty + x.AdjustedQty));
+                    var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
+                    var qtyOnStock = availableStock.Sum(x => x.OnStock);
 
                     var productModel = productsList.FirstOrDefault(x => x.Id == productList.Key.Product_Id);
 
-                    var suggestQty = qtyReserved - qtyAvailable;
-                    if (suggestQty > 0)
+                    var saleOrderObj = saleOrderList.FirstOrDefault(x => x.Id == productList.Key.Order_Id);
+
+                    if (productModel != null && saleOrderObj != null)
                     {
-                        // suggest this product!
-                        foreach (var product in productList)
+                        decimal? availableQty = qtyOnStock;
+                        decimal? suggestQty = qtyReserved - qtyOnStock;
+
+                        if (suggestQty > 0)
                         {
-                            var productSerialize = JsonConvert.SerializeObject(productModel);
-                            ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
-                            PackageProductWithSupplierName packageProduct = new PackageProductWithSupplierName();
-                            packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
-
-                            var productUnitMatrixes = productUnitMatices.Where(x => x.ProductId == productModel.Id);
-                            if (productUnitMatrixes != null && productUnitMatrixes.Any())
+                            foreach (var materialProduct in productList)
                             {
-                                foreach (var item in productUnitMatrixes)
+                                if (materialProduct.Qty <= availableQty)
                                 {
-                                    var matrixViewModel = _mapper.Map<UnitMatrixViewModel>(item);
-                                    var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
-                                    if (productUnitObj != null)
+                                    availableQty -= materialProduct.Qty;
+                                    continue;
+                                }
+
+                                if (availableQty > 0)
+                                {
+                                    decimal toBeSuggested = (materialProduct.Qty ?? 0 - (availableQty ?? 0));
+                                    if (toBeSuggested > 0)
                                     {
-                                        matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                                        // Suggest the remaining quantity to be added
+                                        PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                        materialItem.SuggestQty = toBeSuggested;
+                                        materialItem.Product.Available = qtyOnStock;
+                                        getProductWithMinStock.Add(materialItem);
                                     }
-                                    packageProduct.UnitMatrices.Add(matrixViewModel);
+                                    availableQty = 0; // Reset availableQty since it's been fully used
                                 }
-                            }
-
-                            var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
-                            if (unitObj != null)
-                            {
-                                productObj.MinQty = unitObj.MinQty;
-                                productObj.OrderQty = unitObj.OrderQty;
-                                productObj.UnitId = unitObj.UnitId;
-                                productObj.UnitQty = unitObj.Qty;
-                                productObj.UnitMatrixId = unitObj.Id;
-
-                            }
-
-                            var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
-                            if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
-                            {
-                                productObj.ProductWorkflow_Is_Generate_Win = true;
-                            }
-                            else
-                            {
-                                productObj.ProductWorkflow_Is_Generate_Win = false;
-                            }
-                            packageProduct.Product = productObj;
-                            packageProduct.OnCustomerOrder = 0;
-                            packageProduct.Product.Available = 0;
-
-                            var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == productModel.Id);
-                            if (getSupplier != null)
-                            {
-                                packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
-                                packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
-                                packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
-                                var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
-                                if (getSupplierCurrency != null)
+                                else
                                 {
-                                    packageProduct.SupplierCurrency = getSupplierCurrency.Name;
-                                }
-                                packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
-
-                                packageProduct.SupplierId = getSupplier.SupplierId;
-                                var supplierObj = allCustomers.FirstOrDefault(x => x.Id == getSupplier.SupplierId);
-                                if (supplierObj != null)
-                                {
-                                    packageProduct.SupplierName = supplierObj.Name;
+                                    // Suggest the whole quantity of the material product
+                                    PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                    materialItem.SuggestQty = materialProduct.Qty ?? 0;
+                                    materialItem.Product.Available = qtyOnStock;
+                                    getProductWithMinStock.Add(materialItem);
                                 }
                             }
-                            else
-                            {
-                                packageProduct.SupplierName = "No supplier";
-                            }
-
-
-                            getProductWithMinStock.Add(packageProduct);
                         }
                     }
                 }
             }
+
+            return getProductWithMinStock.Where(x => x.SupplierId > 0).OrderBy(x => x.SupplierId).ThenBy(x => x.Product.Number).ThenBy(x => x.SaleOrderNumber).ToList();
+        }
+
+        private PackageProductWithSupplierName suggestMaterialForBackOrder(
+            Product productModel,
+            OrderOverview materialProduct,
+            Order saleOrderObj,
+            IEnumerable<UnitMatrix> productUnitMatices,
+            IEnumerable<ProductUnit> productUnits,
+            IEnumerable<ProductSupplier> getProductSuppliers,
+            IEnumerable<ProductWorkFlow> allWorkflows,
+            IEnumerable<CurrencyList> currencyListObj,
+            IEnumerable<DTO_CustomerSimplifiedModel> allCustomers)
+        {
+            PackageProductWithSupplierName packageProduct = new PackageProductWithSupplierName();
+            var productSerialize = JsonConvert.SerializeObject(productModel);
+            ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
+            packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
+
+            var productUnitMatrixes = productUnitMatices.Where(x => x.ProductId == productModel.Id);
+            if (productUnitMatrixes != null && productUnitMatrixes.Any())
+            {
+                foreach (var item in productUnitMatrixes)
+                {
+                    var matrixViewModel = _mapper.Map<UnitMatrixViewModel>(item);
+                    var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
+                    if (productUnitObj != null)
+                    {
+                        matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                    }
+                    packageProduct.UnitMatrices.Add(matrixViewModel);
+                }
+            }
+
+            var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.UnitId == materialProduct.Unit_Id);
+            if (unitObj != null)
+            {
+                productObj.MinQty = unitObj.MinQty;
+                productObj.OrderQty = unitObj.OrderQty;
+                productObj.UnitId = unitObj.UnitId;
+                productObj.UnitQty = unitObj.Qty;
+                productObj.UnitMatrixId = unitObj.Id;
+
+            }
+
+            var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+            if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
+            {
+                productObj.ProductWorkflow_Is_Generate_Win = true;
+            }
+            else
+            {
+                productObj.ProductWorkflow_Is_Generate_Win = false;
+            }
+
+            packageProduct.Product = productObj;
+            packageProduct.OnCustomerOrder = 0;
+            packageProduct.Product.Available = 0;
+
+            packageProduct.SuggestQty = 0;
+            packageProduct.SaleOrderId = materialProduct.Order_Id;
+            packageProduct.SaleOrderItemId = materialProduct.Id;
+            packageProduct.SaleOrderQty = materialProduct.Qty ?? 0;
+            packageProduct.SaleOrderNumber = saleOrderObj.Number;
+            packageProduct.Product.CostPrice = materialProduct.Net_Price;
+
+            var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == saleOrderObj.InvoiceCurrencyId);
+            if (getSupplierCurrency != null)
+            {
+                packageProduct.SupplierCurrency = getSupplierCurrency.Name;
+            }
+            packageProduct.SupplierCurrencyId = saleOrderObj.InvoiceCurrencyId;
+
+            var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == productModel.Id && x.SupplierId == materialProduct.SupplierId);
+            if (getSupplier != null)
+            {
+                packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
+                packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
+
+                packageProduct.SupplierId = materialProduct.SupplierId ?? 0;
+                var supplierObj = allCustomers.FirstOrDefault(x => x.Id == materialProduct.SupplierId);
+                if (supplierObj != null)
+                {
+                    packageProduct.SupplierName = supplierObj.Name;
+                }
+            }
+            else
+            {
+                packageProduct.SupplierName = "No supplier";
+            }
+
+            return packageProduct;
         }
 
         private async Task<decimal> getCostBySupplierOrProduct(CalculateFIFOPriceModel priceModel, Product productObj)

@@ -1224,10 +1224,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("back_orders")]
-        public async Task GetProductsForBackOrder([FromBody] List<int> supplierIds)
+        [Route("get_products_for_back_order")]
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder([FromBody] List<int> supplierIds)
         {
-            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0));
+            return await _stockServices.GetProductsForBackOrder(supplierIds);
         }
 
         [HttpPost]
