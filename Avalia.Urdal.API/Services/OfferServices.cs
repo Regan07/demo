@@ -443,8 +443,14 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        orderOverview.SaleAccountId = defaultSaleAccount.Id;
-                        orderOverview.CostAccountId = defaultCostAccount.Id;
+                        if(defaultSaleAccount != null)
+                        {
+                            orderOverview.SaleAccountId = defaultSaleAccount.Id;
+                        }
+                        if(defaultCostAccount != null)
+                        {
+                            orderOverview.CostAccountId = defaultCostAccount.Id;
+                        }
                     }
 
 
