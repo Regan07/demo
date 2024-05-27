@@ -581,6 +581,9 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             item.KickBack = 0;
                         }
+
+                        item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
                         var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
@@ -601,6 +604,8 @@ namespace Avalia.Urdal.API.Controllers
                         //{
                         //    item.Base_Price = item.Net_Price;
                         //}
+
+                        item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);

@@ -117,6 +117,9 @@ namespace Avalia.Urdal.BLL.Models
         public bool? AllowCustomizedChecklistDownloadName { get; set; }
         public string CustomizedChecklistDownloadName { get; set; }
         public bool IsManualSave { get; set; }
+
+        // 
+        public string Inspection_ControlNumber { get; set; }
     }
 
 
