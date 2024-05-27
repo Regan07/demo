@@ -212,8 +212,11 @@ namespace Avalia.Urdal.API.Controllers
             //add notification
             if (obj.AssignedTo != null && obj.AssignedTo > 0)
             {
-                await addNotification($"You are assigned to task '{obj.Title}'", obj.Id, obj.AssignedTo ?? 0);
-                await sendNotificationMail(newObj, obj.AssignedTo ?? 0, "task_created_new");
+                if (obj.SendNotificationAtCreation == true)
+                {
+                    await addNotification($"You are assigned to task '{obj.Title}'", obj.Id, obj.AssignedTo ?? 0);
+                    await sendNotificationMail(newObj, obj.AssignedTo ?? 0, "task_created_new");
+                }
 
                 var dbName = _authServices.GetDbName();
                 await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
