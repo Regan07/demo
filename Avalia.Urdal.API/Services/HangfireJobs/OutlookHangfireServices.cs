@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var orderObj = await orderRepository.GetById(refObj.RecordId);
                     if (orderObj != null)
                     {
