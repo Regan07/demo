@@ -69,6 +69,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string MachineServiceRadioStatus { get; set; }
         public bool? AllowCustomizedChecklistDownloadName { get; set; }
         public string CustomizedChecklistDownloadName { get; set; }
+        public bool? ShowCompleteActionOnInspection { get; set; }
 
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }
