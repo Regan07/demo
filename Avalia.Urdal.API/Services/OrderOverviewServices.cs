@@ -2041,11 +2041,17 @@ namespace Avalia.Urdal.API.Services
 
         public decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview)
         {
-            decimal costPrice = orderOverview.Net_Price ?? 0;
             if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
             {
-                decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
-                orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
+                decimal? costPrice = orderOverview.Net_Price;
+                decimal basePrice = orderOverview.Base_Price ?? 0;
+                decimal grossMargin = 0; // Default value if costPrice is zero or null
+
+                if (costPrice.HasValue && costPrice.Value != 0)
+                {
+                    grossMargin = ((basePrice - costPrice.Value) / costPrice.Value) * 100;
+                }
+                orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
             }
 
             return orderOverview.CostEarning_Percentage;
