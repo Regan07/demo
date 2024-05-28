@@ -578,7 +578,6 @@ namespace Avalia.Urdal.API.Services
 
                         bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
 
-
                         if (canDoThePricesUpdateNow)
                         {
                             // have to make sure this was the recent date
@@ -591,7 +590,6 @@ namespace Avalia.Urdal.API.Services
                                     canDoThePricesUpdateNow = false;
                                 }
                             }
-
                         }
 
                         if (canDoThePricesUpdateNow)
@@ -612,16 +610,14 @@ namespace Avalia.Urdal.API.Services
                                     decimal salesPrice = product.CostPrice ?? 0;
                                     
                                     // calculate the sales_price based on updated gross margin
-                                    if (product.GrosMargin > 0)
+                                    if (product.GrosMargin != null && product.GrosMargin > 0)
                                     {
                                         salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
                                     }
 
-                                    product.SalesPrice = salesPrice;
-                                    // calculate the sales_price_including_vat based on updated gross margin
                                     var vatValue = product.VATId;
-                                    decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
-                                    product.SalesPriceIncVat = salesPriceIncVat;
+                                    product.SalesPrice = salesPrice;
+                                    product.SalesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                                     var newObj = await _productRepository.Update(product);
 
                                     // add the logics to update package as well
