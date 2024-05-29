@@ -2076,7 +2076,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
-            decimal qty = orderOverview.Qty ?? 0;
+
+            decimal qty = orderOverview.To_Invoice ?? 0;//to calculate the sum, must consider the to_invoice qty
             decimal vat = orderOverview.Vat ?? 0;
             if (vat != 0)
             {
