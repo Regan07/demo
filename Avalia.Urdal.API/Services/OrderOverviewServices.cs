@@ -1502,12 +1502,15 @@ namespace Avalia.Urdal.API.Services
 
             int userId = _authServices != null ? _authServices.GetUserId() : -1;
             var userObj = await _usersRepository.GetById(userId);
-            if (userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
+            if (userObj != null)
             {
                 var userDepartments = new List<int>();
                 try
                 {
-                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    if (!string.IsNullOrEmpty(userObj.DepartmentIds))
+                    {
+                        userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    }
                 }
                 catch
                 {

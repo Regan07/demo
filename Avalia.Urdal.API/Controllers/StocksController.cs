@@ -670,7 +670,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             int product_id)
         {
-            var productDefaultLocations = await productWarehouseLocationRepo.GetMultiple(x => x.Id == product_id);
+            var productDefaultLocations = await productWarehouseLocationRepo.GetMultiple(x => x.ProductId == product_id);
 
             var allWarehouses = await warehouseRepo.GetAll();
             var allWarehouseLocations = await warehouseLocationRepo.GetAll();
