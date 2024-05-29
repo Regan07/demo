@@ -980,7 +980,7 @@ namespace Avalia.Urdal.API.Services
             if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
                     && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
             {
-                var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                 if (defaultWarehouseAndLocation != null)
                 {
                     orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -1466,7 +1466,7 @@ namespace Avalia.Urdal.API.Services
                             orderProduct = await getProductEarningAndDiscount(orderProduct);
                         }
 
-                        var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
                         {
                             orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -1483,7 +1483,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<ProductWarehouseLocation> getProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
+        public async Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
         {
             ProductWarehouseLocation result = null;
 
@@ -2339,7 +2339,7 @@ namespace Avalia.Urdal.API.Services
 
             var productWarehouseLocation = await _productWarehouseLocationRepository.GetMultiple(x => x.ProductId == orderProduct.ProductId);
 
-            var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(productWarehouseLocation, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+            var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(productWarehouseLocation, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
             if (defaultWarehouseAndLocation != null)
             {
                 orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -3272,7 +3272,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Comments = equipmentProduct.Comments;
 
 
-                        var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
                         {
                             orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
