@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Services
         {
             // return false;
             var isUserDeleted = false;
-            if (contactObj == null) return isUserDeleted;
+            if (contactObj == null || string.IsNullOrEmpty(contactObj.Email)) return isUserDeleted;
             var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
             if (customerPortalUser != null)
             {
