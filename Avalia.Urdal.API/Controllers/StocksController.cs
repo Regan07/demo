@@ -662,6 +662,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_product_default_warehouse_location")]
+        public async Task<ActionResult<ProductWarehouseLocation>> GetProductDefaultWarehouseLocation(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepo,
+            [FromServices] IDBRepository<Warehouse> warehouseRepo,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
+            int product_id)
+        {
+            var productDefaultLocations = await productWarehouseLocationRepo.GetMultiple(x => x.Id == product_id);
+
+            var allWarehouses = await warehouseRepo.GetAll();
+            var allWarehouseLocations = await warehouseLocationRepo.GetAll();
+
+            return await orderOverviewServices.GetProductDefaultWarehouseAndLocation(productDefaultLocations, allWarehouses, allWarehouseLocations, product_id);
+        }
+
+
+        [HttpGet]
         [Route("get_product_stock_count")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
         {
