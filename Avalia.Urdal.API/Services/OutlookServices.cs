@@ -1047,7 +1047,7 @@ namespace Avalia.Urdal.API.Services
                 DateTime endDate = appointment.EndDate.Value;
 
                 var startAt = appointment.IsAllDayEvent == true ? "00:00" : (string.IsNullOrEmpty(appointment.StartAt) ? "00:00" : appointment.StartAt);
-                var endAt = appointment.IsAllDayEvent == true ? "23:59" : (string.IsNullOrEmpty(appointment.EndAt) ? "23:59" : appointment.EndAt);
+                var endAt = appointment.IsAllDayEvent == true ? "00:00" : (string.IsNullOrEmpty(appointment.EndAt) ? "23:59" : appointment.EndAt);
 
                 startDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(startDate, "yyyy-MM-dd")}T{startAt}:00", dateFormat);
                 endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{endAt}:00", dateFormat);
