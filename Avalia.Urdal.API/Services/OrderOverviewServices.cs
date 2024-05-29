@@ -2720,6 +2720,8 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Modified_On = DateTime.Now;
                                 orderOverview.Modified_By = hour.User_Id;
                                 orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+
+                                orderOverview = DoAllSummingForOrderOverview(orderOverview);
                                 await _orderOverviewRepository.Update(orderOverview);
                             }
                         }
