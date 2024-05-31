@@ -1624,3 +1624,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'offerTemplateShowIncVat', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderInformation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderInformation', N'Order information', N'Order information', N'Order information', N'Order information')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderName', N'Order name', N'Order name', N'Order name', N'Order name')
+END;
