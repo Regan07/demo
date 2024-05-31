@@ -1625,7 +1625,19 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'offerTemplateShowIncVat', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT')
 END;
 
+<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_131.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'missingWarehouseLocAndBatchOnMaterials')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'missingWarehouseLocAndBatchOnMaterials', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!')
 END;
+========
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderInformation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderInformation', N'Order information', N'Order information', N'Order information', N'Order information')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderName', N'Order name', N'Order name', N'Order name', N'Order name')
+END;
+>>>>>>>> feature/22469_termo_team_invoice_template:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_132.sql

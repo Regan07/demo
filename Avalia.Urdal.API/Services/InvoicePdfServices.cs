@@ -2162,18 +2162,20 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.machineName + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel != null ? payload.InvoiceEquipmentModel.MachineNames : "" + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNames + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.machineNumber + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel != null ? payload.InvoiceEquipmentModel.MachineNumbers : "" + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
+                            </div>
+                          </div>
+                          <div class='row'>
                               <div class='col-xs-12 ps-5'>
                                 " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                               </div>
-                           </div>
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
