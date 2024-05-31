@@ -1051,7 +1051,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "assignmentAddress", SectionKey = "order", Key = "assignmentAddress" });
             translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminder", SectionKey = "invoicePdf", Key = "paymentReminder" });
             translations.Add(new InvoiceReportTranslatons() { Property = "paymentReminderMessage", SectionKey = "invoicePdf", Key = "paymentReminderMessage" });
-            translations.Add(new InvoiceReportTranslatons() { Property = "orderInfomation", SectionKey = "invoiceReport", Key = "orderInformation" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "orderInformation", SectionKey = "invoiceReport", Key = "orderInformation" });
             translations.Add(new InvoiceReportTranslatons() { Property = "orderName", SectionKey = "invoiceReport", Key = "orderName" });
 
             dynamic expando = new ExpandoObject();
