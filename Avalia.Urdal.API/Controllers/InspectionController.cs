@@ -257,6 +257,12 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }*/
 
+                    var statusNotCompletedChecklists = inspectionChecklists.Any(x => x.Is_Approved == false);
+                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists)
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+
                     existingObj.Status = inspectionStatus;
 
                     if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
