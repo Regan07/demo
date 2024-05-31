@@ -2076,7 +2076,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
-            decimal qty = orderOverview.Qty ?? 0;
+
+            decimal qty = orderOverview.To_Invoice ?? 0;//to calculate the sum, must consider the to_invoice qty
             decimal vat = orderOverview.Vat ?? 0;
             if (vat != 0)
             {
@@ -2719,6 +2720,8 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Modified_On = DateTime.Now;
                                 orderOverview.Modified_By = hour.User_Id;
                                 orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+
+                                orderOverview = DoAllSummingForOrderOverview(orderOverview);
                                 await _orderOverviewRepository.Update(orderOverview);
                             }
                         }
