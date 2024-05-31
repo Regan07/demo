@@ -39,6 +39,7 @@ BEGIN
 			AND (@customerIds = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customerIds))))
 			AND (OrderRentalEquipment.RentStart >= @rentFrom OR @rentFrom IS NULL)
 			AND (OrderRentalEquipment.RentEnd <= @rentTill OR (OrderRentalEquipment.RentEnd is NULL AND OrderRentalEquipment.RentStart <= @rentTill) OR @rentTill IS NULL)
+			ORDER BY OrderRentalEquipment.RentStart
 
 
 EXEC sp_recompile P_GetOrderRentalEquipmentReport
