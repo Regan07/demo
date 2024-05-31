@@ -2124,7 +2124,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                             <div class='col-xs-6 ps-5'>
-                              <table class='table table-borderless table-sm table-border'>
+                              <table class='table table-borderless table-sm table-border mb-3'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th colspan='2' class='text-center'>" + translation.billingInformation + @"</th>
@@ -2146,6 +2146,27 @@ namespace Avalia.Urdal.API.Services
                                   <tr class='" + (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "") + @"'>
                                     <td class='fw-bold'>" + translation.kid + @"</td>
                                     <td class='text-right'>" + payload.KidNumber + @"</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                              <table class='table table-borderless table-sm table-border mb-3'>
+                                <thead class='table-custom-grey1'>
+                                  <tr>
+                                    <th colspan='2' class='text-center'>" + translation.orderInformation + @"</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.orderName + @"</td>
+                                    <td class='text-right'>" + payload.Order_Name + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.machineName + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNames + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.machineNumber + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
