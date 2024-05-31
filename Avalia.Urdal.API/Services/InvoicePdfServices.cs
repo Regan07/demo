@@ -2157,8 +2157,6 @@ namespace Avalia.Urdal.API.Services
                                 </thead>
                                 <tbody>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.orderName + @"</td>
-                                    <td class='text-right'>" + payload.Order_Name + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.machineName + @"</td>
