@@ -2162,11 +2162,11 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.machineName + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNames + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel != null ? payload.InvoiceEquipmentModel.MachineNames : "" + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.machineNumber + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</td>
+                                    <td class='text-right'>" + payload.InvoiceEquipmentModel != null ? payload.InvoiceEquipmentModel.MachineNumbers : "" + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
