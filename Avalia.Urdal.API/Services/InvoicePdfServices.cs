@@ -2124,7 +2124,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                             <div class='col-xs-6 ps-5'>
-                              <table class='table table-borderless table-sm table-border mb-3'>
+                              <table class='table table-borderless table-sm table-border'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th colspan='2' class='text-center'>" + translation.billingInformation + @"</th>
@@ -2149,28 +2149,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              <table class='table table-borderless table-sm table-border mb-3'>
-                                <thead class='table-custom-grey1'>
-                                  <tr>
-                                    <th colspan='2' class='text-center'>" + translation.orderInformation + @"</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  <tr>
-                                  </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + translation.machineName + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNames + @"</td>
-                                  </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + translation.machineNumber + @"</td>
-                                    <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
-                            <div class='col-xs-12 ps-5'>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
