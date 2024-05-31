@@ -2170,8 +2170,10 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
-                            </div>
+                              <div class='col-xs-12 ps-5'>
+                                " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              </div>
+                           </div>
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
