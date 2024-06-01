@@ -312,17 +312,17 @@ namespace Avalia.Urdal.API.Services
         {
 
             var allSaleAccounts = await _saleAccountsRepository.GetAll();
-            var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-            if (defaultSaleAccount == null)
-            {
-                defaultSaleAccount = allSaleAccounts.FirstOrDefault();
-            }
+            //var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+            //if (defaultSaleAccount == null)
+            //{
+            //    defaultSaleAccount = allSaleAccounts.FirstOrDefault();
+            //}
             var allCostAccounts = await _costAccountsRepository.GetAll();
-            var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-            if (defaultCostAccount == null)
-            {
-                defaultCostAccount = allCostAccounts.FirstOrDefault();
-            }
+            //var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+            //if (defaultCostAccount == null)
+            //{
+            //    defaultCostAccount = allCostAccounts.FirstOrDefault();
+            //}
 
             var allProductTaxes = await _productTaxRepository.GetAll();
 
@@ -347,31 +347,18 @@ namespace Avalia.Urdal.API.Services
             dynamicParameters.Add("@invoice_id", invoice.Id);
 
             var invoiceItems = await _dBProcedureRepository.GetInvoiceItemsForERPSync(dynamicParameters);
-            foreach (var item in invoiceItems)
-            {
-                if ((item.SaleAccountNumber == null || item.SaleAccountNumber == 0))
-                {
-                    if (defaultSaleAccount != null)
-                    {
-                        item.SaleAccountNumber = defaultSaleAccount.AccountNumber;
-                    }
-                    else
-                    {
-                        throw new Exception("Cannot proceed. No default Konto found to be set!");
-                    }
-                }
-                if (item.CostAccountNumber == null || item.CostAccountNumber == 0)
-                {
-                    if (defaultCostAccount != null)
-                    {
-                        item.CostAccountNumber = defaultCostAccount.AccountNumber;
-                    }
-                    else
-                    {
-                        throw new Exception("Cannot proceed. No default Cost Account found to be set!");
-                    }
-                }
-            }
+            //as Kent said, we dont need this now - 1.6.2024
+            //foreach (var item in invoiceItems)
+            //{
+            //    if (item.SaleAccountNumber == null || item.SaleAccountNumber == 0)
+            //    {
+            //        throw new Exception("Cannot proceed. Invoice line found without konto set!");
+            //    }
+            //    if (item.CostAccountNumber == null || item.CostAccountNumber == 0)
+            //    {
+            //        throw new Exception("Cannot proceed.Invoice line found without Cost Account set!");
+            //    }
+            //}
 
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
@@ -387,7 +374,7 @@ namespace Avalia.Urdal.API.Services
 
 
             var orderEquipments = new List<EquipmentData>();
-           // var invoiceEquipmentsList = new InvoiceEquipmentModel();
+            // var invoiceEquipmentsList = new InvoiceEquipmentModel();
             var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id);
             IEnumerable<Equipment> allEquipments = null;
             if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
@@ -441,7 +428,7 @@ namespace Avalia.Urdal.API.Services
 
             var projectLeadName = invoice.OurReferenceName;
 
-            if(!string.IsNullOrEmpty(projectLeadName) && !string.IsNullOrWhiteSpace(projectLeadName)) 
+            if (!string.IsNullOrEmpty(projectLeadName) && !string.IsNullOrWhiteSpace(projectLeadName))
             {
                 description = $"Project lead: {projectLeadName}. {description}";
             }
@@ -518,7 +505,7 @@ namespace Avalia.Urdal.API.Services
             }
             //lines by saleaccounts
             {
-                var groupedBySaleAccountList = invoiceItems.GroupBy(x => x.SaleAccountNumber);
+                var groupedBySaleAccountList = invoiceItems.Where(x => x.SaleAccountNumber != null && x.SaleAccountNumber != 0).GroupBy(x => x.SaleAccountNumber);
                 foreach (var item in groupedBySaleAccountList)
                 {
                     int saleAccountNumber = item.Key ?? 3000;
@@ -600,10 +587,10 @@ namespace Avalia.Urdal.API.Services
 
             // lines by costaccount
             {
-                var groupedByCostAccountList = invoiceItems.GroupBy(x => x.CostAccountNumber);
+                var groupedByCostAccountList = invoiceItems.Where(x => x.CostAccountNumber != null && x.CostAccountNumber != 0).GroupBy(x => x.CostAccountNumber);
                 foreach (var item in groupedByCostAccountList)
                 {
-                    int costAccountNumber = item.Key ?? 4000;
+                    int costAccountNumber = (int)item.Key;
                     //find the taxcode
                     int creditVatCode = 0;
                     var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
@@ -686,7 +673,7 @@ namespace Avalia.Urdal.API.Services
                 var groupedByCostAccountList = invoiceItems.Where(x => x.WarehouseCostAccountNumber != null && x.WarehouseCostAccountNumber != 0).GroupBy(x => x.WarehouseCostAccountNumber);
                 foreach (var item in groupedByCostAccountList)
                 {
-                    int costAccountNumber = item.Key ?? 4000;
+                    int costAccountNumber = (int)item.Key;
                     //find the taxcode
                     int creditVatCode = 0;
                     var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
