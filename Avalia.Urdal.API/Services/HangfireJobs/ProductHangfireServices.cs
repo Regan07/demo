@@ -563,7 +563,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     int costAccount2Number = 0;
                     if (products[i].CostAccount2Id != null && products[i].CostAccount2Id > 0)
                     {
-                        costAccountNumber = (allCostAccounts.FirstOrDefault(x => x.Id == products[i].CostAccount2Id)?.AccountNumber) ?? 0;
+                        costAccount2Number = (allCostAccounts.FirstOrDefault(x => x.Id == products[i].CostAccount2Id)?.AccountNumber) ?? 0;
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = costAccount2Number > 0 ? costAccount2Number : string.Empty;
                     columnIndex++;
