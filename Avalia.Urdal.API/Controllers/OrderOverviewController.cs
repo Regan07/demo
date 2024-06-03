@@ -369,8 +369,8 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        [Route("get_vat_for_new_orderproduct/{order_id}/{product_id}")]
-        public async Task<ActionResult<decimal>> GetVatValueForNewOrderProduct(
+        [Route("get_vat_and_saletype_for_new_orderproduct/{order_id}/{product_id}")]
+        public async Task<ActionResult<VatAndCustomerSaleType>> GetVatValueForNewOrderProduct(
             [FromServices] IDBRepository<Product> productRepository,
             [FromServices] IDBRepository<ProductTax> productTaxRepository,
             [FromServices] IDBRepository<Customer > _customersRepository,
@@ -420,7 +420,15 @@ namespace Avalia.Urdal.API.Controllers
                    vat = customerSaleTypeObj.DefaultVatValue ?? 0;
                 }
             }
-            return vat;
+
+            if(customerSaleTypeObj == null)
+            {
+                customerSaleTypeObj = new CustomerSaleType();
+            }
+            VatAndCustomerSaleType vatAndCustomerSaleType = new VatAndCustomerSaleType();
+            vatAndCustomerSaleType.Vat = vat;
+            vatAndCustomerSaleType.CustomerSaleType = customerSaleTypeObj;
+            return vatAndCustomerSaleType;
         }
 
         [HttpPost]
