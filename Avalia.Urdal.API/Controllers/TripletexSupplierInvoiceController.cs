@@ -370,11 +370,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_supplier_invoice_by_supplier_order/{order_id}")]
-        public async Task<IEnumerable<SupplierInvoiceAndOrder>> GetSupplierInvoiceByOrder(
+        public async Task<IEnumerable<TripletexSupplierInvoice>> GetSupplierInvoiceByOrder(
             [FromServices] IDBRepository<SupplierInvoiceAndOrder> supplierInvoiceAndOrderRepository,
             int order_id)
         {
-            return await supplierInvoiceAndOrderRepository.GetMultiple(x => x.SupplierOrderId == order_id);
+            var supplierInvoiceAndOrders = await supplierInvoiceAndOrderRepository.GetMultiple(x => x.SupplierOrderId == order_id);
+            if(supplierInvoiceAndOrders != null && supplierInvoiceAndOrders.Any())
+            {
+                var supplierInvoiceIds = supplierInvoiceAndOrders.Select(x => x.SupplierInvoiceId).ToList();
+                var supplierInvoices = await _commonManipulations.GetMultiple(x => supplierInvoiceIds.Contains(x.Id));
+                return supplierInvoices;
+            }
+            return null;
         }
     }
 }

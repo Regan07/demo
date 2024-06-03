@@ -2605,6 +2605,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual decimal? CurrencyExchangeRate { get; set; }
     }
 
     /// <summary>
@@ -3065,6 +3066,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccountCode { get; set; }
 
         public virtual DateTime? SyncedOn { get; set; }
+        public virtual decimal? AmountInCurrency { get; set; }
+        public virtual string CurrencyCode { get; set; }
     }
 
     /// <summary>
