@@ -368,5 +368,13 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("get_supplier_invoice_by_supplier_order/{order_id}")]
+        public async Task<IEnumerable<SupplierInvoiceAndOrder>> GetSupplierInvoiceByOrder(
+            [FromServices] IDBRepository<SupplierInvoiceAndOrder> supplierInvoiceAndOrderRepository,
+            int order_id)
+        {
+            return await supplierInvoiceAndOrderRepository.GetMultiple(x => x.SupplierOrderId == order_id);
+        }
     }
 }

@@ -7444,4 +7444,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the SupplierInvoiceAndOrder table.
+    /// </summary>
+    [Table("SupplierInvoiceAndOrder", Schema = "dbo")]
+    public partial class SupplierInvoiceAndOrder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual int SupplierOrderId { get; set; }
+    }
 }
