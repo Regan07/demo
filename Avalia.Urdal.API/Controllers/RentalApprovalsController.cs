@@ -90,6 +90,11 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var productModel = allProducts.FirstOrDefault(x => x.Id == orderMaterial.Product_Id);
 
+                                if (orderMaterial.WarehouseId == null || orderMaterial.LocationId  == null || orderMaterial.WarehouseId == 0 || orderMaterial.LocationId == 0)
+                                {
+                                    throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of Warehouse/Location on OrderOverview!");
+                                }
+
                                 if (productModel?.BatchRequired == true && string.IsNullOrEmpty(orderMaterial.BatchNumber))
                                 {
                                     throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of batches on OrderOverview!");
