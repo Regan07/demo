@@ -2684,3 +2684,37 @@ BEGIN
 END;
 
 -------------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'keepNotificationAtCreationEnabledByDefault')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'keepNotificationAtCreationEnabledByDefault', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'keepNotificationAtDeadlineEnabledByDefault')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'keepNotificationAtDeadlineEnabledByDefault', N'Keep "Notification at deadline" enabled by default', N'Keep "Notification at deadline" enabled by default', N'Keep "Notification at deadline" enabled by default', N'Keep "Notification at deadline" enabled by default')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'taskConfigurartion')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'taskConfigurartion', N'Task configurartion', N'Task configurartion', N'Task configurartion', N'Task configurartion')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'notificationAtCreation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'notificationAtCreation', N'Notification at creation', N'Notification at creation', N'Notification at creation', N'Notification at creation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'notificationAtDeadline')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'notificationAtDeadline', N'Notification at deadline', N'Notification at deadline', N'Notification at deadline', N'Notification at deadline')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'event' AND [Key] = 'orderEventDeletedFromOutlookWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'event', N'orderEventDeletedFromOutlookWarning', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar')
+END;
+
+----------------------------
+

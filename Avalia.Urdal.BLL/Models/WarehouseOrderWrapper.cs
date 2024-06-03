@@ -240,4 +240,36 @@ namespace Avalia.Urdal.BLL.Models
         public bool CreateAndSendMail { get; set; }
     }
 
+    public class OverviewBackOrder
+    {
+        public int OrderId { get; set; }
+        public int OrderItemId { get; set; }
+        public decimal? OrderedQty { get; set; }
+        public string Comments { get; set; }
+        public decimal? NetPrice { get; set; }
+    }
+
+    public class StockPickFilter
+    {
+        public List<int> SaleOrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+    }
+
+    public class StockPickReport
+    {
+        public int SaleOrderId { get; set; }
+        public int SaleOrderNumber { get; set; }
+        public string SaleOrderCustomerName { get; set; }
+        public List<StockPickReportProduct> Products { get; set; }
+    }
+
+    public class StockPickReportProduct
+    {
+        public int ProductId { get; set;}
+        public int OrderItemId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public decimal? Qty { get; set; }
+    }
+
 }

@@ -30,6 +30,7 @@ namespace Avalia.Urdal.BLL.Models
     public class AuthUserInfoModel
     {
         public CommonSetting CommonSetting { get; set; }
+        public TaskModuleSetting TaskModuleSetting { get; set; }
         public SystemConfigViewModel SystemConfiguration { get; set; }
         public IEnumerable<string> Integrations { get; set; }
         public List<string> Permissions { get; set; }

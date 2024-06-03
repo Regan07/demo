@@ -415,6 +415,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_picking_report")]
+        public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
+            [FromServices] IWarehouseServices warehouseServices,
+            [FromBody] StockPickFilter filter)
+        {
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
+        }
+        
+
+        [HttpPost]
         [Route("get_receivable_items_location/{supplier_order_id}")]
         public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations(
             [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
@@ -735,6 +745,7 @@ namespace Avalia.Urdal.API.Controllers
                             item.SupplierOrderId = 0;
                             item.SupplierOrderItemId = 0;
                             item.SupplierOrderItemIdRef = 0;
+                            item.IsSupplierOrderCreatedByBackOrder = false;
                             await _orderMaterialsManipulations.Update(item);
                         }
                     }
@@ -1019,10 +1030,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("create_supplier_order_from_sale_order/{sale_order_id}")]
-        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] MultipleIntIds data, int sale_order_id)
+        [Route("create_bulk_back_orders")]
+        public async Task<bool> CreateBackOrdersForSaleOrder([FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id, data.ids);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, true);
+        }
+
+        [HttpPost]
+        [Route("create_supplier_order_from_sale_order")]
+        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] List<OverviewBackOrder> data)
+        {
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false);
         }
 
         [HttpGet("get_respective_view/{value}")]

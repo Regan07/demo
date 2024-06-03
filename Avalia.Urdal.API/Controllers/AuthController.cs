@@ -872,6 +872,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<AuthUserInfoModel>> GetAuthUserNeedInfos(
              [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
              [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
+             [FromServices] IDBRepository<TaskModuleSetting> taskModuleSettingRepository,
              [FromServices] IDBRepository<User> usersRepository,
              [FromServices] ICommonSettingService commonSettingService,
              [FromServices] IDBRepository<Notification> notificationRepository,
@@ -907,6 +908,8 @@ namespace Avalia.Urdal.API.Controllers
 
             //common settings
             result.CommonSetting = await commonSettingService.Get();
+
+            result.TaskModuleSetting = await taskModuleSettingRepository.GetSingle(x => x.Id != 0);
 
             //system configuration
             var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);

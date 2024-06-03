@@ -126,7 +126,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (toDoObj.DueDate != null && toDoObj.DueDate.Value.Date >= DateTime.Now.Date
                         && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0
-                        && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
+                        && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0
+                        && toDoObj.SendNotificationAtDeadline == true) // #22050
                     {
                         bool dueDateInToday = toDoObj.DueDate.Value.Date == DateTime.Now.Date;
 

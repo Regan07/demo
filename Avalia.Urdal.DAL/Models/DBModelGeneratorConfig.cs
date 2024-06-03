@@ -329,6 +329,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
         public virtual string ToDoReminderJobId { get; set; }
+        public virtual bool? SendNotificationAtCreation { get; set; }
+        public virtual bool? SendNotificationAtDeadline { get; set; }
 
     }
 
@@ -942,6 +944,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SeriesId { get; set; }
         public virtual string ExcludedDates { get; set; }
         public virtual bool? IsAllDayEvent { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual bool? IsDeletedOnOutlook { get; set; }
     }
 
     /// <summary>
@@ -1609,6 +1613,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TaskModuleSetting table.
+    /// </summary>
+    [Table("TaskModuleSetting", Schema = "dbo")]
+    public partial class TaskModuleSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? Default_True_NotificationAtCreation { get; set; }
+        public virtual bool? Default_True_NotificationAtDeadline { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Currency table.
     /// </summary>
     [Table("Currency", Schema = "dbo")]
@@ -2230,6 +2247,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsPackedAndStockAdjusted { get; set; }
+        public virtual bool? IsSupplierOrderCreatedByBackOrder { get; set; }
+        public virtual bool? HasEnoughStock { get; set; }
 
     }
 
@@ -2612,6 +2631,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual string SaleOrderIds { get; set; }
     }
 
     /// <summary>
@@ -2921,6 +2941,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
+        public virtual bool? IsCreatedFromBackOrder { get; set; }
     }
 
     /// <summary>
@@ -5901,6 +5922,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Parent_Invoice_Id { get; set; }
         public virtual bool? IsFixedPriceOrder { get; set; }
         public virtual int? DepartmentId { get; set; }
+        public virtual bool? IsDeletedOnOutlook { get; set; }
     }
 
     /// <summary>

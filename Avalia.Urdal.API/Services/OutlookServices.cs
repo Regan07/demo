@@ -94,6 +94,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
+            if (order.IsDeletedOnOutlook == true)
+            {
+                return;
+            }
+
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
@@ -599,6 +604,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false)
         {
+            if (appointment.IsDeletedOnOutlook == true)
+            {
+                return;
+            }
+
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
@@ -1026,19 +1036,23 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
-                DateTime endDate = (DateTime)appointment.StartDate;
-
-                if (!string.IsNullOrEmpty(appointment.StartAt))
+                if (appointment.EndDate == null)
                 {
-                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(appointment.StartDate.Value, "yyyy-MM-dd")}T{appointment.StartAt}:00");
+                    appointment.EndDate = appointment.StartDate.Value;
                 }
 
-                if (!string.IsNullOrEmpty(appointment.EndAt))
-                {
-                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{appointment.EndAt}:00");
-                }
+                string dateFormat = "yyyy-MM-ddTHH:mm:ss";
 
-                if ((DateTime)appointment.StartDate > endDate)
+                DateTime startDate = appointment.StartDate.Value;
+                DateTime endDate = appointment.EndDate.Value;
+
+                var startAt = appointment.IsAllDayEvent == true ? "00:00" : (string.IsNullOrEmpty(appointment.StartAt) ? "00:00" : appointment.StartAt);
+                var endAt = appointment.IsAllDayEvent == true ? "00:00" : (string.IsNullOrEmpty(appointment.EndAt) ? "23:59" : appointment.EndAt);
+
+                startDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(startDate, "yyyy-MM-dd")}T{startAt}:00", dateFormat);
+                endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{endAt}:00", dateFormat);
+                
+                if (startDate > endDate)
                 {
                     //if the start is higher than the end date , dont do anything.
                     return null;
@@ -1046,35 +1060,34 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = CommonHelper.FormatDate(appointment.StartDate.Value, "yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = CommonHelper.FormatDate(startDate, dateFormat),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = CommonHelper.FormatDate(endDate, "yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = CommonHelper.FormatDate(endDate, dateFormat),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
 
-                outlookEvent.IsAllDay = appointment.IsAllDayEvent;
+                outlookEvent.IsAllDay = appointment.IsAllDayEvent == true;
 
-                if (outlookEvent.IsAllDay != null && (bool)outlookEvent.IsAllDay)
-                {
-                    //if the event is all day then set the timing to 00:00
-                    outlookEvent.Start = new DateTimeTimeZone
-                    {
-                        DateTime = CommonHelper.FormatDate(appointment.StartDate.Value.Date, "yyyy-MM-ddTHH:mm:ss"),
-                        TimeZone = _headerTimeZone.StandardName
-                    };
+                //if (outlookEvent.IsAllDay == true)
+                //{
+                //    //if the event is all day then set the timing to 00:00
+                //    outlookEvent.Start = new DateTimeTimeZone
+                //    {
+                //        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
+                //        TimeZone = _headerTimeZone.StandardName
+                //    };
 
-                    outlookEvent.End = new DateTimeTimeZone
-                    {
-                        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, "yyyy-MM-ddTHH:mm:ss"),
-                        TimeZone = _headerTimeZone.StandardName
-                    };
-
-                }
+                //    outlookEvent.End = new DateTimeTimeZone
+                //    {
+                //        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
+                //        TimeZone = _headerTimeZone.StandardName
+                //    };
+                //}
 
                 if (!string.IsNullOrEmpty(appointment.MeetingLocation))
                 {
@@ -1195,13 +1208,12 @@ namespace Avalia.Urdal.API.Services
                                 }
                             case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
                                 {
-                                    int dayOfMonth = appointment.StartDate.Value.Day;
+                                    int dayOfMonth = startDate.Day;
                                     patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.AbsoluteMonthly, Interval = appointment.RecurrentInterval, DayOfMonth = dayOfMonth, Index = (WeekIndex)interval };
                                     break;
                                 }
                         }
 
-                        var startDate = appointment.StartDate.Value;
                         var untilDate = appointment.RecurrentUntil.Value;
                         patternedRecurrence.Range = new RecurrenceRange() { Type = RecurrenceRangeType.EndDate, StartDate = new Date(startDate.Year, startDate.Month, startDate.Day), EndDate = new Date(untilDate.Year, untilDate.Month, untilDate.Day) };
                         outlookEvent.Recurrence = patternedRecurrence;

@@ -25,6 +25,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using PdfSharp.Charting;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -992,7 +993,7 @@ namespace Avalia.Urdal.API.Services
             if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
                     && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
             {
-                var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                 if (defaultWarehouseAndLocation != null)
                 {
                     orderOverview.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -1478,7 +1479,7 @@ namespace Avalia.Urdal.API.Services
                             orderProduct = await getProductEarningAndDiscount(orderProduct);
                         }
 
-                        var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
                         {
                             orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -1495,18 +1496,21 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<ProductWarehouseLocation> getProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
+        public async Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId)
         {
             ProductWarehouseLocation result = null;
 
             int userId = _authServices != null ? _authServices.GetUserId() : -1;
             var userObj = await _usersRepository.GetById(userId);
-            if (userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
+            if (userObj != null)
             {
                 var userDepartments = new List<int>();
                 try
                 {
-                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    if (!string.IsNullOrEmpty(userObj.DepartmentIds))
+                    {
+                        userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    }
                 }
                 catch
                 {
@@ -2053,12 +2057,18 @@ namespace Avalia.Urdal.API.Services
 
         public decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview)
         {
-            decimal costPrice = orderOverview.Net_Price ?? 0;
-            // if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
-            // {
-            decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
-            orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
-            // }
+            if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
+            {
+                decimal? costPrice = orderOverview.Net_Price;
+                decimal basePrice = orderOverview.Base_Price ?? 0;
+                decimal grossMargin = 0; // Default value if costPrice is zero or null
+
+                if (costPrice.HasValue && costPrice.Value != 0)
+                {
+                    grossMargin = ((basePrice - costPrice.Value) / costPrice.Value) * 100;
+                }
+                orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
+            }
 
             return orderOverview.CostEarning_Percentage;
         }
@@ -2088,7 +2098,8 @@ namespace Avalia.Urdal.API.Services
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
-            decimal qty = orderOverview.Qty ?? 0;
+
+            decimal qty = orderOverview.To_Invoice ?? 0;//to calculate the sum, must consider the to_invoice qty
             decimal vat = orderOverview.Vat ?? 0;
             if (vat != 0)
             {
@@ -2350,7 +2361,7 @@ namespace Avalia.Urdal.API.Services
 
             var productWarehouseLocation = await _productWarehouseLocationRepository.GetMultiple(x => x.ProductId == orderProduct.ProductId);
 
-            var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(productWarehouseLocation, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+            var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(productWarehouseLocation, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
             if (defaultWarehouseAndLocation != null)
             {
                 orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -2731,6 +2742,8 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Modified_On = DateTime.Now;
                                 orderOverview.Modified_By = hour.User_Id;
                                 orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+
+                                orderOverview = DoAllSummingForOrderOverview(orderOverview);
                                 await _orderOverviewRepository.Update(orderOverview);
                             }
                         }
@@ -3283,7 +3296,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Comments = equipmentProduct.Comments;
 
 
-                        var defaultWarehouseAndLocation = await getProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
                         {
                             orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
@@ -3466,6 +3479,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
                                 newOrderOverview.IsPackedAndStockAdjusted = null;
+                                newOrderOverview.IsSupplierOrderCreatedByBackOrder = null;
                                 newOrderOverview.SupplierOrderId = null;
                                 newOrderOverview.SupplierOrderItemId = null;
                                 newOrderOverview.Supplier_InvoiceId = null;
@@ -3695,6 +3709,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.Invoice_Item_Id = null;
                         newOrderLine.IsPacked = null;
                         newOrderLine.IsPackedAndStockAdjusted = null;
+                        newOrderLine.IsSupplierOrderCreatedByBackOrder = null;
                         newOrderLine.SupplierOrderId = null;
                         newOrderLine.SupplierOrderItemId = null;
                         newOrderLine.SupplierOrderItemIdRef = null;

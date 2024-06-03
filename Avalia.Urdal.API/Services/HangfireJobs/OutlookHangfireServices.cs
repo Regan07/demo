@@ -178,12 +178,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    //IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
-                    //var orderObj = await orderRepository.GetById(refObj.RecordId);
-                    //if (orderObj != null)
-                    //{
-                    //    await orderRepository.Delete(orderObj);
-                    //}
+                    IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var orderObj = await orderRepository.GetById(refObj.RecordId);
+                    if (orderObj != null)
+                    {
+                        orderObj.IsDeletedOnOutlook = true;
+                        await orderRepository.Update(orderObj);
+                        // await orderRepository.Delete(orderObj);
+                    }
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
                 {
@@ -870,6 +872,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (endDate != null)
                 {
                     var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
+                    appointment.EndDate = date.Date;
                     appointment.EndAt = date.ToString("HH:mm");
                 }
             }
@@ -949,7 +952,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (outlookEventPattern.DaysOfWeek != null)
                 {
                     var period = outlookEventPattern.DaysOfWeek.Select(MapToDayOfWeek);
-                    if (period.Count() > 0)
+                    if (period.Any())
                     {
                         appointment.RecurrentPeriod = JsonConvert.SerializeObject(period);
                     }
