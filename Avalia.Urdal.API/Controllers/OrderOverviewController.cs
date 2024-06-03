@@ -369,6 +369,61 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
+        [Route("get_vat_for_new_orderproduct/{order_id}/{product_id}")]
+        public async Task<ActionResult<decimal>> GetVatValueForNewOrderProduct(
+            [FromServices] IDBRepository<Product> productRepository,
+            [FromServices] IDBRepository<ProductTax> productTaxRepository,
+            [FromServices] IDBRepository<Customer > _customersRepository,
+            [FromServices] IDBRepository<CustomerSaleType> _customerSaleTypesRepository,
+            int order_id, int product_id)
+        {
+            decimal vat = 0;
+            var defaultVat = await productTaxRepository.GetSingle(x =>x.IsDefault != null && (bool)x.IsDefault);
+            var productObj = await productRepository.GetById(product_id);
+            if(productObj != null)
+            {
+                if(productObj.VATId != null)
+                {
+                    vat = (decimal)productObj.VATId;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            else
+            {
+                if (defaultVat != null)
+                {
+                    vat = defaultVat.Percentage;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            var orderObj = await _ordersRepository.GetById(order_id);
+            CustomerSaleType customerSaleTypeObj = null;
+
+            if (orderObj != null && orderObj.CustomerId != 0)
+            {
+                var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                if (customerObj != null && customerObj.SaleTypeId != null)
+                {
+                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                }
+            }
+            if (customerSaleTypeObj != null)
+            {
+                if (customerSaleTypeObj.DefaultVatValue != null)
+                {
+                   vat = customerSaleTypeObj.DefaultVatValue ?? 0;
+                }
+            }
+            return vat;
+        }
+
+        [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
         public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds, bool isMove)
         {
