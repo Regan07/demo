@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Product> productRepository,
-            IDBRepository<SystemConfiguration> systemConfigRepository
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<RentalApprovalAttachment_File> attachmentRepository)
         {
             _dBRepository = dBRepository;
