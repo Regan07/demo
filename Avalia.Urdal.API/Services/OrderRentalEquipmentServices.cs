@@ -443,11 +443,17 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var allProductIds = linesFromOrderOverviews.Select(x => x.Product_Id).ToList();
 
-                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id) && x.BatchRequired == true) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
-                                bool isMissingBatch = linesFromOrderOverviews.Any(line => products.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+                                bool isMissingWarehouseLocation = linesFromOrderOverviews.Any(line =>
+                                    products.Any(product => product.Id == line.Product_Id &&
+                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                                rentalApprovalOrder.CanDoApprove = isMissingBatch;
+                                var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                                bool isMissingBatch = linesFromOrderOverviews.Any(line =>
+                                    batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                                rentalApprovalOrder.CanDoApprove = !(isMissingWarehouseLocation || isMissingBatch);
                             }
                         }
 
