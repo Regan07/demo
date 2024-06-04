@@ -555,7 +555,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var checklistField = fields.Find(x => x.Name == field.Name && x.Type != 19);
+                        var checklistField = fields.Find(x => (x.Name == field.Name || x.Name =="{"+field.Name+"}") && x.Type != 19);
                         if (checklistField != null && checklistField.Value != null)
                         {
                             if (checklistField.Type == FieldTypes.TEXT
@@ -845,6 +845,7 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                             }
                                         }
+                                        var pdffields1 = listOfPdfFields.Select(x => x.Name);
                                         break;
                                     case 1: // Checkbox
                                         List<string> selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
