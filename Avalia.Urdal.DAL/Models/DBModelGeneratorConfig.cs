@@ -2487,11 +2487,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
         public virtual bool? ShowCompleteActionOnInspection { get; set; }
-        public virtual bool? EnableVersion { get; set; }
-        public virtual DateTime? VersionDate { get; set; }
-        public virtual string VersionDocumentNumber { get; set; }
-        public virtual string VersionNumber { get; set; }
-        public virtual string CertificateNumber { get; set; }
+        // public virtual bool? EnableVersion { get; set; }
+        // public virtual DateTime? VersionDate { get; set; }
+        // public virtual string VersionDocumentNumber { get; set; }
+        // public virtual string VersionNumber { get; set; }
+        // public virtual string CertificateNumber { get; set; }
     }
 
     /// <summary>
