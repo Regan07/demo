@@ -703,6 +703,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<InvoiceReserveModel>> GetOrderFinancialData(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<InvoiceReserveModel>("P_GetOrderFinancialData", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #region orderimage
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(ModuleImageSearchFilter filter)
         {

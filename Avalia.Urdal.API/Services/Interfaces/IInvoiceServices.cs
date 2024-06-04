@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj);
         Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
+        Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
 
         bool TestFunc(string num);
     }
