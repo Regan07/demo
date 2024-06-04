@@ -36,5 +36,8 @@ namespace Avalia.Urdal.DTO
 
         public int? CostAccountId { get; set; }
         public int? CostAccountNumber { get; set; }
+
+        public int? CostAccount2Id { get; set; }
+        public int? WarehouseCostAccountNumber { get; set; }
     }
 }
