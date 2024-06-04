@@ -97,7 +97,6 @@ namespace Avalia.Urdal.DTO.Projections
         // public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual int? Standard_Id { get; set; }
-        public virtual int? DepartmentId { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }
