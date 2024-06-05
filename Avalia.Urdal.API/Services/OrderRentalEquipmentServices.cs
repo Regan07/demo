@@ -440,7 +440,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (systemConfig != null && systemConfig.WarehouseEnabled == true)
                             {
-                                var allProductIds = linesFromOrderOverviews.Select(x => x.Product_Id).ToList();
+                                var allProductIds = linesFromOrderOverviews.Where(x =>x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
 
                                 var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
@@ -449,6 +449,7 @@ namespace Avalia.Urdal.API.Services
                                         (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
                                 var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                                if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
                                 bool isMissingBatch = linesFromOrderOverviews.Any(line =>
                                     batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
 
