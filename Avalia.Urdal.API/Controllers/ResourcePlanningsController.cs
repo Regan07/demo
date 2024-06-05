@@ -222,10 +222,25 @@ namespace Avalia.Urdal.API.Controllers
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (getAppointments)
             {
-                var allAppointments = await appointmentRepository.GetMultiple(x => (x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) || (x.IsRecurrent));
+                var allAppointments = await appointmentRepository.GetMultiple(x => ((x.StartDate != null || x.EndDate != null)
+                                                                            && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
+                                                                                || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
+                                                                                || (x.StartDate != null && x.EndDate != null
+                                                                                    && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
+                                                                                        || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
+                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
+                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))) || (x.IsRecurrent));
 
                 var allRecurrentAppointments = allAppointments.Where(x => x.IsRecurrent).Select(x => x.Id);
-                var getOnlyOccurrancesByFilteredDate = await appointmentRecurrance.GetMultiple(x => allRecurrentAppointments.Contains(x.AppointmentId) && (x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date));
+                var getOnlyOccurrancesByFilteredDate = await appointmentRecurrance.GetMultiple(x => allRecurrentAppointments.Contains(x.AppointmentId) 
+                                                                                                        && ((x.StartDate != null || x.EndDate != null)
+                                                                                                        && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
+                                                                                                            || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
+                                                                                                            || (x.StartDate != null && x.EndDate != null
+                                                                                                                && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
+                                                                                                                    || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
+                                                                                                                    || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
+                                                                                                                    || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))));
 
                 if (allAppointments != null)
                 {
@@ -377,83 +392,6 @@ namespace Avalia.Urdal.API.Controllers
                                     appointmentOccuranceView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
                                     appointmentViewModels.Add(appointmentOccuranceView);
                                 }
-
-                                //DateTime? recurringEventStart = null;
-                                //DateTime? recurringEventEnd = null;
-                                //string typeVal = string.Empty;
-                                //string inputString = appointment.StartDate.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-                                //string startDate = string.Empty;
-                                //string parsedStartTime = string.Empty;
-
-                                //if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
-                                //{
-                                //    parsedStartTime = parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
-                                //    startDate = inputString + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
-                                //    if (DateTime.TryParseExact(startDate, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
-                                //    {
-                                //        recurringEventStart = parsedDateTime2;
-                                //    }
-                                //}
-
-                                //string recurrentUntil = string.Empty;
-                                //string inputString1 = appointment.RecurrentUntil.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-
-                                //if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
-                                //{
-                                //    recurrentUntil = inputString1 + "T" + parsedTime1.ToString("HHmmss", CultureInfo.InvariantCulture);
-                                //    if (DateTime.TryParseExact(recurrentUntil, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
-                                //    {
-                                //        recurringEventEnd = parsedDateTime2;
-                                //    }
-                                //}
-
-
-                                //switch (appointment.RecurrentType)
-                                //{
-                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
-                                //        typeVal = "DAILY";
-                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
-                                //        break;
-                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
-                                //        typeVal = "WEEKLY";
-                                //        var list = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
-                                //        string nameOfWeekDays = WeekDaysNames(list);
-                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};BYDAY={nameOfWeekDays};UNTIL={recurrentUntil};WKST=SU";
-                                //        break;
-                                //    case Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
-                                //        typeVal = "MONTHLY";
-                                //        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
-                                //        break;
-                                //    default:
-                                //        break;
-                                //}
-
-                                //var childrensOfSeries = await appointmentRepository.GetMultiple(x => (x.SeriesId == appointment.Id));
-                                //var seriesObj = await appointmentRepository.GetSingle(x => (x.SeriesId == appointment.Id || x.Id == appointment.Id));
-
-                                //if (childrensOfSeries != null)
-                                //{
-                                //    List<string> startDates = childrensOfSeries.Select(child => Convert.ToDateTime(child.StartDate).ToString("yyyyMMdd")).ToList();
-                                //    List<string> stringList = new List<string>();
-                                //    string[] excludedDates = { };
-                                //    if (seriesObj.ExcludedDates != null)
-                                //    {
-                                //        stringList = JsonConvert.DeserializeObject<List<string>>(seriesObj.ExcludedDates).ToList();
-                                //        stringList = stringList.Select(child => Convert.ToDateTime(child).ToString("yyyyMMdd")).ToList();
-                                //        excludedDates = startDates.Concat(stringList).ToArray();
-                                //    } else if(startDates.Count > 0)
-                                //    {
-                                //        excludedDates = startDates.ToArray();
-                                //    }
-                                //    if (excludedDates.Length > 0)
-                                //    {
-                                //        foreach (var date in excludedDates)
-                                //        {
-                                //            var exDate = date + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
-                                //            appointmentView.RRule = appointmentView.RRule + $"\nEXDATE:{exDate}";
-                                //        }
-                                //    }
-                                //}
                             } else
                             {
                                 // Not including the recurring main object here, the occurances should come from AppointmentRecurrance!
