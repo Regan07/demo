@@ -324,6 +324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
         public virtual string ToDoReminderJobId { get; set; }
+        public virtual bool? SendNotificationAtCreation { get; set; }
+        public virtual bool? SendNotificationAtDeadline { get; set; }
 
     }
 
@@ -1603,6 +1605,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? StatusAfter { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? NoteId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TaskModuleSetting table.
+    /// </summary>
+    [Table("TaskModuleSetting", Schema = "dbo")]
+    public partial class TaskModuleSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? Default_True_NotificationAtCreation { get; set; }
+        public virtual bool? Default_True_NotificationAtDeadline { get; set; }
     }
 
     /// <summary>
