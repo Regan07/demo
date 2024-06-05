@@ -2685,6 +2685,13 @@ END;
 
 -------------------------------
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'event' AND [Key] = 'orderEventDeletedFromOutlookWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'event', N'orderEventDeletedFromOutlookWarning', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar', N'Appointment in calendar has been deleted. Cannot sync this event to calendar')
+END;
+
+----------------------------
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'keepNotificationAtCreationEnabledByDefault')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'keepNotificationAtCreationEnabledByDefault', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default', N'Keep "Notification at creation" enabled by default')
