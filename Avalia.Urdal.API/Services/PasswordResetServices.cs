@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         public async Task SendPasswordSetLink(SystemUser user, bool fromPwa, bool forCustomerPortal = false)
         {
             string link = _configuration["PasswordSetLink"];
+            string systemName = _configuration["SystemName"];
             if (fromPwa)
             {
                 link = _configuration["PWA_PasswordSetLink"];
@@ -37,11 +38,12 @@ namespace Avalia.Urdal.API.Services
             if (forCustomerPortal)
             {
                 link = _configuration["CustomerPortal_PasswordSetLink"];
+                systemName = "Kundeportal";
             }
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
                 
-                string systemName = _configuration["SystemName"];
+                
                 string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
