@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
+﻿ALTER PROCEDURE [dbo].[P_PaginateInspections]
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
@@ -7,6 +7,10 @@
     @order int,
 	@status varchar(50),
 	@equipmentId int,
+	@nextInspectionDateFrom datetime,
+	@nextInspectionDateTill datetime,
+	@inspectionDateFrom datetime,
+	@inspectionDateTill datetime,
 	@customerId int,
 	@orderId int,
 	@withoutOrderOnly int
@@ -82,6 +86,12 @@ BEGIN
     WHERE 
 	 (@status = '' OR (@status = Records.Status))
 	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
+	AND (Records.NextInspection >= @nextInspectionDateFrom OR @nextInspectionDateFrom IS NULL)
+	AND (Records.NextInspection <= @nextInspectionDateTill OR @nextInspectionDateTill IS NULL)
+
+	AND (Records.Date >= @inspectionDateFrom OR @inspectionDateFrom IS NULL)
+	AND (Records.Date <= @inspectionDateTill OR @inspectionDateTill IS NULL)
+
 	AND
         (
 		[ControlNumber] LIKE '%'+@search+'%'
