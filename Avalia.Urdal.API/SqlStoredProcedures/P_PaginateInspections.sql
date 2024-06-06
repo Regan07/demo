@@ -1,0 +1,139 @@
+﻿ALTER PROCEDURE [dbo].[P_PaginateInspections]
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),
+    @order int,
+	@status varchar(50),
+	@equipmentId int,
+	@nextInspectionDateFrom datetime,
+	@nextInspectionDateTill datetime,
+	@inspectionDateFrom datetime,
+	@inspectionDateTill datetime,
+	@customerId int,
+	@orderId int,
+	@withoutOrderOnly int
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+    WITH Records AS  
+    (  
+    SELECT  
+            Inspection.Id,    
+			Inspection.[Name],
+			Inspection.[Date],
+			Inspection.[ControlNumber],
+			Inspection.InspectedBy,
+			Inspection.EquipmentId,
+			Inspection.CustomerId,
+			Inspection.OrderId,
+			Inspection.LastInspected,
+			Inspection.NextInspection,
+			Inspection.TimeInterval,
+			Inspection.[Status],
+			Inspection.CreatedBy,
+			Inspection.ModifiedBy,
+			Inspection.CreatedAt,
+			Inspection.ModifiedAt,
+			Equipment.Machine as Equipment_Name,
+			EquipmentFabricate.Name as EquipmentFabricate_Name,
+			EquipmentModel.Name as EquipmentModel_Name,
+			[User].Name as InspectedBy_Name,
+			[Order].Name as OrderName,
+			[Order].Number as OrderNumber,
+			Customer.Name as Customer_Name
+			FROM [Inspection]
+		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
+		LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
+		LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
+		LEFT JOIN [User] ON [User].Id = Inspection.InspectedBy
+		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
+		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
+		WHERE 
+		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
+		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
+		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
+    )  
+    SELECT  
+        Id,  
+        [Name],
+		[Date],
+		ControlNumber,
+		InspectedBy,
+		EquipmentId,
+		CustomerId,
+		OrderId,
+		LastInspected,
+		NextInspection,
+		TimeInterval,
+		[Status],
+		CreatedBy,
+		ModifiedBy,
+		CreatedAt,
+		ModifiedAt,
+		Equipment_Name,
+		InspectedBy_Name,
+		Customer_Name,
+		EquipmentFabricate_Name,
+		EquipmentModel_Name,
+		OrderName,
+		OrderNumber,
+		count(Id) over() as Total
+    FROM Records  
+    WHERE 
+	 (@status = '' OR (@status = Records.Status))
+	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
+	AND (Records.NextInspection >= @nextInspectionDateFrom OR @nextInspectionDateFrom IS NULL)
+	AND (Records.NextInspection <= @nextInspectionDateTill OR @nextInspectionDateTill IS NULL)
+
+	AND (Records.Date >= @inspectionDateFrom OR @inspectionDateFrom IS NULL)
+	AND (Records.Date <= @inspectionDateTill OR @inspectionDateTill IS NULL)
+
+	AND
+        (
+		[ControlNumber] LIKE '%'+@search+'%'
+        OR [Name] LIKE '%'+@search+'%'
+        OR Equipment_Name LIKE '%'+@search+'%'
+        OR InspectedBy_Name LIKE '%'+@search+'%'
+        OR [Date] LIKE '%'+@search+'%'
+        OR TimeInterval LIKE '%'+@search+'%'
+        OR [Status] LIKE '%'+@search+'%'
+        OR Customer_Name LIKE '%'+@search+'%'
+    ) 
+    ORDER BY  
+    CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Id END ASC,
+    CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,
+	CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN [Name] END ASC,
+    CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN [Name] END DESC,
+	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN [Date] END ASC,
+    CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN [Date] END DESC,
+	CASE WHEN @sortcolumn = 'controlnumber' AND @order = 0 THEN ControlNumber END ASC,
+    CASE WHEN @sortcolumn = 'controlnumber' AND @order = 1 THEN ControlNumber END DESC,
+	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN LastInspected END ASC,
+    CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN LastInspected END DESC,
+	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN NextInspection END ASC,
+    CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
+	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
+    CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
+	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
+	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
+    CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC,
+	CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 0 THEN EquipmentFabricate_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 1 THEN EquipmentFabricate_Name END DESC,
+	CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 0 THEN EquipmentModel_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 1 THEN EquipmentModel_Name END DESC,
+	CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN OrderNumber END ASC,
+    CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
+	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
+    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC
+    offset @offset rows  
+    FETCH NEXT @limit rows only  
+
+
+	EXEC sp_recompile P_PaginateInspections
+
+END
