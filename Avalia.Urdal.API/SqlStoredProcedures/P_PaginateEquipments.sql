@@ -80,6 +80,8 @@ BEGIN
 		Equipment.Info,
 		Equipment.IsActive,
 		Equipment.IsServiceAgreement,
+		Equipment.AirVolume_Supply,
+		Equipment.AirVolume_Deduction,
 		Refrigerant.Name as Refrigerant_Name,
 		Equipment.Customer_Id,
 		Equipment.Building_Id,
