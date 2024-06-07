@@ -592,7 +592,7 @@ namespace Avalia.Urdal.API.Services
 
                 rentalEquipment.RentalDays = rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays;
 
-                rentalEquipment.Total = ((rentalEquipment.PriceMonthly ?? 0) * (rentalEquipment.RentalDays ?? 1)) + (rentalEquipment.PriceOneTime ?? 0);
+                rentalEquipment.Total = ((rentalEquipment.PriceMonthly ?? 0) * (rentalEquipment.RentalDays ?? 1)); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
             }
 
             return rentalEquipments;
