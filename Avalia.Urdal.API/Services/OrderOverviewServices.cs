@@ -1502,6 +1502,7 @@ namespace Avalia.Urdal.API.Services
 
             int userId = _authServices != null ? _authServices.GetUserId() : -1;
             var userObj = await _usersRepository.GetById(userId);
+            int userMainWarehouseId = 0;
             if (userObj != null)
             {
                 var userDepartments = new List<int>();
@@ -1520,6 +1521,12 @@ namespace Avalia.Urdal.API.Services
                 if (userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
                 {
                     userDepartments.Add(userObj.Employee_DepartmentId ?? 0);
+
+                    var mainDepartmentWarehouse = allWarehouses.FirstOrDefault(x => x.DepartmentId != null && x.DepartmentId == userObj.Employee_DepartmentId);
+                    if(mainDepartmentWarehouse != null)
+                    {
+                        userMainWarehouseId = mainDepartmentWarehouse.Id;
+                    }
                 }
 
                 allWarehouses = allWarehouses.Where(x => userDepartments.Contains(x.DepartmentId ?? 0));
@@ -1531,6 +1538,21 @@ namespace Avalia.Urdal.API.Services
 
             if (productId > 0)
             {
+                //if the user's main department's warehouse is available among product's warehouses, then consider it first
+                if(userMainWarehouseId != 0 && allProductWarehouseLocations.Any(x => x.WarehouseId == userMainWarehouseId))
+                {
+                    var productWarehouseLocationByDefaultUserWarehouse = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == userMainWarehouseId);
+                    if(productWarehouseLocationByDefaultUserWarehouse != null)
+                    {
+                        result = new ProductWarehouseLocation
+                        {
+                            WarehouseId = productWarehouseLocationByDefaultUserWarehouse.WarehouseId,
+                            LocationId = productWarehouseLocationByDefaultUserWarehouse.LocationId
+                        };
+                        return result;
+                    }
+                }
+
                 var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId);
                 if (productWarehouseLocation != null)
                 {
