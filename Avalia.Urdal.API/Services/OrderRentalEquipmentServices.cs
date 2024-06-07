@@ -549,20 +549,21 @@ namespace Avalia.Urdal.API.Services
 
             var rentalEquipments = await _dBProcedureRepository.GetOrderRentalEquipmentReport(parameters);
 
+
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
             var allHolidays = await _holidaysRepository.GetAll();
 
-            rentalEquipments = rentalEquipments.Where(x => x.RentStart != null);
+            rentalEquipments = rentalEquipments.Where(x => x.ReportStartDate != null);
 
             foreach (var rentalEquipment in rentalEquipments)
             {
-                if (rentalEquipment.RentEnd == null) rentalEquipment.RentEnd = DateTime.Now;
+                if (rentalEquipment.ReportEndDate == null) rentalEquipment.ReportEndDate = DateTime.Now;
 
                 if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                 {
                     //if recurring then set values from days qty
-                    int totalDays = (rentalEquipment.RentEnd.Value.Date - rentalEquipment.RentStart.Value.Date).Days + 1;
+                    int totalDays = (rentalEquipment.ReportEndDate.Value.Date - rentalEquipment.ReportStartDate.Value.Date).Days + 1;
 
                     // check for pause and resume information subtract the days
                     var pausedDays = 0;
@@ -580,7 +581,7 @@ namespace Avalia.Urdal.API.Services
                         totalDays = totalDays - pausedDays;
                     }
 
-                    var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
+                    var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalEquipment.ReportStartDate.Value.Date, rentalEquipment.ReportEndDate.Value.Date);
                     //skip holidays in the rental period
                     if (rentalEquipment.SkipHolidays == true)
                     {
@@ -607,16 +608,16 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
                 {
-                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.ReportStartDate.Value.Date, rentalEquipment.ReportEndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
                 }
                 else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                 {
-                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
+                    rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalEquipment.ReportStartDate.Value.Date, rentalEquipment.ReportEndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
                 }
 
                 rentalEquipment.RentalDays = rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays;
 
-                rentalEquipment.Total = ((rentalEquipment.PriceMonthly ?? 0) * (rentalEquipment.RentalDays ?? 1)) + (rentalEquipment.PriceOneTime ?? 0);
+                rentalEquipment.Total = ((rentalEquipment.PriceMonthly ?? 0) * (rentalEquipment.RentalDays ?? 1)); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
             }
 
             return rentalEquipments;

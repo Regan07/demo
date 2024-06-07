@@ -24,6 +24,16 @@ BEGIN
 			EquipmentFabricate.Name AS Equipment_Fabricate,
 			EquipmentModel.Name AS Equipment_Model,
 			Equipment.Serial_Number AS Equipment_Serial_Number,
+
+			CASE 
+				WHEN OrderRentalEquipment.RentStart >= @rentFrom THEN OrderRentalEquipment.RentStart
+				ELSE @rentFrom 
+			END AS ReportStartDate,
+			CASE 
+				WHEN OrderRentalEquipment.RentEnd <= @rentTill THEN OrderRentalEquipment.RentEnd 
+				ELSE @rentTill 
+			END AS ReportEndDate,
+
 			0 As RentalDays
 			from OrderRentalEquipment
 			LEFT JOIN Equipment ON Equipment.Id = OrderRentalEquipment.EquipmentId
@@ -37,8 +47,8 @@ BEGIN
 			AND (@orderIds = '' OR (OrderRentalEquipment.OrderId IN (SELECT value FROM OPENJSON(@orderIds))))
 			AND (@typeIds = '' OR (Equipment.Type_Id IN (SELECT value FROM OPENJSON(@typeIds))))
 			AND (@customerIds = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customerIds))))
-			AND (OrderRentalEquipment.RentStart >= @rentFrom OR @rentFrom IS NULL)
-			AND (OrderRentalEquipment.RentEnd <= @rentTill OR (OrderRentalEquipment.RentEnd is NULL AND OrderRentalEquipment.RentStart <= @rentTill) OR @rentTill IS NULL)
+			AND OrderRentalEquipment.RentStart <= @rentTill
+			AND (OrderRentalEquipment.RentEnd IS NULL OR OrderRentalEquipment.RentEnd >= @rentFrom)
 			ORDER BY OrderRentalEquipment.RentStart
 
 
