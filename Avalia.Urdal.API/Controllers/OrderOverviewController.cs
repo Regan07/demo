@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
@@ -55,7 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
-             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
@@ -328,6 +331,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Cordel_Id = null;
             orderOverViewClone.Tripletex_Url = null;
             orderOverViewClone.IsPacked = null;
+            orderOverViewClone.IsPackedAndStockAdjusted = null;
             orderOverViewClone.CopiedToOrderId = null;
             orderOverViewClone.VismaBusiness_Id = null;
             orderOverViewClone.SupplierOrderId = null;
@@ -335,6 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.SupplierOrderItemIdRef = null;
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
+            orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
             return orderOverViewClone;
         }
 
@@ -517,6 +522,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Invoice_Id = null;
             newOrderlineObj.Invoice_Item_Id = null;
             newOrderlineObj.IsPacked = null;
+            newOrderlineObj.IsPackedAndStockAdjusted = null;
             newOrderlineObj.SupplierOrderId = null;
             newOrderlineObj.SupplierOrderItemId = null;
             newOrderlineObj.SupplierOrderItemIdRef = null;
@@ -530,6 +536,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Entry_Id = 0;
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
+            newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
             return newOrderlineObj;
         }
 
@@ -1364,6 +1371,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
+                        supplierOrderItem.IsCreatedFromBackOrder = false;
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }
