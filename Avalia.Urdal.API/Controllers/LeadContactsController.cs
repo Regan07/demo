@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<ActionResult<List<LeadContact>>> Get()
         {
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.FirstName).ToList();
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<LeadContact>> Get(int id)
         {
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<LeadContact>> Post(LeadContact obj,
              [FromServices] IAuthServices _authServices)
@@ -77,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<LeadContact>> Put(int id, [FromBody] Dictionary<string, object> parameters,
             [FromServices] IAuthServices _authServices)
@@ -101,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -115,6 +120,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
