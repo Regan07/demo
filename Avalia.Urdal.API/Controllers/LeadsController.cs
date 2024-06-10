@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadAddressRepository = leadAddressRepository;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<ActionResult<List<Lead>>> Get()
         {
@@ -66,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             return listOfLeads.OrderBy(x => x.Name).ToList();
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<Lead>> Get(int id)
         {
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Lead>> Post(Lead obj)
         {
@@ -348,6 +351,7 @@ namespace Avalia.Urdal.API.Controllers
             return customerExists;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         [Route("convert_to_customer/{id}")]
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
@@ -646,6 +650,7 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService) // Don't change Parameters to actual object here, we are using this to update only few props
         {
@@ -678,6 +683,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -692,6 +698,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)

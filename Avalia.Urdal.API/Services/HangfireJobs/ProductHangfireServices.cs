@@ -1425,9 +1425,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                         }
 
+                        //T
+                        {
+                            //cOSTAccountId2
+                            int costAccountNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
+                            model.CostAccount2Id = costAccountObj?.Id;
+                            columnIndex++;
+                        }
+
 
                         // Main Supplier Import
-                        // T
+                        // U
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
                         {
@@ -1441,32 +1450,32 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                         }
                         
-                        // U
+                        // V
                         supplier.ArticleNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // V
+                        // W
                         supplier.ArticleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // W
+                        // X
                         {
                             //SupplierPrice
                             decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                             supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                         }
-                        // X
+                        // Y
                         supplier.SupplierDiscount = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // Y
+                        // Z
                         supplier.Discounted = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // Z
+                        // AA
                         supplier.ShipmentAddon = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AA
+                        // AB
                         supplier.Other = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AB
+                        // AC
                         {
                             //CurrencyId
                             var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1482,13 +1491,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        // AC
+                        // AD
                         supplier.RealCost = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AD
+                        // AE
                         supplier.RealCostNOK = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AE
+                        // AF
                         {
                             //Supplier unit name
                             var supplierUnitName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1502,37 +1511,37 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        // AF
+                        // AG
                         model.StockItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AG
+                        // AH
                         model.InventoryItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AH
+                        // AI
                         model.CertificateRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AI
+                        // AJ
                         model.IsPackage = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AJ
+                        // AK
                         model.BatchRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AK
+                        // AL
                         model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AL
+                        // AM
                         model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AM
+                        // AN
                         model.OpenStructure = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AN
+                        // AO
                         supplier.AlternativeProductNumber_1 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AO
+                        // AP
                         supplier.AlternativeProductNumber_2 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AP
+                        // AQ
                         {
                             //OperationType
                             var operationTypeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1542,7 +1551,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.Operation_Type = allOperationTypes.FirstOrDefault(x => x.Name == operationTypeName.Trim())?.Id;
                             }
                         }
-                        // AQ
+                        // AR
                         {
                             //ProductWorkflowId
                             var productWorkFlowName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1552,7 +1561,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.Workflow_Id = allProductWorkFlows.FirstOrDefault(x => x.Name == productWorkFlowName.Trim())?.Id;
                             }
                         }
-                        // AR
+                        // AS
                         {
                             //Prod. Display in
                             var prodDisplayWorkName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1562,17 +1571,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.ProdDisplayWorkColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == prodDisplayWorkName.Trim())?.Id;
                             }
                         }
-                        // AS
+                        // AT
                         model.WIN_Prefix = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AT
+                        // AU
                         model.AkontoValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AU
+                        // AV
                         model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
-                        // AV
+                        // AW
                         model.Available = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
@@ -1581,58 +1590,59 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         //model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         //columnIndex++;
-                        // AW
+                        // AX
                         model.Length = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AX
+                        // AY
                         model.Width = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AY
+                        // AZ
                         model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AZ
+                        // BA
                         model.Weight = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BA
+                        // BB
                         model.Radius = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BB
+                        // BC
                         model.Area = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BC
+                        // BD
                         model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BD
+                        // BE
                         model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BE
+                        // BF
                         model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BF
+                        // BG
                         model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BG
+                        // BH
                         model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BH
+                        // BI
                         model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
                         if (shopboxEnabled)
                         {
-                            // BI
+                            // BJ
                             model.SyncToShopbox = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
 
                         if (openCartEnabled)
                         {
-                            // BI
+                            // BJ
                             model.SyncToOpencart = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
 
-                        {
+                        { 
+                            // BJ
                             //ProductEarningGroupId
                             var productEarningGroupName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             columnIndex++;

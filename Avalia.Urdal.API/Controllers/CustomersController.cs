@@ -70,6 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
         }
 
+
+        [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<Customer>> Get()
         {
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<Customer>> Get(int id)
         {
@@ -332,6 +335,8 @@ namespace Avalia.Urdal.API.Controllers
             return await shopboxServices.GetCustomers();
         }
 
+
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
             [FromServices] ICustomerService customerServices,
@@ -399,6 +404,8 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
@@ -579,6 +586,8 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -599,6 +608,8 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
