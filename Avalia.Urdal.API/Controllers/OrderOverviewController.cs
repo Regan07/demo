@@ -339,6 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.SupplierOrderItemIdRef = null;
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
+            orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
             return orderOverViewClone;
         }
 
@@ -535,6 +536,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Entry_Id = 0;
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
+            newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
             return newOrderlineObj;
         }
 
@@ -1369,6 +1371,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
+                        supplierOrderItem.IsCreatedFromBackOrder = false;
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }

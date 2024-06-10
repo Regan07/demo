@@ -27,4 +27,5 @@ BEGIN
 				)
 			AND ( OrderOverview.Product_Id = IIF(@productId != 0, @productId, OrderOverview.Product_Id))
 			AND ( OrderOverview.IsPackedAndStockAdjusted is null OR OrderOverview.IsPackedAndStockAdjusted = 0)
+			AND ( OrderOverview.IsSupplierOrderCreatedByBackOrder is null OR OrderOverview.IsSupplierOrderCreatedByBackOrder = 0)
 END
