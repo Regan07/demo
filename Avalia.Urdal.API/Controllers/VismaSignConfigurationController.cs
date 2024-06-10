@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using System.IO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -92,6 +93,25 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return null;
+        }
+
+        [HttpGet]
+        [Route("download_signed_pdf/{document_id}")]
+        public async Task<ActionResult<string>> DownloadSignedPdf(
+            [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
+            string document_id)
+        {
+            var signExists = await vismaSignTrackRepo.GetSingle(x => x.DocumentId == document_id);
+            if (signExists != null)
+            {
+                var pdfPath = await vismaSignServices.DownloadDocument(signExists.DocumentId);
+                return Path.GetFileName(pdfPath);
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
     }
