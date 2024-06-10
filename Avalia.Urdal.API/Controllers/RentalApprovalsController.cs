@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -6,6 +7,7 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -41,13 +43,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_approved")]
-        public async Task<ActionResult<bool>> SetAsApproved([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> SetAsApproved(
+            [FromServices] IAuthServices authServices,
+            [FromBody] List<int> ids)
         {
             if (ids == null) return false;
             var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+
+            var userId = authServices.GetUserId();
+            var currentTime = DateTime.Now;
+            
             foreach (var rentalApproval in allOrderRentalApprovals)
             {
                 rentalApproval.IsApproved = true;
+                rentalApproval.ApprovedBy = userId;
+                rentalApproval.ApprovedOn = currentTime;
+
                 await _dBRepository.Update(rentalApproval);
             }
             return true;
@@ -56,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("set_as_approved_by_order")]
         public async Task<ActionResult<bool>> SetAsApprovedByOrder(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             [FromBody] List<int> order_ids)
         {
@@ -73,6 +85,9 @@ namespace Avalia.Urdal.API.Controllers
             var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => order_ids.Contains(x.OrderId));
             if(rentalEquipments != null && rentalEquipments.Any())
             {
+                var userId = authServices.GetUserId();
+                var currentTime = DateTime.Now;
+
                 var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
                 var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
                 foreach (var rentalApproval in allOrderRentalApprovals)
@@ -104,6 +119,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     rentalApproval.IsApproved = true;
+                    rentalApproval.ApprovedBy = userId;
+                    rentalApproval.ApprovedOn = currentTime;
+
                     await _dBRepository.Update(rentalApproval);
                 }
             }

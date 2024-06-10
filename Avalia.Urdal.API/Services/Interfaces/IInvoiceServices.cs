@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj);
+        Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0);
         Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
         Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
         Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId);
