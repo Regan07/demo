@@ -1690,3 +1690,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'productsCount', N'Products count', N'Products count', N'Products count', N'Products count')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'missingWarehouseLocAndBatchOnMaterials')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'missingWarehouseLocAndBatchOnMaterials', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderMaterials' AND [Key] = 'materialsWithoutBatchExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderMaterials', N'materialsWithoutBatchExists', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!')
+END;

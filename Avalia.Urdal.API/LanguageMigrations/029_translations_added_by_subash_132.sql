@@ -1683,5 +1683,60 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderMaterials' AND [Key] = 'materialsWithoutBatchExists')
 BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stocks', N'backOrder', N'Backorder', N'Backorder', N'Backorder', N'Backorder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'saleOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'saleOrder', N'Sale Order', N'Sale Order', N'Sale Order', N'Sale Order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'soldQty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'soldQty', N'Sold qty', N'Sold qty', N'Sold qty', N'Sold qty')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'createBackOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'createBackOrder', N'Create back order', N'Create back order', N'Create back order', N'Create back order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'warehouseReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'warehouseReport', N'Warehouse report', N'Warehouse report', N'Warehouse report', N'Warehouse report')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packProducts', N'Pack products', N'Pack products', N'Pack products', N'Pack products')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'reversePacking')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'reversePacking', N'Reverse packing', N'Reverse packing', N'Reverse packing', N'Reverse packing')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'sureToPutBackStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'sureToPutBackStock', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packingReversed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packingReversed', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'productsCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'productsCount', N'Products count', N'Products count', N'Products count', N'Products count')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'missingWarehouseLocAndBatchOnMaterials')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'missingWarehouseLocAndBatchOnMaterials', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderMaterials' AND [Key] = 'materialsWithoutBatchExists')
+BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderMaterials', N'materialsWithoutBatchExists', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!')
 END;

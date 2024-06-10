@@ -3554,46 +3554,51 @@ namespace Avalia.Urdal.API.Services
                     // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
                     // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
 
-                    // Reduce the stock for packed products!
-                    var overviewIds = models.Select(x => x.OrderLineId).ToList();
-                    overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
-                    if (overviewIds.Any())
+                    var domain = _authServices.GetDomain();
+                    var _enabledIntegrations = _configuration.GetSection("LogisticsEnabledDomains").Get<List<string>>();
+                    if (_enabledIntegrations != null && _enabledIntegrations.Contains(domain))
                     {
-                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
-                        materials = materials.Where(x => x.Invoice_Id == null).ToList();
-
-                        // Reduce the stock for packed products
-                        await CalculateTotalStockOfProduct(materials.ToList());
-
-                        foreach (var materialItem in materials)
+                        // Reduce the stock for packed products!
+                        var overviewIds = models.Select(x => x.OrderLineId).ToList();
+                        overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
+                        if (overviewIds.Any())
                         {
-                            materialItem.IsPackedAndStockAdjusted = true;
-                            await _orderOverviewRepository.Update(materialItem);
-                        }
+                            var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                        // Reduce the stock for drain and fill type products!
-                        var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                            materials = materials.Where(x => x.Invoice_Id == null).ToList();
 
-                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
-                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+                            // Reduce the stock for packed products
+                            await CalculateTotalStockOfProduct(materials.ToList());
 
-                        orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
-
-                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
-                        {
-                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
-                            if (drainFillObj != null)
+                            foreach (var materialItem in materials)
                             {
-                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
-
-                                //drainFillObj.IsInvoiced = true;
-                                await _drainFillRepository.Update(drainFillObj);
+                                materialItem.IsPackedAndStockAdjusted = true;
+                                await _orderOverviewRepository.Update(materialItem);
                             }
 
-                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
-                            await _orderOverviewRepository.Update(overviewDrainAndFill);
+                            // Reduce the stock for drain and fill type products!
+                            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+                            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
+
+                            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                            {
+                                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                                if (drainFillObj != null)
+                                {
+                                    var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                                    //drainFillObj.IsInvoiced = true;
+                                    await _drainFillRepository.Update(drainFillObj);
+                                }
+
+                                overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                                await _orderOverviewRepository.Update(overviewDrainAndFill);
+                            }
                         }
                     }
                 }
