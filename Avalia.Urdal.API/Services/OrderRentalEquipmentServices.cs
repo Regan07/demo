@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBProcedureRepository dBProcedureRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -80,6 +82,7 @@ namespace Avalia.Urdal.API.Services
             _rentalAttachmentRepository = rentalAttachmentRepository;
             _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -361,6 +364,8 @@ namespace Avalia.Urdal.API.Services
 
                 var allOrderList = new List<RentalApprovalOrder>();
 
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
                 foreach (var orderId in orderIdsToConsider)
                 {
 
@@ -422,6 +427,7 @@ namespace Avalia.Urdal.API.Services
                             rentalApprovalOrder.DueDate = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
                         }
 
+                        rentalApprovalOrder.CanDoApprove = true;
                         var linesFromOrderOverviews = allOrderOverviews.Where(x => x.Order_Id == orderId
                                                                                             && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                             && x.Is_Excluded != true
@@ -431,6 +437,24 @@ namespace Avalia.Urdal.API.Services
                         if (linesFromOrderOverviews != null && linesFromOrderOverviews.Any())
                         {
                             rentalApprovalOrder.Total = linesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
+
+                            if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                            {
+                                var allProductIds = linesFromOrderOverviews.Where(x =>x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+
+                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                                bool isMissingWarehouseLocation = linesFromOrderOverviews.Any(line =>
+                                    products.Any(product => product.Id == line.Product_Id &&
+                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                                var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                                if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                                bool isMissingBatch = linesFromOrderOverviews.Any(line =>
+                                    batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                                rentalApprovalOrder.CanDoApprove = !(isMissingWarehouseLocation || isMissingBatch);
+                            }
                         }
 
                         var currentOrderApprovalIds = currentOrdersInvoicePrposals.Select(x => x.Id).ToList();
