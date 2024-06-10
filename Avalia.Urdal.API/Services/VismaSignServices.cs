@@ -12,6 +12,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
+using System.IO;
+using NLog.Targets;
+using Avalia.Urdal.API.Helpers;
+using System.Linq;
+using System.Net.Mime;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -80,6 +85,106 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<string> DownloadDocument(string documentId)
+        {
+            var organizationId = await GetOrganizationId();
+            if (!string.IsNullOrEmpty(organizationId))
+            {
+                var configuration = await GetVismaSignApiConfiguration();
+
+                var request = new HttpRequestMessage(HttpMethod.Get, configuration.BaseUrl + $"document/{documentId}/files/0?as_organization={organizationId}");
+
+                HttpClient httpClient = new HttpClient();
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", $"{configuration.AccessToken}");
+
+                var response = await httpClient.SendAsync(request);
+                // var responseContent = await response.Content.ReadAsStringAsync();
+
+                // Get the filename from the Content-Disposition header
+
+                string fileName = $"{Guid.NewGuid()}_sign.pdf";
+                var encodedFilename = GetFileNameFromContentDisposition(response.Content.Headers);
+                if (!string.IsNullOrEmpty(encodedFilename))
+                {
+                    fileName = encodedFilename;
+                }
+
+                string outputPath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+
+                if (File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
+
+                var content = await response.Content.ReadAsStreamAsync();
+
+                using (Stream contentStream = content,
+                          fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
+                {
+                    await contentStream.CopyToAsync(fileStream);
+                }
+
+                return outputPath;
+            }
+
+            return null;
+        }
+
+        public static string GetFileNameFromContentDisposition(HttpContentHeaders headers)
+        {
+            var fileName = string.Empty;
+            try
+            {
+                var contentDispoisitionHeader = headers.ToList().Find(x => x.Key == "Content-Disposition");
+
+                if (contentDispoisitionHeader.Key == "Content-Disposition" && contentDispoisitionHeader.Value != null)
+                {
+                    var encodedFilename = contentDispoisitionHeader.Value.ToList().FirstOrDefault();
+                    if (!string.IsNullOrEmpty(encodedFilename))
+                    {
+                        // Parse the Content-Disposition header
+                        var contentDispositionHeader = new ContentDispositionHeaderValue("attachment");
+                        var splitedBySemicolons = encodedFilename.Split(';');
+                        foreach (var parameter in encodedFilename.Split(';'))
+                        {
+                            var trimmedParameter = parameter.Trim();
+                            if (trimmedParameter.StartsWith("filename*="))
+                            {
+                                fileName = trimmedParameter.Substring("filename*=".Length);
+                                fileName = DecodeFilename(fileName);
+
+                                if (fileName.StartsWith("filename="))
+                                {
+                                    fileName = fileName.Substring("filename=".Length).Trim('"');
+                                }
+                            }
+                        }
+
+                    }
+                }
+            }
+            catch
+            {
+                return null;
+            }
+
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                return Path.GetFileName(fileName);
+            }
+
+            return null;
+        }
+
+        private static string DecodeFilename(string encodedFilename)
+        {
+            if (encodedFilename.StartsWith("UTF-8''"))
+            {
+                encodedFilename = encodedFilename.Substring(7);
+            }
+            return HttpUtility.UrlDecode(encodedFilename);
         }
 
         public async Task<VismaSignDocumentViewModel> DocumentCreateWithAddInvitees (VismaSignDocument document, string filePath, List<VismaSignInvite> invites)
