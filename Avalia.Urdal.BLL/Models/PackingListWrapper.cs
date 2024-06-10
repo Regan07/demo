@@ -23,6 +23,7 @@ namespace Avalia.Urdal.BLL.Models
     public class PackingListViewModel : PackingList
     {
         public string PackedByName { get; set; }
+        public int ProductCount { get; set; }
     }
 
 }

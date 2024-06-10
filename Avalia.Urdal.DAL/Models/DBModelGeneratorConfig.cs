@@ -2241,6 +2241,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
 
     }
 
@@ -7463,5 +7464,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("SupplierOrderCostHistory", Schema = "dbo")]
+    public partial class SupplierOrderCostHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int OrderItemId { get; set; }
+        public virtual int? OrderReceivedId { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual decimal? UnitQty { get; set; }
+        public virtual decimal? Costprice { get; set; }
+        public virtual decimal? CostPriceNok { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual decimal? DiscountedNok { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
     }
 }
