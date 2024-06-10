@@ -4539,6 +4539,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Daily_Checklist_Id { get; set; }
         public virtual string? ProfileImageUrl { get; set; }
         public virtual string? AnsweredMessage { get; set; }
+        public virtual long? AirVolume_Deduction { get; set; }
+        public virtual long? AirVolume_Supply { get; set; }
     }
 
     /// <summary>
