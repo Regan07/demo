@@ -942,6 +942,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SupplierOrderCostHistory>, DBRepository<SupplierOrderCostHistory>>();
             services.AddScoped<IPDOData<SupplierOrderCostHistory>, PDOData<SupplierOrderCostHistory>>();
+
+            services.AddScoped<IDBRepository<Booking>, DBRepository<Booking>>();
+            services.AddScoped<IPDOData<Booking>, PDOData<Booking>>();
+
+            services.AddScoped<IDBRepository<BookingStatus>, DBRepository<BookingStatus>>();
+            services.AddScoped<IPDOData<BookingStatus>, PDOData<BookingStatus>>();
+
         }
     }
 }
