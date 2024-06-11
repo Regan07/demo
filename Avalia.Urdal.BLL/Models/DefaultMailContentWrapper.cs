@@ -14,4 +14,9 @@ namespace Avalia.Urdal.BLL.Models
         public string PlaceHoldersReplacedContent { get; set; }
     }
 
+    public class BookingMailContentViewModel : MailContentGetModel
+    {
+        public int CustomerId { get; set; }
+    }
+
 }

@@ -1540,6 +1540,24 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.BOOKING: //Booking
+                    {
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Booking].*
+                                        from [Booking]
+                                        where [Booking].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Booking>(query, parameters);
+
+                        if (recordObj != null && recordObj.Any())
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                        }
+                    }
+                    break;
             }
 
             // do the template filling action here
@@ -2150,6 +2168,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
                     moduleName = nameof(ProductionOrderItem);
+                    break;
+                case (int)ModuleIdConstants.BOOKING:
+                    moduleName = nameof(Booking);
                     break;
             }
 

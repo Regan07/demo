@@ -443,5 +443,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string LEAD_STATUS_CHANGED = "status_changed";
 
         public const string OFFER_FILTER_NO_ZONE = "no_zone";
+
+        // booking constants
+        public const string BOOKING_SEND_NOTIFICATION = "booking_send_notification";
     }
 }
