@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpPost]
+        [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(string testVal)//
         {
@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("BGg++Owho0ZkMucHr0XfO4aaowQfijYm4Aio+8dY2F4=");
+                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
