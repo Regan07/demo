@@ -2112,25 +2112,25 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await tenantsRepository.GetSingle(x => x.DBName == dbName);
             if (tenantObj != null)
             {
-                IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<Customer>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<Building>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<Order>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<User>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
-                    new DBRepository<DAL.Models.Translation>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj));
+                //IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<Customer>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<Building>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<Order>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<User>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj),
+                //    new DBRepository<DAL.Models.Translation>(configuration, dBBackgroundActionsManager, _connectionStringProvider, tenantObj));
 
-                await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
+                //await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
             }
 
             return true;
