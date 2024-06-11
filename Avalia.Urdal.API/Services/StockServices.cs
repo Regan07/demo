@@ -2969,6 +2969,14 @@ namespace Avalia.Urdal.API.Services
                                         x.IsSupplierOrderCreatedByBackOrder != true
                                     );
 
+            var getMaterialsByReserved = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithBackOrderModel>(x =>
+                x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef != 0         &&
+                x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false &&
+                x.Invoice_Id == null || x.Invoice_Id == 0);
+
+            var checkMaterialsHaveReceivedTheStock = getMaterialsByReserved.Select(x => x.Product_Id);
+            if (checkMaterialsHaveReceivedTheStock == null) checkMaterialsHaveReceivedTheStock = new List<int?>();
+
             if (supplierIds != null && supplierIds.Count() > 0)
             {
                 orderMaterials = orderMaterials.Where(x => supplierIds.Contains(x.SupplierId ?? 0));
@@ -2985,6 +2993,8 @@ namespace Avalia.Urdal.API.Services
             var saleOrderList = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithName>(x => involvedSaleOrderIds.Contains(x.Id));
 
             var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
+
+            var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => checkMaterialsHaveReceivedTheStock.Contains(x.ProductId));
 
             var productsList = await _productManipulations.GetMultiple(x => involvedProducts.Contains(x.Id));
 
@@ -3008,12 +3018,34 @@ namespace Avalia.Urdal.API.Services
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
             if (groupByProduct != null)
             {
+                decimal alreadyReservedQty = 0;
                 // have to send SaleOrderNumber as well!
                 foreach (var productList in groupByProduct)
                 {
+                    var reservedList = getMaterialsByReserved.Where(x => x.Product_Id == productList.Key.Product_Id);
+                    foreach (var item in reservedList)
+                    {
+                        var productReserved = warehouseReceivedOrders.Where(x => x.ProductId == item.Product_Id && x.OrderItemId == item.SupplierOrderItemIdRef);
+                        if (productReserved != null && productReserved.Any())
+                        {
+                            var totalReserved = productReserved.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                            if (totalReserved > 0)
+                            {
+                                var takeOnlyMaterialReserved = item.Qty >= totalReserved ? totalReserved : item.Qty;
+                                if (takeOnlyMaterialReserved > 0)
+                                {
+                                    // to make sure that the stock is available only for independant ordermaterials
+                                    alreadyReservedQty += takeOnlyMaterialReserved ?? 0;
+                                }
+                            }
+                        }
+                    }
+
                     var qtyReserved = productList.Sum(x => x.Qty);
                     var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
                     var qtyOnStock = availableStock.Sum(x => x.OnStock);
+
+                    qtyOnStock -= alreadyReservedQty;
 
                     var productModel = productsList.FirstOrDefault(x => x.Id == productList.Key.Product_Id);
 

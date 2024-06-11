@@ -148,12 +148,15 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
                 string errorMsg = ex.Message;
-                if (!string.IsNullOrEmpty(resp))
+                if (ex.Response != null)
                 {
-                    _logger.LogError(resp);
+                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+                    if (!string.IsNullOrEmpty(resp))
+                    {
+                        _logger.LogError(resp);
 
+                    }
                 }
                 throw new Exception("Api error: " + errorMsg);
             }

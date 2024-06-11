@@ -4546,6 +4546,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Daily_Checklist_Id { get; set; }
         public virtual string? ProfileImageUrl { get; set; }
         public virtual string? AnsweredMessage { get; set; }
+        public virtual long? AirVolume_Deduction { get; set; }
+        public virtual long? AirVolume_Supply { get; set; }
     }
 
     /// <summary>
@@ -7327,6 +7329,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Label { get; set; }
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
+        public virtual bool? IsRequired { get; set; }
 
     }
 
@@ -7475,6 +7478,81 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Booking table.
+    /// </summary>
+    [Table("Booking", Schema = "dbo")]
+    public partial class Booking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string UniqueId { get; set; }
+        public virtual string HangfireJobId { get; set; }
+        public virtual int BookingStatus { get; set; }
+        public virtual DateTime? ValidStartDate { get; set; }
+        public virtual DateTime? ValidEndDate { get; set; }
+        public virtual DateTime? BookingStart { get; set; }
+        public virtual DateTime? BookingEnd { get; set; }
+        public virtual string WorkHoursStart { get; set; }
+        public virtual string WorkHoursEnd { get; set; }
+        public virtual DateTime? AllowBookingUntil { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))] 
+        public virtual decimal MinSlotLength { get; set; }
+        public virtual int MaximumOverlap { get; set; }
+        public virtual bool AutoCreateOrders { get; set; }
+        public virtual int OrderType { get; set; }
+        public virtual string ZipStart { get; set; }
+        public virtual string ZipEnd { get; set; }
+        public virtual string Streets { get; set; }
+        public virtual string Assignees { get; set; }
+        public virtual int AssigneesQty { get; set; }
+        public virtual int EquipmentQty { get; set; }
+        public virtual bool NotifyBySMS { get; set; }
+        public virtual bool NotifyByEmail { get; set; }
+        public virtual int NotificationTemplateSMSId { get; set; }
+        public virtual int NotificationTemplateEmailId { get; set; }
+        public virtual DateTime? NotificationTime { get; set; }
+        public virtual bool NotificationSent { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerBooking table.
+    /// </summary>
+    [Table("CustomerBooking", Schema = "dbo")]
+    public partial class CustomerBooking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int MainBookingId { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int NotificationId { get; set; }
+        public virtual string BookingLink { get; set; }
+        public virtual DateTime BookingLinkViewed { get; set; }
+        public virtual int Accepted { get; set; }
+        public virtual DateTime AcceptedStartTime { get; set; }
+        public virtual string CustomerComment { get; set; }
+        public virtual DateTime RespondedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingStatus table.
+    /// </summary>
+    [Table("BookingStatus", Schema = "dbo")]
+    public partial class BookingStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>

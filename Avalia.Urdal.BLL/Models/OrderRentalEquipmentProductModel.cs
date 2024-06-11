@@ -72,6 +72,7 @@ namespace Avalia.Urdal.BLL.Models
         public string PricePeriod { get; set; }
         public int AttachmentCount { get; set; }
         public bool? IsQtyVaries { get; set; }
+        public bool? CanDoApprove { get; set; }
     }
 
     public class RentalTypeForOneTime

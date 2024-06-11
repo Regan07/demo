@@ -996,22 +996,22 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         }
         #endregion
         #region Todo
-        public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
-        {
+        //public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
+        //{
 
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
-                IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
-                int _totalRecord = results.Read<int>().FirstOrDefault();
-                if (response.Count() == 0)
-                {
-                    _totalRecord = 0;
-                }
-                return new ToDoResult { result = response, TotalRecords = _totalRecord };
-            }
-        }
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        _con.Open();
+        //        var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
+        //        IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
+        //        int _totalRecord = results.Read<int>().FirstOrDefault();
+        //        if (response.Count() == 0)
+        //        {
+        //            _totalRecord = 0;
+        //        }
+        //        return new ToDoResult { result = response, TotalRecords = _totalRecord };
+        //    }
+        //}
 
         public async Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters)
         {

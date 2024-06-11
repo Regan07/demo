@@ -183,7 +183,14 @@ namespace Avalia.Urdal.API.Controllers
                             var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
                             if (participants != null && participants.Any())
                             {
-                                var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
+                                var ongoingParticipants = new List<int>();
+                                if (filter.ShowAllMyOrders == true) // #22505
+                                {
+                                    ongoingParticipants = participants.Select(x => x.userid).ToList();
+                                } else
+                                {
+                                    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
+                                }
                                 orderUserIds.AddRange(ongoingParticipants);
                             }
                         }

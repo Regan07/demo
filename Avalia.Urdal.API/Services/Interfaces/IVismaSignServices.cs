@@ -11,5 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<VismaSignOrganization> GetOrganization(VismaSignConfiguration model);
         Task<bool> RequestAccessToOrganization(VismaSignConfiguration model);
         Task<VismaSignDocumentViewModel> DocumentGet(string documentId);
+
+        Task<string> DownloadDocument(string documentId);
     }
 }

@@ -1502,6 +1502,7 @@ namespace Avalia.Urdal.API.Services
 
             int userId = _authServices != null ? _authServices.GetUserId() : -1;
             var userObj = await _usersRepository.GetById(userId);
+            int userMainWarehouseId = 0;
             if (userObj != null)
             {
                 var userDepartments = new List<int>();
@@ -1520,6 +1521,12 @@ namespace Avalia.Urdal.API.Services
                 if (userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
                 {
                     userDepartments.Add(userObj.Employee_DepartmentId ?? 0);
+
+                    var mainDepartmentWarehouse = allWarehouses.FirstOrDefault(x => x.DepartmentId != null && x.DepartmentId == userObj.Employee_DepartmentId);
+                    if(mainDepartmentWarehouse != null)
+                    {
+                        userMainWarehouseId = mainDepartmentWarehouse.Id;
+                    }
                 }
 
                 allWarehouses = allWarehouses.Where(x => userDepartments.Contains(x.DepartmentId ?? 0));
@@ -1531,6 +1538,21 @@ namespace Avalia.Urdal.API.Services
 
             if (productId > 0)
             {
+                //if the user's main department's warehouse is available among product's warehouses, then consider it first
+                if(userMainWarehouseId != 0 && allProductWarehouseLocations.Any(x => x.WarehouseId == userMainWarehouseId))
+                {
+                    var productWarehouseLocationByDefaultUserWarehouse = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == userMainWarehouseId);
+                    if(productWarehouseLocationByDefaultUserWarehouse != null)
+                    {
+                        result = new ProductWarehouseLocation
+                        {
+                            WarehouseId = productWarehouseLocationByDefaultUserWarehouse.WarehouseId,
+                            LocationId = productWarehouseLocationByDefaultUserWarehouse.LocationId
+                        };
+                        return result;
+                    }
+                }
+
                 var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId);
                 if (productWarehouseLocation != null)
                 {
@@ -3386,6 +3408,32 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj != null)
             {
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                // check for the material is selected with Warehouse, Location and if Batch
+                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                {
+                    var allProductIds = allOrderLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                    var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                    bool isMissingWarehouseLocation = allOrderLines.Any(line =>
+                                    products.Any(product => product.Id == line.Product_Id &&
+                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                    var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                    if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                    bool isMissingBatch = allOrderLines.Any(line =>
+                        batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                    bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
+                    if (missingSelection)
+                    {
+                        throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                    }
+                }
+
                 PackingList packingList = new PackingList
                 {
                     OrderId = orderId,
@@ -3406,8 +3454,6 @@ namespace Avalia.Urdal.API.Services
                     {
                         exchangeRate = currencyExchangeRateObj.ExchangeRate;
                     }
-
-                    var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
                     List<int> contentIds = new List<int>();
                     foreach (var model in models)
@@ -3508,46 +3554,51 @@ namespace Avalia.Urdal.API.Services
                     // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
                     // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
 
-                    // Reduce the stock for packed products!
-                    var overviewIds = models.Select(x => x.OrderLineId).ToList();
-                    overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
-                    if (overviewIds.Any())
+                    var domain = _authServices.GetDomain();
+                    var _enabledIntegrations = _configuration.GetSection("LogisticsEnabledDomains").Get<List<string>>();
+                    if (_enabledIntegrations != null && _enabledIntegrations.Contains(domain))
                     {
-                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
-                        materials = materials.Where(x => x.Invoice_Id == null).ToList();
-
-                        // Reduce the stock for packed products
-                        await CalculateTotalStockOfProduct(materials.ToList());
-
-                        foreach (var materialItem in materials)
+                        // Reduce the stock for packed products!
+                        var overviewIds = models.Select(x => x.OrderLineId).ToList();
+                        overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
+                        if (overviewIds.Any())
                         {
-                            materialItem.IsPackedAndStockAdjusted = true;
-                            await _orderOverviewRepository.Update(materialItem);
-                        }
+                            var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                        // Reduce the stock for drain and fill type products!
-                        var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                            materials = materials.Where(x => x.Invoice_Id == null).ToList();
 
-                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
-                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+                            // Reduce the stock for packed products
+                            await CalculateTotalStockOfProduct(materials.ToList());
 
-                        orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
-
-                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
-                        {
-                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
-                            if (drainFillObj != null)
+                            foreach (var materialItem in materials)
                             {
-                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
-
-                                //drainFillObj.IsInvoiced = true;
-                                await _drainFillRepository.Update(drainFillObj);
+                                materialItem.IsPackedAndStockAdjusted = true;
+                                await _orderOverviewRepository.Update(materialItem);
                             }
 
-                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
-                            await _orderOverviewRepository.Update(overviewDrainAndFill);
+                            // Reduce the stock for drain and fill type products!
+                            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+                            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
+
+                            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                            {
+                                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                                if (drainFillObj != null)
+                                {
+                                    var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                                    //drainFillObj.IsInvoiced = true;
+                                    await _drainFillRepository.Update(drainFillObj);
+                                }
+
+                                overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                                await _orderOverviewRepository.Update(overviewDrainAndFill);
+                            }
                         }
                     }
                 }

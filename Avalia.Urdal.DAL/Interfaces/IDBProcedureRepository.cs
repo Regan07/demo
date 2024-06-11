@@ -76,7 +76,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<int> SetNotificationsInQueue();
         Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
-        Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
+        // Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetCallHistoryReport(DynamicParameters parameters);
         Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
