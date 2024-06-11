@@ -380,6 +380,18 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        //update content rows if current row is a package under fixedprice
+                        var fixedPackageContents = allOrderOverviews.Where(x => x.Parent_Row == item.Id).ToList();
+                        if (fixedPackageContents != null && fixedPackageContents.Count > 0)
+                        {
+                            foreach (var packageContent in fixedPackageContents)
+                            {
+                                packageContent.Invoice_Id = invoice.Id;
+                                //packageContent.Invoice_Item_Id = invoiceItem.Id;
+                                await _orderOverviewRepository.Update(packageContent);
+                            }
+                        }
+
                         invoiceItems.Add(invoiceItem);
 
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
@@ -437,6 +449,7 @@ namespace Avalia.Urdal.API.Services
                                                     && x.Is_Excluded_From_Invoice != true
                                                     && (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                    && (x.Parent_Row == null || x.Parent_Row == 0) // exclude the children!
                                                     );
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
@@ -1712,6 +1725,7 @@ namespace Avalia.Urdal.API.Services
                                                 && (x.Is_Excluded != true)
                                                 && (x.PackageId == null || x.PackageId == 0)
                                                 && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                && (x.Parent_Row == null || x.Parent_Row == 0)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
 

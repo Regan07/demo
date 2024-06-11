@@ -427,7 +427,8 @@ namespace Avalia.Urdal.API.Services
                                                                                             && x.Is_Excluded != true
                                                                                             && x.Is_Excluded_From_Invoice != true
                                                                                             && (x.PackageId == null || x.PackageId == 0)
-                                                                                            && (x.MainPackageId == null || x.MainPackageId == 0));
+                                                                                            && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                                                            && (x.Parent_Row == null || x.Parent_Row == 0));
                         if (linesFromOrderOverviews != null && linesFromOrderOverviews.Any())
                         {
                             rentalApprovalOrder.Total = linesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
