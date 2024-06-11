@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentOwnStatusList> _equipmentOwnStatusRepository;
         private readonly IDBRepository<EquipmentStatusList> _equipmentStatusRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Refrigerant> refrigerantRepository,
             IDBRepository<EquipmentCategory> equipmentCategoriesRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentOwnStatusList> equipmentOwnStatusRepository,
             IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentPartsRepository = equipmentPartsRepository;
             _equipmentCategoriesRepository = equipmentCategoriesRepository;
             _equipmentModelRepository = equipmentModelRepository;
+            _equipmentOwnStatusRepository = equipmentOwnStatusRepository;
             _equipmentStatusRepository = equipmentStatusRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -665,7 +668,7 @@ namespace Avalia.Urdal.API.Services
                 var allRefrigerants = await _refrigerantRepository.GetAll();
                 var allEquipmentCategories = await _equipmentCategoriesRepository.GetAll();
 
-                var allStatus = await _equipmentStatusRepository.GetAll();
+                var allStatus = await _equipmentOwnStatusRepository.GetAll();
 
                 while (read)
                 {
