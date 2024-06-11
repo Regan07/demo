@@ -113,6 +113,9 @@ namespace Avalia.Urdal.API.Controllers
 
             newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
 
+
+            await _leadServices.AddHistoryAsync(newObj, new Lead(), "Added!");
+
             return newObj;
         }
 
@@ -338,7 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         leadHistories.Add(leadHistory);
                     }
-                    return leadHistories;
+                    return leadHistories.OrderByDescending(x => x.CreatedOn).ToList();
                 }
             }
             return new List<LeadHistoryWrapper>();
