@@ -18,6 +18,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IModuleFolderServices _moduleFolderServices;
 
         public BookingsController(
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
             ILoggerManager loggerManager,
+            IConnectionStringProvider connectionStringProvider,
             IModuleFolderServices moduleFolderServices
         )
         {
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _loggerManager = loggerManager;
+            _connectionStringProvider = connectionStringProvider;
             _moduleFolderServices = moduleFolderServices;
         }
 
@@ -91,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Booking> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -182,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
+                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
                     var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
                     foreach (var noticationView in noticationViews)
                     {
@@ -218,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (tenantObj != null)
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
+                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
                         var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
                         foreach (var noticationView in noticationViews)
                         {
