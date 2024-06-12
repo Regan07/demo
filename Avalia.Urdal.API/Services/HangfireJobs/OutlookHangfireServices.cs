@@ -900,6 +900,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
             {
                 List<int> attendees = new List<int>();
+                List<string> externalAttendees = new List<string>();
+
                 foreach (var attendee in eventObj.Attendees)
                 {
                     if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
@@ -920,12 +922,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             {
                                 attendees.Add(currentUserObj.Id);
                             }
+                        } else
+                        {
+                            if (!externalAttendees.Contains(email))
+                            {
+                                externalAttendees.Add(email);
+                            }
                         }
                     }
                 }
                 if (attendees.Any())
                 {
                     appointment.Responsible = JsonConvert.SerializeObject(attendees);
+                }
+
+                if (externalAttendees.Any())
+                {
+                    appointment.ExternalAttendees = JsonConvert.SerializeObject(externalAttendees);
                 }
             }
 

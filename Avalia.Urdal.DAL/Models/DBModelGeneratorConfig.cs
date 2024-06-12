@@ -946,6 +946,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsAllDayEvent { get; set; }
         public virtual DateTime? EndDate { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string ExternalAttendees { get; set; }
     }
 
     /// <summary>
