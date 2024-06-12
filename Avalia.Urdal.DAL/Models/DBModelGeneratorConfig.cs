@@ -937,6 +937,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SeriesId { get; set; }
         public virtual string ExcludedDates { get; set; }
         public virtual bool? IsAllDayEvent { get; set; }
+        public virtual string ExternalAttendees { get; set; }
     }
 
     /// <summary>
