@@ -471,6 +471,9 @@
     <None Update="Migrations\185_modify_order_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="SpireLicenseKey.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="SqlStoredProcedures\GetPaginatedCustomers.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
