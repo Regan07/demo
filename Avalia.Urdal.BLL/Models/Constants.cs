@@ -19,6 +19,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string IS_ADMIN = "is_admin";
         public const string USER_ROLE = "user_role";
         public const string FROM_PWA = "from_pwa";
+        public const string CONNECTIONSTRING = "connection_string";
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";

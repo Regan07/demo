@@ -840,7 +840,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -2096,36 +2096,36 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentsResult;
         }
 
-        [HttpGet]
-        [Route("temp_eq_import")]
-        public async Task<ActionResult<bool>> TempEquipmentImport(
-            [FromServices] IConfiguration configuration,
-            [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
-            string filename)
-        {
-            string dbName = "digitool_sis_sandefjord_no";
-            IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
+        //[HttpGet]
+        //[Route("temp_eq_import")]
+        //public async Task<ActionResult<bool>> TempEquipmentImport(
+        //    [FromServices] IConfiguration configuration,
+        //    [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
+        //    string filename)
+        //{
+        //    string dbName = "digitool_sis_sandefjord_no";
+        //    IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
 
-            await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
+        //    await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
 
-            return true;
+        //    return true;
 
-        }
+        //}
     }
 }
