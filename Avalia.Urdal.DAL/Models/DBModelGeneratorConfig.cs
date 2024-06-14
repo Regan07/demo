@@ -7324,6 +7324,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Label { get; set; }
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
+        public virtual bool? IsRequired { get; set; }
 
     }
 
