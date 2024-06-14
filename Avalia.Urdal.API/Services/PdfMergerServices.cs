@@ -59,9 +59,14 @@ namespace Avalia.Urdal.API.Services
                     string convertedFilePath = $"{targetLocation}{Path.GetFileNameWithoutExtension(file)}.pdf";
                     var extension = Path.GetExtension(file).ToLower();
 
-                    if(extension.Equals(".pdf") && !Path.GetFileName(file).Equals(firstFileName))
+                    if(extension.Equals(".pdf"))
                     {
                         convertedFilePath = file;
+                        // the file already added as firstFile, so I'm skipping it
+                        if(firstFilePath.Equals(file))
+                        {
+                            convertedFilePath = string.Empty;
+                        }
                     }
                     else
                     {
