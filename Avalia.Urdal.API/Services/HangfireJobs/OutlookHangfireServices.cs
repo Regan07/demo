@@ -171,6 +171,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (refObj != null && refObj.ModuleId != 0 && refObj.RecordId != 0 && !string.IsNullOrEmpty(refObj.Organizer) && !string.IsNullOrEmpty(userName) && refObj.Organizer.ToLower() == userName.ToLower())
             {
+                bool recordDeleted = false; 
                 //if only the webhook is triggered for the same organizer of the event, then do the deletion
 
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
@@ -182,6 +183,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         orderObj.IsDeletedOnOutlook = true;
                         await orderRepository.Update(orderObj);
                         // await orderRepository.Delete(orderObj);
+
+                        recordDeleted = true;
                     }
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
@@ -197,6 +200,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     //        //
                     //    }
                     //}
+
+                    recordDeleted = true;
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -216,17 +221,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await _appointmentRecurrentRepository.Delete(item);
                             }
                         }
+
+                        recordDeleted = true;
                     }
                 }
 
-
-                //Delete from admin outlook event reference table
-                if (adminOutlookRef != null)
+                if (recordDeleted)
                 {
-                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+                    // delete the refObj 
+                    await outlookObjReferecenRepository.Delete(refObj); 
+
+                    //Delete from admin outlook event reference table
+                    if (adminOutlookRef != null)
+                    {
+                        await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+                    }
                 }
             }
-
         }
 
         private async Task createOrUpdateEvent(string userName, Microsoft.Graph.Event outlookEvent, SharePointCredential sharePointCredential, Tenant tenant, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
