@@ -209,6 +209,12 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
