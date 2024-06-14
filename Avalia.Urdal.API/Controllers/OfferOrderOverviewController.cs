@@ -113,6 +113,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             int userId = _authServices.GetUserId();
             List<OfferOrderOverview> result = new List<OfferOrderOverview>();
+            var offerObj = await _offersRepository.GetById(order_id);
             var existingItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == order_id);
             if (items != null && items.Count > 0)
             {
@@ -147,6 +148,10 @@ namespace Avalia.Urdal.API.Controllers
                         var newObj = await _offerOrderRepository.Update(item);
                         result.Add(newObj);
                     }
+                }
+                if (offerObj != null && offerObj.IsFixedPriceOffer == true)
+                {
+                    await _offerOverviewServices.AddAllRowsToFixedPriceRow(result);
                 }
             }
             return result;
@@ -447,7 +452,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _offerOrderRepository.Delete(obj);
                 await deleteRelatedTaxRow(obj);
-                if (obj.IsPackage)
+                if (obj.IsPackage == true && !(obj.IsFixedPriceRow == true))
                 {
                     await deleteRelatedPackageItems(obj);
                     var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
@@ -469,16 +474,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(InvoiceItemDeleteModel model)
         {
-            if (ids != null && ids.ids != null)
+            var ids = model.ids;
+            if (ids != null && ids.Count > 0)
             {
-                var objs = await _offerOrderRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                int offerId = 0;
+                Offer offerObj = null;
+
+                var objs = await  _offerOrderRepository.GetMultiple(x => ids.Contains(x.Id));
+                if (objs != null && objs.Any())
+                {
+                    offerId = objs.FirstOrDefault()?.Offer_Id ?? 0;
+                    offerObj = await _offersRepository.GetById(offerId);
+                }
+
                 foreach (var obj in objs)
                 {
                     await _offerOrderRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
-                    if (obj.IsPackage)
+                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content))
                     {
                         await deleteRelatedPackageItems(obj);
                         var packageItems = await _offerOrderRepository.GetMultiple(x => x.PackageId == obj.Id);
@@ -490,6 +505,13 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
+
+                    if (offerObj != null && offerObj.IsFixedPriceOffer == true && obj.IsFixedPriceRow == true)
+                    {
+                        // make this order as not fixed price order!
+                        offerObj.IsFixedPriceOffer = false;
+                        await _offersRepository.Update(offerObj);
+                    }
                 }
                 return true;
             }
@@ -497,6 +519,36 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("bulk_save_for_fixed_rows")]
+        public async Task<ActionResult<List<OfferOrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OfferOrderOverview> orderLines)
+        {
+            List<OfferOrderOverview> orderOverviewsItems = new List<OfferOrderOverview>();
+            int orderId = 0;
+            if (orderLines != null && orderLines.Count > 0)
+            {
+                var orderObj = await _offersRepository.GetById(orderLines[0].Offer_Id);
+                if (orderObj != null && orderObj.Id > 0)
+                {
+                    orderId = orderObj.Id;
+                    foreach (OfferOrderOverview orderLine in orderLines)
+                    {
+                        int userId = _authServices.GetUserId();
+                        orderLine.Created_By = userId;
+                        orderLine.Created_On = DateTime.Now;
+                        orderLine.Modified_By = userId;
+                        orderLine.Modified_On = DateTime.Now;
+                        orderLine.Order_Index = Int32.MaxValue;
+                        var newObj = await _offerOrderRepository.Add(orderLine);
+                        orderOverviewsItems.Add(newObj);
+
+                        await _offerOverviewServices.SetOrderIndexForNewRows(newObj);
+                    }
+                }
+            }
+            return orderOverviewsItems;
         }
 
         [HttpPost]

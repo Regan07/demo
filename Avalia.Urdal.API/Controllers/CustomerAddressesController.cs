@@ -35,12 +35,14 @@ namespace Avalia.Urdal.API.Controllers
             _syncForIntegrations = syncForIntegrations;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<CustomerAddress>> Get()
         {
             return await _dBRepository.GetAll();
         }
 
+        [PublicEndpoint]
         [HttpGet]
         [Route("get_first_or_default/{customer_id}")]
         public async Task<ActionResult<CustomerAddress>> GetFirstOrDefault(int customer_id)
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             return address;
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<CustomerAddress>> Get(int id)
         {
@@ -82,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<CustomerAddress>> Post(CustomerAddress obj)
         {
@@ -108,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<CustomerAddress>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -142,6 +147,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -157,6 +163,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)

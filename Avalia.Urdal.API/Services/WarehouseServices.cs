@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -92,6 +94,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Stock> stockManipulations,
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
+             IDBRepository<Invoice> invoiceRepository,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -127,6 +130,7 @@ namespace Avalia.Urdal.API.Services
             _workFlowManipulations = workFlowManipulations;
             _currencyServices = currencyServices;
             _systemConfigRepository = systemConfigRepository;
+            _invoiceRepository = invoiceRepository;
 
             _configuration = configuration;
             _logger = logger;
@@ -140,20 +144,29 @@ namespace Avalia.Urdal.API.Services
             var result = await _warehouseManipulations.GetMultiple(x => x.IsActive);
             var currentUserId = _authServices.GetUserId();
             var userObj = await _userRepository.GetSingle(x => x.Id == currentUserId);
-            if (userObj != null && !string.IsNullOrEmpty(userObj.DepartmentIds))
+            if (userObj != null)
             {
                 var userDepartments = new List<int>();
                 try
                 {
-                    userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    if (!string.IsNullOrEmpty(userObj.DepartmentIds))
+                    {
+                        userDepartments = JsonConvert.DeserializeObject<List<int>>(userObj.DepartmentIds);
+                    }
                 }
                 catch
                 {
                     userDepartments = new List<int>();
                 }
 
-                result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds)
-                                           || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
+                if (userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+                {
+                    userDepartments.Add(userObj.Employee_DepartmentId ?? 0);
+                }
+                
+                result = result.Where(x => userDepartments.Contains(x.DepartmentId ?? 0));
+
+                // result = result.Where(x => string.IsNullOrEmpty(x.DepartmentIds) || JsonConvert.DeserializeObject<List<int>>(x.DepartmentIds).Any(x => userDepartments.Contains(x)));
 
                 return result.OrderBy(x => x.Name).ToList();
             }
@@ -1169,6 +1182,7 @@ namespace Avalia.Urdal.API.Services
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+            var allCurrencieRates = await _currenciesRepository.GetAll();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
@@ -1234,6 +1248,8 @@ namespace Avalia.Urdal.API.Services
                     var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
                     orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
                     orderItemsModel.SupplierCurrencyId = productSupplier.CurrencyId ?? 0;
+
+                    orderItemsModel.SupplierOrderCurrencyExchangeRate = getCurrencyExchangeRate(allCurrencieRates.ToList(), orderObj.CurrencyId ?? 0);
                 }
                 else
                 {
@@ -1363,15 +1379,20 @@ namespace Avalia.Urdal.API.Services
                         orderItemsModel.ProductNumber = item.ProductNumber;
                         orderItemsModel.ProductText = item.ProductText;
 
-                        if (productSupplier != null && productSupplier.Discounted != null)
+                        if (productSupplier != null)
                         {
-                            var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
+                            if (productSupplier.Discounted != null)
+                            {
+                                var productSupplierUnit = allUnits.FirstOrDefault(x => x.ProductId == item.ProductId && x.Id == productSupplier.UnitId);
 
-                            decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
+                                decimal unitMatrixQty = productSupplierUnit != null && productSupplierUnit.Qty != null ? (productSupplierUnit.Qty ?? 1) : 1;
 
-                            var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
+                                var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
 
-                            orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                            }
+
+                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
                         }
                     }
                     else
@@ -1425,253 +1446,466 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId, List<int> orderlineIds)
+        private decimal getCurrencyExchangeRate(List<Currency> allCurrencieRates, int productSupplierCurrencyId)
         {
-            orderlineIds ??= new List<int>();
-            var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
-            if (saleOrderObj != null)
+            decimal supplierOrderExchangeRate = 0;
             {
-                var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id);
-
-                var orderLines = allOrderLines.Where(x => orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0).ToList();
-
-                if (orderLines == null && !orderLines.Any())
+                var currencies = allCurrencieRates.Where(x => x.CurrencyId == productSupplierCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
                 {
-                    throw new Exception("No products were found in the selected orderlines.");
+                    supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
                 }
+            }
 
-                orderLines = orderLines.Where(x => x.SupplierId != null && x.SupplierId != 0).ToList();
+            if (supplierOrderExchangeRate == 0)
+            {
+                supplierOrderExchangeRate = 1;
+            }
+            return supplierOrderExchangeRate;
+        }
 
-                if (orderLines == null && !orderLines.Any())
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder = false)
+        {
+            List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
+
+            var allSaleOrderIds = orderlines.Select(x => x.OrderId).Distinct().ToList();
+
+            var allOrderLines = await _orderOverviewManipulations.GetMultiple(x => allSaleOrderIds.Contains(x.Order_Id));
+
+            var allSalesOrders = await _saleOrdersRepository.GetMultiple(x => allSaleOrderIds.Contains(x.Id));
+
+            var orderLines = allOrderLines.Where(x => orderItemIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0).ToList();
+
+            if (orderLines == null && !orderLines.Any())
+            {
+                throw new Exception("No products were found in the selected orderlines.");
+            }
+
+            orderLines = orderLines.Where(x => x.SupplierId != null && x.SupplierId != 0).ToList();
+
+            if (orderLines == null && !orderLines.Any())
+            {
+                throw new Exception("Some orderlines does not have a supplier.");
+            }
+
+            orderLines = orderLines.Where(x => x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0).ToList();
+
+            if (orderLines == null && !orderLines.Any())
+            {
+                throw new Exception("The selected orderlines already have a supplier order.");
+            }
+
+            List<OrderOverview> allOverviews = new List<OrderOverview>();
+            if (orderLines != null && orderLines.Any())
+            {
+                var supplierIds = orderLines.Select(x => (int)x.SupplierId);
+                supplierIds = supplierIds.Distinct();
+                var allSuppliers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => supplierIds.Contains(x.Id));
+
+                List<OrderOverview> allChildren = new List<OrderOverview>();
+                foreach (var orderLine in orderLines)
                 {
-                    throw new Exception("Some orderlines does not have a supplier.");
-                }
-
-                orderLines = orderLines.Where(x => x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0).ToList();
-
-                if (orderLines == null && !orderLines.Any())
-                {
-                    throw new Exception("The selected orderlines already have a supplier order.");
-                }
-
-                //orderLines = allOrderLines.Where(x =>  orderlineIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0
-                //                                                                    && x.SupplierId != null && x.SupplierId != 0
-                //                                                                    && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0)).ToList();
-
-                List<OrderOverview> allOverviews = new List<OrderOverview>();
-                if (orderLines != null && orderLines.Any())
-                {
-                    var supplierIds = orderLines.Select(x => (int)x.SupplierId);
-                    supplierIds = supplierIds.Distinct();
-                    var allSuppliers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => supplierIds.Contains(x.Id));
-
-                    List<OrderOverview> allChildren = new List<OrderOverview>();
-                    foreach (var orderLine in orderLines)
+                    // remove the package and create order only for the children!
+                    if (orderLine.IsPackage == true)
                     {
-                        // remove the package and create order only for the children!
-                        if (orderLine.IsPackage == true)
-                        {
-                            await getAllTheContentInThePackage(allOrderLines.ToList(), orderLine.Id, allChildren);
-                        }
-                        else
-                        {
-                            allOverviews.Add(orderLine);
-                        }
-                    }
-
-                    allOverviews.AddRange(allChildren);
-
-                    allOverviews = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).ToList();
-
-
-                    var defaultCurrencyName = await _currencyServices.GetDefaultCurrency();
-                    var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
-
-                    var listOfCurrencies = await _currenciesRepository.GetAll();
-
-                    if (allOverviews.Any())
-                    {
-                        int defaultWarehouseId = 0;
-                        var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if (defaultWarehouseObj != null)
-                        {
-                            defaultWarehouseId = defaultWarehouseObj.Id;
-                        }
-
-                        //int defaultLocationId = 0;
-                        //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
-                        //if(defaultLocationObj != null)
-                        //{
-                        //    defaultLocationId = defaultLocationObj.Id;
-                        //}
-
-                        var unitMatrixes = await _unitMatrixManipulations.GetAll();
-
-                        var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
-
-                        foreach (var groupedBySupplier in groupedBySupplierList)
-                        {
-                            WarehouseOrder warehouseOrder = new WarehouseOrder();
-                            warehouseOrder.Type = Constants.ORDER_TYPE_SUPPLIER;
-                            warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
-                            warehouseOrder.Number = await GetOrderNumber();
-                            warehouseOrder.OrderDate = DateTime.Now.Date;
-                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
-                            warehouseOrder.UpdatedOn = DateTime.Now;
-                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
-
-                            //set the currency
-                            var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == warehouseOrder.SupplierId);
-
-                            int currencyId = defaultCurrencyObj.Id; 
-
-                            if(supplierObj != null)
-                            {
-                                currencyId = supplierObj.CurrencyId ?? defaultCurrencyObj.Id;
-                            }
-
-                            warehouseOrder.CurrencyId = currencyId;
-
-                            if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
-                            {
-                                warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
-                            }
-                            else
-                            {
-                                warehouseOrder.WarehouseId = defaultWarehouseId;
-                            }
-
-                            warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
-                            if (saleOrderObj.Number != null)
-                            {
-                                // warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
-                                warehouseOrder.SalesReference = saleOrderObj.Number.Value.ToString();
-                            }
-
-                            warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
-
-                            //add warehouseorderitems
-                            foreach (var item in groupedBySupplier)
-                            {
-                                WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
-                                warehouseOrderItem.OrderId = warehouseOrder.Id;
-                                warehouseOrderItem.ProductId = (int)item.Product_Id;
-                                decimal qty = item.Qty ?? 0;
-                                warehouseOrderItem.Qty = qty;
-                                if (item.Unit_Id != null)
-                                {
-                                    var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
-                                    if (unitMatrixObj != null)
-                                    {
-                                        warehouseOrderItem.UnitId = unitMatrixObj.Id;
-                                        warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
-                                    }
-                                }
-                                var unitQty = warehouseOrderItem.UnitQty ?? 1;
-
-                                var netPrice = item.Net_Price ?? 0;
-                                var netPriceNOK = netPrice;
-
-                                if(saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0
-                                    && warehouseOrder.CurrencyId != null && warehouseOrder.CurrencyId != 0
-                                    && saleOrderObj.InvoiceCurrencyId != warehouseOrder.CurrencyId)
-                                {
-                                    //the currency is different in sale order and supplier order, so need to do the currency conversion now
-
-                                    decimal saleOrderExchangeRate = 1;
-                                    {
-                                        var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
-                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                                        var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                                        if (currencyExchangeRate != null)
-                                        {
-                                            saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                                        }
-                                    }
-
-                                    if (saleOrderExchangeRate != 0)
-                                    {
-                                        netPrice *= saleOrderExchangeRate;
-
-                                        netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-                                    }
-                                    //now the calculated netPrice is the price in NOK
-                                    netPriceNOK = netPrice;
-
-                                    decimal supplierOrderExchangeRate = 0;
-                                    {
-                                        var currencies = listOfCurrencies.Where(x => x.CurrencyId == warehouseOrder.CurrencyId);
-                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                                        var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                                        if (currencyExchangeRate != null)
-                                        {
-                                            supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                                        }
-                                    }
-
-                                    if (supplierOrderExchangeRate == 0)
-                                    {
-                                        supplierOrderExchangeRate = 1;
-                                    }
-
-                                    netPrice /= supplierOrderExchangeRate;
-
-                                    netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-                                }
-                                else if(saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
-                                {
-                                    //if the sale order's currency is not the default currency then do the NOK calculation
-                                    decimal saleOrderExchangeRate = 1;
-                                    {
-                                        var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
-                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                                        var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                                        if (currencyExchangeRate != null)
-                                        {
-                                            saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
-                                        }
-                                    }
-
-                                    if (saleOrderExchangeRate != 0)
-                                    {
-                                        netPriceNOK *= saleOrderExchangeRate;
-
-                                        netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
-                                    }
-                                }
-
-                                decimal costPrice = Math.Round(netPrice / unitQty, 2, MidpointRounding.AwayFromZero);
-                                decimal costPriceNOK = Math.Round(netPriceNOK / unitQty, 2, MidpointRounding.AwayFromZero);
-                                warehouseOrderItem.CostPrice = costPrice;
-                                warehouseOrderItem.CostPriceNOK = costPriceNOK;
-                                warehouseOrderItem.Discount = 0;
-                                warehouseOrderItem.Discounted = costPrice;
-                                warehouseOrderItem.DiscountedNOK = costPriceNOK;
-                                warehouseOrderItem.ProductNumber = item.Number;
-                                warehouseOrderItem.ProductText = item.Description;
-                                warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
-                                warehouseOrderItem.SaleOrderlineId = item.Id;
-                                warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
-
-                                //update the orderitem ref in orderline
-                                item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
-                                item.SupplierOrderId = warehouseOrder.Id;
-                                await _orderOverviewManipulations.Update(item);
-                            }
-                        }
+                        await getAllTheContentInThePackage(allOrderLines.ToList(), orderLine.Id, allChildren);
                     }
                     else
                     {
-                        throw new Exception("Some orderlines doesn't have a warehouse/supplier");
+                        allOverviews.Add(orderLine);
+                    }
+                }
+
+                allOverviews.AddRange(allChildren);
+
+                allOverviews = allOverviews.Where(x => x.SupplierId != null && x.WarehouseId != null).ToList();
+
+
+                var defaultCurrencyName = await _currencyServices.GetDefaultCurrency();
+                var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
+
+                var listOfCurrencies = await _currenciesRepository.GetAll();
+
+                if (allOverviews.Any())
+                {
+                    int defaultWarehouseId = 0;
+                    var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultWarehouseObj != null)
+                    {
+                        defaultWarehouseId = defaultWarehouseObj.Id;
+                    }
+
+                    //int defaultLocationId = 0;
+                    //var defaultLocationObj = await _warehouseLocationRepository.GetSingle(x => x.IsDefault && x.WarehouseId == defaultWarehouseId);
+                    //if(defaultLocationObj != null)
+                    //{
+                    //    defaultLocationId = defaultLocationObj.Id;
+                    //}
+
+                    var unitMatrixes = await _unitMatrixManipulations.GetAll();
+
+                    var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
+
+                    foreach (var groupedBySupplier in groupedBySupplierList)
+                    {
+                        WarehouseOrder warehouseOrder = new WarehouseOrder();
+                        warehouseOrder.Type = Constants.ORDER_TYPE_SUPPLIER;
+                        warehouseOrder.SupplierId = (int)groupedBySupplier.Key.SupplierId;
+                        warehouseOrder.Number = await GetOrderNumber();
+                        warehouseOrder.OrderDate = DateTime.Now.Date;
+                        warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                        warehouseOrder.UpdatedOn = DateTime.Now;
+                        warehouseOrder.UpdatedBy = _authServices.GetUserId();
+
+                        //set the currency
+                        var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == warehouseOrder.SupplierId);
+
+                        int currencyId = defaultCurrencyObj.Id;
+
+                        if (supplierObj != null)
+                        {
+                            currencyId = supplierObj.CurrencyId ?? defaultCurrencyObj.Id;
+                        }
+
+                        warehouseOrder.CurrencyId = currencyId;
+
+                        if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
+                        {
+                            warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
+                        }
+                        else
+                        {
+                            warehouseOrder.WarehouseId = defaultWarehouseId;
+                        }
+
+                        var listOfSalesOrder = groupedBySupplier.Select(x => x.Order_Id);
+
+                        warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+
+                        if (listOfSalesOrder != null)
+                        {
+                            var saleOrdersForCurrentPO = allSalesOrders.Where(x => listOfSalesOrder.Contains(x.Id));
+
+                            if (isFromBackOrder)
+                            {
+                                warehouseOrder.SaleOrderIds = JsonConvert.SerializeObject(listOfSalesOrder);
+                            }
+
+                            if (saleOrdersForCurrentPO != null)
+                            {
+                                var allSaleNumbers = saleOrdersForCurrentPO.Select(x => x.Number);
+                                warehouseOrder.SalesReference = string.Join(",", allSaleNumbers);
+                            }
+                        }
+
+                        warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
+
+                        //add warehouseorderitems
+                        foreach (var item in groupedBySupplier)
+                        {
+                            WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
+                            warehouseOrderItem.OrderId = warehouseOrder.Id;
+                            warehouseOrderItem.ProductId = (int)item.Product_Id;
+                            decimal qty = item.Qty ?? 0;
+                            if (isFromBackOrder)
+                            {
+                                var suggestedObj = orderlines.FirstOrDefault(x => x.OrderItemId == item.Id);
+                                if (suggestedObj != null)
+                                {
+                                    qty = suggestedObj.OrderedQty?? 0;
+                                }
+                            }
+                            warehouseOrderItem.Qty = qty;
+                            if (item.Unit_Id != null)
+                            {
+                                var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
+                                if (unitMatrixObj != null)
+                                {
+                                    warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                                    warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
+                                }
+                            }
+
+                            var netPrice = item.Net_Price ?? 0;
+                            if (isFromBackOrder)
+                            {
+                                var suggestedObj = orderlines.FirstOrDefault(x => x.OrderItemId == item.Id);
+                                if (suggestedObj != null)
+                                {
+                                    netPrice = suggestedObj.NetPrice ?? 0;
+                                    warehouseOrderItem.Comments = suggestedObj.Comments;
+                                }
+                                
+                            }
+                            var netPriceNOK = netPrice;
+
+                            var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id == item.Order_Id);
+
+                            if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0
+                                && warehouseOrder.CurrencyId != null && warehouseOrder.CurrencyId != 0
+                                && saleOrderObj.InvoiceCurrencyId != warehouseOrder.CurrencyId)
+                            {
+                                //the currency is different in sale order and supplier order, so need to do the currency conversion now
+
+                                decimal saleOrderExchangeRate = 1;
+                                {
+                                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
+                                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                    if (currencyExchangeRate != null)
+                                    {
+                                        saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                                    }
+                                }
+
+                                if (saleOrderExchangeRate != 0)
+                                {
+                                    netPrice *= saleOrderExchangeRate;
+
+                                    netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                }
+                                //now the calculated netPrice is the price in NOK
+                                netPriceNOK = netPrice;
+
+                                decimal supplierOrderExchangeRate = 0;
+                                {
+                                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == warehouseOrder.CurrencyId);
+                                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                    if (currencyExchangeRate != null)
+                                    {
+                                        supplierOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                                    }
+                                }
+
+                                if (supplierOrderExchangeRate == 0)
+                                {
+                                    supplierOrderExchangeRate = 1;
+                                }
+
+                                netPrice /= supplierOrderExchangeRate;
+
+                                netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                            }
+                            else if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
+                            {
+                                //if the sale order's currency is not the default currency then do the NOK calculation
+                                decimal saleOrderExchangeRate = 1;
+                                {
+                                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == saleOrderObj.InvoiceCurrencyId);
+                                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                    if (currencyExchangeRate != null)
+                                    {
+                                        saleOrderExchangeRate = currencyExchangeRate.ExchangeRate;
+                                    }
+                                }
+
+                                if (saleOrderExchangeRate != 0)
+                                {
+                                    netPriceNOK *= saleOrderExchangeRate;
+
+                                    netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                                }
+                            }
+
+                            decimal costPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                            decimal costPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                            warehouseOrderItem.CostPrice = costPrice;
+                            warehouseOrderItem.CostPriceNOK = costPriceNOK;
+                            warehouseOrderItem.Discount = 0;
+                            warehouseOrderItem.Discounted = costPrice;
+                            warehouseOrderItem.DiscountedNOK = costPriceNOK;
+                            warehouseOrderItem.ProductNumber = item.Number;
+                            warehouseOrderItem.ProductText = item.Description;
+                            warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
+                            warehouseOrderItem.SaleOrderlineId = item.Id;
+                            warehouseOrderItem.IsCreatedFromBackOrder = isFromBackOrder;
+                            warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+
+                            //update the orderitem ref in orderline
+                            item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
+                            item.SupplierOrderId = warehouseOrder.Id;
+                            item.IsSupplierOrderCreatedByBackOrder = isFromBackOrder;
+                            await _orderOverviewManipulations.Update(item);
+                        }
                     }
                 }
                 else
                 {
-                    throw new Exception("No orderline found to create supplier order");
+                    throw new Exception("Some orderlines doesn't have a warehouse/supplier");
                 }
+            }
+            else
+            {
+                throw new Exception("No orderline found to create supplier order");
             }
 
             return true;
+        }
+
+        public async Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(StockPickFilter filter, bool isMail)
+        {
+            List<StockPickReport> stockPickReports = new List<StockPickReport>();
+
+            List<OrderOverview> toBePickedList = new List<OrderOverview>();
+
+            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            List<int> draftInvoices = new List<int>();
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            {
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+            }
+
+            // take entries that are not picked!
+            var orderOverviewItems = await _orderOverviewManipulations.GetMultiple(x => 
+                                                        ((x.Invoice_Id == null || x.Invoice_Id == 0) || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) &&
+                                                        (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) && 
+                                                        x.Product_Id.HasValue && x.Product_Id > 0 &&
+                                                        x.SupplierId.HasValue && x.SupplierId > 0 &&
+                                                        x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
+                                                    );
+
+
+            if (filter.SaleOrderIds != null && filter.SaleOrderIds.Count() > 0)
+            {
+                orderOverviewItems = orderOverviewItems.Where(x => filter.SaleOrderIds.Contains(x.Order_Id));
+            }
+
+            var involvedWarhouseItems = orderOverviewItems.Select(x => x.SupplierOrderItemIdRef).ToList();
+            if (involvedWarhouseItems == null) involvedWarhouseItems = new List<int?>();
+
+            var receivedOrders = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => involvedWarhouseItems.Contains(x.OrderItemId) && (x.ReceivedQty + x.AdjustedQty) > 0);
+
+            decimal totalStockToBeSubtractedFromSent = 0;
+            if (isMail)
+            {
+                // take only the Products that are not sent already!
+                var alreadySentItems = orderOverviewItems.Where(x => x.HasEnoughStock == true);
+                if (alreadySentItems.Any())
+                {
+                    var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
+
+                    foreach (var reservedItem in alreadySentItems)
+                    {
+                        totalStockToBeSubtractedFromSent += reservedItem.Qty ?? 0;
+                    }
+
+                    orderOverviewItems = orderOverviewItems.Where(x => !alreadySentItems.Contains(x));
+                }
+            }
+
+            var involvedProducts = orderOverviewItems.Select(x => x.Product_Id).Distinct().ToList();
+            if (involvedProducts == null) involvedProducts = new List<int?>();
+
+            var involvedSaleOrders = orderOverviewItems.Select(x => x.Order_Id).Distinct().ToList();
+            if (involvedSaleOrders == null) involvedSaleOrders = new List<int>();
+
+            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => involvedSaleOrders.Contains(x.Id));
+            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModel>();
+
+            var involvedCustomerIds = saleOrders.Select(x => x.CustomerId).Distinct().ToList();
+            if (involvedCustomerIds == null) involvedCustomerIds = new List<int>();
+
+            var allCustomers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => involvedCustomerIds.Contains(x.Id));
+            if (allCustomers == null) allCustomers = new List<DTO_CustomerSimplifiedModel>();
+
+            var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
+
+            if (orderOverviewItems != null)
+            {
+                var groupByProduct = orderOverviewItems.OrderByDescending(x => x.SupplierOrderItemIdRef).GroupBy(x => new { x.Product_Id, x.Order_Id });
+
+                foreach (var productList in groupByProduct)
+                {
+                    var qtyReserved = productList.Sum(x => x.Qty);
+                    var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
+                    var qtyOnStock = (availableStock.Sum(x => x.OnStock)) - totalStockToBeSubtractedFromSent;
+
+                    decimal? availableQty = qtyOnStock;
+
+                    foreach (var materialProduct in productList)
+                    {
+                        var qtyToPicked = materialProduct.Qty;
+                        if (availableQty > 0)
+                        {
+                            if (materialProduct.SupplierOrderItemIdRef != null && materialProduct.SupplierOrderItemIdRef > 0)
+                            {
+                                var stockList = receivedOrders.Where(x => x.OrderItemId == materialProduct.SupplierOrderItemIdRef);
+                                var totalReceivedStock = stockList.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                                    
+                                if (totalReceivedStock > 0)
+                                {
+                                    // take the stock from WRO table for which we have direct connection!
+                                    qtyToPicked -= totalReceivedStock;
+                                    availableQty -= totalReceivedStock;
+                                }
+                                if (qtyToPicked > 0 && qtyToPicked <= availableQty)
+                                {
+                                    // we have enough stock
+                                    availableQty -= qtyToPicked;
+                                    qtyToPicked = 0;
+                                }
+                                    
+                                if (qtyToPicked == 0)
+                                {
+                                    toBePickedList.Add(materialProduct);
+
+                                    if (isMail)
+                                    {
+                                        // Update that this has been sent!
+                                        materialProduct.HasEnoughStock = true;
+                                        await _orderOverviewManipulations.Update(materialProduct);
+                                    }
+                                }
+                            }
+                            else if (materialProduct.Qty <= availableQty)
+                            {
+                                // it is not directly ordered from sale order!
+                                toBePickedList.Add(materialProduct);
+                                availableQty -= materialProduct.Qty;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (toBePickedList != null)
+            {
+                var finalReportList = toBePickedList.GroupBy(x => x.Order_Id);
+                foreach (var saleOrder in finalReportList)
+                {
+                    var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == saleOrder.Key);
+                    StockPickReport pickReport = new StockPickReport();
+                    pickReport.SaleOrderId = saleOrder.Key;
+                    if (saleOrderObj != null)
+                    {
+                        pickReport.SaleOrderNumber = saleOrderObj.Number ?? 0;
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == saleOrderObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            pickReport.SaleOrderCustomerName = customerObj.Name;
+                        }
+
+                    }
+                    pickReport.Products = new List<StockPickReportProduct>();
+                    foreach (var orderItem in saleOrder)
+                    {
+                        StockPickReportProduct stockPickReport = new StockPickReportProduct();
+                        stockPickReport.ProductId = orderItem.Product_Id ?? 0;
+                        stockPickReport.Qty = orderItem.Qty;
+                        stockPickReport.OrderItemId = orderItem.Id;
+                        stockPickReport.ProductNumber = orderItem.Number;
+                        stockPickReport.ProductName = orderItem.Description;
+                        pickReport.Products.Add(stockPickReport);
+                    }
+                    stockPickReports.Add(pickReport);
+                }
+            }
+            return stockPickReports.Where(x => x.SaleOrderNumber > 0).OrderBy(x => x.SaleOrderId).ToList();
         }
 
         private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)

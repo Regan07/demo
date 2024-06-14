@@ -12,6 +12,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOrderOverviewServices
     {
         Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
+
+        Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId);
+
         //List<ProductViewModel> GetView(int order_id);
         Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
@@ -50,5 +53,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
         Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
         decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
+        Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock);
     }
 }

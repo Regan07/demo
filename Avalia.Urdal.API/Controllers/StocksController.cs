@@ -662,6 +662,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_product_default_warehouse_location")]
+        public async Task<ActionResult<ProductWarehouseLocation>> GetProductDefaultWarehouseLocation(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepo,
+            [FromServices] IDBRepository<Warehouse> warehouseRepo,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
+            int product_id)
+        {
+            var productDefaultLocations = await productWarehouseLocationRepo.GetMultiple(x => x.ProductId == product_id);
+
+            var allWarehouses = await warehouseRepo.GetAll();
+            var allWarehouseLocations = await warehouseLocationRepo.GetAll();
+
+            return await orderOverviewServices.GetProductDefaultWarehouseAndLocation(productDefaultLocations, allWarehouses, allWarehouseLocations, product_id);
+        }
+
+
+        [HttpGet]
         [Route("get_product_stock_count")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id)
         {
@@ -1221,6 +1239,20 @@ namespace Avalia.Urdal.API.Controllers
             }
             getProductWithMinStock = getProductWithMinStock.OrderBy(x => x.SupplierName).ToList();
             return getProductWithMinStock;
+        }
+
+        [HttpPost]
+        [Route("get_products_for_back_order")]
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder([FromBody] List<int> supplierIds)
+        {
+            return await _stockServices.GetProductsForBackOrder(supplierIds);
+        }
+
+        [HttpPost]
+        [Route("get_cost_for_product_by_fifo")]
+        public async Task<ActionResult<decimal>> CalculateCostPriceForFIFO(CalculateFIFOPriceModel priceModel)
+        {
+            return await _stockServices.CalculateFIFOPriceForProduct(priceModel);
         }
 
 

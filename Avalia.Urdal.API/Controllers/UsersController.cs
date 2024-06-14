@@ -581,7 +581,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                return await _userServices.Delete(obj);
+                return await _userServices.Delete(obj, _authServices.GetDomain());
             }
             else
             {
@@ -595,7 +595,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _userServices.DeleteMultiple(ids);
+                return await _userServices.DeleteMultiple(ids, _authServices.GetDomain());
             }
             else
             {

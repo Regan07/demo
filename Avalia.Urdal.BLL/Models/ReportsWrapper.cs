@@ -103,4 +103,19 @@ namespace Avalia.Urdal.BLL.Models
         public string Content { get; set; }
         public bool IsLandscape { get; set; }
     }
+
+    public class ReportInvoiceReverse
+    {
+        public DateTime? FilterDate { get; set; }
+        public string OrderStatus_To_Exclude_Ids { get; set; }
+    }
+
+    public class InvoiceReverseReportShareModel : ReportInvoiceReverse
+    {
+        public int? InvoiceId { get; set; }
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
 }

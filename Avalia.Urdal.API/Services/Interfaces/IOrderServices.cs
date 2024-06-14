@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task CloneEarningAndDiscountsFromProject(int orderId, int projectId);
         Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId);
+        Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId);
+        Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId);
 
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Microsoft.Graph;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -77,6 +78,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int Module { get; set; }
         public int Module_Record_Id { get; set; }
+        public int? Module_Checklist_Id { get; set; }
+        public bool? From_CustomerPortal { get; set; }
+        public int? ActiveUserId { get; set; }
+        public int? InspectionType { get; set; } // -1 - all, 1 - yearly inspection, 2 - daily inspection
         public int? CustomerId { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
@@ -128,14 +133,20 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
+        public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
+        public List<int> FabricateIds { get; set; }
         public int? ModelId { get; set; }
+        public List<int> ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
         public int? TypeId { get; set; }
+        public List<int> TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
+        public DateTime? LastVisitFromDate { get; set; }
+        public DateTime? LastVisitToDate { get; set; }
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
@@ -385,5 +396,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Status { get; set; }
         public int? CustomerId { get; set; }
         public bool? WithoutOrderOnly { get; set; }
+
+        public DateTime? InspectionDate_From { get; set; }
+        public DateTime? InspectionDate_Till { get; set; }
+
+        public DateTime? NextInspectionDate_From { get; set; }
+        public DateTime? NextInspectionDate_Till { get; set; }
+
     }
 }

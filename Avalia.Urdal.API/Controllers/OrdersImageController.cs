@@ -339,5 +339,41 @@ namespace Avalia.Urdal.API.Controllers
             return orderImage;
         }
 
+        [HttpPost]
+        [Route("generate_pdf/{record_id}")]
+        public async Task<ActionResult<string>> UploadRepotToDMS(
+            [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int record_id,
+            [FromBody] HtmlContentModel htmlContent,
+            bool upload_to_dms)
+        {
+            var recordObj = await orderRepository.GetById(record_id);
+            if (recordObj == null)
+            {
+                return null;
+            }
+
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+
+            if (upload_to_dms)
+            {
+                var pathOrSharePointId = recordObj.SharePoint_Id;
+
+                if (string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    pathOrSharePointId = recordObj.AzureSharePath;
+                }
+
+                if (!string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    await documentManagementServices.UploadFile(pathOrSharePointId, pdfFile, new Dictionary<string, object>());
+                }
+            }
+
+            return Path.GetFileName(pdfFile);
+        }
+
     }
 }

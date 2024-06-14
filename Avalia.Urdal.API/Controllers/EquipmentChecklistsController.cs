@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -74,6 +75,95 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_equipment_inspection_checklists/{equipment_id}")]
+        public async Task<IEnumerable<EquipmentInspectionChecklistViewModel>> GetEquipmentAndInspectionChecklists(
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<Inspection> inspectionRepo,
+            [FromServices] IDBRepository<InspectionChecklist> inspectionChecklistRepo,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            int equipment_id)
+        {
+            //var models = await equipmentModelRepo.GetAll();
+            //var fabricates = await equipmentFabricateRepo.GetAll();
+            var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
+            //var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
+
+            List<EquipmentInspectionChecklistViewModel> checklists = new List<EquipmentInspectionChecklistViewModel>();
+            var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
+            foreach (var item in equipmentChecklists)
+            {
+                EquipmentInspectionChecklistViewModel checklist = JsonConvert.DeserializeObject<EquipmentInspectionChecklistViewModel>(JsonConvert.SerializeObject(item));
+                checklists.Add(checklist);
+            }
+
+            var inspections = await inspectionRepo.GetMultiple(x => x.EquipmentId == equipment_id);
+            if (inspections != null && inspections.Any())
+            {
+                var inspectionIds = inspections.Select(x => x.Id).ToList();
+                var inspectionChecklists = await inspectionChecklistRepo.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                if (inspectionChecklists != null && inspectionChecklists.Any())
+                {
+                    foreach (var item in inspectionChecklists)
+                    {
+                        EquipmentInspectionChecklistViewModel checklist = JsonConvert.DeserializeObject<EquipmentInspectionChecklistViewModel>(JsonConvert.SerializeObject(item));
+                        var inspectionObj = inspections.FirstOrDefault(x => x.Id == item.Inspection_Id);
+
+                        if (inspectionObj != null)
+                        {
+                            checklist.Inspection_ControlNumber = inspectionObj.ControlNumber;
+                        }
+
+                        checklists.Add(checklist);
+                    }
+                }
+            }
+
+            if (checklists != null && checklists.Any())
+            {
+                foreach (var checklist in checklists)
+                {
+                    /* Set template obj */
+                    var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklist.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                        checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                        checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                        checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    }
+
+                    var userobj = users.FirstOrDefault(x => x.Id == checklist.Updated_By);
+                    if (userobj != null)
+                    {
+                        checklist.Updated_By_Name = userobj.Name;
+                        checklist.Updated_By_Initial = userobj.Initial;
+                    }
+                    checklist.Created_On = checklist.Created_On;
+                    checklist.Created_By = checklist.Created_By ?? 0;
+                    var createdByUserobj = users.FirstOrDefault(x => x.Id == checklist.Created_By);
+                    if (createdByUserobj != null)
+                    {
+                        checklist.Created_By_Name = createdByUserobj.Name;
+                        checklist.Created_By_Initial = createdByUserobj.Initial;
+                    }
+                }
+
+
+            }
+
+            return checklists;
+        }
+
+        [HttpGet]
         [Route("get_checklists/{equipment_id}")]
         public async Task<IEnumerable<EquipmentChecklistViewModel>> GetOrderAndEquipmentChecklists(
             [FromServices] IDBRepository<User> usersRepository,
@@ -93,16 +183,16 @@ namespace Avalia.Urdal.API.Controllers
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
 
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
-            var orderEquipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             if (order_id != 0)
             {
-                orderEquipmentChecklists = orderEquipmentChecklists.Where(x => x.Order_Id == order_id).ToList();
+                equipmentChecklists = equipmentChecklists.Where(x => x.Order_Id == order_id).ToList();
             }
             var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var orders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
 
-            foreach (var item in orderEquipmentChecklists)
+            foreach (var item in equipmentChecklists)
             {
                 EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
                 checklist.Checklist_Id = item.Checklist_Id;
@@ -328,7 +418,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_name")]
         public async Task<ActionResult<EquipmentChecklist>> Post(
             [FromServices] IAuthServices authServices,
-            OrderEquipmentChecklistRenameModel model)
+            [FromBody] OrderEquipmentChecklistRenameModel model)
         {
             if (!string.IsNullOrEmpty(model.Name))
             {

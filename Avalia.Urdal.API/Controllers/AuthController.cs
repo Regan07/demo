@@ -83,7 +83,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Encrypt("Irene123!");
+                var val = EncryptDecryptHelper.Decrypt("BGg++Owho0ZkMucHr0XfO4aaowQfijYm4Aio+8dY2F4=");
+
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
             }
@@ -853,6 +854,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<AuthUserInfoModel>> GetAuthUserNeedInfos(
              [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
              [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
+             [FromServices] IDBRepository<TaskModuleSetting> taskModuleSettingRepository,
              [FromServices] IDBRepository<User> usersRepository,
              [FromServices] ICommonSettingService commonSettingService,
              [FromServices] IDBRepository<Notification> notificationRepository,
@@ -887,6 +889,8 @@ namespace Avalia.Urdal.API.Controllers
 
             //common settings
             result.CommonSetting = await commonSettingService.Get();
+
+            result.TaskModuleSetting = await taskModuleSettingRepository.GetSingle(x => x.Id != 0);
 
             //system configuration
             var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
