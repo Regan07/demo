@@ -42,7 +42,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Order_Name { get; set; }
         public int? Order_Number { get; set; }
         public string Customer_Name { get; set; }
-
+        public DateTime? ReportStartDate { get; set; }
+        public DateTime? ReportEndDate { get; set; }
+        
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RentalDays { get; set; }
 

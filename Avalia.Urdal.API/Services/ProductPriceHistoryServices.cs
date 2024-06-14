@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,13 +21,20 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackageRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IMapper _mapper;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
 
-        public ProductPriceHistoryServices(IConfiguration configuration, string dbName)
+        public ProductPriceHistoryServices(IConfiguration configuration,
+                                            IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager, 
+                                            Tenant tenant)
         {
-            _productRepository = new DBRepository<Product>(configuration, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, dbName);
-            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, dbName);
-            _productPackageRepository = new DBRepository<ProductPackage>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public ProductPriceHistoryServices(IDBRepository<Product> productRepository,

@@ -16,6 +16,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class AllModuleChecklistPagiantionModel
     {
         public int Id { get; set; }
+        public int? Checklist_Template_Id { get; set; }
         public int? Customer_Id { get; set; }
         public string Customer_Name { get; set; }
         public int Equipment_Id { get; set; }
@@ -58,6 +59,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TemplateOriginalName { get; set; }
         public bool? NameEdited { get; set; }
         public bool IsMachineServiceChecklist { get; set; }
+        public bool? EnableVersion { get; set; }
+        public DateTime? VersionDate { get; set; }
+        public string VersionDocumentNumber { get; set; }
+        public string CertificateNumber { get; set; }
+        public string VersionNumber { get; set; }
         public string ChecklistHeader { get; set; }
         public string ChecklistFooter { get; set; }
         public bool IsBlikraComponent { get; set; }
@@ -68,6 +74,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string MachineServiceRadioStatus { get; set; }
         public bool? AllowCustomizedChecklistDownloadName { get; set; }
         public string CustomizedChecklistDownloadName { get; set; }
+        public bool? ShowCompleteActionOnInspection { get; set; }
 
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }

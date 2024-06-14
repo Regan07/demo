@@ -1,4 +1,7 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.Lib;
@@ -24,17 +27,31 @@ namespace Avalia.Urdal.DAL
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly string _connectionStringId;
         private readonly string _connString;
+        private readonly string _dbName;
         private readonly int _userId = -1;
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
-            ITenantDbContextService tenantDbContextService)
+            ITenantDbContextService tenantDbContextService,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+
+            var connectionStringId = _tenantProvider.GetConnectionStringId();
+            _connectionStringId = connectionStringId;
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+
             string dbName = _tenantProvider.GetDBName();
+            _dbName = dbName;
 
             _connString = string.Format(connString, dbName);
             _tenantDbContextService = tenantDbContextService;
@@ -44,14 +61,24 @@ namespace Avalia.Urdal.DAL
 
         public DBRepository(
             IConfiguration configuration,
-            string dbName, int userId = -1)
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
+            Tenant tenant, int userId = -1)
         {
             _userId = userId; // try to pass user id here
 
             _configuration = configuration;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = tenant.DBName;
+            _dbName = dbName;
+
+            string connectionStringId = tenant.ConnectionString;
+            _connectionStringId = connectionStringId;
+            string connString = connectionStringProvider.GetConnectionString(connectionStringId);
+
             _connString = string.Format(connString, dbName);
-            _tenantDbContextService = new TenantDbContextService(configuration, dbName);
+            _tenantDbContextService = new TenantDbContextService(configuration, connectionStringProvider, tenant);
+
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         public async Task<T> Add(T obj)
@@ -60,6 +87,10 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 await _con.InsertAsync(obj);
+
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+
                 return obj;
             }
         }
@@ -73,6 +104,10 @@ namespace Avalia.Urdal.DAL
                 foreach (var obj in objs)
                 {
                     await _con.InsertAsync(obj);
+
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+
                     result.Add(obj);
                 }
                 return result;
@@ -119,6 +154,10 @@ namespace Avalia.Urdal.DAL
                 await AddToBin(_con, new List<T>() { obj });
 
                 await _con.DeleteAsync(obj);
+
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+
                 return true;
             }
         }
@@ -137,6 +176,10 @@ namespace Avalia.Urdal.DAL
                 foreach (var item in records)
                 {
                     await _con.DeleteAsync(item);
+
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item);
+
                 }
                 return true;
             }
@@ -209,6 +252,10 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 await _con.UpdateAsync(obj);
+
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+
                 return obj;
             }
         }
@@ -269,6 +316,10 @@ namespace Avalia.Urdal.DAL
                 }
 
                 await _con.UpdateAsync(obj);
+
+                //perform db background action
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+
                 return obj;
             }
         }
@@ -330,6 +381,10 @@ namespace Avalia.Urdal.DAL
                         }
                     }
                     var updatedObj = await _con.UpdateAsync(obj);
+
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj);
+
                     if (updatedObj)
                     {
                         result.Add(obj);

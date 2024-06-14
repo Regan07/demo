@@ -5,44 +5,38 @@ using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Avalia.Urdal.DTO.Projections;
 using Hangfire;
-using Humanizer;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
-using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class NotificationHangfireServices : INotificationHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public NotificationHangfireServices(IConfiguration configuration,
+                                            IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
         }
 
@@ -50,8 +44,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
 
-                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
+                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var expertiseObj = await expertiseRepo.GetById(id);
 
@@ -82,11 +81,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
         public async Task CreateJobForTodoReminder(string dbName, int id)
         {
             try
             {
-                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, dbName);
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var toDoObj = await toDoRepo.GetById(id);
 
@@ -101,7 +113,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (toDoObj.DueDate != null && toDoObj.DueDate.Value.Date >= DateTime.Now.Date
                         && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0
-                        && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
+                        && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0
+                        && toDoObj.SendNotificationAtDeadline == true) // #22050
                     {
                         bool dueDateInToday = toDoObj.DueDate.Value.Date == DateTime.Now.Date;
 
@@ -123,7 +136,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, dbName);
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var orderObj = await orderRepo.GetById(id);
 
@@ -158,7 +177,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var expertiseObj = await expertiseRepo.GetById(id);
 
@@ -167,7 +192,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var to = new List<string>();
                     var cc = new List<string>();
 
-                    IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                    IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                     
                     var allUsers = await userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
                     if (expertiseObj.UserId > 0)
@@ -196,8 +221,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
-                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, dbName);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                         //get email body
@@ -229,7 +254,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, dbName);
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 var toDoObj = await toDoRepo.GetById(id);
 
                 if (toDoObj != null 
@@ -237,19 +268,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
                 {
                 
-                    IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, dbName);
+                    IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                     var statusObj = await toDoStatusRepo.GetById(toDoObj.TaskStatusId ?? 0);
 
                     if (statusObj != null && statusObj.IsIncludeDueNotification == true && statusObj.IsOpen == true)
                     {
                     
-                        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                         var userObj = await userRepo.GetById(toDoObj.AssignedTo ?? 0);
 
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
-                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
-                            INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, dbName);
+                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                            INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                             var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                             //get email body
@@ -284,8 +315,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
-                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, dbName);
-                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var orderObj = await orderRepo.GetById(id);
 
@@ -342,8 +379,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
-                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, dbName);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                         string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;

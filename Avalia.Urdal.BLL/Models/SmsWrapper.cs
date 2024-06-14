@@ -28,7 +28,7 @@ namespace Avalia.Urdal.BLL.Models
         public string From { get; set; }
         public string Status { get; set; }
         public string To { get; set; }
-        public int? Schedule { get; set; }
+        public long? Schedule { get; set; }
         public string MessageId { get; set; }
     }
 

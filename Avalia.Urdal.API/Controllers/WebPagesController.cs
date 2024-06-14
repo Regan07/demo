@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,13 +32,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public WebPagesController(IAdminDBRepository<Tenant> tenantsRepository,
             IAuthServices authServices,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager)
         {
             _tenantsRepository = tenantsRepository;
             _authServices = authServices;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         private void makeSureSuperAdmin()
@@ -55,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             makeSureSuperAdmin();
 
             var tenantObj = await getTenant(tenant_id);
-            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
+            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var allRecords = await dBRepository.GetAll();
             return allRecords.OrderBy(x => x.Is_Setting_Page ?? false).OrderBy(x => x.Order_No ?? 0).ToList();
         }
@@ -68,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             makeSureSuperAdmin();
 
             var tenantObj = await getTenant(tenant_id);
-            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
+            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             foreach (var item in models)
             {
@@ -142,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> generateExcel(int tenant_id)
         {
             var tenantObj = await getTenant(tenant_id);
-            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
+            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var allRecords = await dBRepository.GetAll();
             var menusList = allRecords.OrderBy(x => x.Is_Setting_Page ?? false).OrderBy(x => x.Order_No ?? 0).ToList();
 
@@ -156,7 +163,7 @@ namespace Avalia.Urdal.API.Controllers
 
             List<string> _defaultLanguages = Constants.DEFAULT_LANGUAGES;
 
-            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, tenantObj.DBName);
+            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
             {
@@ -287,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> _defaultLanguages = Constants.DEFAULT_LANGUAGES;
 
             var tenantObj = await getTenant(tenant_id);
-            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, tenantObj.DBName);
+            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
             {
@@ -375,7 +382,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task importWebMenus(List<WebPage> webPages, int tenant_id)
         {
             var tenantObj = await getTenant(tenant_id);
-            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
+            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var existingObjs = await dBRepository.GetAll();
 

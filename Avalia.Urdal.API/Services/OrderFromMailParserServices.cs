@@ -12,6 +12,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -42,36 +44,44 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly string _tenantDomain;
 
-        public OrderFromMailParserServices(IConfiguration configuration, string dbName, string tenantDomain,
-            IOrderOverviewServices orderOverViewService)
+        public OrderFromMailParserServices(IConfiguration configuration, 
+                                        IConnectionStringProvider connectionStringProvider,
+                                        IDBBackgroundActionsManager backgroundActionsManager, 
+                                        Tenant tenant, 
+                                        string tenantDomain,
+                                        IOrderOverviewServices orderOverViewService)
         {
             _tenantDomain = tenantDomain;
-            _orderRepository = new DBRepository<Order>(configuration, dbName);
-            _customerRepository = new DBRepository<Customer>(configuration, dbName);
-            _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, dbName);
-            _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, dbName);
-            _orderProductRepository = new DBRepository<OrderProduct>(configuration, dbName);
-            _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, dbName);
-            _productUnitRepository = new DBRepository<ProductUnit>(configuration, dbName);
-            _warehouseRepository = new DBRepository<Warehouse>(configuration, dbName);
-            _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, dbName);
-            _productDefaultWarehouseRepository = new DBRepository<ProductWarehouseLocation>(configuration, dbName);
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(configuration, dbName);
-            _productRepository = new DBRepository<Product>(configuration, dbName);
-            _productGroupRepository = new DBRepository<ProductGroup>(configuration, dbName);
-            _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, dbName);
-            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
-            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, dbName);
-            _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
-            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, dbName);
-            _userRepository = new DBRepository<User>(configuration, dbName);
-            _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, dbName);
-            _currencyListRepository = new DBRepository<CurrencyList>(configuration, dbName);
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderProductRepository = new DBRepository<OrderProduct>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productUnitRepository = new DBRepository<ProductUnit>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _warehouseRepository = new DBRepository<Warehouse>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productDefaultWarehouseRepository = new DBRepository<ProductWarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _unitMatrixRepository = new DBRepository<UnitMatrix>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productGroupRepository = new DBRepository<ProductGroup>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderTypeRepository = new DBRepository<OrderType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyListRepository = new DBRepository<CurrencyList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
-            _currencyServices = new CurrencyServices(configuration, dbName);
+            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             _orderOverViewService = orderOverViewService;
         }
 

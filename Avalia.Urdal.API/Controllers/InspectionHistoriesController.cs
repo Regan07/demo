@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -49,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<InspectionHistory> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 

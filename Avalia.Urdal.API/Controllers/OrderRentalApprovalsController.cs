@@ -27,14 +27,14 @@ namespace Avalia.Urdal.API.Controllers
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("rental_approval_products_list")]
         public async Task<List<OrderRentalApprovalList>> RentalApprovalProductsList(
             [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
-            string search_term
+            [FromBody] OrderRentalApprovalListFilterModel model
             )
         {
-            return await orderRentalEquipmentServices.OverviewProductsListForRentalApprovalAsync(search_term);
+            return await orderRentalEquipmentServices.OverviewProductsListForRentalApprovalAsync(model);
         }
 
         [HttpPost]

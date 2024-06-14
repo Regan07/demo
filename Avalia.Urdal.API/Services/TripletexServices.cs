@@ -23,6 +23,7 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -33,6 +34,8 @@ namespace Avalia.Urdal.API.Services
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -69,6 +72,8 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
@@ -96,6 +101,8 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
@@ -128,35 +135,39 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             ILoggerManager logger,
-            string dbName
+            Tenant tenant
             )
         {
             // _adminTenantRepository = adminTenantRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _customerRepository = new DBRepository<Customer>(_configuration, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, dbName);
-            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, dbName);
-            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
-            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
-            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, dbName);
-            _orderRepository = new DBRepository<Order>(_configuration, dbName);
-            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, dbName);
-            _invoicesRepository = new DBRepository<Invoice>(_configuration, dbName);
-            _projectsRepository = new DBRepository<Project>(_configuration, dbName);
-            _usersRepository = new DBRepository<User>(_configuration, dbName);
-            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
-            _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
-            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, dbName);
-            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoicesRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
+            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()

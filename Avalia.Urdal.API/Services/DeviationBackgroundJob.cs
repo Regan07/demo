@@ -12,20 +12,28 @@ using Microsoft.Extensions.Configuration;
 using System.Globalization;
 using System.IO;
 using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
     public class DeviationBackgroundJob : IDeviationBackgroundJob
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpConfiguration _smtpConfiguration;
 
         public DeviationBackgroundJob(IConfiguration configuration,
-                                            ISmtpConfiguration smtpConfiguration,
-                                            IWebHostEnvironment hostingEnvironment)
+                                        IConnectionStringProvider connectionStringProvider,
+                                        IDBBackgroundActionsManager backgroundActionsManager,
+                                        ISmtpConfiguration smtpConfiguration,
+                                        IWebHostEnvironment hostingEnvironment)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
             _hostingEnvironment = hostingEnvironment;
         }
@@ -91,11 +99,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SendReminderFromHangFireAsync(string dbName, int deviationId)
         {
-            IDBRepository<Event> eventRepo = new DBRepository<Event>(_configuration, dbName);
-            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, dbName);
-            IDBRepository<EventType> eventTypeRepo = new DBRepository<EventType>(_configuration, dbName);
-            IDBRepository<EventLocation> eventLocationRepo = new DBRepository<EventLocation>(_configuration, dbName);
-            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenant = await adminDBRepository.GetSingle(x => x.DBName == dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            IDBRepository<Event> eventRepo = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EventType> eventTypeRepo = new DBRepository<EventType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EventLocation> eventLocationRepo = new DBRepository<EventLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
 
 
             var deviation = await eventRepo.GetById(deviationId);

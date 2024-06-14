@@ -2,6 +2,8 @@
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -16,20 +18,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     public class CustomerHangfireServices : ICustomerHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         public CustomerHangfireServices(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
         }
 
         public async Task UpdateDiscountAndEarningWithHangfire(string dbName, string moduleType)
         {
-            IDBRepository<DiscountGroup> discountGroupsRepository = new DBRepository<DiscountGroup>(_configuration, dbName);
-            IDBRepository<HourWorktypeDiscountEarning> hourWorkTypeDiscountGroupsRepository = new DBRepository<HourWorktypeDiscountEarning>(_configuration, dbName);
-            IDBRepository<Customer> customerRepository = new DBRepository<Customer>(_configuration, dbName);
-            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository = new DBRepository<CustomerEearningAndDiscount>(_configuration, dbName);
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenant = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            if (tenant == null)
+            {
+                return;
+            }
+
+            IDBRepository<DiscountGroup> discountGroupsRepository = new DBRepository<DiscountGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<HourWorktypeDiscountEarning> hourWorkTypeDiscountGroupsRepository = new DBRepository<HourWorktypeDiscountEarning>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Customer> customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository = new DBRepository<CustomerEearningAndDiscount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             List<ProdcutHourDiscountEarningCommonModel> listOfItems = new List<ProdcutHourDiscountEarningCommonModel>();
             if (moduleType == Constants.PRODUCT)

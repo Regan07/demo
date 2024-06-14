@@ -15,6 +15,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime End { get; set; }
         public List<int> Employees { get; set; }
         public bool Show_UnAssigned { get; set; }
+        public bool? ShowAllMyOrders { get; set; }
         public string DistrictSearch { get; set; }
 
         // Appointment filter
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CustomerName { get; set; }
         public int CustomerId { get; set; }
         public string ProjectName { get; set; }
+        public int ProjectNumber { get; set; }
         public int ProjectId { get; set; }
         public string OrderType { get; set; }
         public string Address { get; set; }

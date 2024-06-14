@@ -29,6 +29,9 @@ using Dapper;
 using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
 using Newtonsoft.Json;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,14 +54,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
         private readonly IWarehouseServices _warehousServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
@@ -75,12 +81,14 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
             ICurrencyServices currencyServices,
             IWarehouseServices warehousServices,
-            IDBRepository<Translation> translationRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository)
         {
             _dBRepository = dBRepository;
@@ -93,7 +101,10 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingRepo = commonSettingRepo;
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
+
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _systemConfigRepo = systemConfigRepo;
             _documentManagementServices = documentManagementServices;
@@ -132,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<OrderProduct> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -376,7 +387,7 @@ namespace Avalia.Urdal.API.Controllers
             // List<string> productIds = new List<string>();
             api_key = EncryptDecryptHelper.Encrypt("Urdal");
 
-            string tenant = EncryptDecryptHelper.Decrypt(api_key);
+            string dbName = EncryptDecryptHelper.Decrypt(api_key);
             if (list != null)
             {
 
@@ -391,10 +402,23 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, logger, tenant);
+                var tenant = await getTenantByDbName(dbName);
+                if (tenant == null)
+                {
+                    return null;
+                }
+
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
             }
             return true;
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
 
 
@@ -822,7 +846,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
-                                                                && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
+                                                                && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
 
             if (request != null)
             {

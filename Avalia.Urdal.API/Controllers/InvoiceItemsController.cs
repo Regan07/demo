@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -68,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<InvoiceItem> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -83,8 +84,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
             [FromServices] IInvoiceServices invoiceServices,
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
             return await invoiceServices.AddOrUpdateInvoiceItems(id, items);

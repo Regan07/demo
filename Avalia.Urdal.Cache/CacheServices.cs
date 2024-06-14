@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.Cache.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
@@ -41,7 +40,7 @@ namespace Avalia.Urdal.Cache
         public async Task SetSingleAsync(T value)
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if(turnOffCache)
             {
                 return;
@@ -55,7 +54,7 @@ namespace Avalia.Urdal.Cache
         public async Task SetListAsync(IEnumerable<T> listValue)
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if (turnOffCache)
             {
                 return;
@@ -69,7 +68,7 @@ namespace Avalia.Urdal.Cache
         public async Task<T> GetSingleAsync()
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if (turnOffCache)
             {
                 return null;
@@ -89,7 +88,7 @@ namespace Avalia.Urdal.Cache
         public async Task<List<T>> GetListAsync()
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if (turnOffCache)
             {
                 return null;
@@ -112,7 +111,7 @@ namespace Avalia.Urdal.Cache
         public async Task DeleteKey()
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if (turnOffCache)
             {
                 return;
@@ -125,7 +124,7 @@ namespace Avalia.Urdal.Cache
         public async Task DeleteAllKeysOfTenant()
         {
             //check if cache is enabled or not
-            bool turnOffCache = _configuration.GetValue<bool>("Redis:TurnOffCache");
+            bool turnOffCache = needToTurnOffCache();
             if (turnOffCache)
             {
                 return;
@@ -183,6 +182,17 @@ namespace Avalia.Urdal.Cache
                 throw new Exception("No domain is found for caching!");
             }
             return domain;
+        }
+
+        private bool needToTurnOffCache()
+        {
+            var strVal = _configuration.GetSection("Redis:TurnOffCache").Value;
+            bool turnOff = false;
+            if(!string.IsNullOrEmpty(strVal) && bool.Parse(strVal) == true)
+            {
+                turnOff = true;
+            }
+            return turnOff;
         }
     }
 }

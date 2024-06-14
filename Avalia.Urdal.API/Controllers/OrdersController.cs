@@ -602,7 +602,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Order> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -2559,14 +2559,22 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            else
+            
+           
+            var mustCompleteChecklistTemplates = await _checklistRepository.GetMultiple(x => x.MustCompleteToCloseOrderAndEnterHours == true);
+            if (mustCompleteChecklistTemplates != null && mustCompleteChecklistTemplates.Any())
             {
-                var mustCompleteChecklistTemplates = await _checklistRepository.GetMultiple(x => x.MustCompleteToCloseOrderAndEnterHours != null && x.MustCompleteToCloseOrderAndEnterHours == true);
                 var mustCompleteChecklistTemplateIds = mustCompleteChecklistTemplates.Select(x => x.Id);
 
-                var hasIncompleteChecklists = await _orderChecklistRepository.GetMultiple(x => x.Order_Id == order_id && mustCompleteChecklistTemplateIds.Contains(x.Checklist_Template_Id ?? 0) && x.Status != Constants.CHECKLIST_STATUS_COMPLETED);
-                if (hasIncompleteChecklists != null && hasIncompleteChecklists.Count() > 0) OrderHasIncompleteChecklist = true;
+                var hasIncompleteChecklists = await _orderChecklistRepository.GetMultiple(x => x.Order_Id == order_id 
+                                                                                                && mustCompleteChecklistTemplateIds.Contains(x.Checklist_Template_Id ?? 0) 
+                                                                                                && x.Status != Constants.CHECKLIST_STATUS_COMPLETED);
+                if (hasIncompleteChecklists != null && hasIncompleteChecklists.Any())
+                {
+                    OrderHasIncompleteChecklist = true;
+                }
             }
+
             return OrderHasIncompleteChecklist;
         }
 

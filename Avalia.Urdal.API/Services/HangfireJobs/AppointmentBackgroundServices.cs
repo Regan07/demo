@@ -14,25 +14,33 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class AppointmentBackgroundServices : IAppointmentBackgroundServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public AppointmentBackgroundServices(IConfiguration configuration,
+                                            IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
 
-        public string EnqueueBackgroundJob(AppointmentNotificationView reminderView, string dbName)
+        public string EnqueueBackgroundJob(AppointmentNotificationView reminderView, Tenant tenant)
         {
             if (reminderView.Appointment != null)
             {
@@ -53,7 +61,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 
                     if (reminderDateTime >= DateTime.Now)
                     {
-                        string jobId = Hangfire.BackgroundJob.Schedule(() => SendReminderFromHangFireAsync(reminderView, dbName), reminderDateTime);
+                        string jobId = Hangfire.BackgroundJob.Schedule(() => SendReminderFromHangFireAsync(reminderView, tenant), reminderDateTime);
 
                         return jobId;
                     }
@@ -72,9 +80,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        public async Task SendReminderFromHangFireAsync(AppointmentNotificationView reminderView, string dbName)
+        public async Task SendReminderFromHangFireAsync(AppointmentNotificationView reminderView, Tenant tenant)
         {
-            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, dbName);
+            IDBRepository<Appointment> _appointmentManipulations = new DBRepository<Appointment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var appointmentObj = await _appointmentManipulations.GetById(reminderView.Appointment.Id);
             if (appointmentObj != null)
@@ -82,8 +90,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(appointmentObj.NotificationType);
                 if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
-                    ISmsServices _smsServices = new SmsServices(_configuration, _loggerManager, dbName);
-                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
+                    ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
                     
                     foreach (var type in typesToSendNotification)
                     {

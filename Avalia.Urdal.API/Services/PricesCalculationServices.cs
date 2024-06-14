@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -14,13 +16,25 @@ namespace Avalia.Urdal.API.Services
     public class PricesCalculationServices : IPricesCalculationServices
     {
         private readonly IDBRepository<Currency> _currenciesRepository;
-        public PricesCalculationServices(IDBRepository<Currency> currenciesRepository)
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public PricesCalculationServices(IDBRepository<Currency> currenciesRepository,
+                                        IConnectionStringProvider connectionStringProvider,
+                                        IDBBackgroundActionsManager backgroundActionsManager)
         {
             _currenciesRepository = currenciesRepository;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
-        public PricesCalculationServices(IConfiguration configuration, ILoggerManager logger, string dbName)
+        public PricesCalculationServices(IConfiguration configuration,
+                                        IConnectionStringProvider connectionStringProvider,
+                                        IDBBackgroundActionsManager backgroundActionsManager, 
+                                        ILoggerManager logger, 
+                                        Tenant tenant)
         {
-            _currenciesRepository = new DBRepository<Currency>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _currenciesRepository = new DBRepository<Currency>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public InvoiceGrandTotalAndRoundingValueModel CalculateInvoiceGrandTotalAndRound(bool? dontDoTotalRounding, decimal grandInvoiceTotalWithRounding)

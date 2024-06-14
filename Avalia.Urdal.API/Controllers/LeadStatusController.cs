@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<ActionResult<List<LeadStatus>>> Get()
         {
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
             return listOfLeadStatus.OrderBy(x => x.Name).ToList();
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<LeadStatus>> Get(int id)
         {
@@ -52,10 +54,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<LeadStatus> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<LeadStatus>> Post(LeadStatus obj)
         {
@@ -64,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<LeadStatus>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -80,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -94,6 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)

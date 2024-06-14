@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
@@ -24,21 +25,31 @@ namespace Avalia.Urdal.DAL
         private readonly string _connString;
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+
         public DBProcedureRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connectionStringProvider = connectionStringProvider;
+
+            string connectionStringId = _tenantProvider.GetConnectionStringId();
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
         public DBProcedureRepository(
            IConfiguration configuration,
-           string dbName)
+           IConnectionStringProvider connectionStringProvider,
+           Tenant tenant)
         {
+            _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
+            string dbName = tenant.DBName;
             _connString = string.Format(connString, dbName);
         }
 
@@ -614,10 +625,10 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 try
                 {
-                    var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
+                    var result = await _con.QueryAsync<int?>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
                     if (result != null && result.Any())
                     {
-                        return result.FirstOrDefault();
+                        return (result.FirstOrDefault() ?? 0);
                     }
                     else
                     {
@@ -700,6 +711,15 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@productId", productId);
                 return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InvoiceReserveModel>> GetOrderFinancialData(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<InvoiceReserveModel>("P_GetOrderFinancialData", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -976,22 +996,22 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         }
         #endregion
         #region Todo
-        public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
-        {
+        //public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
+        //{
 
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
-                IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
-                int _totalRecord = results.Read<int>().FirstOrDefault();
-                if (response.Count() == 0)
-                {
-                    _totalRecord = 0;
-                }
-                return new ToDoResult { result = response, TotalRecords = _totalRecord };
-            }
-        }
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        _con.Open();
+        //        var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
+        //        IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
+        //        int _totalRecord = results.Read<int>().FirstOrDefault();
+        //        if (response.Count() == 0)
+        //        {
+        //            _totalRecord = 0;
+        //        }
+        //        return new ToDoResult { result = response, TotalRecords = _totalRecord };
+        //    }
+        //}
 
         public async Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters)
         {

@@ -12,6 +12,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -79,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] ITenantProvider tenantProvider,
            [FromServices] IPDOData<Budget> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
         [HttpPost]

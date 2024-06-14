@@ -22,6 +22,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderSimplifiedModelWithName : DTO_OrderSimplifiedModel
     {
         public virtual string Name { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithProjectId : DTO_OrderSimplifiedModelWithName
@@ -97,7 +98,6 @@ namespace Avalia.Urdal.DTO.Projections
         // public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual int? Standard_Id { get; set; }
-        public virtual int? DepartmentId { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }

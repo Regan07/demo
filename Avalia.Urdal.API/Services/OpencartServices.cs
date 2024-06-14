@@ -13,6 +13,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,17 +30,23 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         public OpencartServices(IDBRepository<ProductCategory> productCategoriesManipulations,
             IDBRepository<OpencartConfiguration> opencartConfigManipulations,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductGroup> productGroupManipulations,
             IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<Stock> stockRepository)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpMailboxServices = smtpMailboxServices;
             _opencartConfigManipulations = opencartConfigManipulations;
             _productCategoriesManipulations = productCategoriesManipulations;
@@ -49,16 +57,21 @@ namespace Avalia.Urdal.API.Services
         }
 
         public OpencartServices(IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration, string dbName)
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager,
+                                ISmtpConfiguration smtpConfiguration, 
+                                Tenant tenant)
         {
             _configuration = configuration;
-            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
-            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, dbName);
-            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, dbName);
-            _stockRepository = new DBRepository<Stock>(_configuration, dbName);
-            _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, dbName);
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, _connectionStringProvider, tenant);
+            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _stockRepository = new DBRepository<Stock>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()

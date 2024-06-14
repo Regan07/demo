@@ -15,13 +15,15 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
     public class ChecklistApiServices : IChecklistApiServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
@@ -29,12 +31,16 @@ namespace Avalia.Urdal.API.Services
 
         public ChecklistApiServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IChecklistApiConfiguration checklistApiConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<CheckList> checklistsRepository,
             IDBRepository<ChecklistApiSetting> checklistApiSettingRepository)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
             _checklistsRepository = checklistsRepository;
@@ -93,18 +99,18 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("TO Tenant is not found");
             }
 
-            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, fromTenant.DBName);
+            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
-            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
+            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
 
             if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
                 allChecklists = allChecklists.Where(x => model.SpecificIds.Contains(x.Id));
             }
 
-            IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, toTenant.DBName);
+            IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
 
             var checklistApiConfig = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
             if (checklistApiConfig == null) checklistApiConfig = new ChecklistApiSetting();

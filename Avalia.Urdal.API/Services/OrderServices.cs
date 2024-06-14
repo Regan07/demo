@@ -459,6 +459,8 @@ namespace Avalia.Urdal.API.Services
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
 
+                var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
+
                 var orderTypes = await _orderTypesRepository.GetAll();
 
 
@@ -479,6 +481,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         reportItem.CreatedByName = createdByObj.Name;
                         reportItem.CreatedByInitial = createdByObj.Initial;
+                    }
+
+                    if (order.Project_Id != null && order.Project_Id > 0)
+                    {
+                        reportItem.Project_Id = order.Project_Id;
+                        var projectObj = allProjects.FirstOrDefault(x => x.Id == order.Project_Id);
+                        if (projectObj != null)
+                        {
+                            reportItem.ProjectName = projectObj.Name;
+                            reportItem.ProjectNumber = projectObj.Number;
+                        }
                     }
 
                     reportItem.Name = order.Name;
@@ -811,8 +824,11 @@ namespace Avalia.Urdal.API.Services
                         string title = string.Empty;
                         switch (columns[i])
                         {
+                            case "projectnumber":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.project", lang, translations);
+                                break;
                             case "number":
-                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.order", lang, translations);
                                 break;
                             case "customer_name":
                                 title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
@@ -887,6 +903,9 @@ namespace Avalia.Urdal.API.Services
                             object value = string.Empty;
                             switch (columns[i])
                             {
+                                case "projectnumber":
+                                    value = item.ProjectNumber;
+                                    break;
                                 case "number":
                                     value = item.Number;
                                     break;
@@ -2649,26 +2668,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    // clone the pricing options
-                    var orderPricings = allOrderHourPricings.Where(x => x.OrderId == currentOrder.Id);
-                    if (orderPricings != null && orderPricings.Any())
-                    {
-                        var newOrderHourPricings = new List<OrderHourPricing>();
-                        foreach (var orderHourPricing in orderPricings)
-                        {
-                            var newOrderHourPricing = new OrderHourPricing()
-                            {
-                                OrderId = newOrder.Id,
-                                Type = orderHourPricing.Type,
-                                ProductId = orderHourPricing.ProductId,
-                                WorkTypeId = orderHourPricing.WorkTypeId,
-                                SalePrice = orderHourPricing.SalePrice
-                            };
-                            newOrderHourPricings.Add(newOrderHourPricing);
-                        }
-
-                        await _orderHourPricingRepository.AddMultiple(newOrderHourPricings);
-                    }
+                    await CloneEarningAndDiscountsFromAnotherOrder(newOrder.Id, currentOrder.Id);
+                    await CloneFixedPricingFromAnotherOrder(newOrder.Id, currentOrder.Id);
 
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
@@ -2856,6 +2857,8 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.Invoice_Id = null;
             neworderOverview.Invoice_Item_Id = null;
             neworderOverview.IsPacked = null;
+            neworderOverview.IsPackedAndStockAdjusted = null;
+            neworderOverview.IsSupplierOrderCreatedByBackOrder = null;
             neworderOverview.SupplierOrderId = null;
             neworderOverview.SupplierOrderItemId = null;
             neworderOverview.Supplier_InvoiceId = null;
@@ -2980,6 +2983,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+        public async Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sorceOrderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sorceOrderEarningAndDiscounts.Any())
+                {
+                    var targetOrderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(sorceOrderEarningAndDiscounts);
+                    foreach (var item in targetOrderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OrderId = targetOrderId;
+                    }
+                    await _orderEarningAndDiscountRepository.AddMultiple(targetOrderEarningAndDiscounts);
+                }
+            }
+        }
 
         public async Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId)
         {
@@ -3029,6 +3049,32 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     await _orderHourPricingRepository.AddMultiple(orderFixedPricings);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId)
+        {
+            if (sourceOrderId > 0)
+            {
+                var sourceOrderFixedPricings = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == sourceOrderId);
+                if (sourceOrderFixedPricings != null && sourceOrderFixedPricings.Any())
+                {
+                    var targetOrderFixedPricings = new List<OrderHourPricing>();
+                    foreach (var customerFixedPricing in sourceOrderFixedPricings)
+                    {
+                        var orderFixedPricing = new OrderHourPricing()
+                        {
+                            OrderId = targetOrderId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        targetOrderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(targetOrderFixedPricings);
                 }
             }
         }

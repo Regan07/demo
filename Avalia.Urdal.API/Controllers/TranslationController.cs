@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,13 +24,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Translation> _dBRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public TranslationController(IAdminDBRepository<Translation> dBRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IConfiguration configuration)
         {
             _dBRepository = dBRepository;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
         [HttpGet]
         public async Task<IEnumerable<Translation>> Get()
@@ -89,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             var allTenants = await _tenantsRepository.GetAll();
             foreach (var tenant in allTenants)
             {
-                IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, tenant.DBName);
+                IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var allWords = await translationsRepository.GetAll();
                 foreach (var changedWord in changedWords)
                 {

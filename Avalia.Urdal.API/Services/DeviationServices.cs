@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -11,14 +13,25 @@ namespace Avalia.Urdal.API.Services
     public class DeviationServices : IDeviationServices
     {
         private readonly IDBRepository<Event> _dBRepository;
-        public DeviationServices(IDBRepository<Event> dBRepository)
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        public DeviationServices(IDBRepository<Event> dBRepository,
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager)
         {
             _dBRepository = dBRepository;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
-        public DeviationServices(IConfiguration configuration, string dbName)
+        public DeviationServices(IConfiguration configuration,
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager, 
+                                Tenant tenant)
         {
-            _dBRepository = new DBRepository<Event>(configuration, dbName);
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _dBRepository = new DBRepository<Event>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<long> GetNextEventNumber(int type)

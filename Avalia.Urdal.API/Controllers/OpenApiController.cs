@@ -21,6 +21,7 @@ using Avalia.Urdal.API.Services;
 using System.IO;
 using Microsoft.AspNetCore.Hosting;
 using HtmlAgilityPack;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,10 +32,17 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+
         public OpenApiController(IGraphAPIConfiguration graphAPIConfiguration,
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager,
                                 IWebHostEnvironment hostingEnvironment)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _hostingEnvironment = hostingEnvironment;
         }
 
@@ -52,19 +60,19 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, tenant.DBName);
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
             if (!string.IsNullOrEmpty(model.Barcode))
             {
-                IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, tenant.DBName);
+                IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var equipment = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower() == model.Barcode.ToLower()));
                 if (equipment == null) equipment = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower() == model.Barcode.ToLower()));
 
                 if (equipment != null)
                 {
-                    IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, tenant.DBName);
-                    IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, tenant.DBName);
+                    IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
                     
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", equipment.Id);
@@ -85,12 +93,12 @@ namespace Avalia.Urdal.API.Controllers
                         result.Last_Visit = result.CalculatedLastVisitDate;
 
                         // checklist is approved flag logics
-                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, tenant.DBName);
+                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
                         if (equipmentChecklists != null && equipmentChecklists.Any())
                         {
                             var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
-                            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, tenant.DBName);
+                            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
                             if (checklistObj != null)
                             {
@@ -117,12 +125,12 @@ namespace Avalia.Urdal.API.Controllers
                                 if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
                                 {
                                     // check with inspections checklists
-                                    IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, tenant.DBName);
+                                    IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
                                     if (inspectionChecklists != null && inspectionChecklists.Any())
                                     {
                                         var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
-                                        IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, tenant.DBName);
+                                        IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
                                         if (checklistObj != null)
                                         {
@@ -191,9 +199,9 @@ namespace Avalia.Urdal.API.Controllers
 
             var result = new OpenApiInvoiceResponseModel();
 
-            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, tenant.DBName);
-            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, tenant.DBName);
-            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, tenant.DBName);
+            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var invoiceObj = await invoiceRepository.GetSingle(x => x.Id == openInvoiceLinkObj.InvoiceId);
             if (invoiceObj == null)
@@ -219,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
             //    InvoiceItems = invoiceItems
             //};
 
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
@@ -287,9 +295,9 @@ namespace Avalia.Urdal.API.Controllers
 
             var result = new OpenApiInvoiceResponseModel();
 
-            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, tenant.DBName);
-            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, tenant.DBName);
-            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, tenant.DBName);
+            IDBRepository<Invoice> invoiceRepository = new DBRepository<Invoice>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InvoiceItem> invoiceItemRepository = new DBRepository<InvoiceItem>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var invoiceObj = await invoiceRepository.GetSingle(x => x.Id == openInvoiceLinkObj.InvoiceId);
             if (invoiceObj == null)
@@ -302,7 +310,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, logger, tenant.DBName);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
             var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
             string pdfPath = string.Empty;
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
@@ -322,7 +330,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, tenant.DBName);
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
 
             if (sharePointSetting == null)
@@ -344,7 +352,7 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Any())
             {
                 var sharepointIds = items.Select(x => x.Id).ToList();
-                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, tenant.DBName);
+                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
                 var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
 
@@ -367,7 +375,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, tenant.DBName);
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
 
             if (sharePointSetting == null)
@@ -387,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Any())
             {
                 var sharepointIds = items.Select(x => x.Id).ToList();
-                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, tenant.DBName);
+                IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
                 var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
 

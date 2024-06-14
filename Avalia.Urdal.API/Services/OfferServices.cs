@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
+        private readonly IDBRepository<Product> _productsRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
+            IDBRepository<Product> productsRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
@@ -163,6 +165,8 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _costAccountsRepository = costAccountsRepository;
+
+            _productsRepository = productsRepository;
 
             _translationRepository = translationRepository;
 
@@ -379,6 +383,14 @@ namespace Avalia.Urdal.API.Services
 
                 offerOverviews = offerOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
 
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = offerOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    order.IsFixedPriceOrder = true;
+                    order = await _ordersRepository.Update(order);
+                }
+
                 foreach (var offerOverviewObj in offerOverviews)
                 {
                     //add overview
@@ -421,6 +433,26 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Id = null;
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
+
+                    //set the saleaccountId
+                    var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
+                    if(productObj != null)
+                    {
+                        orderOverview.SaleAccountId = productObj.SalesAccountId;
+                        orderOverview.CostAccountId = productObj.CostAccountId;
+                    }
+                    else
+                    {
+                        if(defaultSaleAccount != null)
+                        {
+                            orderOverview.SaleAccountId = defaultSaleAccount.Id;
+                        }
+                        if(defaultCostAccount != null)
+                        {
+                            orderOverview.CostAccountId = defaultCostAccount.Id;
+                        }
+                    }
+
 
                     if (orderOverview.IsPackage == true)
                     {
@@ -753,6 +785,15 @@ namespace Avalia.Urdal.API.Services
                 overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
 
                 orderOverviews = orderOverviews.Where(x => (x.MainPackageId == null || x.MainPackageId == 0) && (x.PackageId == null || x.PackageId == 0));
+
+                // since the offer is fixed price offer, so making it as fixedpriceorder when creating a order for it!
+                var isFixedPriceRowExists = orderOverviews.Any(x => x.IsFixedPriceRow == true);
+                if (isFixedPriceRowExists)
+                {
+                    offer.IsFixedPriceOffer = true;
+                    offer = await _offersRepository.Update(offer);
+                }
+
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     //add overview
@@ -1105,29 +1146,56 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var offerPricings = allOfferHourPricings.Where(x => x.OfferId == currentOffer.Id);
-                    if (offerPricings != null && offerPricings.Any())
-                    {
-                        var newOfferHourPricings = new List<OfferHourPricing>();
-                        foreach (var offerHourPricing in offerPricings)
-                        {
-                            var newOfferHourPricing = new OfferHourPricing()
-                            {
-                                OfferId = newOffer.Id,
-                                Type = offerHourPricing.Type,
-                                ProductId = offerHourPricing.ProductId,
-                                WorkTypeId = offerHourPricing.WorkTypeId,
-                                SalePrice = offerHourPricing.SalePrice
-                            };
-                            newOfferHourPricings.Add(newOfferHourPricing);
-                        }
-
-                        await _offerHourPricingRepository.AddMultiple(newOfferHourPricings);
-                    }
-
+                    await CloneEarningAndDiscountsFromAnotherOffer(newOffer.Id, currentOffer.Id);
+                    await CloneFixedPricingFromAnotherOffer(newOffer.Id, currentOffer.Id);
                 }
             }
         }
+
+        public async Task CloneEarningAndDiscountsFromAnotherOffer(int targetOfferId, int sourceOfferId)
+        {
+            if (sourceOfferId > 0)
+            {
+                var sorceOrderEarningAndDiscounts = await _offerEarningAndDiscountRepo.GetMultiple(x => x.OfferId == sourceOfferId);
+                if (sorceOrderEarningAndDiscounts.Any())
+                {
+                    var targetOrderEarningAndDiscounts = _mapper.Map<List<OfferEarningAndDiscount>>(sorceOrderEarningAndDiscounts);
+                    foreach (var item in targetOrderEarningAndDiscounts)
+                    {
+                        item.Id = 0;
+                        item.OfferId = targetOfferId;
+                    }
+                    await _offerEarningAndDiscountRepo.AddMultiple(targetOrderEarningAndDiscounts);
+                }
+            }
+        }
+
+        public async Task CloneFixedPricingFromAnotherOffer(int targetOfferId, int? sourceOfferId)
+        {
+            if (sourceOfferId > 0)
+            {
+                var sourceOrderFixedPricings = await _offerHourPricingRepository.GetMultiple(x => x.OfferId == sourceOfferId);
+                if (sourceOrderFixedPricings != null && sourceOrderFixedPricings.Any())
+                {
+                    var targetOrderFixedPricings = new List<OfferHourPricing>();
+                    foreach (var customerFixedPricing in sourceOrderFixedPricings)
+                    {
+                        var orderFixedPricing = new OfferHourPricing()
+                        {
+                            OfferId = targetOfferId,
+                            Type = customerFixedPricing.Type,
+                            ProductId = customerFixedPricing.ProductId,
+                            WorkTypeId = customerFixedPricing.WorkTypeId,
+                            SalePrice = customerFixedPricing.SalePrice
+                        };
+                        targetOrderFixedPricings.Add(orderFixedPricing);
+                    }
+
+                    await _offerHourPricingRepository.AddMultiple(targetOrderFixedPricings);
+                }
+            }
+        }
+
 
         private async Task copyNestedItemFromOfferToOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOfferOverview, int rowParentId, int targetOfferId, int userId)
         {

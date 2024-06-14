@@ -13,6 +13,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using System.Globalization;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -21,6 +22,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
 
@@ -28,11 +31,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public TripletexHangfireServices(ILoggerManager logger,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IAdminDBRepository<Tenant> adminRepository)
         {
             _logger = logger;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _adminRepository = adminRepository;
         }
@@ -52,8 +59,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (tenant != null)
                     {
                         string dbName = tenant.DBName;
-                        TripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _logger, dbName);
-                        IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
+                        TripletexServices tripletexServices = new TripletexServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, tenant);
+                        IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
                         await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProductWithAccount>(strVal), allCustomers);
                     }
@@ -78,7 +85,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var tenant = await _adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
                     if (tenant != null)
                     {
-                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _logger, tenant.DBName);
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, tenant);
                         await tripletexServices.SyncCustomerFromTripletex(JsonConvert.DeserializeObject<TripletexCustomer>(strVal));
                     }
                 }
@@ -102,10 +109,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         var item = JsonConvert.DeserializeObject<TripletexProjectWithContact>(strVal);
                         string dbName = tenant.DBName;
-                        IDBRepository<Project> _projectsRepository = new DBRepository<Project>(_configuration, dbName);
-                        IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
-                        IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, dbName);
-                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, dbName);
+                        IDBRepository<Project> _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         var project = await _projectsRepository.GetSingle(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
                         if (project == null)
                         {

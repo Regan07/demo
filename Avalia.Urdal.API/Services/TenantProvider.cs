@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -9,6 +10,11 @@ namespace Avalia.Urdal.API.Services
         public TenantProvider(IAuthServices authServices)
         {
             _authServices = authServices;
+        }
+
+        public string GetConnectionStringId()
+        {
+            return _authServices.GetConnectionString();
         }
 
         public string GetDBName()

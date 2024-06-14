@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
@@ -17,19 +18,24 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBRepository<Module> _customTilesRepo;
         private readonly IDBRepository<Wiki> _wikiRepo;
 
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
+            IConnectionStringProvider connectionStringProvider,
             IDBRepository<Module> customTilesRepo,
             IDBRepository<Wiki> wikiRepo)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
+            _connectionStringProvider = connectionStringProvider;
             _customTilesRepo = customTilesRepo;
             _wikiRepo = wikiRepo;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+
+            var connectionStringId = _tenantProvider.GetConnectionStringId();
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);

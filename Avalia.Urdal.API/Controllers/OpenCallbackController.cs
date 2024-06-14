@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,14 +23,20 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
 
         public OpenCallbackController(ILoggerManager logger,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper)
         {
             _logger = logger;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
         }
 
@@ -49,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
             if (tenantObj != null)
             {
-                IEquipmentSensorServices equipmentSensorServices = new EquipmentSensorServices(_configuration, tenantObj.DBName);
+                IEquipmentSensorServices equipmentSensorServices = new EquipmentSensorServices(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 await equipmentSensorServices.RegisterSensorData(model);
             }
             else
@@ -86,8 +93,8 @@ namespace Avalia.Urdal.API.Controllers
                 var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
                 if (tenantObj != null)
                 {
-                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
 
                     // 
                     foreach(var prouct in products)
@@ -131,8 +138,8 @@ namespace Avalia.Urdal.API.Controllers
                 var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
                 if (tenantObj != null)
                 {
-                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
                     await orderFromMailServices.AddOrUpdateBulkProducts(model);
                     return true;
                 }
@@ -164,8 +171,8 @@ namespace Avalia.Urdal.API.Controllers
                 var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
                 if (tenantObj != null)
                 {
-                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _logger, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, tenantObj.Domain, orderOverviewServices);
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
                     await orderFromMailServices.AddOrUpdateBulkOrders(model);
                     return true;
                 }

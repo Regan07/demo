@@ -12,23 +12,30 @@ using Newtonsoft.Json;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class MailHistoryHangfireServices : IMailHistoryHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAdminDBRepository<Tenant> _tenantRepository;
         private readonly IAdminDBRepository<MailSentReference> _mailSentReferencesRepository;
         private readonly ISmtp2GoServices _smtp2GoServices;
         private readonly ILoggerManager _logger;
         public MailHistoryHangfireServices(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IAdminDBRepository<Tenant> tenantRepository,
             IAdminDBRepository<MailSentReference> mailSentReferencesRepository,
             ISmtp2GoServices smtp2GoServices,
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _tenantRepository = tenantRepository;
             _mailSentReferencesRepository = mailSentReferencesRepository;
             _smtp2GoServices = smtp2GoServices;
@@ -51,7 +58,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         if (tenant != null && !string.IsNullOrEmpty(tenant.DBName))
                         {
                             //Update the mailsent history
-                            IDBRepository<MailSentHistory> mailSentHistoryRepo = new DBRepository<MailSentHistory>(_configuration, tenant.DBName);
+                            IDBRepository<MailSentHistory> mailSentHistoryRepo = new DBRepository<MailSentHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var mailSentHistory = await mailSentHistoryRepo.GetSingle(x => x.MailId == mailResult.email_id);
                             if (mailSentHistory != null)
@@ -66,7 +73,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     case (int)ModuleIdConstants.INVOICE:
                                         //Update the invoice activity
-                                        IDBRepository<InvoiceActivity> invoiceActivity = new DBRepository<InvoiceActivity>(_configuration, tenant.DBName);
+                                        IDBRepository<InvoiceActivity> invoiceActivity = new DBRepository<InvoiceActivity>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var invoiceActivityObj = await invoiceActivity.GetSingle(x => x.MailId == mailResult.email_id);
                                         if (invoiceActivityObj != null)
                                         {
@@ -76,7 +83,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         break;
                                     case (int)ModuleIdConstants.OFFER:
                                         //check for offer history
-                                        IDBRepository<OfferHistory> offerHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DBName);
+                                        IDBRepository<OfferHistory> offerHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var offerHistoryObj = await offerHistoryRepository.GetSingle(x => x.MailId == mailResult.email_id);
                                         if (offerHistoryObj != null) 
                                         {
@@ -86,7 +93,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         break;
                                     case (int)ModuleIdConstants.ORDER:
                                         //check for order history
-                                        IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, tenant.DBName);
+                                        IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var orderHistoryObj = await orderHistoryRepository.GetSingle(x => x.MailId == mailResult.email_id);
                                         if (orderHistoryObj != null)
                                         {

@@ -24,6 +24,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Threading.Tasks.Dataflow;
 using System.Web;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,15 +33,21 @@ namespace Avalia.Urdal.API.Controllers
     public class DigicareController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IAdminDBRepository<DigiCareApiConfiguration> _digiCareConfigRepo;
         private readonly IDigicareServices _digicareServices;
 
         public DigicareController(IConfiguration configuration,
+                                  IDBBackgroundActionsManager backgroundActionsManager,
+                                  IConnectionStringProvider connectionStringProvider,
                                   IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo,
                                   IDigicareServices digicareServices
                                 )
         {
             _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _digicareServices = digicareServices;
             _digiCareConfigRepo = digiCareConfigRepo;
         }
@@ -168,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                                     var orgReceipts = item.ToList();
                                     if (orgReceipts != null && orgReceipts.Count > 0)
                                     {
-                                        DBRepository<Invoice> invoiceRepo = new DBRepository<Invoice>(_configuration, tenant.DBName);
+                                        DBRepository<Invoice> invoiceRepo = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var invoiceNumbersFromReceipts = orgReceipts.Where(x => !string.IsNullOrEmpty(x.InvoiceNumber)).Select(x => x.InvoiceNumber).ToList();
 
                                         var invoices = await invoiceRepo.GetMultiple(x => x.Number != null && x.Number > 0 && invoiceNumbersFromReceipts.Contains(x.Number.ToString()));

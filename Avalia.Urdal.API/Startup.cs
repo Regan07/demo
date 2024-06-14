@@ -31,6 +31,10 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Linq;
 
 namespace Avalia.Urdal.API
 {
@@ -122,7 +126,25 @@ namespace Avalia.Urdal.API
             //Swagger API DOC
             services.AddSwaggerGen(option =>
             {
-                option.SwaggerDoc("v1", new OpenApiInfo { Title = "Digitool API", Version = "v1" });
+                option.SwaggerDoc("full", new OpenApiInfo { Title = "Digitool API", Version = "v1" });
+                option.SwaggerDoc("public", new OpenApiInfo { Title = "Digitool Public API", Version = "v1" });
+
+                // Custom DocInclusionPredicate to include/exclude endpoints based on GroupName
+                option.DocInclusionPredicate((docName, apiDesc) =>
+                {
+                    if (docName == "public")
+                    {
+                        // Include only endpoints with the PublicEndpoint attribute
+                        return apiDesc.CustomAttributes().OfType<PublicEndpointAttribute>().Any();
+                    }
+                    else if (docName == "full")
+                    {
+                        // Include all endpoints
+                        return true;
+                    }
+                    return false;
+                });
+
                 option.CustomSchemaIds(x => x.FullName);
                 option.SchemaFilter<NamespaceSchemaFilter>();
                 option.DocumentFilter<LowercaseDocumentFilter>();
@@ -176,6 +198,9 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
+            services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
+
+            services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
             services.AddScoped<WebVersionCheckingFilter>();
 
@@ -187,6 +212,12 @@ namespace Avalia.Urdal.API
             services.RegisterAppServices();
 
             services.AddHealthChecks();
+
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
 
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
@@ -216,8 +247,14 @@ namespace Avalia.Urdal.API
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             app.UseDeveloperExceptionPage();
-            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})"));
 
+            // Enable middleware to serve generated Swagger as a JSON endpoint.
+            app.UseSwagger();
+            app.UseSwaggerUI(c =>
+            {
+                c.SwaggerEndpoint("/swagger/public/swagger.json", $"Public API ({env.EnvironmentName})");
+                c.SwaggerEndpoint("/swagger/full/swagger.json", $" API ({env.EnvironmentName})");
+            });
             app.UseResponseCompression(); // it always use before serving static files
 
             app.UseMiddleware(typeof(ExceptionMiddlewareExtensions));
@@ -237,8 +274,6 @@ namespace Avalia.Urdal.API
                 RequestPath = ""
             });
 
-            // Enable middleware to serve generated Swagger as a JSON endpoint.
-            app.UseSwagger();
 
             app.UseHttpsRedirection();
             app.UseRouting();
