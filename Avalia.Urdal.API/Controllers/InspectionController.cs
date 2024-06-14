@@ -134,6 +134,12 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
 
+            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
+            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
+
+            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
+            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
+
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
             inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
