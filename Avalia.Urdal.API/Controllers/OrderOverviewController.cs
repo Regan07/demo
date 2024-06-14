@@ -1156,38 +1156,41 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_rows")]
         public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property, bool value)
         {
-            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Any())
             {
                 var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                foreach (var item in records)
+                if (records != null && records.Any())
                 {
-                    if (property == "is_excluded")
+                    foreach (var item in records)
                     {
-                        item.Is_Excluded = value;
-                    }
-                    else if (property == "is_excluded_from_invoice")
-                    {
-                        item.Is_Excluded_From_Invoice = value;
-                    }
-                    else if (property == "is_locked")
-                    {
-                        item.Is_Locked = value;
-                    }
-                    await _dBRepository.Update(item);
-                }
-
-                var orderId = records.FirstOrDefault().Order_Id;
-
-                if (orderId > 0 && property == "is_locked" && value)
-                {
-                    // When lock the items, we should sync it to cordel
-                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                    if (enabledIntegrations.Contains(Integrations.CORDEL))
-                    {
-                        var orderObj = await _ordersRepository.GetById(orderId);
-                        if (orderObj != null)
+                        if (property == "is_excluded")
                         {
-                            await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            item.Is_Excluded = value;
+                        }
+                        else if (property == "is_excluded_from_invoice")
+                        {
+                            item.Is_Excluded_From_Invoice = value;
+                        }
+                        else if (property == "is_locked")
+                        {
+                            item.Is_Locked = value;
+                        }
+                        await _dBRepository.Update(item);
+                    }
+
+                    var orderId = records.FirstOrDefault().Order_Id;
+
+                    if (orderId > 0 && property == "is_locked" && value)
+                    {
+                        // When lock the items, we should sync it to cordel
+                        var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                        if (enabledIntegrations.Contains(Integrations.CORDEL))
+                        {
+                            var orderObj = await _ordersRepository.GetById(orderId);
+                            if (orderObj != null)
+                            {
+                                await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            }
                         }
                     }
                 }
