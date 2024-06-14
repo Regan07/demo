@@ -97,8 +97,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
                         {
-                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
+                            if (reminderView.Attendees != null && reminderView.Attendees.Any())
+                            {
+                                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
+                            }
                         }
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
                         {
