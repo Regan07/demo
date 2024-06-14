@@ -188,4 +188,16 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnStock { get; set; }
     }
+
+    public class CalculateFIFOPriceModel
+    {
+        public int OrderOverviewId { get; set; }
+        public int SupplierOrderItemId { get; set; }
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+        public decimal Qty { get; set; }
+        public int SupplierId { get; set; }
+    }
 }

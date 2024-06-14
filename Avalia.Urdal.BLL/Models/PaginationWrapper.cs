@@ -135,16 +135,18 @@ namespace Avalia.Urdal.BLL.Models
         public int? Customer_Id { get; set; }
         public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
-        public List<int>? FabricateIds { get; set; }
+        public List<int> FabricateIds { get; set; }
         public int? ModelId { get; set; }
-        public List<int>? ModelIds { get; set; }
+        public List<int> ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
         public int? TypeId { get; set; }
-        public List<int>? TypeIds { get; set; }
+        public List<int> TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
+        public DateTime? LastVisitFromDate { get; set; }
+        public DateTime? LastVisitToDate { get; set; }
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
@@ -394,5 +396,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Status { get; set; }
         public int? CustomerId { get; set; }
         public bool? WithoutOrderOnly { get; set; }
+
+        public DateTime? InspectionDate_From { get; set; }
+        public DateTime? InspectionDate_Till { get; set; }
+
+        public DateTime? NextInspectionDate_From { get; set; }
+        public DateTime? NextInspectionDate_Till { get; set; }
+
     }
 }

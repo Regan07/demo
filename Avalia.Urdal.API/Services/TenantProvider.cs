@@ -12,6 +12,11 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
         }
 
+        public string GetConnectionStringId()
+        {
+            return _authServices.GetConnectionString();
+        }
+
         public string GetDBName()
         {
             return _authServices.GetDbName();

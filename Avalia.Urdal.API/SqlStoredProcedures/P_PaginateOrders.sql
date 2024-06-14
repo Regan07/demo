@@ -205,7 +205,7 @@ BEGIN
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,
-			[Order].Description,
+			LEFT([Order].Description, 200) as Description,
 			[Order].Tasks_Performed,
 			[Order].Participant,
 			OrdersWithSupplierInoviceCount.TotalCount as NewSupplierInvoicesCount,

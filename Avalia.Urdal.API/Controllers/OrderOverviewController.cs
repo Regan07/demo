@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
@@ -55,7 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<WarehouseReceivedOrder> warehouseReceivedOrderRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
-             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices)
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
 
@@ -109,7 +112,8 @@ namespace Avalia.Urdal.API.Controllers
                                     && x.Is_Excluded != true
                                     && x.Is_Excluded_From_Invoice != true
                                     && (x.PackageId == null || x.PackageId == 0)
-                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                                    && (x.MainPackageId == null || x.MainPackageId == 0)
+                                    && (x.Parent_Row == null || x.Parent_Row == 0));
 
             List<OrderOverviewViewModelForRentalApprovalPage> resultView = new List<OrderOverviewViewModelForRentalApprovalPage>();
 
@@ -168,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<OrderOverview> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -328,6 +332,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Cordel_Id = null;
             orderOverViewClone.Tripletex_Url = null;
             orderOverViewClone.IsPacked = null;
+            orderOverViewClone.IsPackedAndStockAdjusted = null;
             orderOverViewClone.CopiedToOrderId = null;
             orderOverViewClone.VismaBusiness_Id = null;
             orderOverViewClone.SupplierOrderId = null;
@@ -335,6 +340,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.SupplierOrderItemIdRef = null;
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
+            orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
             return orderOverViewClone;
         }
 
@@ -572,6 +578,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Invoice_Id = null;
             newOrderlineObj.Invoice_Item_Id = null;
             newOrderlineObj.IsPacked = null;
+            newOrderlineObj.IsPackedAndStockAdjusted = null;
             newOrderlineObj.SupplierOrderId = null;
             newOrderlineObj.SupplierOrderItemId = null;
             newOrderlineObj.SupplierOrderItemIdRef = null;
@@ -585,6 +592,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.Entry_Id = 0;
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
+            newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
             return newOrderlineObj;
         }
 
@@ -1140,38 +1148,41 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_rows")]
         public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property, bool value)
         {
-            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Any())
             {
                 var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                foreach (var item in records)
+                if (records != null && records.Any())
                 {
-                    if (property == "is_excluded")
+                    foreach (var item in records)
                     {
-                        item.Is_Excluded = value;
-                    }
-                    else if (property == "is_excluded_from_invoice")
-                    {
-                        item.Is_Excluded_From_Invoice = value;
-                    }
-                    else if (property == "is_locked")
-                    {
-                        item.Is_Locked = value;
-                    }
-                    await _dBRepository.Update(item);
-                }
-
-                var orderId = records.FirstOrDefault().Order_Id;
-
-                if (orderId > 0 && property == "is_locked" && value)
-                {
-                    // When lock the items, we should sync it to cordel
-                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                    if (enabledIntegrations.Contains(Integrations.CORDEL))
-                    {
-                        var orderObj = await _ordersRepository.GetById(orderId);
-                        if (orderObj != null)
+                        if (property == "is_excluded")
                         {
-                            await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            item.Is_Excluded = value;
+                        }
+                        else if (property == "is_excluded_from_invoice")
+                        {
+                            item.Is_Excluded_From_Invoice = value;
+                        }
+                        else if (property == "is_locked")
+                        {
+                            item.Is_Locked = value;
+                        }
+                        await _dBRepository.Update(item);
+                    }
+
+                    var orderId = records.FirstOrDefault().Order_Id;
+
+                    if (orderId > 0 && property == "is_locked" && value)
+                    {
+                        // When lock the items, we should sync it to cordel
+                        var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                        if (enabledIntegrations.Contains(Integrations.CORDEL))
+                        {
+                            var orderObj = await _ordersRepository.GetById(orderId);
+                            if (orderObj != null)
+                            {
+                                await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            }
                         }
                     }
                 }
@@ -1419,6 +1430,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
+                        supplierOrderItem.IsCreatedFromBackOrder = false;
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }

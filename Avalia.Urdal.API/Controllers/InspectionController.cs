@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPDOData<Inspection> pDOData, PDOQuery query)//, Query query
         {
 
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -133,6 +133,12 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+
+            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
+            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
+
+            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
+            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
 
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
@@ -256,6 +262,12 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }*/
+
+                    var statusNotCompletedChecklists = inspectionChecklists.Any(x => x.Is_Approved == false);
+                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists)
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
 
                     existingObj.Status = inspectionStatus;
 

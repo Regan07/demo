@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
             _contactServices = contactServices;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<Contact>> Get()
         {
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.FirstName).ToList();
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<Contact>> Get(int id)
         {
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpPost]
         [Route("get_by_customers")]
         public async Task<IEnumerable<Contact>> GetByCustomers(
@@ -72,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Contact> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -107,6 +110,7 @@ namespace Avalia.Urdal.API.Controllers
             return contactPaginationResult;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Contact>> Post(Contact obj)
         {
@@ -124,6 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Contact>> Put(int id, Contact contactObj)
         {
@@ -152,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -171,6 +176,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)

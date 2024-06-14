@@ -5,6 +5,8 @@
     @search varchar(255),
     @sortcolumn NVARCHAR(MAX),
     @sortOrder NVARCHAR(MAX),
+	@lastVisitFromDate varchar(50),
+	@lastVisitToDate varchar(50),
     @fromdate varchar(50),
     @tilldate varchar(50),
     @buildingid int,
@@ -78,6 +80,8 @@ BEGIN
 		Equipment.Info,
 		Equipment.IsActive,
 		Equipment.IsServiceAgreement,
+		Equipment.AirVolume_Supply,
+		Equipment.AirVolume_Deduction,
 		Refrigerant.Name as Refrigerant_Name,
 		Equipment.Customer_Id,
 		Equipment.Building_Id,
@@ -143,7 +147,9 @@ BEGIN
     LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
     LEFT JOIN Building ON Equipment.Building_Id = Building.Id
     LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
-    LEFT JOIN Refrigerant ON Equipment.Refrigerant_Id = Refrigerant.Id
+    LEFT JOIN Refrigerant ON Refrigerant.Id = (
+		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
+			EquipmentRefrigerantDetail.EquipmentId = Equipment.Id)
     LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
     LEFT JOIN EquipmentOwnStatusList ON EquipmentOwnStatusList.Id = Equipment.Status_Id
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
@@ -238,6 +244,8 @@ BEGIN
         AvailableForRental,
         Pnr,
         AnsweredMessage,
+        AirVolume_Supply,
+		AirVolume_Deduction,
 		RentalPercentage,
         RentedOut,
 		RentedOrderId,
@@ -320,6 +328,8 @@ BEGIN
                 Building_Zip,
                 Building_Id,
                 Type_Id,
+                AirVolume_Supply,
+		        AirVolume_Deduction,
                 IsChecklistCreated,
                 RentedOut,
 				RentedOrderId,
@@ -349,6 +359,7 @@ BEGIN
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
+            AND ((@lastVisitFromDate = ''1950-01-01 00:00:00'' AND  @lastVisitToDate = ''9999-01-01 00:00:00'') OR (Last_Visit >= CONVERT(DATETIME, @lastVisitFromDate, 102) AND Last_Visit <= CONVERT(DATETIME, @lastVisitToDate, 102)))
             AND ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
@@ -421,11 +432,13 @@ BEGIN
 	 '
 
 EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
-        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), @fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
+        N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @zipfrom int, @zipto int,
+        @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
+		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
-        @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
-        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, @fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
+        @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @zipfrom, @zipto,
+        @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
+		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
 
 EXEC sp_recompile P_PaginateEquipments

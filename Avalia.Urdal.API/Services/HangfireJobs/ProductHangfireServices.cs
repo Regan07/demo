@@ -20,6 +20,7 @@ using System.Xml.Linq;
 using Hangfire;
 using AutoMapper;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -28,33 +29,49 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ILoggerManager _logger;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         public ProductHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
         }
 
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(string dbName, int userId, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)
         {
-            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var products = await getProductsForExport(dbName, isPackage, groupId, mainSupplierId, specificProductIds);
+            var products = await getProductsForExport(tenant, isPackage, groupId, mainSupplierId, specificProductIds);
             if (products.Count() > 500)
             {
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(dbName, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds));
+                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds));
                 }
                 else
                 {
@@ -64,16 +81,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             else
             {
                 resultModel.Action = 1;//download
-                string filePath = await ConstructXlsx(dbName, products.ToList());
+                string filePath = await ConstructXlsx(tenant, products.ToList());
                 resultModel.FileName = Path.GetFileName(filePath);
             }
             return resultModel;
         }
 
-        private async Task<IEnumerable<Product>> getProductsForExport(string dbName, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)
+        private async Task<IEnumerable<Product>> getProductsForExport(Tenant tenant, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             if(specificProductIds != null && specificProductIds.Count > 0)
             {
                 return await _productRepository.GetMultiple(x => specificProductIds.Contains(x.Id));
@@ -97,11 +114,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return products;
         }
 
-        public async Task ConstructExportFileAndSendInMail(string dbName, bool? isPackage, int? groupId, int? mainSupplierId, string userEmailAddress, List<int> specificProductIds)
+        public async Task ConstructExportFileAndSendInMail(Tenant tenant, bool? isPackage, int? groupId, int? mainSupplierId, string userEmailAddress, List<int> specificProductIds)
         {
-            var products = await getProductsForExport(dbName, isPackage, groupId, mainSupplierId, specificProductIds);
+            var products = await getProductsForExport(tenant, isPackage, groupId, mainSupplierId, specificProductIds);
 
-            var filePath = await ConstructXlsx(dbName, products.ToList());
+            var filePath = await ConstructXlsx(tenant, products.ToList());
             AttachmentModel attachmentModel = new AttachmentModel();
             attachmentModel.OriginalFileName = Path.GetFileName(filePath);
             attachmentModel.PhysicalPath = filePath;
@@ -110,27 +127,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
 
-        private async Task<string> ConstructXlsx(string dbName, List<Product> products)
+        private async Task<string> ConstructXlsx(Tenant tenant, List<Product> products)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
@@ -265,124 +282,128 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // T
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Cost Account2";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // U
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleNumber);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // V
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleName);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleNumber);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // W
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierPrice);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleName);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // X
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierPrice);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // Y
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Discounted);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // Z
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Discounted);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // AA
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // AB
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Other);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // Ab
+                // AC
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Currency";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // Ac
+                // AD
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCost);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AD
+                // AE
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCostNOK);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AE
+                // AF
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier Unit";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AF
+                // AG
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.StockItem);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AG
+                // AH
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.InventoryItem);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AH
+                // AI
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CertificateRequired);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AI
+                // AJ
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsPackage);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AJ
+                // AK
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.BatchRequired);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // Newly added columns 
-                // AK
+                // AL
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsActive);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AL
+                // AM
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Barcode);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AM
+                // AN
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OpenStructure);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 
                 // Supplier alt partnumber 1 and partnumber  2
-                // AN
+                // AO
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 1";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AO
+                // AP
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 2";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
                 // Newly added from Production
-                // AP
+                // AQ
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Operation_Type);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AQ
+                // AR
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Workflow_Id);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AR
+                // AS
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Prod. display in";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AS
+                // AT
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.WIN_Prefix);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AT
+                // AU
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Akonto exc.VAT";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AU
+                // AV
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.AvailableForChecklist);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                // AV
+                // AW
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Available);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -395,58 +416,58 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
                 //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 //columnIndex++;
-                // AW
+                // AX
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Length)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AX
+                // AY
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Width)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AY
+                // AZ
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Thickness)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // AZ
+                // BA
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Weight)} (kg)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BA
+                // BB
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Radius)} (mm)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BB
+                // BC
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Area)}";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BC
+                // BD
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinLength)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BD
+                // BE
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BE
+                // BF
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BF
+                // BG
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BG
+                // BH
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // BH
+                // BI
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
                 if (shopboxEnabled)
                 {
-                    // BI
+                    // BJ
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.SyncToShopbox);
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
@@ -454,12 +475,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (openCartEnabled)
                 {
-                    // BI
+                    // BJ
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.SyncToOpencart);
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                 }
 
+                // BJ
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Earning Group";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -554,6 +576,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = costAccountNumber > 0 ? costAccountNumber : string.Empty;
                     columnIndex++;
 
+                    // T
+                    int costAccount2Number = 0;
+                    if (products[i].CostAccount2Id != null && products[i].CostAccount2Id > 0)
+                    {
+                        costAccount2Number = (allCostAccounts.FirstOrDefault(x => x.Id == products[i].CostAccount2Id)?.AccountNumber) ?? 0;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = costAccount2Number > 0 ? costAccount2Number : string.Empty;
+                    columnIndex++;
+
 
 
                     // Main Supplier
@@ -610,73 +641,73 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         alternativeProductNumber_2 = productSupplier.AlternativeProductNumber_2;
                     }
 
-                    // T
+                    // U
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierNumber;
                     columnIndex++;
-                    // U
+                    // V
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleNumber;
                     columnIndex++;
-                    // V
+                    // W
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleName;
                     columnIndex++;
-                    // W
+                    // X
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // X
+                    // Y
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // Y
+                    // Z
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // Z
+                    // AA
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AA
+                    // AB
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Other ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AB
+                    // AC
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currencyName;
                     columnIndex++;
-                    // AC
+                    // AD
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCost ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AD
+                    // AE
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AE
+                    // AF
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierUnitName;
                     columnIndex++;
-                    // AF
+                    // AG
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].StockItem?.ToString();
                     columnIndex++;
-                    // AG
+                    // AH
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].InventoryItem?.ToString();
                     columnIndex++;
-                    // AH
+                    // AI
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CertificateRequired?.ToString();
                     columnIndex++;
-                    // AI
+                    // AJ
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsPackage.ToString();
                     columnIndex++;
-                    // AJ
+                    // AK
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].BatchRequired.ToString();
                     columnIndex++;
-                    // AK
+                    // AL
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsActive.ToString();
                     columnIndex++;
-                    // AL
+                    // AM
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Barcode?.ToString();
                     columnIndex++;
-                    // AM
+                    // AN
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].OpenStructure.ToString();
                     columnIndex++;
-                    // AN
+                    // AO
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_1;
                     columnIndex++;
-                    // AO
+                    // AP
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_2;
                     columnIndex++;
-                    // AP
+                    // AQ
                     // Newly added for Production
                     string operationTypeName = string.Empty;
                     if (products[i].Operation_Type != null && products[i].Operation_Type != 0)
@@ -685,7 +716,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = operationTypeName;
                     columnIndex++;
-                    // AQ
+                    // AR
                     string workFlowName = string.Empty;
                     if (products[i].Workflow_Id != null && products[i].Workflow_Id != 0)
                     {
@@ -693,7 +724,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = workFlowName;
                     columnIndex++;
-                    // AR
+                    // AS
                     string prodDisplayColumn = string.Empty;
                     if (products[i].ProdDisplayWorkColumn != null && products[i].ProdDisplayWorkColumn != 0)
                     {
@@ -701,16 +732,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = prodDisplayColumn;
                     columnIndex++;
-                    // AS
+                    // AT
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].WIN_Prefix;
                     columnIndex++;
-                    // AT
+                    // AU
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AkontoValue;
                     columnIndex++;
-                    // AU
+                    // AV
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AvailableForChecklist;
                     columnIndex++;
-                    // AV
+                    // AW
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
                     /* Minstock and Order qty */
@@ -727,57 +758,58 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
                     //columnIndex++;
-                    // AW
+                    // AX
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AX
+                    // AY
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AY
+                    // AZ
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // AZ
+                    // BA
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BA
+                    // BB
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BB
+                    // BC
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BC
+                    // BD
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BD
+                    // BE
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BE
+                    // BF
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BF
+                    // BG
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BG
+                    // BH
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
-                    // BH
+                    // BI
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
 
                     if (shopboxEnabled)
                     {
-                        // BI
+                        // BJ
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].SyncToShopbox?.ToString();
                         columnIndex++;
                     }
 
                     if (openCartEnabled)
                     {
-                        // BI
+                        // BJ
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].SyncToOpencart?.ToString();
                         columnIndex++;
                     }
 
+                    //BJ
                     string earningGroupName = String.Empty;
                     if (products[i].EarningGroupId != null && products[i].EarningGroupId != 0)
                     {
@@ -797,15 +829,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
 
-        public void ImportProducts(string dbName, int userId, string filePath)
+        public async Task ImportProducts(string dbName, int userId, string filePath)
         {
-            Hangfire.BackgroundJob.Enqueue(() => ImportProductsInBackground(dbName, userId, filePath));
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            Hangfire.BackgroundJob.Enqueue(() => ImportProductsInBackground(tenant, userId, filePath));
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task ImportProductsInBackground(string dbName, int userId, string filePath)
+        public async Task ImportProductsInBackground(Tenant tenant, int userId, string filePath)
         {
-            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -815,8 +853,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             backgroundJob = await commonBackgroundjobRepository.Add(backgroundJob);
             try
             {
-                var products = await ExtractDataFromXlsx(dbName, filePath);
-                await importProducts(dbName, userId, products.ToList());
+                var products = await ExtractDataFromXlsx(tenant, filePath);
+                await importProducts(tenant, userId, products.ToList());
 
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
@@ -831,15 +869,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public void ImportProductSuppliers(string dbName, int userId, string filePath)
+        public async Task ImportProductSuppliers(string dbName, int userId, string filePath)
         {
-            Hangfire.BackgroundJob.Enqueue(() => ImportProductSuppliersIBackground(dbName, userId, filePath));
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            Hangfire.BackgroundJob.Enqueue(() => ImportProductSuppliersIBackground(tenant, userId, filePath));
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task ImportProductSuppliersIBackground(string dbName, int userId, string filePath)
+        public async Task ImportProductSuppliersIBackground(Tenant tenant, int userId, string filePath)
         {
-            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -849,8 +893,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             backgroundJob = await commonBackgroundjobRepository.Add(backgroundJob);
             try
             {
-                var suppliers = await ExtractDataFromXlsxForSupplier(dbName, filePath);
-                await importSuppliers(dbName, userId, suppliers.ToList());
+                var suppliers = await ExtractDataFromXlsxForSupplier(tenant, filePath);
+                await importSuppliers(tenant, userId, suppliers.ToList());
 
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
@@ -865,19 +909,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task importProducts(string dbName, int userId, List<ProductWithSupplier> productsWithSupliers)
+        private async Task importProducts(Tenant tenant, int userId, List<ProductWithSupplier> productsWithSupliers)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, _backgroundActionsManager, dbName);
-            
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, dbName);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             List<Product> importedProducts = new List<Product>();
             var existingObjs = await _productRepository.GetAll();
@@ -1131,31 +1175,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             //sync to shopbox and opencart
             if (importedProducts != null && importedProducts.Count > 0)
             {
-                await sync_On_ProductImport(dbName, importedProducts);
+                await sync_On_ProductImport(tenant, importedProducts);
             }
         }
 
-        private async Task<bool> sync_On_ProductImport(string dbName, List<Product> products)
+        private async Task<bool> sync_On_ProductImport(Tenant tenant, List<Product> products)
         {
-            var _enabledIntegrations = await getEnabledIntegrations(dbName);
+            var _enabledIntegrations = await getEnabledIntegrations(tenant);
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-                IShopboxServices _shopboxServices = new ShopboxServices(_configuration, _backgroundActionsManager, _smtpConfiguration, dbName);
+                IShopboxServices _shopboxServices = new ShopboxServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, tenant);
                 await _shopboxServices.OnProduct_ImportShopBox(products);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-                IOpencartServices _opencartServices = new OpencartServices(_configuration, _backgroundActionsManager, _smtpConfiguration, dbName);
+                IOpencartServices _opencartServices = new OpencartServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, tenant);
                 await _opencartServices.OnProduct_ImportOpencart(products);
             }
 
             return true;
         }
 
-        private async Task<List<string>> getEnabledIntegrations(string dbName)
+        private async Task<List<string>> getEnabledIntegrations(Tenant tenant)
         {
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
 
@@ -1205,25 +1249,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
 
-        private async Task<List<ProductWithSupplier>> ExtractDataFromXlsx(string dbName, string filePath)
+        private async Task<List<ProductWithSupplier>> ExtractDataFromXlsx(Tenant tenant, string filePath)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, dbName);
-
-            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, dbName);
-
-            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            
+            IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            
+            IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
@@ -1386,9 +1430,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                         }
 
+                        //T
+                        {
+                            //cOSTAccountId2
+                            int costAccountNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNumber);
+                            model.CostAccount2Id = costAccountObj?.Id;
+                            columnIndex++;
+                        }
+
 
                         // Main Supplier Import
-                        // T
+                        // U
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
                         {
@@ -1402,32 +1455,32 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                         }
                         
-                        // U
+                        // V
                         supplier.ArticleNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // V
+                        // W
                         supplier.ArticleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // W
+                        // X
                         {
                             //SupplierPrice
                             decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                             supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                         }
-                        // X
+                        // Y
                         supplier.SupplierDiscount = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // Y
+                        // Z
                         supplier.Discounted = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // Z
+                        // AA
                         supplier.ShipmentAddon = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AA
+                        // AB
                         supplier.Other = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AB
+                        // AC
                         {
                             //CurrencyId
                             var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1443,13 +1496,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        // AC
+                        // AD
                         supplier.RealCost = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AD
+                        // AE
                         supplier.RealCostNOK = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AE
+                        // AF
                         {
                             //Supplier unit name
                             var supplierUnitName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1463,37 +1516,37 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        // AF
+                        // AG
                         model.StockItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AG
+                        // AH
                         model.InventoryItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AH
+                        // AI
                         model.CertificateRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AI
+                        // AJ
                         model.IsPackage = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AJ
+                        // AK
                         model.BatchRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AK
+                        // AL
                         model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AL
+                        // AM
                         model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AM
+                        // AN
                         model.OpenStructure = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AN
+                        // AO
                         supplier.AlternativeProductNumber_1 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AO
+                        // AP
                         supplier.AlternativeProductNumber_2 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AP
+                        // AQ
                         {
                             //OperationType
                             var operationTypeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1503,7 +1556,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.Operation_Type = allOperationTypes.FirstOrDefault(x => x.Name == operationTypeName.Trim())?.Id;
                             }
                         }
-                        // AQ
+                        // AR
                         {
                             //ProductWorkflowId
                             var productWorkFlowName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1513,7 +1566,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.Workflow_Id = allProductWorkFlows.FirstOrDefault(x => x.Name == productWorkFlowName.Trim())?.Id;
                             }
                         }
-                        // AR
+                        // AS
                         {
                             //Prod. Display in
                             var prodDisplayWorkName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1523,17 +1576,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 model.ProdDisplayWorkColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == prodDisplayWorkName.Trim())?.Id;
                             }
                         }
-                        // AS
+                        // AT
                         model.WIN_Prefix = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        // AT
+                        // AU
                         model.AkontoValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AU
+                        // AV
                         model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
-                        // AV
+                        // AW
                         model.Available = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
@@ -1542,58 +1595,59 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         //model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         //columnIndex++;
-                        // AW
+                        // AX
                         model.Length = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AX
+                        // AY
                         model.Width = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AY
+                        // AZ
                         model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // AZ
+                        // BA
                         model.Weight = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BA
+                        // BB
                         model.Radius = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BB
+                        // BC
                         model.Area = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BC
+                        // BD
                         model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BD
+                        // BE
                         model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BE
+                        // BF
                         model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BF
+                        // BG
                         model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BG
+                        // BH
                         model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        // BH
+                        // BI
                         model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
                         if (shopboxEnabled)
                         {
-                            // BI
+                            // BJ
                             model.SyncToShopbox = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
 
                         if (openCartEnabled)
                         {
-                            // BI
+                            // BJ
                             model.SyncToOpencart = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
 
-                        {
+                        { 
+                            // BJ
                             //ProductEarningGroupId
                             var productEarningGroupName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             columnIndex++;
@@ -1854,16 +1908,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return id;
         }
 
-        private async Task importSuppliers(string dbName, int userId, List<ProductSupplier> productSuppliers)
+        private async Task importSuppliers(Tenant tenant, int userId, List<ProductSupplier> productSuppliers)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, dbName);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             var currencyHistories = await _currencyManipulations.GetAll();
             var existingProductSuppliers = await _productSupplierRepository.GetAll();
@@ -1880,11 +1934,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(
-            string dbName, string filePath)
+        private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(Tenant tenant, string filePath)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, dbName);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
             var allCurrencyList = await _currencyManipulations.GetAll();

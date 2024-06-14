@@ -269,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -1576,7 +1576,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (obj.LeadId != null && obj.LeadId > 0)
                 {
-                    var leadObj = await _leadRepository.GetById((int)obj.LeadId);
+                    var leadObj = await _leadRepository.GetById(obj.LeadId ?? 0);
                     if (leadObj != null)
                     {
                         customerName = leadObj.Name;
@@ -1585,7 +1585,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var customerObj = await _customerRepository.GetById((int)obj.Customer_Id);
+                    var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
                     if (customerObj != null)
                     {
                         customerName = customerObj.Name;

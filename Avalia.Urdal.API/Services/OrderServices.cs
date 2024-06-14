@@ -455,6 +455,8 @@ namespace Avalia.Urdal.API.Services
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
 
+                var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
+
                 var orderTypes = await _orderTypesRepository.GetAll();
 
 
@@ -475,6 +477,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         reportItem.CreatedByName = createdByObj.Name;
                         reportItem.CreatedByInitial = createdByObj.Initial;
+                    }
+
+                    if (order.Project_Id != null && order.Project_Id > 0)
+                    {
+                        reportItem.Project_Id = order.Project_Id;
+                        var projectObj = allProjects.FirstOrDefault(x => x.Id == order.Project_Id);
+                        if (projectObj != null)
+                        {
+                            reportItem.ProjectName = projectObj.Name;
+                            reportItem.ProjectNumber = projectObj.Number;
+                        }
                     }
 
                     reportItem.Name = order.Name;
@@ -807,8 +820,11 @@ namespace Avalia.Urdal.API.Services
                         string title = string.Empty;
                         switch (columns[i])
                         {
+                            case "projectnumber":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.project", lang, translations);
+                                break;
                             case "number":
-                                title = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.order", lang, translations);
                                 break;
                             case "customer_name":
                                 title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
@@ -883,6 +899,9 @@ namespace Avalia.Urdal.API.Services
                             object value = string.Empty;
                             switch (columns[i])
                             {
+                                case "projectnumber":
+                                    value = item.ProjectNumber;
+                                    break;
                                 case "number":
                                     value = item.Number;
                                     break;
@@ -2834,6 +2853,8 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.Invoice_Id = null;
             neworderOverview.Invoice_Item_Id = null;
             neworderOverview.IsPacked = null;
+            neworderOverview.IsPackedAndStockAdjusted = null;
+            neworderOverview.IsSupplierOrderCreatedByBackOrder = null;
             neworderOverview.SupplierOrderId = null;
             neworderOverview.SupplierOrderItemId = null;
             neworderOverview.Supplier_InvoiceId = null;

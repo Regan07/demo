@@ -159,6 +159,10 @@ namespace Avalia.Urdal.BLL.Models
         public decimal UnInvoiced_Excl_Vat { get; set; }
         public string OrderTypeName { get; set; }
         public string OrderEquipmentsNumber { get; set; }
+
+        public string ProjectName { get; set; }
+        public int? ProjectNumber { get; set; }
+        public int? Project_Id { get; set; }
     }
 
     public class OrderProductRequest

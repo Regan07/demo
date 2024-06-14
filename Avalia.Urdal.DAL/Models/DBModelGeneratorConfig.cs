@@ -324,6 +324,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TypeId { get; set; }
         public virtual int? InternalEquipment_Id { get; set; }
         public virtual string ToDoReminderJobId { get; set; }
+        public virtual bool? SendNotificationAtCreation { get; set; }
+        public virtual bool? SendNotificationAtDeadline { get; set; }
 
     }
 
@@ -937,6 +939,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SeriesId { get; set; }
         public virtual string ExcludedDates { get; set; }
         public virtual bool? IsAllDayEvent { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string ExternalAttendees { get; set; }
     }
 
     /// <summary>
@@ -1604,6 +1609,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TaskModuleSetting table.
+    /// </summary>
+    [Table("TaskModuleSetting", Schema = "dbo")]
+    public partial class TaskModuleSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? Default_True_NotificationAtCreation { get; set; }
+        public virtual bool? Default_True_NotificationAtDeadline { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Currency table.
     /// </summary>
     [Table("Currency", Schema = "dbo")]
@@ -2224,6 +2242,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
+        public virtual bool? IsSupplierOrderCreatedByBackOrder { get; set; }
+        public virtual bool? HasEnoughStock { get; set; }
 
     }
 
@@ -2486,11 +2507,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsManualSave { get; set; }
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
+        public virtual bool? ShowCompleteActionOnInspection { get; set; }
         // public virtual bool? EnableVersion { get; set; }
         // public virtual DateTime? VersionDate { get; set; }
         // public virtual string VersionDocumentNumber { get; set; }
         // public virtual string VersionNumber { get; set; }
-        public virtual bool? ShowCompleteActionOnInspection { get; set; }
+        // public virtual string CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -2605,6 +2627,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
         public virtual int? CurrencyId { get; set; }
+        public virtual string SaleOrderIds { get; set; }
     }
 
     /// <summary>
@@ -2914,6 +2937,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
+        public virtual bool? IsCreatedFromBackOrder { get; set; }
     }
 
     /// <summary>
@@ -3476,6 +3500,8 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Days { get; set; }
         public virtual int? RecurringPeriodCount { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
     }
 
     /// <summary>
@@ -4516,6 +4542,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Daily_Checklist_Id { get; set; }
         public virtual string? ProfileImageUrl { get; set; }
         public virtual string? AnsweredMessage { get; set; }
+        public virtual long? AirVolume_Deduction { get; set; }
+        public virtual long? AirVolume_Supply { get; set; }
     }
 
     /// <summary>
@@ -5892,6 +5920,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Parent_Invoice_Id { get; set; }
         public virtual bool? IsFixedPriceOrder { get; set; }
         public virtual int? DepartmentId { get; set; }
+        public virtual bool? IsDeletedOnOutlook { get; set; }
     }
 
     /// <summary>
@@ -6593,6 +6622,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsEquipmentCreated { get; set; }
 
         public virtual int? CostAccountId { get; set; }
+        public virtual int? CostAccount2Id { get; set; }
     }
 
     /// <summary>
@@ -7295,6 +7325,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Label { get; set; }
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
+        public virtual bool? IsRequired { get; set; }
 
     }
 
@@ -7443,5 +7474,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("SupplierOrderCostHistory", Schema = "dbo")]
+    public partial class SupplierOrderCostHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int OrderItemId { get; set; }
+        public virtual int? OrderReceivedId { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual decimal? UnitQty { get; set; }
+        public virtual decimal? Costprice { get; set; }
+        public virtual decimal? CostPriceNok { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual decimal? DiscountedNok { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
     }
 }

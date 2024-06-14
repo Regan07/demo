@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -21,26 +22,29 @@ namespace Avalia.Urdal.API.Services
     public class AzureBlobServices : IAzureBlobServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private string _domain = string.Empty;
         public AzureBlobServices(IConfiguration configuration,
+                                 IConnectionStringProvider connectionStringProvider,
                                  IDBBackgroundActionsManager backgroundActionsManager,
                                  IAuthServices authServices,
                                  IDBRepository<AzureStorageSetting> azureStorageRepository)
         {
             _configuration = configuration;
+           _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _azureStorageRepository = azureStorageRepository;
             _domain = authServices.GetDomain();
         }
 
-        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, string domain, string dbName)
+        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, string domain, Tenant tenant)
         {
             _domain = domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
-            _azureStorageRepository = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, dbName);
+            _azureStorageRepository = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<string> UploadFile(string filePath) // fileName should be guid
