@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,24 +15,33 @@ namespace Avalia.Urdal.DAL
     {
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly string _connString;
 
         public TenantDbContextService(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             ITenantProvider tenantProvider)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connectionStringProvider = connectionStringProvider;
+
+            string connectionStringId = _tenantProvider.GetConnectionStringId();
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
 
         public TenantDbContextService(
             IConfiguration configuration,
-            string dbName)
+            IConnectionStringProvider connectionStringProvider,
+            Tenant tenant)
         {
             _configuration = configuration;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            _connectionStringProvider = connectionStringProvider;
+            string dbName = tenant.DBName;
+            string connString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
             _connString = string.Format(connString, dbName);
         }
 

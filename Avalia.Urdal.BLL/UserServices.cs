@@ -29,6 +29,7 @@ namespace Avalia.Urdal.BLL
         private readonly ICacheServices<User> _cacheServices;
         private readonly ICacheServices<ActiveUserModel> _cacheServicesForActiveUserModel;
         private readonly IMapper _mapper;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         public UserServices(
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.BLL
             ICacheServices<User> cacheServices,
             ICacheServices<ActiveUserModel> cacheServicesForActiveUserModel,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.BLL
             _cacheServices = cacheServices;
             _backgroundActionsManager = backgroundActionsManager;
             _cacheServicesForActiveUserModel = cacheServicesForActiveUserModel;
+            _connectionStringProvider = connectionStringProvider;
             _mapper = mapper;
         }
 
@@ -53,8 +56,7 @@ namespace Avalia.Urdal.BLL
                             IDBBackgroundActionsManager backgroundActionsManager, 
                             IMapper mapper, 
                             IRedisConnectionManager redisConnectionManager, 
-                            string dbName, 
-                            string domain)
+                            Tenant tenant)
         {
             _mapper = mapper;
             
@@ -62,9 +64,9 @@ namespace Avalia.Urdal.BLL
             _tenantRepository = new AdminDBRepository<Tenant>(configuration);
 
             _backgroundActionsManager = backgroundActionsManager;
-            _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, dbName);
-            _cacheServices = new CacheServices<User>(domain, configuration, redisConnectionManager);
-            _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(domain, configuration, redisConnectionManager);
+            _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _cacheServices = new CacheServices<User>(tenant.Domain, configuration, redisConnectionManager);
+            _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(tenant.Domain, configuration, redisConnectionManager);
         }
 
         public async Task<IEnumerable<User>> GetAll()

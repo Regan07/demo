@@ -37,6 +37,7 @@
     <PackageReference Include="PowerOfficeGoSdk" Version="2.58.0" />
     <PackageReference Include="Sentry.AspNetCore" Version="3.39.1" />
     <PackageReference Include="Shark.PdfConvert" Version="1.0.5" />
+    <PackageReference Include="Spire.Office" Version="9.5.0" />
     <PackageReference Include="SSH.NET" Version="2020.0.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="7.0.11" />
@@ -106,15 +107,6 @@
     </Reference>
     <Reference Include="ProcessDrive.Libs.PDOData">
       <HintPath>..\packages\ProcessDrive.Libs.PDOData.dll</HintPath>
-    </Reference>
-    <Reference Include="Spire.Doc">
-      <HintPath>..\packages\spire-netcoreapp2.0\Spire.Doc.dll</HintPath>
-    </Reference>
-    <Reference Include="Spire.License">
-      <HintPath>..\packages\spire-netcoreapp2.0\Spire.License.dll</HintPath>
-    </Reference>
-    <Reference Include="Spire.Pdf">
-      <HintPath>..\packages\spire-netcoreapp2.0\Spire.Pdf.dll</HintPath>
     </Reference>
   </ItemGroup>
 
@@ -477,6 +469,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Migrations\185_modify_order_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="SpireLicenseKey.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="SqlStoredProcedures\GetPaginatedCustomers.sql">

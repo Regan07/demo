@@ -941,6 +941,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsAllDayEvent { get; set; }
         public virtual DateTime? EndDate { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string ExternalAttendees { get; set; }
     }
 
     /// <summary>
@@ -7324,6 +7325,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Label { get; set; }
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
+        public virtual bool? IsRequired { get; set; }
 
     }
 

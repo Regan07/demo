@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<OrderOverview> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -373,6 +373,61 @@ namespace Avalia.Urdal.API.Controllers
         //    }
         //    return true;
         //}
+
+        [HttpPost]
+        [Route("get_vat_for_new_orderproduct/{order_id}/{product_id}")]
+        public async Task<ActionResult<decimal>> GetVatValueForNewOrderProduct(
+            [FromServices] IDBRepository<Product> productRepository,
+            [FromServices] IDBRepository<ProductTax> productTaxRepository,
+            [FromServices] IDBRepository<Customer > _customersRepository,
+            [FromServices] IDBRepository<CustomerSaleType> _customerSaleTypesRepository,
+            int order_id, int product_id)
+        {
+            decimal vat = 0;
+            var defaultVat = await productTaxRepository.GetSingle(x =>x.IsDefault != null && (bool)x.IsDefault);
+            var productObj = await productRepository.GetById(product_id);
+            if(productObj != null)
+            {
+                if(productObj.VATId != null)
+                {
+                    vat = (decimal)productObj.VATId;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            else
+            {
+                if (defaultVat != null)
+                {
+                    vat = defaultVat.Percentage;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            var orderObj = await _ordersRepository.GetById(order_id);
+            CustomerSaleType customerSaleTypeObj = null;
+
+            if (orderObj != null && orderObj.CustomerId != 0)
+            {
+                var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                if (customerObj != null && customerObj.SaleTypeId != null)
+                {
+                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                }
+            }
+            if (customerSaleTypeObj != null)
+            {
+                if (customerSaleTypeObj.DefaultVatValue != null)
+                {
+                   vat = customerSaleTypeObj.DefaultVatValue ?? 0;
+                }
+            }
+            return vat;
+        }
 
         [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
@@ -1093,38 +1148,41 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_rows")]
         public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property, bool value)
         {
-            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Any())
             {
                 var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                foreach (var item in records)
+                if (records != null && records.Any())
                 {
-                    if (property == "is_excluded")
+                    foreach (var item in records)
                     {
-                        item.Is_Excluded = value;
-                    }
-                    else if (property == "is_excluded_from_invoice")
-                    {
-                        item.Is_Excluded_From_Invoice = value;
-                    }
-                    else if (property == "is_locked")
-                    {
-                        item.Is_Locked = value;
-                    }
-                    await _dBRepository.Update(item);
-                }
-
-                var orderId = records.FirstOrDefault().Order_Id;
-
-                if (orderId > 0 && property == "is_locked" && value)
-                {
-                    // When lock the items, we should sync it to cordel
-                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                    if (enabledIntegrations.Contains(Integrations.CORDEL))
-                    {
-                        var orderObj = await _ordersRepository.GetById(orderId);
-                        if (orderObj != null)
+                        if (property == "is_excluded")
                         {
-                            await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            item.Is_Excluded = value;
+                        }
+                        else if (property == "is_excluded_from_invoice")
+                        {
+                            item.Is_Excluded_From_Invoice = value;
+                        }
+                        else if (property == "is_locked")
+                        {
+                            item.Is_Locked = value;
+                        }
+                        await _dBRepository.Update(item);
+                    }
+
+                    var orderId = records.FirstOrDefault().Order_Id;
+
+                    if (orderId > 0 && property == "is_locked" && value)
+                    {
+                        // When lock the items, we should sync it to cordel
+                        var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                        if (enabledIntegrations.Contains(Integrations.CORDEL))
+                        {
+                            var orderObj = await _ordersRepository.GetById(orderId);
+                            if (orderObj != null)
+                            {
+                                await _syncForIntegrations.On_OrderUpdate(orderObj);
+                            }
                         }
                     }
                 }

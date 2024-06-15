@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Services
     public class ChecklistApiServices : IChecklistApiServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
@@ -29,12 +30,14 @@ namespace Avalia.Urdal.API.Services
 
         public ChecklistApiServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IChecklistApiConfiguration checklistApiConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<CheckList> checklistsRepository)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
@@ -78,11 +81,11 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("TO Tenant is not found");
             }
 
-            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, fromTenant.DBName);
+            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
-            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, toTenant.DBName);
+            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
 
             if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
