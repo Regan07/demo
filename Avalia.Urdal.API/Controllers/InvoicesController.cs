@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IInvoiceServices _invoiceServices;
         private readonly IAdminDBRepository<OpenInvoiceLink> _openInvoiceLinkRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IAdminDBRepository<OpenInvoiceLink> openInvoiceLinkRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<Customer> customerRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
@@ -82,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
+            _customerRepository = customerRepository;
             _openInvoiceLinkRepository = openInvoiceLinkRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
@@ -128,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Invoice> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -149,9 +152,16 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+        }
+
+        [HttpGet]
+        [Route("available_for_stock_reverse/{invoiceId}")]
+        public async Task<bool> CanStockBePutBack(int invoiceId)
+        {
+            return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
         }
 
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
@@ -566,6 +576,19 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                     }
+
+                    if (invoiceCompletionType != 2)
+                    {
+                        var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            var customerEmail = customerObj.Invoice_Email ?? customerObj.Email;
+                            if (string.IsNullOrEmpty(customerEmail))
+                            {
+                                invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD;
+                            }
+                        }
+                    }
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
@@ -787,7 +810,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)
@@ -946,14 +969,14 @@ namespace Avalia.Urdal.API.Controllers
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
 
-                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId, newInvoiceLinkObj.Id);
 
                 }
                 else
                 {
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 
-                    await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                     ////schedule the job to poll the mail status
                     /// 07.03.24 this is no longer needed
@@ -1392,6 +1415,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return canCustomerReceiveEfaktura;
         }
+
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
@@ -1402,38 +1426,5 @@ namespace Avalia.Urdal.API.Controllers
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
         }
-
-        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
-        {
-            InvoiceActivity invoiceActivity = new InvoiceActivity();
-            invoiceActivity.MailId = mailId;
-            invoiceActivity.Date_On = DateTime.Now;
-            invoiceActivity.Invoice_Id = invoiceObj.Id;
-            invoiceActivity.Subject = subject;
-            invoiceActivity.Type = type;
-            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
-            invoiceActivity.UserId = _authServices.GetUserId();
-            if (recipients != null)
-            {
-                invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
-            }
-
-            //upload the invoice pdf to sharepoint 
-            var docUploadResult = await _invoiceServices.UploadInvoicePdfToDMS(invoiceObj, pdfName);
-            if (docUploadResult != null)
-            {
-                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                {
-                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
-                }
-                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                {
-                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
-                }
-            }
-
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
-        }
-
     }
 }

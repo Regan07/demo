@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Stock> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(async () => await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query)));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -1241,11 +1241,25 @@ namespace Avalia.Urdal.API.Controllers
             return getProductWithMinStock;
         }
 
+        [HttpPost]
+        [Route("get_products_for_back_order")]
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder([FromBody] List<int> supplierIds)
+        {
+            return await _stockServices.GetProductsForBackOrder(supplierIds);
+        }
+
+        [HttpPost]
+        [Route("get_cost_for_product_by_fifo")]
+        public async Task<ActionResult<decimal>> CalculateCostPriceForFIFO(CalculateFIFOPriceModel priceModel)
+        {
+            return await _stockServices.CalculateFIFOPriceForProduct(priceModel);
+        }
+
 
         private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<OrderOverview> orderMaterials)
         {
             //logic is taken from stockservices.cs
-            var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
+            var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
             var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
 
             var onCustomerOrder = qty;

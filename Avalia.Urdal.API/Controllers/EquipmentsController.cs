@@ -320,109 +320,10 @@ namespace Avalia.Urdal.API.Controllers
                             model.EquipmentInspectionId = inspectionForStatus.Id;
                         }
                     }
-                    // Last visit
-                    /**
-                     * List<string> completedStatuses = new List<string>() { Constants.INSPECTION_STATUS_APPROVED, Constants.INSPECTION_STATUS_NOT_APPROVED, Constants.INSPECTION_STATUS_REPAIRED_APPROVED };
-                    var completedInspections = await inspectionRepository.GetMultiple(x => completedStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.Date != null);
-                    completedInspections = completedInspections.OrderByDescending(x => x.Date);
-                    if (completedInspections != null && completedInspections.Count() > 0)
-                    {
-                        var lastCompletedInspection = completedInspections.First();
-                        Last_Visit = lastCompletedInspection.Date;
-                        model.EquipmentInspectionStatus = lastCompletedInspection.Status;
-                        model.EquipmentInspectionId = lastCompletedInspection.Id;
-                    }
-                     */
-
-                    /*
-                     * // Next visit
-                    // List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
-                    // List<DateTime?> nextInspectionDates = new List<DateTime?>();
-                    var nextComingInspections = new List<Inspection>();
-                    var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == id);
-                    if (equipmentInspections != null && equipmentInspections.Count() > 0)
-                    {
-                        foreach(Inspection equipmentInspection in equipmentInspections)
-                        {
-                            if (completedStatuses.Contains(equipmentInspection.Status))
-                            {
-                                if (equipmentInspection.NextInspection != null)
-                                {
-                                    // nextInspectionDates.Add(equipmentInspection.NextInspection);
-                                    nextComingInspections.Add(equipmentInspection);
-                                } else if (equipmentInspection.Date != null)
-                                {
-                                    // nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
-                                    equipmentInspection.NextInspection = equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0);
-                                    nextComingInspections.Add(equipmentInspection);
-                                }
-                            } else
-                            {
-                                // nextInspectionDates.Add(equipmentInspection.Date);
-                                equipmentInspection.NextInspection = equipmentInspection.Date;
-                                nextComingInspections.Add(equipmentInspection);
-                            }
-                        }
-                    }
-                    if (nextComingInspections != null && nextComingInspections.Count() > 0)
-                    {
-                        var nextComingInspection = nextComingInspections.OrderBy(x => x.NextInspection).ToList().First();
-                        Next_Visit = nextComingInspection.NextInspection;
-                        if (nextComingInspection.NextInspection != null && nextComingInspection.NextInspection <= DateTime.Today)
-                        {
-                            model.EquipmentInspectionStatus = nextComingInspection.NextInspection < DateTime.Today ? Constants.INSPECTION_STATUS_OVERDUE : nextComingInspection.Status;
-                            model.EquipmentInspectionId = nextComingInspection.Id;
-
-                        }
-                        if (string.IsNullOrEmpty(model.EquipmentInspectionStatus))
-                        {
-                            model.EquipmentInspectionStatus = nextComingInspection.Status;
-                            model.EquipmentInspectionId = nextComingInspection.Id;
-
-                        }
-                    }
-                     */
-
                 }
                 else // If Inspection by order
                 {
-                    // Equipment last visit and next visit were already calculated by triggers
 
-                    //var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
-                    //if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
-                    //{
-                    //    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                    //    var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                    //    var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                    //    foreach (var order in allOrders)
-                    //    {
-                    //        var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
-                    //        if (currentOrderType != null)
-                    //        {
-                    //            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                    //            {
-                    //                validOrdersForLastVisit.Add(order);
-                    //            }
-
-                    //            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                    //            {
-                    //                validOrdersForNextVisit.Add(order);
-                    //            }
-                    //        }
-                    //    }
-                    //}
-
-                    //if (validOrdersForLastVisit.Count > 0)
-                    //{
-                    //    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                    //    Last_Visit = validOrdersForLastVisit.First().StartDate;
-                    //}
-
-                    //if (validOrdersForNextVisit.Count > 0)
-                    //{
-                    //    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                    //    Next_Visit = validOrdersForNextVisit.First().StartDate;
-                    //}
                 }
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
@@ -939,7 +840,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -2195,36 +2096,36 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentsResult;
         }
 
-        [HttpGet]
-        [Route("temp_eq_import")]
-        public async Task<ActionResult<bool>> TempEquipmentImport(
-            [FromServices] IConfiguration configuration,
-            [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
-            string filename)
-        {
-            string dbName = "digitool_sis_sandefjord_no";
-            IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
-                new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
+        //[HttpGet]
+        //[Route("temp_eq_import")]
+        //public async Task<ActionResult<bool>> TempEquipmentImport(
+        //    [FromServices] IConfiguration configuration,
+        //    [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
+        //    string filename)
+        //{
+        //    string dbName = "digitool_sis_sandefjord_no";
+        //    IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
+        //        new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
 
-            await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
+        //    await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
 
-            return true;
+        //    return true;
 
-        }
+        //}
     }
 }

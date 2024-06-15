@@ -62,4 +62,19 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ProductIds { get; set; }
         public int? Qty { get; set; }
     }
+
+    public class ChecklistApiTenant
+    {
+        public string Domain { get; set; }
+        public string AccessToken { get; set; }
+        public string DBName { get; set; }
+        public string ConnectionString { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    public class FormCopyToNewTenantModel
+    {
+        public string Form_Id { get; set; }
+        public string TargetTenantAccessToken { get; set; }
+    }
 }

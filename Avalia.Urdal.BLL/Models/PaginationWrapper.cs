@@ -396,5 +396,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Status { get; set; }
         public int? CustomerId { get; set; }
         public bool? WithoutOrderOnly { get; set; }
+
+        public DateTime? InspectionDate_From { get; set; }
+        public DateTime? InspectionDate_Till { get; set; }
+
+        public DateTime? NextInspectionDate_From { get; set; }
+        public DateTime? NextInspectionDate_Till { get; set; }
+
     }
 }

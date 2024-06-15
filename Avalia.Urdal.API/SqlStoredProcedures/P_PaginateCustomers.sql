@@ -191,18 +191,12 @@ BEGIN
 	'+ @NextVisitFilterQuery +') AS CustomersWithRowNumbers_2
 
 	LEFT JOIN (
-		SELECT TOP(1) *
-		FROM smsSentTrack
-		WHERE ModuleId = 2
-		Order By DateOn Desc
+		SELECT RecordId,  DateOn FROM (SELECT  RecordId,  DateOn, ROW_NUMBER() OVER (PARTITION BY RecordId ORDER BY DateOn DESC) AS rn FROM SmsSentTrack WHERE  ModuleId = 2) AS RankedSms WHERE  rn = 1
 	) AS smsTrack ON smsTrack.RecordId = CustomersWithRowNumbers_2.Id
 
 	LEFT JOIN (
-		SELECT TOP(1) *
-		FROM MailSentHistory
-		WHERE ModuleId = 2
-		Order By SentOn Desc
-	) AS mailHistory ON smsTrack.RecordId = CustomersWithRowNumbers_2.Id
+		SELECT RecordId, SentOn FROM (SELECT RecordId, SentOn, ROW_NUMBER() OVER (PARTITION BY RecordId ORDER BY SentOn DESC) AS rn FROM MailSentHistory WHERE ModuleId = 2) AS RankedMail WHERE rn = 1
+	) AS mailHistory ON mailHistory.RecordId = CustomersWithRowNumbers_2.Id
 
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
     '

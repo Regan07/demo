@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ProductSupplier> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -170,8 +170,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customersRepository,
             [FromServices] IDBRepository<UnitMatrix> unitMatrixRepository,
             [FromServices] IDBRepository<Currency> currencyRepository,
-            int orderline_id, int supplier_id
-            )
+            int orderline_id, int supplier_id)
         {
             var obj = await orderOverviewRepository.GetById(orderline_id);
             if (obj != null && obj.Product_Id != null)
@@ -304,28 +303,31 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.IsMain)
             {
                 var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
-                if (getProduct != null && getProduct.Group_Id != null)
+                if (getProduct != null)
                 {
                     var oldObject = CommonHelper.Clone<Product>(getProduct);
 
-                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
-                                        && x.Supplier_Id == obj.SupplierId);
-                    if (grossMarginObj != null)
+                    if (getProduct.Group_Id != null && getProduct.Group_Id > 0)
                     {
-                        getProduct.GrosMargin = grossMarginObj.Gross_Margin;
+                        var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id && x.Supplier_Id == obj.SupplierId);
+                        if (grossMarginObj != null && grossMarginObj.Gross_Margin != null)
+                        {
+                            getProduct.GrosMargin = grossMarginObj.Gross_Margin;
+                        }
                     }
-                    else
-                    {
-                        getProduct.GrosMargin = getProduct.GrosMargin ?? null;
-                    }
+                   
                     getProduct.CostPrice = obj.RealCostNOK;
                     var salesPrice = obj.RealCostNOK;
 
-                    if (getProduct.GrosMargin != null)
+                    if (getProduct.GrosMargin != null && getProduct.GrosMargin > 0)
                     {
-                        getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
+                        salesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
                     }
-                    else getProduct.SalesPrice = salesPrice;
+                    
+                    
+                    var vatValue = getProduct.VATId;
+                    getProduct.SalesPrice = salesPrice;
+                    getProduct.SalesPriceIncVat = (getProduct.SalesPrice * (vatValue + 100) / 100) ?? 0;
                     getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history

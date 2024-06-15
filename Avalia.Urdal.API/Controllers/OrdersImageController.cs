@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private int userId = 0;
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
                 IAuthServices authServices,
                 IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
+                IConnectionStringProvider connectionStringProvider,
                 IDBBackgroundActionsManager backgroundActionsManager,
                 ILoggerManager logger)
         {
@@ -58,10 +60,11 @@ namespace Avalia.Urdal.API.Controllers
             _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
             _azureBlobServices = azureBlobServices;
-            userId = _authServices.GetUserId();
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+            userId = _authServices.GetUserId();
         }
 
         [HttpGet]
@@ -243,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                                 };
                                 var newObj = await _orderImage.Add(ordImage);
 
-                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _backgroundActionsManager, _logger);
+                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
 
                                 var dbName = _authServices.GetDbName();
                                 var domain = _authServices.GetDomain();
@@ -329,11 +332,47 @@ namespace Avalia.Urdal.API.Controllers
 
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
-                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _backgroundActionsManager, _logger);
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                 Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, orderImage.Id, false));
 
             }
             return orderImage;
+        }
+
+        [HttpPost]
+        [Route("generate_pdf/{record_id}")]
+        public async Task<ActionResult<string>> UploadRepotToDMS(
+            [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int record_id,
+            [FromBody] HtmlContentModel htmlContent,
+            bool upload_to_dms)
+        {
+            var recordObj = await orderRepository.GetById(record_id);
+            if (recordObj == null)
+            {
+                return null;
+            }
+
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+
+            if (upload_to_dms)
+            {
+                var pathOrSharePointId = recordObj.SharePoint_Id;
+
+                if (string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    pathOrSharePointId = recordObj.AzureSharePath;
+                }
+
+                if (!string.IsNullOrEmpty(pathOrSharePointId))
+                {
+                    await documentManagementServices.UploadFile(pathOrSharePointId, pdfFile, new Dictionary<string, object>());
+                }
+            }
+
+            return Path.GetFileName(pdfFile);
         }
 
     }

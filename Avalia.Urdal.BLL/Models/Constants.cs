@@ -19,6 +19,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string IS_ADMIN = "is_admin";
         public const string USER_ROLE = "user_role";
         public const string FROM_PWA = "from_pwa";
+        public const string CONNECTIONSTRING = "connection_string";
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
         public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
+        public const int INVOICE_COMPLETION_TYPE_COMPLETED = 8;
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
