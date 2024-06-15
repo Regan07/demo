@@ -171,6 +171,8 @@ BEGIN
 			OrderRecords_3.*, 
 			UpcomoingTask.Id as UpcomoingTaskId,
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
+			SmsSentTrack.DateOn As LastSmsSent,
+			MailSentHistory.SentOn As LastMailSent,
 			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Ex_Vat,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Incl_Vat,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
@@ -265,6 +267,22 @@ BEGIN
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS OrderRecords_3
+
+			LEFT JOIN (
+				SELECT RecordId, MAX(Id) AS MaxId
+				FROM SmsSentTrack
+				WHERE ModuleId = 1
+				GROUP BY RecordId
+			) AS LastSmsSentActivity ON OrderRecords_3.Id = LastSmsSentActivity.RecordId
+			LEFT JOIN SmsSentTrack ON LastSmsSentActivity.MaxId = SmsSentTrack.Id
+
+			LEFT JOIN (
+					SELECT RecordId, MAX(Id) AS MaxId
+					FROM MailSentHistory
+					WHERE ModuleId = 1
+					GROUP BY RecordId
+			) AS LastMailSentActivity ON OrderRecords_3.Id = LastMailSentActivity.RecordId
+			LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
 
 			LEFT JOIN ToDo as UpcomoingTask ON UpcomoingTask.Id = (
 				Select TOP(1) [ToDo].Id FROM [ToDo] 
