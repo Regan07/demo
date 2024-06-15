@@ -685,7 +685,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromBody] List<int> equipment_ids, bool include_equipment_products
+            [FromBody] List<int> equipment_ids, bool include_equipment_products, int orderType
             )
         {
             List<int> createdOrderIds = new List<int>();
@@ -700,9 +700,19 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentCustomerIds = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id ?? 0);
 
 
-                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultOrderStandard = await orderStandardRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                OrderType defaultType = null;
+
+                if (orderType > 0)
+                {
+                    defaultType = await orderTypesRepository.GetById(orderType);
+                }
+
+                if (defaultType == null)
+                {
+                    defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                }
+                var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault == true);
+                var defaultOrderStandard = await orderStandardRepository.GetSingle(x => x.IsDefault == true);
                 var allCustomers = await customerRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
 
                 var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
