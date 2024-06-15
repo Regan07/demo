@@ -243,14 +243,23 @@ namespace Avalia.Urdal.API.Services
             checklistApiTenant.DBName = dbName;
             checklistApiTenant.Domain = tenant.Domain;
             checklistApiTenant.IsActive = true;
-            checklistApiTenant.AccessToken = Guid.NewGuid().ToString();
             var checklistTenant = await _checklistApiServices.CreateChecklistTenant(checklistApiTenant);
             if (checklistTenant != null)
             {
                 IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                ChecklistApiSetting checklistApiSetting = new ChecklistApiSetting();
-                checklistApiSetting.AccessToken = checklistTenant.AccessToken;
-                await _checklistApiConfigRepo.Add(checklistApiSetting);
+                ChecklistApiSetting checklistApiSetting = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+                if(checklistApiSetting != null)
+                {
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Update(checklistApiSetting);
+                }
+                else
+                {
+                    checklistApiSetting = new ChecklistApiSetting();
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Add(checklistApiSetting);
+                }
+                
                 tenantCreated = true;
             }
             return tenantCreated;

@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EventType> eventTypeRepo = new DBRepository<EventType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EventLocation> eventLocationRepo = new DBRepository<EventLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
+            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
 
             var deviation = await eventRepo.GetById(deviationId);

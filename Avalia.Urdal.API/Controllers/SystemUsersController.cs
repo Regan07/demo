@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
                 user.Is_Active = true;
                 user.Mobile = obj.Phone;
                 user.Name = obj.Name;
-                IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                 await userServices.Add(user);
             }
 
@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Mobile = existingObj.Phone;
                     user.Name = existingObj.Name;
 
-                    IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                    IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                     await usersRepository.Add(user);
                 }
 

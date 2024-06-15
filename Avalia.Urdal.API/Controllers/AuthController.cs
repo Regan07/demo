@@ -280,7 +280,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user.Is_Employee = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
                         }
                     }
@@ -417,7 +417,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)

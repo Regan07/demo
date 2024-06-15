@@ -194,7 +194,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
 
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, domain, tenant);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
 
             props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
 
