@@ -142,7 +142,13 @@ namespace Avalia.Urdal.API.Services
                         userObj.IsNotDigitoolUser = true;
                         userObj.Initial = CommonHelper.GetInitialFromName(userObj.Name);
                         await _usersRepository.Add(userObj);
+                    } 
+                    else
+                    {
+                        user.IsCustomerUser = true;
+                        await _usersRepository.Update(user);
                     }
+
                     isUserCreated = true;
                 }
             }
