@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                         INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
-                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                             INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                             var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
@@ -379,7 +379,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                         INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 

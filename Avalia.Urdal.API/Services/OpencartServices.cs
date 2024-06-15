@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
-            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, _connectionStringProvider, tenant);
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);

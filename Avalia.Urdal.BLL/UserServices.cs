@@ -56,6 +56,7 @@ namespace Avalia.Urdal.BLL
                             IDBBackgroundActionsManager backgroundActionsManager, 
                             IMapper mapper, 
                             IRedisConnectionManager redisConnectionManager, 
+                            IConnectionStringProvider connectionStringProvider,
                             Tenant tenant)
         {
             _mapper = mapper;
@@ -64,6 +65,7 @@ namespace Avalia.Urdal.BLL
             _tenantRepository = new AdminDBRepository<Tenant>(configuration);
 
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _cacheServices = new CacheServices<User>(tenant.Domain, configuration, redisConnectionManager);
             _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(tenant.Domain, configuration, redisConnectionManager);
