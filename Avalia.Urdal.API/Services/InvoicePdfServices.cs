@@ -605,7 +605,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM)
                 {
-                    base64Content = await truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await termoTeamInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
                 {
