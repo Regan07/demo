@@ -197,6 +197,7 @@ namespace Avalia.Urdal.API.Services
                     if (userObj != null)
                     {
                         userObj.IsCustomerUser = false;
+                        await _usersRepository.Update(userObj);
                     }
 
                     var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName);
