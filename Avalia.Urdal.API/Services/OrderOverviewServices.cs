@@ -3395,41 +3395,46 @@ namespace Avalia.Urdal.API.Services
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                 var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
-                // check for the material is selected with Warehouse, Location and if Batch
-                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
-                {
-                    var allProductIds = allOrderLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                    var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                    bool isMissingWarehouseLocation = allOrderLines.Any(line =>
-                                    products.Any(product => product.Id == line.Product_Id &&
-                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
-
-                    var batchProducts = products.Where(x => x.BatchRequired).ToList();
-                    if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                    bool isMissingBatch = allOrderLines.Any(line =>
-                        batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
-
-                    bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
-                    if (missingSelection)
-                    {
-                        throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
-                    }
-                }
-
-                PackingList packingList = new PackingList
-                {
-                    OrderId = orderId,
-                    DateOn = DateTime.Now,
-                    PackedBy = _authServices != null ? _authServices.GetUserId() : -1
-                };
-                packingList = await _packingListRepository.Add(packingList);
-
-                var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
-
                 if (models != null && models.Any())
                 {
+                    var selectModels = models.Select(x => x.OrderLineId);
+                    if (selectModels == null) selectModels = new List<int>();
+                    var validationOnWarehouseLines = allOrderLines.Where(x => selectModels.Contains(x.Id));
+                    if (validationOnWarehouseLines == null) validationOnWarehouseLines = new List<OrderOverview>();
+
+                    // check for the material is selected with Warehouse, Location and if Batch
+                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                    {
+                        var allProductIds = validationOnWarehouseLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                        var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingWarehouseLocation = validationOnWarehouseLines.Any(line =>
+                                        products.Any(product => product.Id == line.Product_Id &&
+                                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingBatch = validationOnWarehouseLines.Any(line =>
+                            batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                        bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
+                        if (missingSelection)
+                        {
+                            throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                        }
+                    }
+
+                    PackingList packingList = new PackingList
+                    {
+                        OrderId = orderId,
+                        DateOn = DateTime.Now,
+                        PackedBy = _authServices != null ? _authServices.GetUserId() : -1
+                    };
+                    packingList = await _packingListRepository.Add(packingList);
+
+                    var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
+
                     var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                     var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                     var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
