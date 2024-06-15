@@ -80,6 +80,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICurrencyServices _currencyServices;
@@ -149,6 +150,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IChecklistApiServices checklistApiServices,
             IDBRepository<SmsSetting> smsSettingRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -228,6 +230,8 @@ namespace Avalia.Urdal.API.Services
             _azureBlobServices = azureBlobServices;
             _notificationHangfireServices = notificationHangfireServices;
             _smsServices = smsServices;
+
+            _checklistApiServices = checklistApiServices;
 
             _mapper = mapper;
             userId = _authServices.GetUserId();
@@ -3340,7 +3344,7 @@ namespace Avalia.Urdal.API.Services
 
             using (var httpClient = new HttpClient())
             {
-                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", await _checklistApiServices.GetChecklistApiAccessToken());
 
                 var json = JsonConvert.SerializeObject(models);
                 var data = new StringContent(json, Encoding.UTF8, "application/json");

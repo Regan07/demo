@@ -7477,6 +7477,18 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ChecklistApiSetting table.
+    /// </summary>
+    [Table("ChecklistApiSetting", Schema = "dbo")]
+    public partial class ChecklistApiSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AccessToken { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CostAccount table.
     /// </summary>
     [Table("SupplierOrderCostHistory", Schema = "dbo")]
