@@ -23,6 +23,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
 
+        public ProductPriceHistoryServices(IDBRepository<ProductSupplier> productSupplierRepository, 
+            IDBRepository<ProductPriceHistory> productPriceHistoryRepository, 
+            IDBRepository<ProductPackage> productPackageRepository, 
+            IDBRepository<Product> productRepository, 
+            IDBBackgroundActionsManager backgroundActionsManager, 
+            IConnectionStringProvider connectionStringProvider)
+        {
+            _productSupplierRepository = productSupplierRepository;
+            _productPriceHistoryRepository = productPriceHistoryRepository;
+            _productPackageRepository = productPackageRepository;
+            _productRepository = productRepository;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+        }
+
         public ProductPriceHistoryServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
                                             IDBBackgroundActionsManager backgroundActionsManager, 
