@@ -3599,8 +3599,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+                    return packingList;
                 }
-                return packingList;
             }
 
             return null;
