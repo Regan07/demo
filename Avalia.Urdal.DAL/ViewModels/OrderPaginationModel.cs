@@ -53,6 +53,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int ProjectNumber { get; set; }
         public int? UpcomoingTaskId { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
+        public DateTime? LastSmsSent { get; set; }
+        public DateTime? LastMailSent { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

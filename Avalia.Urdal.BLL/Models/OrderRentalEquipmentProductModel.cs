@@ -66,11 +66,13 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total { get; set; }
+        public decimal Total_Sum_Incl_Vat { get; set; }
         public DateTime? InvoiceDate { get; set; }
         public DateTime? DueDate { get; set; }
         public string PricePeriod { get; set; }
         public int AttachmentCount { get; set; }
         public bool? IsQtyVaries { get; set; }
+        public bool? CanDoApprove { get; set; }
     }
 
     public class RentalTypeForOneTime

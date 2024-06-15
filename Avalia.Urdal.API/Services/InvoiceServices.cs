@@ -25,6 +25,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -54,6 +55,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -119,6 +123,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _orderHistoryRepository = orderHistoryRepository;
             _orderStatusListRepository = orderStatusListRepository;
+            _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -380,6 +385,18 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        //update content rows if current row is a package under fixedprice
+                        var fixedPackageContents = allOrderOverviews.Where(x => x.Parent_Row == item.Id).ToList();
+                        if (fixedPackageContents != null && fixedPackageContents.Count > 0)
+                        {
+                            foreach (var packageContent in fixedPackageContents)
+                            {
+                                packageContent.Invoice_Id = invoice.Id;
+                                //packageContent.Invoice_Item_Id = invoiceItem.Id;
+                                await _orderOverviewRepository.Update(packageContent);
+                            }
+                        }
+
                         invoiceItems.Add(invoiceItem);
 
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
@@ -437,6 +454,7 @@ namespace Avalia.Urdal.API.Services
                                                     && x.Is_Excluded_From_Invoice != true
                                                     && (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                    && (x.Parent_Row == null || x.Parent_Row == 0) // exclude the children!
                                                     );
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
@@ -1064,6 +1082,12 @@ namespace Avalia.Urdal.API.Services
                 //sync to tripletex
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
+                if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED) 
+                {
+                    // add history for invoice creation
+                    await AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_COMPLETED, "Faktura opprettet", null, "");
+                }
+
                 InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
                 response.Invoice = invoiceObj;
                 response.InvoiceItems = result;
@@ -1072,9 +1096,41 @@ namespace Avalia.Urdal.API.Services
             else return null;
         }
 
+        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
+        {
+            InvoiceActivity invoiceActivity = new InvoiceActivity();
+            invoiceActivity.MailId = mailId;
+            invoiceActivity.Date_On = DateTime.Now;
+            invoiceActivity.Invoice_Id = invoiceObj.Id;
+            invoiceActivity.Subject = subject;
+            invoiceActivity.Type = type;
+            invoiceActivity.OpenInvoiceLinkId = openInvoiceLinkObjId;
+            invoiceActivity.UserId = _authServices.GetUserId();
+            if (recipients != null)
+            {
+                invoiceActivity.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            //upload the invoice pdf to sharepoint 
+            var docUploadResult = await UploadInvoicePdfToDMS(invoiceObj, pdfName);
+            if (docUploadResult != null)
+            {
+                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                {
+                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                }
+                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                {
+                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                }
+            }
+
+            await _invoiceActivitiesRepository.Add(invoiceActivity);
+        }
+
         #region Invoice_POST_PUT_Methods
 
-        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj)
+        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
         {
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
@@ -1205,15 +1261,18 @@ namespace Avalia.Urdal.API.Services
                 //when credit note is created, delete the respective akonto rows from overview
                 if (obj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
-                //put back warehouse qties
-                //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
-
-                //if it is credit note, then release shopbox entries of its respective invoice
-                if (obj.Invoice_Ref != null)
+                if (doReverseStock)
                 {
-                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)obj.Invoice_Ref);
-                    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
+                    //put back warehouse qties
+                    //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
+                    await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
+
+                    //if it is credit note, then release shopbox entries of its respective invoice
+                    if (obj.Invoice_Ref != null)
+                    {
+                        var relatedInvoiceObj = await _invoiceRepository.GetById((int)obj.Invoice_Ref);
+                        await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
+                    }
                 }
 
             }
@@ -1455,15 +1514,22 @@ namespace Avalia.Urdal.API.Services
             await releaseAkontoRows(invoiceObj);
         }
 
+        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+        // PACKING PROCESS method: SavePackingList in OrderOverviewSerives.cs
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
                                                                                 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
 
             // Stock handling for Drain & Fill!
             var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-            
+
+            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
 
@@ -1481,6 +1547,8 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+        // PACKING PROCESS method: ReversePackingList in OrderOverviewSerives.cs
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
             var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
@@ -1488,7 +1556,8 @@ namespace Avalia.Urdal.API.Services
 
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-            // 
+            records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+            
             if (isPartialCreditNote)
             {
                 foreach (var record in records)
@@ -1504,7 +1573,8 @@ namespace Avalia.Urdal.API.Services
             // Just check if the material rows are created by Partial credit!
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
             var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-            orderOverviewsTypeDrainAndFill = materials.ToList();
+
+            orderOverviewsTypeDrainAndFill = materials.Where(x => x.IsPackedAndStockAdjusted != true).ToList(); // If it is packed then stock would have been reduced!
 
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
@@ -1529,6 +1599,12 @@ namespace Avalia.Urdal.API.Services
                     await _drainFillRepository.Update(drainFillObj);
                 }
             }
+        }
+
+        public async Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId)
+        {
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
+            return orderOverviews != null && orderOverviews.Count() > 0;
         }
 
         private async Task releaseOverviewRecords(Invoice invoiceObj)
@@ -1712,6 +1788,7 @@ namespace Avalia.Urdal.API.Services
                                                 && (x.Is_Excluded != true)
                                                 && (x.PackageId == null || x.PackageId == 0)
                                                 && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                && (x.Parent_Row == null || x.Parent_Row == 0)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
 
@@ -1721,11 +1798,39 @@ namespace Avalia.Urdal.API.Services
             }
 
             var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
+
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
                 if(orderOverviews.Any(x => x.To_Invoice == 0))
                 {
                     throw new Exception("Row with 0 qty found!");
+                }
+
+                if (specificOrderLines != null && specificOrderLines.Count > 0)
+                {
+                    // check for the material is selected with Warehouse, Location and if Batch
+                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                    {
+                        var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                        var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingWarehouseLocation = orderOverviews.Any(line =>
+                                        products.Any(product => product.Id == line.Product_Id &&
+                                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingBatch = orderOverviews.Any(line =>
+                            batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                        bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
+                        if (missingSelection)
+                        {
+                            throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                        }
+                    }
                 }
                 return true;
             }

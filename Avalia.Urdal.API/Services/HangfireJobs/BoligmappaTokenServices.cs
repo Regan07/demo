@@ -1,5 +1,4 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+﻿using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
@@ -9,41 +8,34 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
-using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
     public class BoligmappaTokenServices : IBoligmappaTokenServices
     {
-        private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
         public BoligmappaTokenServices(IBoligmappaAPIConfiguration boligmappaAPIConfiguration, 
                                         IConfiguration configuration,
+                                        IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager,
                                         ILoggerManager loggerManager)
         {
-            _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _loggerManager = loggerManager;
         }
         
@@ -61,7 +53,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, tenant.DBName);
+                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
 

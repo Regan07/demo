@@ -48,6 +48,8 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? ProductCostPrice { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductSupplierDiscountedPrice { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductSupplierCostNOKPrice { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
         
@@ -72,6 +74,10 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderNumber { get; set; }
         public string SaleOrderName { get; set; }
+        
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel
@@ -232,6 +238,38 @@ namespace Avalia.Urdal.BLL.Models
         public WarehouseOrder WarehouseOrder { get; set; }
         public List<WarehouseOrderItemWithSupplier> Items { get; set; }
         public bool CreateAndSendMail { get; set; }
+    }
+
+    public class OverviewBackOrder
+    {
+        public int OrderId { get; set; }
+        public int OrderItemId { get; set; }
+        public decimal? OrderedQty { get; set; }
+        public string Comments { get; set; }
+        public decimal? NetPrice { get; set; }
+    }
+
+    public class StockPickFilter
+    {
+        public List<int> SaleOrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+    }
+
+    public class StockPickReport
+    {
+        public int SaleOrderId { get; set; }
+        public int SaleOrderNumber { get; set; }
+        public string SaleOrderCustomerName { get; set; }
+        public List<StockPickReportProduct> Products { get; set; }
+    }
+
+    public class StockPickReportProduct
+    {
+        public int ProductId { get; set;}
+        public int OrderItemId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public decimal? Qty { get; set; }
     }
 
 }

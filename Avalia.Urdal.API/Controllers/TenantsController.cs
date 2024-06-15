@@ -30,16 +30,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Tenant> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         public TenantsController(IAdminDBRepository<Tenant> dBRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _mapper = mapper;
@@ -75,20 +78,20 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<TenantViewModel>> Get(int id)
         {
             makeSureSuperAdmin();
-            var obj = await _dBRepository.GetById(id);
-            if (obj != null)
+            var tenant = await _dBRepository.GetById(id);
+            if (tenant != null)
             {
-                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, obj.DBName);
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 List<string> integrations = new List<string>();
                 var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
                 if (record != null && !string.IsNullOrEmpty(record.Integrations))
                 {
                     integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
                 }
-                var result = _mapper.Map<TenantViewModel>(obj);
+                var result = _mapper.Map<TenantViewModel>(tenant);
                 result.EnabledIntegrations = integrations;
 
-                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, obj.DBName);
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
                 if (systemConfig == null)
                 {
@@ -112,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
             var newObj = await tenantServices.CreateNew(obj);
-            await updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
+            await updateSystemConfigurationAndIntegrations(obj, newObj);
             return newObj;
         }
 
@@ -132,7 +135,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.HaveOutlookEventSync = tenant.HaveOutlookEventSync;
                 var newObj = await _dBRepository.Update(obj);
 
-                await updateSystemConfigurationAndIntegrations(model, newObj.DBName);
+                await updateSystemConfigurationAndIntegrations(model, newObj);
 
                 //enable integrations
                 /*if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
@@ -185,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var tenant in tenants)
             {
-                await Task.Run(() => tenantServices.ExecuteMigrations(tenant.DBName));
+                await Task.Run(() => tenantServices.ExecuteMigrations(tenant));
             }
 
             return true;
@@ -211,11 +214,11 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
+        private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, Tenant tenant)
         {
             //enable integrations
             if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
-            IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
             if (record == null)
             {
@@ -231,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (model.SystemConfiguration != null)
             {
-                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var existingObj = await systemConfigRepo.GetSingle(x => x.Id != 0);
                 if (existingObj == null)
                 {

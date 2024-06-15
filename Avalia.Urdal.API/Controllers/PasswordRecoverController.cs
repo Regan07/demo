@@ -43,7 +43,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("reset_password")]
         public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
         {
-            var obj = await _dBRepository.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
+            var obj = await _dBRepository.GetSingle(x => !string.IsNullOrEmpty(x.Password) && x.Password.Equals(resetPassword.Token) 
+                                                            && !string.IsNullOrEmpty(x.UserName) && x.UserName.Equals(resetPassword.Username));
             if (obj != null)
             {
                 obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
@@ -62,10 +63,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPasswordResetServices passwordResetServices,
             string email, bool fromPwa)//user id
         {
-            var userObj = await _dBRepository.GetSingle(x => x.Email != null && x.Email.Equals(email));
+            var userObj = await _dBRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.Equals(email));
             if (userObj != null)
             {
-                if (userObj.IsSharePointUser != null && (bool)userObj.IsSharePointUser)
+                if (userObj.IsSharePointUser == true)
                 {
                     throw new System.Exception("No password option is enabled for your user!");
                 }

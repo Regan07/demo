@@ -25,11 +25,13 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _loggerManager;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
         private readonly int _fetchRecordsCount = 10000;
         public BoligmappaServices(
             IAuthServices authServices,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             ILoggerManager loggerManager,
             IDBBackgroundActionsManager backgroundActionsManager,
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
@@ -38,6 +40,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _configuration = configuration;
             _loggerManager = loggerManager;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
             _boligmappaConfigRepository = boligmappaConfigRepository;
@@ -97,7 +100,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (model.ExpiresIn < DateTime.Now)
             {
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _backgroundActionsManager, _loggerManager);
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
                 var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
                 
                 model = await updateTokenValues(model, tokenResponse);
