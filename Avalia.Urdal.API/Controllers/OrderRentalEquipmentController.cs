@@ -498,10 +498,10 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Name;
 
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentStart != null ? item.RentStart.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ReportStartDate != null ? item.ReportStartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
 
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentEnd != null ? item.RentEnd.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ReportEndDate != null ? item.ReportEndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentalPeriod != null ? item.RentalPeriod : string.Empty;
