@@ -3563,7 +3563,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            materials = materials.Where(x => x.Invoice_Id == null || x.IsPackedAndStockAdjusted != true).ToList();
+                            materials = materials.Where(x => x.Invoice_Id == null).ToList();
 
                             // Reduce the stock for packed products
                             await CalculateTotalStockOfProduct(materials.ToList());
@@ -3580,7 +3580,7 @@ namespace Avalia.Urdal.API.Services
                             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
                             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
 
-                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null || x.IsPackedAndStockAdjusted != true).ToList();
+                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
 
                             foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
                             {
@@ -3672,7 +3672,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            productMaterials = productMaterials.Where(x => (x.Invoice_Id == null) || x.IsPackedAndStockAdjusted == true);
+                            productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
 
                             // Reduce stock for packed products
                             await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList());
@@ -3689,7 +3689,7 @@ namespace Avalia.Urdal.API.Services
                         // Just check if the material rows are created by Partial credit!
                         var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
                         var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                        orderOverviewsTypeDrainAndFill = materials.Where(x => (x.Invoice_Id == null) || x.IsPackedAndStockAdjusted == true).ToList();
+                        orderOverviewsTypeDrainAndFill = materials.Where(x => x.Invoice_Id == null).ToList();
 
                         var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
                         var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
