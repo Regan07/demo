@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _dbName = tenant.DBName;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
             _mailSentReferencesRepository = new AdminDBRepository<MailSentReference>(configuration);
             _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
