@@ -190,8 +190,16 @@ namespace Avalia.Urdal.API.Services
                 
                 if (!customerIds.Any())
                 {
+                    var userName = customerPortalUser.UserName.ToLower();
                     await _customerPortalUserRepository.Delete(customerPortalUser);
-                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == customerPortalUser.UserName.ToLower());
+
+                    var userObj = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName);
+                    if (userObj != null)
+                    {
+                        userObj.IsCustomerUser = false;
+                    }
+
+                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName);
                     if (systemUser != null)
                     {
                         systemUser.IsCustomerUser = false;
