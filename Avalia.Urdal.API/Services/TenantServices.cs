@@ -240,8 +240,8 @@ namespace Avalia.Urdal.API.Services
             bool tenantCreated = false;
             ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant();
             string dbNamePrefix = _configuration["ChecklistTenantDBNamePrefix"];
-            string envName = _configuration["SystemName"];
-            var dbName = $"{dbNamePrefix}{envName}_{tenant.Domain}";
+            string envName = _configuration["DBNamePrefix"];
+            var dbName = $"{dbNamePrefix}{envName}{tenant.Domain}";
             dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
             dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
