@@ -9,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Tenant> CreateNew(TenantViewModel model);
         void ExecuteMigrations(Tenant tenant);
         void ExecuteMigrationsOnAdminDB();
+        Task<bool> CreateChecklistTenant(Tenant tenant);
     }
 }
