@@ -24,27 +24,38 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistApiServices _checklistApiServices;
+
         public TenantServices(
             IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IMapper mapper,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IChecklistApiServices checklistApiServices)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
+            _checklistApiServices = checklistApiServices;
         }
 
         public async Task<Tenant> CreateNew(TenantViewModel model)
         {
             var tenant = _mapper.Map<Tenant>(model);
+
+            //set the server , //doing this temporarily, need to change this approach later.
+            tenant.ConnectionString = "server2";
+
             //construct the dbname
             string dbNamePrefix = _configuration["DBNamePrefix"];
             var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}_{tenant.Name}";
@@ -80,12 +91,12 @@ namespace Avalia.Urdal.API.Services
             var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
-            await Task.Run(() => ExecuteMigrations(tenant.DBName));
+            await Task.Run(() => ExecuteMigrations(tenant));
 
             //enable integrations
             if (model.EnabledIntegrations != null && model.EnabledIntegrations.Any())
             {
-                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, tenant.DBName);
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
 
                 if (record == null)
@@ -101,16 +112,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // Create checklist api tenant for this tenant
+            await CreateChecklistTenant(newObj);
+
             return newObj;
         }
 
-        public void ExecuteMigrations(string dbName)
+        public void ExecuteMigrations(Tenant tenant)
         {
             try
             {
+                string dbName = tenant.DBName;
                 string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 
-                string connectionString = _configuration.GetConnectionString("DatabaseConnString");
+                string connectionString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
                 connectionString = String.Format(connectionString, dbName);
                 {
                     //do DB migration here
@@ -157,7 +172,7 @@ namespace Avalia.Urdal.API.Services
             catch(Exception ex)
             {
                 //log the error with tenant infor with _logger
-                _logger.LogError($"Error in ExecuteMigrations - Tenant : {dbName}, Error: {ex.ToString}");
+                _logger.LogError($"Error in ExecuteMigrations - Tenant : {tenant.DBName}, Error: {ex.ToString}");
             }
         }
 
@@ -220,6 +235,39 @@ namespace Avalia.Urdal.API.Services
             }    
         }
 
+        public async Task<bool> CreateChecklistTenant(Tenant tenant)
+        {
+            bool tenantCreated = false;
+            ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant();
+            string dbNamePrefix = _configuration["ChecklistTenantDBNamePrefix"];
+            string envName = _configuration["DBNamePrefix"];
+            var dbName = $"{dbNamePrefix}{envName}{tenant.Domain}";
+            dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
+            dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
+            checklistApiTenant.DBName = dbName;
+            checklistApiTenant.Domain = tenant.Domain;
+            checklistApiTenant.IsActive = true;
+            var checklistTenant = await _checklistApiServices.CreateChecklistTenant(checklistApiTenant);
+            if (checklistTenant != null)
+            {
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                ChecklistApiSetting checklistApiSetting = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+                if(checklistApiSetting != null)
+                {
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Update(checklistApiSetting);
+                }
+                else
+                {
+                    checklistApiSetting = new ChecklistApiSetting();
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Add(checklistApiSetting);
+                }
+                
+                tenantCreated = true;
+            }
+            return tenantCreated;
+        }
     }
 }

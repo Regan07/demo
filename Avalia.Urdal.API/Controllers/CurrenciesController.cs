@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Currency> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CurrencyList> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -124,25 +124,15 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var oldObj = CommonHelper.Clone(obj);
-
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                bool currencyRateOrVaildFromUpdated = false;
-
-                if (oldObj.ValidFrom != newObj.ValidFrom)
+                if (update_all_prices)
                 {
-                    currencyRateOrVaildFromUpdated = true;
-                }
-
-                if (oldObj.ExchangeRate != newObj.ExchangeRate)
-                {
-                    currencyRateOrVaildFromUpdated = true;
-                }
-
-                // call this method when exchange rate or validFrom get updated
-                if (update_all_prices) // && currencyRateOrVaildFromUpdated
-                {
-                    await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                    if ((oldObj.ValidFrom != newObj.ValidFrom)
+                        || (oldObj.ExchangeRate != newObj.ExchangeRate))
+                    {
+                        await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                    }
                 }
 
                 return newObj;

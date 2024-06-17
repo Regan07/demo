@@ -6,7 +6,6 @@ using OfficeOpenXml;
 using Spire.Doc;
 using Spire.Doc.Documents;
 using Spire.Pdf;
-using Spire.Pdf.General.Find;
 using Spire.Pdf.Graphics;
 using System;
 using System.Collections.Generic;
@@ -20,6 +19,8 @@ using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Drawing.Layout;
 using PdfSharp.Drawing;
+using Spire.Pdf.Texts;
+using Spire.Xls;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,12 +32,9 @@ namespace Avalia.Urdal.API.Services
         string[] excels = new string[] { ".xls", ".xlsx" };
 
         private readonly IWebHostEnvironment _hostingEnvironment;
-        private readonly IPdfMergerServices _pdfMergerServices;
-        public SpireDocServices(IWebHostEnvironment hostingEnvironment, 
-                                IPdfMergerServices pdfMergerServices)
+        public SpireDocServices(IWebHostEnvironment hostingEnvironment)
         {
             _hostingEnvironment = hostingEnvironment;
-            _pdfMergerServices = pdfMergerServices;
         }
 
         public List<string> ExtractPlaceHolders(string docPath)
@@ -75,7 +73,8 @@ namespace Avalia.Urdal.API.Services
             {
 
                 string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-                Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+                
+                //Spire.Pdf.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
                 Document document = new Document(docPath);
                 //Initialzie StringBuilder Instance
                 StringBuilder sb = new StringBuilder();
@@ -148,55 +147,61 @@ namespace Avalia.Urdal.API.Services
             return placeHolders;
         }
 
-        public void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties)
-        {
-            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+        //public void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties)
+        //{
+        //    string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+        //   // Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
 
-            Spire.Pdf.PdfDocument doc = new Spire.Pdf.PdfDocument();
-            doc.LoadFromFile(pdfPath);
+        //    Spire.Pdf.PdfDocument doc = new Spire.Pdf.PdfDocument();
+        //    doc.LoadFromFile(pdfPath);
 
-            foreach (var item in properties)
-            {
-                var index = 0;
-                foreach (var page in doc.Pages)
-                {
-                    var findText = "{" + item.Key + "}";
-                    var newText = item.Value != null ? item.Value.ToString() : string.Empty;
-                    PdfPageBase pageObj = doc.Pages[index];
+        //    foreach (var item in properties)
+        //    {
+        //        var index = 0;
+        //        foreach (var page in doc.Pages)
+        //        {
+        //            var findText = "{" + item.Key + "}";
+        //            var newText = item.Value != null ? item.Value.ToString() : string.Empty;
+        //            PdfPageBase pageObj = doc.Pages[index];
 
-                    PdfTextFindCollection collection = pageObj.FindText(findText, TextFindParameter.IgnoreCase);
-                    //Creates a brush
-                    PdfBrush brush = new PdfSolidBrush(Color.Black);
-                    //Defines a font
+        //            // Create a PdfTextFinder object based on the page
+        //            PdfTextFinder finder = new PdfTextFinder(pageObj);
 
-                    RectangleF rec;
-                    foreach (PdfTextFind find in collection.Finds)
-                    {
-                        var fontProps = find.OriginalFontName.Split("+");
-                        var fontName = fontProps[1];
-                        // Gets the bound of the found text in page
-                        rec = find.Bounds;
-                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, find.Size.Height, FontStyle.Regular));
-                        float sub = (font.Height - rec.Height) / 2;
-                        rec.Height = font.Height;
-                        rec.Y = rec.Y - sub;
-                        pageObj.Canvas.DrawRectangle(PdfBrushes.White, rec);
-                        pageObj.Canvas.DrawString(newText, font, brush, rec);
-                    }
+        //            // Find the instances of the specified text
+        //            List<PdfTextFragment> finds = finder.Find(findText);
 
-                    index++;
+        //            PdfTextFindCollection collection = pageObj.FindText(findText, TextFindParameter.IgnoreCase);
+        //            //Creates a brush
+        //            PdfBrush brush = new PdfSolidBrush(Color.Black);
+        //            //Defines a font
 
-                }
-            }
+        //            RectangleF rec;
+        //            foreach (PdfTextFind find in finds)
+        //            {
+        //                var fontProps = find.OriginalFontName.Split("+");
+        //                var fontName = fontProps[1];
+        //                // Gets the bound of the found text in page
+        //                rec = find.Bounds;
+        //                PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, find.Size.Height, FontStyle.Regular));
+        //                float sub = (font.Height - rec.Height) / 2;
+        //                rec.Height = font.Height;
+        //                rec.Y = rec.Y - sub;
+        //                pageObj.Canvas.DrawRectangle(PdfBrushes.White, rec);
+        //                pageObj.Canvas.DrawString(newText, font, brush, rec);
+        //            }
 
-            doc.SaveToFile(pdfPath);
-        }
+        //            index++;
+
+        //        }
+        //    }
+
+        //    doc.SaveToFile(pdfPath);
+        //}
 
         public void ReplaceDocPlaceholdersWithValues(string docPath, Dictionary<string, object> properties)
         {
             string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+            //Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
 
             Document newDocument = new Document(docPath);
             foreach (var item in properties)
@@ -209,7 +214,7 @@ namespace Avalia.Urdal.API.Services
         public string ConvertFileToPdf(string filePath, string pdfPath)
         {
             string currentPath = Directory.GetCurrentDirectory();
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(currentPath + "/license.elic.xml");
+            //Spire.License.LicenseProvider.SetLicenseFileFullPath(currentPath + "/license.elic.xml");
             if (File.Exists(filePath))
             {
                 var extension = Path.GetExtension(filePath).ToLower();
@@ -229,20 +234,19 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (excels.Contains(extension))
                 {
-                    string folderTempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-                    if (!Directory.Exists(filePath)) Directory.CreateDirectory(folderTempPath);
+                    //string folderTempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    //if (!Directory.Exists(filePath)) Directory.CreateDirectory(folderTempPath);
 
-                    var destPath = Path.Combine(folderTempPath, Path.GetFileName(filePath));
+                    //var destPath = Path.Combine(folderTempPath, Path.GetFileName(filePath));
 
-                    CommonHelper.CopyFile(filePath, destPath, true);
+                    //CommonHelper.CopyFile(filePath, destPath, true);
 
-                    pdfPath = _pdfMergerServices.MergeDocuments(folderTempPath, Path.GetFileName(pdfPath));
+                    //pdfPath = _pdfMergerServices.MergeDocuments(folderTempPath, Path.GetFileName(pdfPath));
 
                     //// throw new Exception("Sorry, No conversion for excel is available at the moment!");
                     ////excel
-                    //pdfPath = ConvertExcelToPdf(filePath, pdfPath);
+                    pdfPath = ConvertExcelToPdf(filePath, pdfPath);
                 }
-
             }
             return pdfPath;
         }
@@ -306,64 +310,80 @@ namespace Avalia.Urdal.API.Services
 
         private string ConvertExcelToPdf(string file, string pdfPath)
         {
-            // load Excel file
-            using (var package = new ExcelPackage(new FileInfo(file)))
-            {
-                var workbook = package.Workbook;
-                var worksheet = workbook.Worksheets[0]; // Assuming you want to convert the first worksheet
+            //Create a Workbook instance
+            Workbook workbook = new Workbook();
 
-                // Create a new PDF document using PDFSharp
-                var pdfDocument = new PdfSharp.Pdf.PdfDocument();
+            //Load a .xlsx (or .xls) file
+            workbook.LoadFromFile(file);
 
-                // Create a new page in the PDF document
-                PdfPage pdfPage = pdfDocument.AddPage();
-                XGraphics gfx = XGraphics.FromPdfPage(pdfPage);
+            //Set worksheets to fit to page when converting
+            workbook.ConverterSetting.SheetFitToPage = true;
 
-                // Set font and text position
-                XFont font = new XFont("Arial", 12);
-                XTextFormatter tf = new XTextFormatter(gfx);
-                XRect rect = new XRect(10, 10, pdfPage.Width - 20, pdfPage.Height - 20);
-
-                int maxRow = 0;
-                int maxCol = 0;
-
-                foreach (var cell in worksheet.Cells)
-                {
-                    string cellValue = cell.Text;
-                    int row = cell.Start.Row;
-                    int col = cell.Start.Column;
-
-                    // Calculate the position for each cell
-                    double x = rect.Left + (col - 1) * (rect.Width / worksheet.Dimension.End.Column);
-                    double y = rect.Top + (row - 1) * (rect.Height / worksheet.Dimension.End.Row);
-
-                    // Render the cell's value at the calculated position
-                    gfx.DrawString(cellValue, font, XBrushes.Black, x, y);
-
-                    // Update the maximum row and column indices
-                    maxRow = Math.Max(maxRow, row);
-                    maxCol = Math.Max(maxCol, col);
-
-                    // Check for page breaks and advance to the next row if necessary
-                    if (col >= worksheet.Dimension.End.Column)
-                    {
-                        // Check if the content goes beyond the current page and add a new page if necessary
-                        if (y + font.Size > rect.Bottom)
-                        {
-                            pdfPage = pdfDocument.AddPage();
-                            gfx = XGraphics.FromPdfPage(pdfPage);
-                            rect = new XRect(10, 10, pdfPage.Width - 20, pdfPage.Height - 20);
-                            maxRow = 0;
-                            maxCol = 0;
-                        }
-                    }
-                }
-
-                // Save the PDF to a file
-                pdfDocument.Save(pdfPath);
-                return pdfPath;
-            }
+            //Save to PDF
+            workbook.SaveToFile(pdfPath, Spire.Xls.FileFormat.PDF);
+            return pdfPath;
         }
+
+        //private string ConvertExcelToPdf(string file, string pdfPath)
+        //{
+        //    // load Excel file
+        //    using (var package = new ExcelPackage(new FileInfo(file)))
+        //    {
+        //        var workbook = package.Workbook;
+        //        var worksheet = workbook.Worksheets[0]; // Assuming you want to convert the first worksheet
+
+        //        // Create a new PDF document using PDFSharp
+        //        var pdfDocument = new PdfSharp.Pdf.PdfDocument();
+
+        //        // Create a new page in the PDF document
+        //        PdfPage pdfPage = pdfDocument.AddPage();
+        //        XGraphics gfx = XGraphics.FromPdfPage(pdfPage);
+
+        //        // Set font and text position
+        //        XFont font = new XFont("Arial", 12);
+        //        XTextFormatter tf = new XTextFormatter(gfx);
+        //        XRect rect = new XRect(10, 10, pdfPage.Width - 20, pdfPage.Height - 20);
+
+        //        int maxRow = 0;
+        //        int maxCol = 0;
+
+        //        foreach (var cell in worksheet.Cells)
+        //        {
+        //            string cellValue = cell.Text;
+        //            int row = cell.Start.Row;
+        //            int col = cell.Start.Column;
+
+        //            // Calculate the position for each cell
+        //            double x = rect.Left + (col - 1) * (rect.Width / worksheet.Dimension.End.Column);
+        //            double y = rect.Top + (row - 1) * (rect.Height / worksheet.Dimension.End.Row);
+
+        //            // Render the cell's value at the calculated position
+        //            gfx.DrawString(cellValue, font, XBrushes.Black, x, y);
+
+        //            // Update the maximum row and column indices
+        //            maxRow = Math.Max(maxRow, row);
+        //            maxCol = Math.Max(maxCol, col);
+
+        //            // Check for page breaks and advance to the next row if necessary
+        //            if (col >= worksheet.Dimension.End.Column)
+        //            {
+        //                // Check if the content goes beyond the current page and add a new page if necessary
+        //                if (y + font.Size > rect.Bottom)
+        //                {
+        //                    pdfPage = pdfDocument.AddPage();
+        //                    gfx = XGraphics.FromPdfPage(pdfPage);
+        //                    rect = new XRect(10, 10, pdfPage.Width - 20, pdfPage.Height - 20);
+        //                    maxRow = 0;
+        //                    maxCol = 0;
+        //                }
+        //            }
+        //        }
+
+        //        // Save the PDF to a file
+        //        pdfDocument.Save(pdfPath);
+        //        return pdfPath;
+        //    }
+        //}
 
         public Image NormalizeOrientation(string imagePath) // Image image
         {
@@ -449,7 +469,7 @@ namespace Avalia.Urdal.API.Services
         public bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields)
         {
             string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+           // Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
 
             Document document = new Document(filePath);
 

@@ -13,6 +13,7 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -20,24 +21,29 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IHolidayAPIConfiguration _holidayAPIConfiguration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         public HolidaysServices(IDBRepository<Holiday> holidaysRepository,
             IHolidayAPIConfiguration holidayAPIConfiguration,
+            IConnectionStringProvider  connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager)
         {
             _holidaysRepository = holidaysRepository;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _holidayAPIConfiguration = holidayAPIConfiguration;
         }
 
         public HolidaysServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
-            string dbName,
+            Tenant tenant,
             IHolidayAPIConfiguration holidayAPIConfiguration)
         {
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
-            _holidaysRepository = new DBRepository<Holiday>(configuration, _backgroundActionsManager, dbName);
+            _holidaysRepository = new DBRepository<Holiday>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _holidayAPIConfiguration = holidayAPIConfiguration;
         }
 

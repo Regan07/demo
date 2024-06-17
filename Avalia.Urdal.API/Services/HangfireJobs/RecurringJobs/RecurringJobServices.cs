@@ -1,30 +1,4 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Hangfire;
-using Microsoft.Extensions.Configuration;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
-using Spire.Pdf.Exporting.XPS.Schema;
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using System.Xml.Linq;
+﻿using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {

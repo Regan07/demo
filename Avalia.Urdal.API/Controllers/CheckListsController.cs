@@ -39,16 +39,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CheckList> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IChecklistApiServices _checklistApiServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IChecklistApiServices checklistApiServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _checklistApiServices = checklistApiServices;
         }
 
         [HttpGet]
@@ -77,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<CheckList> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -540,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
 
             using (var httpClient = new HttpClient())
             {
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", await _checklistApiServices.GetChecklistApiAccessToken());
                 HttpResponseMessage response = await httpClient.GetAsync(url);
                 if (response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NoContent)
                 {

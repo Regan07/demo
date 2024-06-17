@@ -16,29 +16,36 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Azure.Core;
 
 namespace Avalia.Urdal.API.Services
 {
     public class ChecklistApiServices : IChecklistApiServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
+        private readonly IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository;
 
         public ChecklistApiServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IChecklistApiConfiguration checklistApiConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
-            IDBRepository<CheckList> checklistsRepository)
+            IDBRepository<CheckList> checklistsRepository,
+            IDBRepository<ChecklistApiSetting> checklistApiSettingRepository)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
             _checklistsRepository = checklistsRepository;
+            _checklistApiSettingRepository = checklistApiSettingRepository;
         }
 
         public async Task<bool> IsChecklistCreatedOnDigitool(int checklistTemplateId)
@@ -52,12 +59,27 @@ namespace Avalia.Urdal.API.Services
             return isCreatedOnDigitool;
         }
 
+        public async Task<string> GetChecklistApiAccessToken()
+        {
+            string accessToken = string.Empty;
+            var checklistApiSetting = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
+            if (checklistApiSetting != null && !string.IsNullOrEmpty(checklistApiSetting.AccessToken))
+            {
+                accessToken = checklistApiSetting.AccessToken;
+            }
+            else
+            {
+                throw new Exception("No Checklist configuration found!");
+            }
+            return accessToken;
+        }
+
         public async Task<string> DownloadFile(string fileName, string filePath)
         {
             string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
             var httpClient = new System.Net.Http.HttpClient();
             // httpClient
-            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
             byte[] bytes = await httpClient.GetByteArrayAsync(url);
             System.IO.File.WriteAllBytes(filePath, bytes);
             System.IO.Path.GetFileName(filePath);
@@ -78,25 +100,47 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("TO Tenant is not found");
             }
 
-            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, fromTenant.DBName);
+            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
+            DBRepository<ChecklistApiSetting> fromTenantChecklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
+
+            string checklistApiAccessToken;
+            var targetChecklistApiSetting = await fromTenantChecklistApiSettingRepository.GetSingle(x => x.Id != 0);
+            if (targetChecklistApiSetting != null && !string.IsNullOrEmpty(targetChecklistApiSetting.AccessToken))
+            {
+                checklistApiAccessToken = targetChecklistApiSetting.AccessToken;
+            }
+            else
+            {
+                throw new Exception("No Checklist configuration found!");
+            }
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
-            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, toTenant.DBName);
+            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
 
             if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
                 allChecklists = allChecklists.Where(x => model.SpecificIds.Contains(x.Id));
             }
 
+            IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
+
+            var checklistApiConfig = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
+            if (checklistApiConfig == null) checklistApiConfig = new ChecklistApiSetting();
+
             foreach (var checklistObj in allChecklists)
             {
+                FormCopyToNewTenantModel formCopyToNewTenantModel = new FormCopyToNewTenantModel();
+                formCopyToNewTenantModel.Form_Id = checklistObj.Form_Id;
+                formCopyToNewTenantModel.TargetTenantAccessToken = checklistApiConfig.AccessToken;
                 //copy it on checklist api
-                string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistObj.Form_Id}";
+                string url = $"{_checklistApiConfiguration.Url}api/forms/copy_to_new_tenant";
                 var httpClient = new System.Net.Http.HttpClient();
                 // httpClient
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-                var result = await httpClient.PostAsync(url, null);
+               httpClient.DefaultRequestHeaders.Add("X-AccessToken", checklistApiAccessToken);
+                var jsonData = JsonConvert.SerializeObject(formCopyToNewTenantModel);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                var result = await httpClient.PostAsync(url, content);
                 string resultContent = await result.Content.ReadAsStringAsync();
                 if (!string.IsNullOrEmpty(resultContent))
                 {
@@ -145,7 +189,7 @@ namespace Avalia.Urdal.API.Services
             //copy it on checklist api
             string url = $"{_checklistApiConfiguration.Url}api/checklists/copy/{checklistRecordId}";
             var httpClient = new System.Net.Http.HttpClient();
-            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
             var result = await httpClient.PostAsync(url, null);
             if (result.IsSuccessStatusCode)
             {
@@ -166,7 +210,7 @@ namespace Avalia.Urdal.API.Services
             //copy it on checklist api
             string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistFormId}";
             var httpClient = new System.Net.Http.HttpClient();
-            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
             var result = await httpClient.PostAsync(url, null);
             if (result.IsSuccessStatusCode)
             {
@@ -189,7 +233,7 @@ namespace Avalia.Urdal.API.Services
 
             using (var httpClient = new HttpClient())
             {
-                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", await GetChecklistApiAccessToken());
 
                 var json = JsonConvert.SerializeObject(models);
                 var data = new StringContent(json, Encoding.UTF8, "application/json");
@@ -198,6 +242,38 @@ namespace Avalia.Urdal.API.Services
                 var resposnseText = await response.Content.ReadAsStringAsync();
                 return JsonConvert.DeserializeObject<T>(resposnseText);
             }
+        }
+
+        public async Task<ChecklistApiTenant> CreateChecklistTenant(ChecklistApiTenant checklistTenant)
+        {
+            try
+            {
+                //copy it on checklist api
+                string url = $"{_checklistApiConfiguration.Url}api/tenants";
+                var httpClient = new System.Net.Http.HttpClient();
+                httpClient.DefaultRequestHeaders.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
+                var jsonData = JsonConvert.SerializeObject(checklistTenant);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                var result = await httpClient.PostAsync(url, content);
+                if (result.IsSuccessStatusCode)
+                {
+                    string resultContent = await result.Content.ReadAsStringAsync();
+                    if (!string.IsNullOrEmpty(resultContent))
+                    {
+                        var newChecklistTenant = JsonConvert.DeserializeObject<ChecklistApiTenant>(resultContent);
+                        if (newChecklistTenant != null)
+                        {
+                            return newChecklistTenant;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error when creating checklist tenant: {ex.ToString()}");
+            }
+            throw new Exception("Something went wrong during checklist tenant creation!");
+
         }
     }
 

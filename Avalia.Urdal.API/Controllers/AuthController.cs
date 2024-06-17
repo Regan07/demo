@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ITenantOpenServices _tenantOpenServices;
 
         public AuthController(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             ISecondarySharePointGraphServices sharePointGraphServices,
             IAdminDBRepository<SystemUser> systemUsersRepository,
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             ITenantOpenServices tenantOpenServices)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _sharePointGraphServices = sharePointGraphServices;
             _systemUsersRepository = systemUsersRepository;
@@ -69,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpPost]
+        [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(string testVal)//
         {
@@ -80,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("BGg++Owho0ZkMucHr0XfO4aaowQfijYm4Aio+8dY2F4=");
+                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -195,7 +198,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 string dbName = string.Empty;//default for now
                 string domain = string.Empty;
+                string connectionStringId = string.Empty;
                 string tenantCustomerDomain = string.Empty;
+
+                Tenant tenant = null;
                 
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
@@ -222,7 +228,7 @@ namespace Avalia.Urdal.API.Controllers
                             string ownDomain = systemUser.UserName.Split("@")[1];
                             customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, listOfDomains);
                         }
-                        var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
+                        tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                         if (tenant == null)
                         {
                             throw new Exception("No tenant found!");
@@ -230,6 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                         checkIfTenantIsActive(tenant);
 
                         dbName = tenant.DBName;
+                        connectionStringId = tenant.ConnectionString;
                         domain = tenant.Domain;
                         tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -239,8 +246,8 @@ namespace Avalia.Urdal.API.Controllers
                             sharePointConfigDone = true;
                         }
 
-                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
-                        IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                        IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                         if (user == null)
@@ -273,7 +280,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user.Is_Employee = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
                         }
                     }
@@ -330,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     //Need to add SystemUser here if not exists so he gets added automatically
 
-                    var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
+                    tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
                         logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)} ");
@@ -339,6 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                     checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
+                    connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
                     tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -350,8 +358,8 @@ namespace Avalia.Urdal.API.Controllers
                         sharePointConfigDone = true;
                     }
 
-                    IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
-                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     if (originalDomain.ToLower() == customerDomain.ToLower())
                     {
@@ -409,7 +417,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, dbName, domain);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)
@@ -430,12 +438,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
-                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _backgroundActionsManager, dbName, holidayAPIConfiguration);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 if (!sharePointConfigDone)
                 {
@@ -459,12 +468,12 @@ namespace Avalia.Urdal.API.Controllers
                 var availableTenantsV2 = new List<AvailableTenantsViewModel>();
                 if (listOfDomains != null && listOfDomains.Any())
                 {
-                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
+                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
                     tenants = tenants.OrderBy(x => x.Name).ToList();
-                    foreach (var tenant in tenants)
+                    foreach (var item in tenants)
                     {
-                        availableTenants.Add(tenant.Domain, tenant.Name);
-                        availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = tenant.Name, Domain = tenant.Domain, CustomerDomain = tenant.CustomerSubDomain });
+                        availableTenants.Add(item.Domain, item.Name);
+                        availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = item.Name, Domain = item.Domain, CustomerDomain = item.CustomerSubDomain });
                     }
                 }
 
@@ -479,6 +488,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
@@ -503,6 +513,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
+                }
+
+                var checklistApiConfig = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+
+                if (checklistApiConfig == null)
+                {
+                    checklistApiConfig = new ChecklistApiSetting();
                 }
 
                 //sync norwegian holidays 
@@ -561,7 +578,8 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone,
                     isSharePointUserFromAnotherDomain,
                     permissions,
-                    EmployeesIdWhomIamHR
+                    EmployeesIdWhomIamHR,
+                    checklistApiConfig
                 });
             }
             return BadRequest();
@@ -585,6 +603,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
                 string domain = string.Empty;
                 string tenantCustomerDomain = string.Empty;
 
@@ -607,6 +626,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 dbName = tenant.DBName;
+                connectionStringId = tenant.ConnectionString;
                 domain = tenant.Domain;
                 tenantCustomerDomain = tenant.CustomerSubDomain;
 
@@ -616,7 +636,7 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone = true;
                 }
 
-                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
                 if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
@@ -641,11 +661,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
                 {
@@ -756,6 +778,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, model.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
@@ -780,6 +803,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
+                }
+
+                var checklistApiConfig = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+
+                if (checklistApiConfig == null)
+                {
+                    checklistApiConfig = new ChecklistApiSetting();
                 }
 
                 bool isSuperAdmin = false;
@@ -830,7 +860,8 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone,
                     isSharePointUserFromAnotherDomain,
                     permissions,
-                    EmployeesIdWhomIamHR
+                    EmployeesIdWhomIamHR,
+                    checklistApiConfig
                 });
             }
             return BadRequest();
@@ -842,12 +873,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<AuthUserInfoModel>> GetAuthUserNeedInfos(
              [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
              [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
+             [FromServices] IDBRepository<TaskModuleSetting> taskModuleSettingRepository,
              [FromServices] IDBRepository<User> usersRepository,
              [FromServices] ICommonSettingService commonSettingService,
              [FromServices] IDBRepository<Notification> notificationRepository,
              [FromServices] IDBRepository<EnabledIntegration> enableIntegrationRepository,
              [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
              [FromServices] IDBRepository<Permission> permissionRepository,
+             [FromServices] IDBRepository<ChecklistApiSetting> checklistApiSettingRepository,
              [FromServices] IAuthServices authServices,
              [FromServices] IUserAccessService userAccessService,
              [FromServices] IMapper mapper,
@@ -876,6 +909,8 @@ namespace Avalia.Urdal.API.Controllers
 
             //common settings
             result.CommonSetting = await commonSettingService.Get();
+
+            result.TaskModuleSetting = await taskModuleSettingRepository.GetSingle(x => x.Id != 0);
 
             //system configuration
             var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
@@ -906,6 +941,8 @@ namespace Avalia.Urdal.API.Controllers
 
             // request mobile menus
             result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
+
+            result.ChecklistApiConfig = await checklistApiSettingRepository.GetSingle(x => x.Id != 0);
 
             return result;
         }
@@ -1035,10 +1072,13 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
                 string domain = string.Empty;
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
+
+                Tenant tenant = null;
 
                 if (string.IsNullOrEmpty(login.UserName) || string.IsNullOrEmpty(login.CustomerDomain))
                 {
@@ -1065,7 +1105,7 @@ namespace Avalia.Urdal.API.Controllers
                         string ownDomain = systemUser.UserName.Split("@")[1];
                         customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, listOfDomains);
                     }
-                    var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
+                    tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
                         throw new Exception("No tenant found!");
@@ -1073,9 +1113,10 @@ namespace Avalia.Urdal.API.Controllers
                     checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
+                    connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
 
-                    IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
 
                     if (contact == null || contact.AllowCustomerPortalAccess == null || !(bool)contact.AllowCustomerPortalAccess)
@@ -1089,8 +1130,8 @@ namespace Avalia.Urdal.API.Controllers
                         sharePointConfigDone = true;
                     }
 
-                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
-                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
+                    IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                     if (user == null)
@@ -1137,12 +1178,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
-                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, dbName);
-                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _backgroundActionsManager, dbName, holidayAPIConfiguration);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, dbName);
-                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
+
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 if (!sharePointConfigDone)
                 {
@@ -1159,10 +1202,10 @@ namespace Avalia.Urdal.API.Controllers
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
                 if (listOfDomains != null && listOfDomains.Count > 0)
                 {
-                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
-                    foreach (var tenant in tenants)
+                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
+                    foreach (var item in tenants)
                     {
-                        availableTenants.Add(tenant.Domain, tenant.Name);
+                        availableTenants.Add(item.Domain, item.Name);
                     }
                 }
 
@@ -1179,6 +1222,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
                     new Claim(Constants.DOMAIN, domain),
                     new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
@@ -1235,6 +1279,13 @@ namespace Avalia.Urdal.API.Controllers
                 user.LastLoggedInAt = DateTime.Now;
                 await usersRepository.Update(user);
 
+                var checklistApiConfig = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+
+                if (checklistApiConfig == null)
+                {
+                    checklistApiConfig = new ChecklistApiSetting();
+                }
+
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
@@ -1255,7 +1306,8 @@ namespace Avalia.Urdal.API.Controllers
                     sharePointConfigDone,
                     isSharePointUserFromAnotherDomain,
                     permissions,
-                    EmployeesIdWhomIamHR
+                    EmployeesIdWhomIamHR,
+                    checklistApiConfig
                 });
             }
             return BadRequest();

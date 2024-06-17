@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -17,20 +18,29 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmsServices _smsServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IAdminDBRepository<Tenant> _tenantRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _adminSharepointCredsRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IAuthServices _authServices;
 
         public CalendarServices(ISmsServices smsServices,
             IDefaultMailContentServices defaultMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
+            IAuthServices authServices,
+            IAdminDBRepository<Tenant> tenantRepository,
+            IAdminDBRepository<SharePointCredential> adminSharepointCredsRepository,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository)
         {
             _smsServices = smsServices;
+            _authServices = authServices;
             _defaultMailContentServices = defaultMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _tenantRepository = tenantRepository;
+            _adminSharepointCredsRepository = adminSharepointCredsRepository;
             _userRepository = userRepository;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
@@ -50,13 +60,35 @@ namespace Avalia.Urdal.API.Services
 
                     if (typesToSendNotification.Contains(Constants.APPOINTMENT_NOTIFY_IN_MAIL))
                     {
-                        var emailModelObj = await EmailForAppointment(appointment, action);
-                        notificationView.Attendees = emailModelObj.Attendees;
-                        notificationView.Subject = emailModelObj.Subject;
-                        notificationView.Body = emailModelObj.Body;
-                        if (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED)
+                        bool notificationWillSendByOutlook = false;
+
+                        // stop the notification sending for valid sharepoint users event
+                        var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                        if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.UserName))
                         {
-                            await SendMail(notificationView);
+                            var sharepointCrdsExists = await _adminSharepointCredsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower().Trim() == appointmentForUser.UserName.ToLower().Trim());
+                            if (sharepointCrdsExists != null)
+                            {
+                                var dbName = _authServices.GetDbName();
+                                var tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true)
+                                {
+                                    notificationWillSendByOutlook = true;
+                                }
+                            }
+                        }
+                        
+
+                        if (!notificationWillSendByOutlook)
+                        {
+                            var emailModelObj = await EmailForAppointment(appointment, appointmentForUser, action);
+                            notificationView.Attendees = emailModelObj.Attendees;
+                            notificationView.Subject = emailModelObj.Subject;
+                            notificationView.Body = emailModelObj.Body;
+                            if (action == Constants.APPOINTMENT_CREATED || action == Constants.APPOINTMENT_UPDATED)
+                            {
+                                await SendMail(notificationView);
+                            }
                         }
                     }
                     
@@ -78,7 +110,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, string action)
+        private async Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, User appointmentForUser, string action)
         {
             AppointmentNotificationView notificationView = new AppointmentNotificationView();
             MailContentGetModel mailContentGetModel = new MailContentGetModel();
@@ -89,18 +121,10 @@ namespace Avalia.Urdal.API.Services
             var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
             List<string> attendees = new List<string>();
-            //if (!string.IsNullOrEmpty(appointment.Email))
-            //{
-            //    attendees.Add(appointment.Email);
-            //}
 
-            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+            if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Email))
             {
-                var appointmentForUser = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
-                if (appointmentForUser != null && !string.IsNullOrEmpty(appointmentForUser.Email))
-                {
-                    attendees.Add(appointmentForUser.Email);
-                }
+                attendees.Add(appointmentForUser.Email);
             }
 
             // check if customer/lead added as attendees and add them on the list!
@@ -152,13 +176,13 @@ namespace Avalia.Urdal.API.Services
             return notificationView;
         }
 
-        public async Task SendMail(AppointmentNotificationView notificationView)
+        private async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
-        public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
+        private async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
         {
             List<string> attendees = new List<string>();
 
@@ -243,7 +267,7 @@ namespace Avalia.Urdal.API.Services
             return notificationView;
         }
 
-        public async Task SendSms(AppointmentNotificationView notificationView)
+        private async Task SendSms(AppointmentNotificationView notificationView)
         {
             await _smsServices.SendMessage(notificationView.SmsSendModels);
         }

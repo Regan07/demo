@@ -53,5 +53,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
         Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
         decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
+        Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock);
     }
 }
