@@ -29,7 +29,9 @@
 {"title":"Kunde Poststed","name":"customer_city"},
 {"title":"Kontakt Navn","name":"contact_name"},
 {"title":"Kontakt E-post","name":"contact_email"},
-{"title":"Anleggsadresse","name":"building_address"},
+{"title":"Anleggs Adresse","name":"building_address"},
+{"title":"Anleggs Poststed","name":"building_city"},
+{"title":"Anleggs Postnummer","name":"building_zip"},
 {"title":"Ordre nummer","name":"order_number"},
 {"title":"Ordre kontakt navn","name":"order_contact_name"},
 ]
