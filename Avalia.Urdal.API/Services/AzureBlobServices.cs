@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
 using Microsoft.IdentityModel.Tokens;
+using ProcessDrive.Libs.PDOData;
 using System;
 using System.IO;
 using System.Linq;
@@ -39,11 +40,12 @@ namespace Avalia.Urdal.API.Services
             _domain = authServices.GetDomain();
         }
 
-        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, string domain, Tenant tenant)
+        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, string domain, Tenant tenant)
         {
             _domain = domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _azureStorageRepository = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 

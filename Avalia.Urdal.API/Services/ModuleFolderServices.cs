@@ -811,28 +811,28 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["responsible_name"] = responsibleName;
 
                             // Equipment Fabricate
-                            string fabricateName = string.Empty;
-                            if (obj.Fabricate_Id != null && obj.Fabricate_Id > 0)
-                            {
-                                var fabriicateObj = await _equipmentFabricateRepository.GetById(obj.Fabricate_Id ?? 0);
-                                if (fabriicateObj != null)
-                                {
-                                    fabricateName = fabriicateObj.Name;
-                                }
-                            }
-                            moduleFieldValues["fabricate_name"] = fabricateName;
+                            //string fabricateName = string.Empty;
+                            //if (obj.Fabricate_Id != null && obj.Fabricate_Id > 0)
+                            //{
+                            //    var fabriicateObj = await _equipmentFabricateRepository.GetById(obj.Fabricate_Id ?? 0);
+                            //    if (fabriicateObj != null)
+                            //    {
+                            //        fabricateName = fabriicateObj.Name;
+                            //    }
+                            //}
+                            moduleFieldValues["fabricate_name"] = obj.FabricateName;
 
                             // Equipment Model
-                            string modelName = string.Empty;
-                            if (obj.Model_Id != null && obj.Model_Id > 0)
-                            {
-                                var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                                if (modelObj != null)
-                                {
-                                    modelName = modelObj.Name;
-                                }
-                            }
-                            moduleFieldValues["model_name"] = modelName;
+                            //string modelName = string.Empty;
+                            //if (obj.Model_Id != null && obj.Model_Id > 0)
+                            //{
+                            //    var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
+                            //    if (modelObj != null)
+                            //    {
+                            //        modelName = modelObj.Name;
+                            //    }
+                            //}
+                            moduleFieldValues["model_name"] = obj.ModelName;
 
                             // Customer data
                             string customerName = string.Empty;
@@ -885,19 +885,26 @@ namespace Avalia.Urdal.API.Services
 
                             // Building address
                             string buildingAddress = string.Empty;
+                            string buildingCity = string.Empty;
+                            string buildingZip = string.Empty;
                             if (obj.Building_Id > 0)
                             {
                                 var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
                                 if (buildingObj != null)
                                 {
-                                    var cityAndZip = new List<string>() { buildingObj.Zip, buildingObj.City }.Where(x => !string.IsNullOrEmpty(x));
-                                    var cityAndZipStr = string.Join(" ", cityAndZip);
+                                    //var cityAndZip = new List<string>() { buildingObj.Zip, buildingObj.City }.Where(x => !string.IsNullOrEmpty(x));
+                                    //var cityAndZipStr = string.Join(" ", cityAndZip);
 
-                                    var buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
-                                    buildingAddress = string.Join(", ", buildingStrings);
+                                    //var buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
+                                    buildingAddress = buildingObj.Address; // string.Join(", ", buildingStrings);
+                                    buildingCity = buildingObj.City;
+                                    buildingZip = buildingObj.Zip;
+
                                 }
                             }
                             moduleFieldValues["building_address"] = buildingAddress;
+                            moduleFieldValues["building_zip"] = buildingZip;
+                            moduleFieldValues["building_city"] = buildingCity;
                         }
                     }
                     break;

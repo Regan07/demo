@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (bookingObj != null)
             {
                 ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenantObj);
-                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 // Send email
                 List<string> toEmail = new List<string>();

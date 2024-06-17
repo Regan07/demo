@@ -914,9 +914,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductTax> _productTaxRepository = new DBRepository<ProductTax>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
@@ -1252,17 +1254,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            
             IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            
             IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();

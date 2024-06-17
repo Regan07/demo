@@ -20,9 +20,23 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<ProductPackage> _productPackageRepository;
         private readonly IDBRepository<Product> _productRepository;
-        private readonly IMapper _mapper;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+
+        public ProductPriceHistoryServices(IDBRepository<ProductSupplier> productSupplierRepository, 
+            IDBRepository<ProductPriceHistory> productPriceHistoryRepository, 
+            IDBRepository<ProductPackage> productPackageRepository, 
+            IDBRepository<Product> productRepository, 
+            IDBBackgroundActionsManager backgroundActionsManager, 
+            IConnectionStringProvider connectionStringProvider)
+        {
+            _productSupplierRepository = productSupplierRepository;
+            _productPriceHistoryRepository = productPriceHistoryRepository;
+            _productPackageRepository = productPackageRepository;
+            _productRepository = productRepository;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+        }
 
         public ProductPriceHistoryServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
@@ -35,18 +49,6 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-        }
-
-        public ProductPriceHistoryServices(IDBRepository<Product> productRepository,
-            IDBRepository<ProductSupplier> productSupplierRepository,
-            IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
-            IDBRepository<ProductPackage> productPackageRepository
-            )
-        {
-            _productRepository = productRepository;
-            _productSupplierRepository = productSupplierRepository;
-            _productPriceHistoryRepository = productPriceHistoryRepository;
-            _productPackageRepository = productPackageRepository;
         }
 
         public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate,

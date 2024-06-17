@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
                 string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
                 body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
 
-                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
+                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 

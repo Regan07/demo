@@ -53,15 +53,15 @@ namespace Avalia.Urdal.BLL
         }
 
         public UserServices(IConfiguration configuration, 
-                            IConnectionStringProvider connectionStringProvider,
                             IDBBackgroundActionsManager backgroundActionsManager, 
                             IMapper mapper, 
                             IRedisConnectionManager redisConnectionManager, 
+                            IConnectionStringProvider connectionStringProvider,
                             Tenant tenant)
         {
             _mapper = mapper;
-            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
             _tenantRepository = new AdminDBRepository<Tenant>(configuration);

@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
                     ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
+                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     
                     foreach (var type in typesToSendNotification)
                     {

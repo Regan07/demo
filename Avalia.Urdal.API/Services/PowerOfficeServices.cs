@@ -1090,6 +1090,7 @@ namespace Avalia.Urdal.API.Services
             //    serialNumbers = string.Join(", ", listOfMachineNumbers);
             //}
            // outgoingInvoice.Dim1Code = "Dim1Code";
+            //outgoingInvoice.Dim1Code = "EQ";
             //outgoingInvoice.Dim2Code = "Dim2Code";
             //outgoingInvoice.Dim3Code = "Dim3Code";
 

@@ -457,6 +457,8 @@ namespace Avalia.Urdal.API.Services
 
                                 rentalApprovalOrder.CanDoApprove = !(isMissingWarehouseLocation || isMissingBatch);
                             }
+                            rentalApprovalOrder.Total_Sum_Incl_Vat = linesFromOrderOverviews.Sum(x => x.Price ?? 0); // 21444
+
                         }
 
                         var currentOrderApprovalIds = currentOrdersInvoicePrposals.Select(x => x.Id).ToList();

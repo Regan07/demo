@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpPost]
+        [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(string testVal)//
         {
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("BGg++Owho0ZkMucHr0XfO4aaowQfijYm4Aio+8dY2F4=");
+                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -274,7 +274,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user.Is_Employee = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
                         }
                     }
@@ -411,7 +411,7 @@ namespace Avalia.Urdal.API.Controllers
                             user.Initial = CommonHelper.GetInitialFromName(user.Name);
                             user.Is_Active = true;
 
-                            IUserServices userServices = new UserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, mapper, redisConnectionManager, tenant);
+                            IUserServices userServices = new UserServices(_configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                             user = await userServices.Add(user);
 
                             if (!isSharePointUserFromAnotherDomain)
@@ -655,6 +655,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
+
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1171,6 +1172,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
+
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant, holidayAPIConfiguration);

@@ -530,7 +530,7 @@ namespace Avalia.Urdal.API.Services
             File.Copy(pdfTemplatePath, pdfPath, true);
 
             string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+            //Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
             //Create a pdf document
             PdfDocument doc = new PdfDocument();
             //Load from file
@@ -907,9 +907,9 @@ namespace Avalia.Urdal.API.Services
                 for (int i = originalDoc.Pages.Count - 1; i >= 0; i--)
                 {
                     PdfPageBase originalPage = originalDoc.Pages[i];
-                    string text = originalPage.ExtractText();
-                    Image[] imgs = originalPage.ExtractImages();
-                    if ((text == null || text.Trim().Length == 0) && (imgs == null || imgs.Length == 0))
+                   // string text = originalPage.ExtractText();
+                  //  Image[] imgs = originalPage.ExtractImages();
+                    if (originalPage.IsBlank())
                     {
                         originalDoc.Pages.Remove(originalPage);
                     }

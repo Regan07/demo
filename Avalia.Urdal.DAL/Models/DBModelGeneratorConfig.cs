@@ -7569,6 +7569,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
     }
 
+    /// <summary>
     /// A class which represents the CostAccount table.
     /// </summary>
     [Table("SupplierOrderCostHistory", Schema = "dbo")]
