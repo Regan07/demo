@@ -1059,21 +1059,21 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.IsAllDay = appointment.IsAllDayEvent == true;
 
-                //if (outlookEvent.IsAllDay == true)
-                //{
-                //    //if the event is all day then set the timing to 00:00
-                //    outlookEvent.Start = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
+                if (outlookEvent.IsAllDay == true)
+                {
+                    //if the event is all day then set the timing to 00:00
+                    outlookEvent.Start = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
 
-                //    outlookEvent.End = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
-                //}
+                    outlookEvent.End = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
+                }
 
                 if (!string.IsNullOrEmpty(appointment.MeetingLocation))
                 {
