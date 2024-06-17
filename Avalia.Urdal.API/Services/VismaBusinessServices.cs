@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Services
             model.postalArea = customer.City;
             model.postCode = customer.PostCode;
             model.countryNo = 47; // 47 -> Norway
-            model.paymentTermsForCustomer = 0;
+            model.paymentTermsForCustomer = customer.PaymentTerm ?? 0;
             model.phone = customer.Phone;
             // model.mobilePhone = customer.Phone;
             model.emailAddress = customer.Email;
