@@ -21,7 +21,6 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -3100,61 +3099,100 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderResourcePlannings(Order order)
         {
-            if (order.StartDate != null && (order.OccurOnSpecificDays == null || order.OccurOnSpecificDays == false))
+            if (order.StartDate != null)
             {
                 var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
                 var updatedResourcePlanningIds = new List<int>();
 
-                var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order);
-                if (orderUserIds != null && orderUserIds.Any())
+                if (order.OccurOnSpecificDays == true)
                 {
-                    var startDate = order.StartDate;
-                    var endDate = order.EndDate;
-
-                    if (endDate == null)
+                    var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
+                    if (orderPlans != null && orderPlans.Any())
                     {
-                        endDate = startDate;
+                        foreach (var item in orderPlans)
+                        {
+                            var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
+                            if (resourcePlanObj != null)
+                            {
+                                resourcePlanObj.StartAt = item.StartAt;
+                                resourcePlanObj.EndAt = item.EndAt;
+
+                                resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+                                
+                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                            } else
+                            {
+                                resourcePlanObj = new ResourcePlanning();
+
+                                resourcePlanObj.DateOn = item.DateOn;
+                                resourcePlanObj.EmployeeId = item.EmployeeId ?? 0;
+                                resourcePlanObj.StartAt = item.StartAt;
+                                resourcePlanObj.EndAt = item.EndAt;
+
+                                resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+
+                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                            }
+                        }
+
+                    }  else
+                    {
+                        await _resourcePlanningRepository.DeleteMultiple(x => x.OrderId == order.Id);
                     }
 
-                    if (startDate.Value.Date <= endDate.Value.Date)
+                } else
+                {
+                    var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order);
+                    if (orderUserIds != null && orderUserIds.Any())
                     {
+                        var startDate = order.StartDate;
+                        var endDate = order.EndDate;
 
-                        var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
+                        if (endDate == null)
+                        {
+                            endDate = startDate;
+                        }
 
-                        if (users != null && users.Any())
+                        if (startDate.Value.Date <= endDate.Value.Date)
                         {
 
-                            var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
-                            if (allDates != null && allDates.Any())
+                            var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
+
+                            if (users != null && users.Any())
                             {
-                                foreach (var item in allDates)
+
+                                var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
+                                if (allDates != null && allDates.Any())
                                 {
-                                    foreach (var user in users)
+                                    foreach (var item in allDates)
                                     {
-                                        var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
-                                        if (resourcePlanObj != null)
+                                        foreach (var user in users)
                                         {
-                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+                                            var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
+                                            if (resourcePlanObj != null)
+                                            {
+                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                            resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
+                                                resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
 
-                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-                                        }
-                                        else
-                                        {
-                                            resourcePlanObj = new ResourcePlanning();
-                                            resourcePlanObj.DateOn = item.Date.Date;
+                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                            }
+                                            else
+                                            {
+                                                resourcePlanObj = new ResourcePlanning();
+                                                resourcePlanObj.DateOn = item.Date.Date;
 
-                                            resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-                                            resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
+                                                resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
+                                                resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
 
-                                            resourcePlanObj.OrderId = order.Id;
-                                            resourcePlanObj.EmployeeId = user.Id;
+                                                resourcePlanObj.OrderId = order.Id;
+                                                resourcePlanObj.EmployeeId = user.Id;
 
-                                            resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
+                                                resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
 
-                                            updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                                updatedResourcePlanningIds.Add(resourcePlanObj.Id);
+                                            }
                                         }
                                     }
                                 }
@@ -3162,6 +3200,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                
 
                 if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
                 {
