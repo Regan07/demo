@@ -342,6 +342,21 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerService customerServices,
             Customer obj)
         {
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if(enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
+            {
+                var sObj = CommonHelper.Clone(obj);
+                sObj.IsSupplier = true;
+                sObj.IsCustomer = false;
+
+                var supplierObj = await customerServices.CreateAsync(sObj);
+                await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
+
+                obj.IsSupplier = false;
+                obj.IsCustomer = true;
+            }
+            Console.WriteLine("Creating customer record");
+
             var customerObj = await customerServices.CreateAsync(obj);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
