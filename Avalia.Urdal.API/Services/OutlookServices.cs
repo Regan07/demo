@@ -1022,6 +1022,11 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
+                if(appointment.IsRecurrent)
+                {
+                    appointment.EndDate = null;
+                }
+
                 if (appointment.EndDate == null)
                 {
                     appointment.EndDate = appointment.StartDate.Value;
