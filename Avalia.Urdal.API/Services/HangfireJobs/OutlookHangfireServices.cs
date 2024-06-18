@@ -888,6 +888,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
+            if (appointment.IsAllDayEvent == true)
+            {
+                if (appointment.StartDate != null && appointment.EndDate != null && appointment.EndDate.Value.Date > appointment.StartDate.Value.Date)
+                {
+                    appointment.EndDate = appointment.EndDate.Value.AddDays(-1);
+                }
+            }
+
             if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address))
             {
                 appointment.OrganizerEmailAddress = eventObj.Organizer.EmailAddress.Address.ToLower();

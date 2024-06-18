@@ -1022,6 +1022,11 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
+                if(appointment.IsRecurrent)
+                {
+                    appointment.EndDate = null;
+                }
+
                 if (appointment.EndDate == null)
                 {
                     appointment.EndDate = appointment.StartDate.Value;
@@ -1059,21 +1064,21 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.IsAllDay = appointment.IsAllDayEvent == true;
 
-                //if (outlookEvent.IsAllDay == true)
-                //{
-                //    //if the event is all day then set the timing to 00:00
-                //    outlookEvent.Start = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
+                if (outlookEvent.IsAllDay == true)
+                {
+                    //if the event is all day then set the timing to 00:00
+                    outlookEvent.Start = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
 
-                //    outlookEvent.End = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
-                //}
+                    outlookEvent.End = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
+                }
 
                 if (!string.IsNullOrEmpty(appointment.MeetingLocation))
                 {
@@ -1262,8 +1267,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day).AddDays(-1), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day).AddDays(1), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

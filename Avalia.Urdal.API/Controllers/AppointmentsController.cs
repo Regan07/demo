@@ -154,6 +154,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.Status = occurenceObj.Status ?? 0;
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
+                        appointmentModel.EndDate = occurenceObj.StartDate;
                         appointmentModel.OccuranceId = occurenceObj.Id;
                         appointmentModel.MeetingLocation = occurenceObj.MeetingLocation;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
@@ -432,6 +433,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
+            if(occuranceView != null)
+            {
+                if(occuranceView.AppointmentOccurrence != null && occuranceView.AppointmentOccurrence.StartDate != null && occuranceView.AppointmentOccurrence.EndDate != null)
+                {
+                    occuranceView.AppointmentOccurrence.EndDate = CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(occuranceView.AppointmentOccurrence.StartDate.Value, "yyyy-MM-dd")}T{occuranceView.AppointmentOccurrence.EndDate.Value.ToString("HH:mm")}:00");
+                }
+                if(occuranceView.Appointment != null)
+                {
+                    occuranceView.Appointment.EndDate = CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(occuranceView.AppointmentOccurrence.StartDate.Value, "yyyy-MM-dd")}T{occuranceView.Appointment.EndDate.Value.ToString("HH:mm")}:00");
+                }
+            }
 
             Appointment appointment = occuranceView.Appointment;
             AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
@@ -440,6 +452,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (type == Constants.THIS_EVENT_ONLY)
             {
+                occuranceView.AppointmentOccurrence.EndDate = occuranceView.AppointmentOccurrence.EndDate;
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)

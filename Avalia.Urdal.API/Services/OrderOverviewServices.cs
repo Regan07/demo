@@ -3434,7 +3434,7 @@ namespace Avalia.Urdal.API.Services
                         bool isMissingBatch = validationOnWarehouseLines.Any(line =>
                             batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
 
-                        bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
+                        bool missingSelection = (isMissingBatch);
                         if (missingSelection)
                         {
                             throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
