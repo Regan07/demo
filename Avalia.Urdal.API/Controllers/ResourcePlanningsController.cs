@@ -378,6 +378,7 @@ namespace Avalia.Urdal.API.Controllers
                                     appointmentOccuranceView.Name = occurance.Name;
                                     appointmentOccuranceView.Description = occurance.Description;
                                     appointmentOccuranceView.StartDate = occurance.StartDate;
+                                    appointmentOccuranceView.EndDate = occurance.EndDate;
                                     appointmentOccuranceView.StartAt = occurance.StartDate.Value.ToString("HH:mm");
                                     appointmentOccuranceView.EndAt = occurance.EndDate.Value.ToString("HH:mm");
                                     appointmentOccuranceView.MeetingLocation = occurance.MeetingLocation;
