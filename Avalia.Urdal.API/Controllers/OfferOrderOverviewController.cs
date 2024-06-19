@@ -118,8 +118,10 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
-                foreach (var item in items)
+                foreach (var orderviewItem in items)
                 {
+                    var item = CommonHelper.Clone(orderviewItem);
+
                     orderIndex++;
                     item.Order_Index = orderIndex;
 
@@ -130,6 +132,9 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+
+                        item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
+
                         var newObj = await _offerOrderRepository.Add(item);
                         result.Add(newObj);
                     }
@@ -145,6 +150,9 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+                        
+                        item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
+
                         var newObj = await _offerOrderRepository.Update(item);
                         result.Add(newObj);
                     }
