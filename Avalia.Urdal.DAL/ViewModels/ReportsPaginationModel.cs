@@ -25,6 +25,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string UserName { get; set; }
         public int Customer_Id { get; set; }
+        public int? Equipment_CustomerId { get; set; }
+        public string Equipment_CustomerName { get; set; }
         public int Equipment_Id { get; set; }
         public string Equipment_Machine { get; set; }
         public string Equipment_Serial_Number { get; set; }
