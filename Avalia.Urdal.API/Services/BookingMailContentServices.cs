@@ -1,12 +1,11 @@
-﻿using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -16,6 +15,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultSmsContent> _smsContentManipulations;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDBRepository<Booking> _bookingRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
             IModuleFolderServices moduleFolderServices,
             IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModel,
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
             _bookingRepository = bookingRepository;
+            _customerBookingRepository = customerBookingRepository;
             _customerRepository = customerRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModel;
@@ -54,7 +56,7 @@ namespace Avalia.Urdal.API.Services
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
             {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId, obj.CustomerId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
                 if (body.Contains(footerPlaceholder))
                 {
@@ -70,7 +72,7 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _mailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
             {
-                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId, obj.CustomerId);
+                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj);
             }
             return subject;
         }
@@ -81,19 +83,25 @@ namespace Avalia.Urdal.API.Services
             var defaultMailContent = await _smsContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
             if (defaultMailContent != null)
             {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId, obj.CustomerId);
+                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
             }
             return body;
         }
 
-        public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId, int customerId)
+        public async Task<string> ReplacePlaceHoldersValues (string body, BookingMailContentViewModel viewModel)
         {
+            int module = viewModel.Module;
+            int recordId = viewModel.RecordId;
+            int customerBookingId = viewModel.CustomerBookingId;
+            int customerId = viewModel.CustomerId;
+            int equipmentId = viewModel.EquipmentId;
+
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Any())
             {
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
-                Dictionary<string, string> additionalValues = await GetAdditionalCustomerFields(recordId, customerId);
+                Dictionary<string, string> additionalValues = await GetAdditionalCustomerFields(recordId, customerBookingId, customerId, equipmentId);
                 moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, additionalValues);
 
                 foreach (var moduleField in moduleFields)
@@ -112,26 +120,24 @@ namespace Avalia.Urdal.API.Services
             return body;
         }
 
-        public async Task<Dictionary<string, string>> GetAdditionalCustomerFields (int bookingId, int customerId)
+        public async Task<Dictionary<string, string>> GetAdditionalCustomerFields (int bookingId, int customerBookingId, int customerId, int equipmentId)
         {
             Dictionary<string, string> additionalValues = new Dictionary<string, string>();
 
             Booking booking = await _bookingRepository.GetById(bookingId);
+            CustomerBooking customerBooking = await _customerBookingRepository.GetById(customerBookingId);
 
-            if (booking != null)
+            if (booking != null && customerBooking != null)
             {
-                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
+                Equipment equipmentObj = await _equipmentRepository.GetById(equipmentId);
                 Customer customerObj = await _customerRepository.GetById(customerId);
 
                 string customerAddress = string.Empty;
                 string customerName = string.Empty;
-                List<string> equipmentModels = new List<string>();
-                List<string> equipmentFabricates = new List<string>();
-                List<string> equipmentSerialNumbers = new List<string>();
 
-                var allFabricates = await _equipmentFabricateRepository.GetAll();
-                var allModels = await _equipmentModelRepository.GetAll();
-                var allTypes = await _equipmentTypeRepository.GetAll();
+                EquipmentFabricate eqFabricateObj = equipmentObj.Fabricate_Id != null ? await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id) : null;
+                EquipmentModel eqModelObj = equipmentObj.Model_Id != null ? await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id) : null;
+                EquipmentType eqTypeObj = equipmentObj.Type_Id != null ? await _equipmentTypeRepository.GetById((int)equipmentObj.Type_Id) : null;
 
                 if (customerObj != null)
                 {
@@ -143,38 +149,13 @@ namespace Avalia.Urdal.API.Services
                     customerName = customerObj.Name;
                 }
 
-                if (equipments.Any())
-                {
-                    var models = string.Empty;
-                    var fabricates = string.Empty;
-                    foreach (var equipment in equipments)
-                    {
-                        if (!string.IsNullOrEmpty(equipment.Serial_Number))
-                        {
-                            equipmentSerialNumbers.Add(equipment.Serial_Number);
-                        }
-
-                        if (equipment.Model_Id != null)
-                        {
-                            string model = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id)?.Name;
-                            equipmentModels.Add(model);
-                        }
-
-                        if (equipment.Fabricate_Id != null)
-                        {
-                            string fabricate = allFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id)?.Name;
-                            equipmentFabricates.Add(fabricate);
-                        }
-                    }
-                }
-
                 string webUrl = _configuration["WebUrl"];
-                additionalValues["Link"] = $"{webUrl}booking/uuid/${booking.UniqueId}";
+                additionalValues["Link"] = !string.IsNullOrEmpty(customerBooking.BookingLink) ? $"{webUrl}{customerBooking.BookingLink}" : string.Empty;
                 additionalValues["CustomerName"] = customerName;
                 additionalValues["CustomerAddress"] = customerAddress;
-                additionalValues["EquipmentModel"] = string.Join(", ", equipmentModels.Where(x => !string.IsNullOrEmpty(x)));
-                additionalValues["EquipmentFabricate"] = string.Join(", ", equipmentFabricates.Where(x => !string.IsNullOrEmpty(x)));
-                additionalValues["EquipmentSerialNumber"] = string.Join(", ", equipmentSerialNumbers.Where(x => !string.IsNullOrEmpty(x)));
+                additionalValues["EquipmentModel"] = eqModelObj != null ? eqModelObj.Name : string.Empty;
+                additionalValues["EquipmentFabricate"] = eqFabricateObj != null ? eqFabricateObj.Name : string.Empty;
+                additionalValues["EquipmentSerialNumber"] = equipmentObj != null ? equipmentObj.Serial_Number : string.Empty;
                 additionalValues["CustomerAddress"] = customerAddress;
             }
 
