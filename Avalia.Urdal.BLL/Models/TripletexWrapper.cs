@@ -35,6 +35,13 @@ namespace Avalia.Urdal.BLL.Models
         public string expirationDate { get; set; }
     }
 
+    public class TripletexDepartment : TripletexEntity
+    {
+        public string name { get; set; }
+        public string departmentNumber { get; set; }
+        public bool isInactive { get; set; }
+    }
+
     public class TripletexCustomer : TripletexEntity
     {
         public string name { get; set; }
@@ -246,6 +253,7 @@ namespace Avalia.Urdal.BLL.Models
     public class TripletexOrder : TripletexEntity
     {
         public TripletexEntity customer { get; set; }
+        public TripletexEntity department { get; set; }
         public TripletexEntity contact { get; set; }
         public TripletexEntity deliveryAddress { get; set; }
         // public string receiverEmail { get; set; }
