@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
@@ -19,11 +20,13 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBookingOpenServices _bookingOpenServices;
+        private readonly IConnectionStringProvider _connectionStringProvider;
 
-        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingOpenServices bookingOpenServices)
+        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingOpenServices bookingOpenServices, IConnectionStringProvider connectionStringProvider)
         {
             _backgroundActionsManager = backgroundActionsManager;
             _bookingOpenServices = bookingOpenServices;
+            _connectionStringProvider = connectionStringProvider;
         }
 
         [HttpPost]
@@ -31,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<BookingOpenResponse>> GetBooking(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ITenantProvider tenantProvider,
             BookingOpenModel model
         )
         {
@@ -45,17 +49,17 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
             if (!string.IsNullOrEmpty(model.UUID) && model.CustomerBookingId > 0)
             {
-                IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, tenant.DBName);
-                IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
-                IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, tenant.DBName);
-                IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, tenant.DBName);
-                IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, tenant.DBName);
-                IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, tenant.DBName);
+                IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
 
@@ -96,10 +100,10 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
-            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             return result;
         }
@@ -116,12 +120,12 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
-            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, tenant.DBName);
-            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
-            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             result.CustomerBookingId = model.CustomerBookingId;
             result.UniqueId = model.UUID;
