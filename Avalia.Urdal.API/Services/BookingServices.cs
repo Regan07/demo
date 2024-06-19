@@ -13,27 +13,36 @@ namespace Avalia.Urdal.API.Services
     public class BookingServices : IBookingServices
     {
         private readonly IDBRepository<Booking> _bookingRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmsServices _smsServices;
         private readonly IDBProcedureRepository _dbProcedureRepository;
+        private readonly IAuthServices _authServices;
 
         public BookingServices(
             IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
             ISmsServices smsServices,
-            IDBProcedureRepository dbProcedureRepository
+            IDBProcedureRepository dbProcedureRepository,
+            IAuthServices authServices
         )
         {
             _bookingRepository = bookingRepository;
+            _customerBookingRepository = customerBookingRepository;
             _customerRepository = customerRepository;
+            _equipmentRepository = equipmentRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
             _smsServices = smsServices;
             _dbProcedureRepository = dbProcedureRepository;
+            _authServices = authServices;
         }
 
         public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, string action)
@@ -44,37 +53,51 @@ namespace Avalia.Urdal.API.Services
                 List<Customer> customers = await GetCustomers(booking);
                 foreach (var customer in customers)
                 {
-                    BookingNotificationView notificationView = new BookingNotificationView { Booking = booking };
+                    List<Equipment> _equipments = (await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id)).ToList();
 
-                    if (booking.NotifyByEmail)
+                    foreach (var equipment in _equipments)
                     {
-                        var emailViewObj = await EmailForBooking(booking, customer, action);
-                        notificationView.CustomerEmail = emailViewObj.CustomerEmail;
-                        notificationView.Subject = emailViewObj.Subject;
-                        notificationView.Body = emailViewObj.Body;
-                        // await SendMail(notificationView);
-                    }
+                        CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
+                        if (customerBooking != null)
+                        {
+                            BookingNotificationView notificationView = new BookingNotificationView { Booking = booking };
+                            notificationView.CustomerId = customer.Id;
+                            notificationView.CustomerBookingId = customerBooking.Id;
+                            notificationView.EquipmentId = equipment.Id;
 
-                    if (booking.NotifyBySMS)
-                    {
-                        var smsViewObj = await SmsForBooking(booking, customer, action);
-                        notificationView.SmsSendModels = smsViewObj.SmsSendModels;
-                        // await SendSms(notificationView);
-                    }
+                            if (booking.NotifyByEmail == true)
+                            {
+                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
+                                notificationView.CustomerEmail = emailViewObj.CustomerEmail;
+                                notificationView.Subject = emailViewObj.Subject;
+                                notificationView.Body = emailViewObj.Body;
+                                // await SendMail(notificationView);
+                            }
 
-                    views.Add(notificationView);
+                            if (booking.NotifyBySMS == true)
+                            {
+                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
+                                notificationView.SmsSendModels = smsViewObj.SmsSendModels;
+                                // await SendSms(notificationView);
+                            }
+
+                            views.Add(notificationView);
+                        }
+                    }
                 }
             }
 
             return views;
         }
 
-        public async Task<BookingNotificationView> EmailForBooking(Booking booking, Customer customer, string action)
+        public async Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action)
         {
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
             mailContentGetModel.RecordId = booking.Id;
-            mailContentGetModel.CustomerId = customer.Id;
+            mailContentGetModel.CustomerBookingId = (int)customerBooking.Id;
+            mailContentGetModel.CustomerId = (int)customerBooking.CustomerId;
+            mailContentGetModel.EquipmentId = (int)customerBooking.EquipmentId;
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.BOOKING;
 
@@ -96,12 +119,14 @@ namespace Avalia.Urdal.API.Services
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
-        public async Task<BookingNotificationView> SmsForBooking(Booking obj, Customer customer, string action)
+        public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action)
         {
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
-            mailContentGetModel.RecordId = obj.Id;
-            mailContentGetModel.CustomerId = customer.Id;
+            mailContentGetModel.RecordId = booking.Id;
+            mailContentGetModel.CustomerBookingId = (int)customerBooking.Id;
+            mailContentGetModel.CustomerId = (int)customerBooking.CustomerId;
+            mailContentGetModel.EquipmentId = (int)customerBooking.EquipmentId;
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.BOOKING;
 
@@ -116,7 +141,7 @@ namespace Avalia.Urdal.API.Services
                 var smsModel = new SmsSendModel
                 {
                     PhoneNumbers = phones,
-                    RecordId = obj.Id,
+                    RecordId = booking.Id,
                     ModuleId = (int)ModuleIdConstants.BOOKING,
                     SmsContent = content
                 };
@@ -142,6 +167,31 @@ namespace Avalia.Urdal.API.Services
             );
 
             return customers.ToList();
+        }
+
+        private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
+        {
+            string domain = _authServices.GetDomain();
+
+            var customerBooking = await _customerBookingRepository.GetSingle(x => x.MainBookingId == bookingObj.Id && x.CustomerId == customerId && x.EquipmentId == equipmentId);
+
+            if (customerBooking == null) {
+                CustomerBooking obj = new CustomerBooking();
+                obj.MainBookingId = bookingObj.Id;
+                obj.CustomerId = customerId;
+                obj.EquipmentId = equipmentId;
+                customerBooking = await _customerBookingRepository.Add(obj);
+            }
+
+            if (customerBooking != null)
+            {
+                customerBooking.BookingLink = $"book/{domain}/{customerBooking.Id}/{bookingObj.UniqueId}"; ;
+                customerBooking = await _customerBookingRepository.Update(customerBooking);
+
+                return customerBooking;
+            }
+
+            return null;
         }
     }
 }

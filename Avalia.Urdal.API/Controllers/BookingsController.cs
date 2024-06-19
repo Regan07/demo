@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Controllers
     public class BookingsController : ControllerBase
     {
         private readonly IDBRepository<Booking> _dBRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public BookingsController(
             IDBRepository<Booking> dBRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
             IAdminDBRepository<Tenant> adminRepository,
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         )
         {
             _dBRepository = dBRepository;
+            _customerBookingRepository = customerBookingRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
             _adminRepository = adminRepository;

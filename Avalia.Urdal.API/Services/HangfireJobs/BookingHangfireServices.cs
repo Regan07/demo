@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 // Send email
                 List<string> toEmail = new List<string>();
                 toEmail.Add(view.CustomerEmail);
-                if (bookingObj.NotifyByEmail)
+                if (bookingObj.NotifyByEmail == true)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, toEmail, null, null, view.Subject, view.Body, null);
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     };
 
                     toPhone.Add(smsSendModel);
-                    if (bookingObj.NotifyBySMS)
+                    if (bookingObj.NotifyBySMS == true)
                     {
                         await _smsServices.SendMessage(toPhone);
                     }
