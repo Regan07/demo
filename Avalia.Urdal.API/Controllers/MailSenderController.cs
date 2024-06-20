@@ -93,6 +93,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_mail_recepients")] 
+        public async Task<ActionResult<List<ModuleReceordAndRecepients>>> GetMailRecepients (
+            [FromBody] MailSentHistoryWrapper share
+            )
+        {
+            var recepients = new List<ModuleReceordAndRecepients>();
+
+            if (share.RecordIds != null && share.RecordIds.Any())
+            {
+                share.RecordIds = share.RecordIds.Distinct().ToList();
+
+                recepients = await readRecepients(share.ModuleId, share.RecordIds);
+            }
+            return recepients;
+        }
+
+
+        [HttpPost]
         [Route("bulk_share")]
         public async Task<ActionResult<Dictionary<int, int>>> BulkShare(
                                                     [FromServices] ISmtpMailboxServices smtpMailboxServices,
