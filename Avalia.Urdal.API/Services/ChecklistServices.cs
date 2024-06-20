@@ -820,11 +820,34 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             if (surveyAnswerField is PdfRadioButtonListFieldWidget) // Radio
                                             {
+                                                var selectedValue = surveyComponentValues.answer;
+
                                                 PdfRadioButtonListFieldWidget radioField = surveyAnswerField as PdfRadioButtonListFieldWidget;
-                                                if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                                // new appproach 20-6-2024
+                                                // radio group
+                                                List<PdfRadioButtonWidgetItem> radioOptions = new List<PdfRadioButtonWidgetItem>();
+                                                var widgetItemsCount = radioField.WidgetWidgetItems?.List?.Count ?? 0;
+                                                for (int i = 0; i < widgetItemsCount; i++)
                                                 {
-                                                    var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
-                                                    radioField.SelectedIndex = index;
+                                                    PdfRadioButtonWidgetItem radioOptionWidget = radioField.WidgetWidgetItems.List[i] as PdfRadioButtonWidgetItem;
+                                                    if (radioOptionWidget != null)
+                                                    {
+                                                        radioOptions.Add(radioOptionWidget);
+                                                    }
+                                                }
+                                                if (radioOptions != null && radioOptions.Any() && radioOptions.Any(x => x.Value.Equals(selectedValue)))
+                                                {
+                                                    foreach (PdfRadioButtonWidgetItem radioOptionWidget in radioOptions)
+                                                    {
+                                                        radioOptionWidget.Selected = radioOptionWidget.Value.Equals(selectedValue);
+                                                    }
+                                                } else
+                                                {
+                                                    if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(selectedValue)))
+                                                    {
+                                                        var index = surveyComponent.options.FindIndex(x => x.value.Equals(selectedValue));
+                                                        radioField.SelectedIndex = index;
+                                                    }
                                                 }
                                             }
                                             else if (surveyAnswerField is PdfTextBoxFieldWidget) // Text
