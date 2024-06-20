@@ -21,11 +21,23 @@ namespace Avalia.Urdal.API.Controllers
     public class SmsController : ControllerBase
     {
         private readonly ISmsServices _smsServices;
+        private readonly IDBRepository<Lead> _leadRepo;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         public SmsController(ISmsServices smsServices,
+            IDBRepository<Lead> leadRepo,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository)
         {
             _smsServices = smsServices;
+            _leadRepo = leadRepo;
+            _customerRepository = customerRepository;
+            _orderRepository = orderRepository;
+            _equipmentRepository = equipmentRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
         }
 
@@ -47,6 +59,23 @@ namespace Avalia.Urdal.API.Controllers
             smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateSent);
 
             return smsSentTracks;
+        }
+
+        [HttpPost]
+        [Route("get_sms_recepients")]
+        public async Task<ActionResult<List<ModuleReceordAndRecepients>>> GetMailRecepients(
+            [FromBody] MailSentHistoryWrapper share
+            )
+        {
+            var recepients = new List<ModuleReceordAndRecepients>();
+
+            if (share.RecordIds != null && share.RecordIds.Any())
+            {
+                share.RecordIds = share.RecordIds.Distinct().ToList();
+
+                recepients = await readRecepients(share.ModuleId, share.RecordIds);
+            }
+            return recepients;
         }
 
         [HttpPost]
@@ -88,6 +117,116 @@ namespace Avalia.Urdal.API.Controllers
 
             }
             return result;
+        }
+
+        private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds)
+        {
+            var recepients = new List<ModuleReceordAndRecepients>();
+            if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                    };
+                    if (!string.IsNullOrEmpty(record.Phone))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
+                            PhoneNumber = record.Phone,
+                        });
+                    }
+
+                    recepients.Add(recpient);
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.ORDER)
+            {
+                var records = await _orderRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.CustomerId);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                        };
+                        if (!string.IsNullOrEmpty(record.CustomerPhone))
+                        {
+                            recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                            {
+                                DialCode = string.IsNullOrEmpty(record.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.CustomerPhone_Dialcode,
+                                PhoneNumber = record.CustomerPhone,
+                            });
+                        }
+
+                        //var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.CustomerId);
+                        //if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        //{
+                        //    recpient.Emails.Add(customerObj.Email);
+                        //}
+                        recepients.Add(recpient);
+                    }
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.EQUIPMENT)
+            {
+                var records = await _equipmentRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                        };
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                            {
+                                DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                PhoneNumber = customerObj.Phone,
+                            });
+                        }
+                        recepients.Add(recpient);
+                    }
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.LEAD)
+            {
+                var records = await _leadRepo.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                    };
+                    if (!string.IsNullOrEmpty(record.Email))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
+                            PhoneNumber = record.Phone,
+                        });
+                    }
+
+                    recepients.Add(recpient);
+                }
+            }
+            return recepients;
         }
 
 
