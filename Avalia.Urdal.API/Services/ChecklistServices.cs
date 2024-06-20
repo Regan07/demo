@@ -611,13 +611,37 @@ namespace Avalia.Urdal.API.Services
                             {
                                 if (field is PdfRadioButtonListFieldWidget)
                                 {
-                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
                                     var selectedValue = checklistField.Value.ToString();
-                                    if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+
+                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                    // new appproach 20-6-2024
+                                    // radio group
+                                    List<PdfRadioButtonWidgetItem> radioOptions = new List<PdfRadioButtonWidgetItem>();
+                                    var widgetItemsCount = radioField.WidgetWidgetItems?.List?.Count ?? 0;
+                                    for (int i = 0; i < widgetItemsCount; i++)
                                     {
-                                        var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
-                                        radioField.SelectedIndex = index;
+                                        PdfRadioButtonWidgetItem radioOptionWidget = radioField.WidgetWidgetItems.List[i] as PdfRadioButtonWidgetItem;
+                                        if (radioOptionWidget != null)
+                                        {
+                                            radioOptions.Add(radioOptionWidget);
+                                        }
                                     }
+                                    if (radioOptions != null && radioOptions.Any() && radioOptions.Any(x => x.Value.Equals(selectedValue)))
+                                    {
+                                        foreach (PdfRadioButtonWidgetItem radioOptionWidget in radioOptions)
+                                        {
+                                            radioOptionWidget.Selected = radioOptionWidget.Value.Equals(selectedValue);
+                                        }
+                                    } 
+                                    else
+                                    {
+                                        // old approach 
+                                        if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+                                        {
+                                            var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
+                                            radioField.SelectedIndex = index;
+                                        }
+                                    } 
                                 }
                                 else if (field is PdfTextBoxFieldWidget)
                                 {
