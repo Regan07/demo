@@ -177,10 +177,10 @@ namespace Avalia.Urdal.API.Controllers
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
-            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
 
             if (customerBooking != null)

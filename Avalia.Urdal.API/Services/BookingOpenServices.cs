@@ -21,17 +21,22 @@ namespace Avalia.Urdal.API.Services
 {
     public class BookingOpenServices : IBookingOpenServices
     {
-        public BookingOpenServices()
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public BookingOpenServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
         {
-
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
         }
 
         public async Task<Order> GenerateOrder(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, string dbName, Booking booking, CustomerBooking customerBooking)
         {
-            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, dbName);
-            IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, dbName);
-            IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, dbName);
-            IDBRepository<Product> productsRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, dbName);
+            var tenantObj = await getTenantByDbName(dbName);
+
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<Product> productsRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var assignees = JsonConvert.DeserializeObject<List<string>>(booking.Assignees);
             var endDateTime = customerBooking.AcceptedStartTime.Value.AddHours((double)booking.MinSlotLength);
@@ -110,10 +115,18 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<int> getOrderNumber(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, string dbName)
         {
-            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, dbName);
+            var tenantObj = await getTenantByDbName(dbName);
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords);
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
     }
 }
