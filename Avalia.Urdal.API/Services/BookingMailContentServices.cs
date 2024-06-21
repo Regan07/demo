@@ -3,6 +3,8 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using RtfPipe.Tokens;
+using Spire.Doc;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,6 +23,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
+        private readonly IDBRepository<SmsTemplate> _smsTemplateRepository;
         private readonly IConfiguration _configuration;
         public BookingMailContentServices(
             IConfiguration configuration,
@@ -33,7 +37,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModel,
             IDBRepository<EquipmentType> equipmentType,
-            IDBRepository<EquipmentFabricate> equipmentFabricate
+            IDBRepository<EquipmentFabricate> equipmentFabricate,
+            IDBRepository<MailTemplate> mailTemplateRepository,
+            IDBRepository<SmsTemplate> smsTemplateRepository
             )
         {
             _configuration = configuration;
@@ -47,44 +53,88 @@ namespace Avalia.Urdal.API.Services
             _smsContentManipulations = defaultSmsContentManipulations;
             _mailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
+            _mailTemplateRepository = mailTemplateRepository;
+            _smsTemplateRepository = smsTemplateRepository;
         }
         public async Task<string> GetBodyContent(BookingMailContentViewModel obj)
         {
             var body = string.Empty;
-            var defaultMailContent = await _mailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-            var standardFooter = await _mailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
-            var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
-            if (defaultMailContent != null)
-            {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
-                string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
-                if (body.Contains(footerPlaceholder))
-                {
-                    body = body.Replace(footerPlaceholder, standardFooterContent);
-                }
+            var booking = await _bookingRepository.GetById(obj.RecordId);
 
+            if (booking != null && booking.NotificationTemplateEmailId > 0)
+            {
+                var mailTemplateObj = await _mailTemplateRepository.GetById((int)booking.NotificationTemplateEmailId);
+                if (mailTemplateObj != null)
+                {
+                    body = await ReplacePlaceHoldersValues(mailTemplateObj.Body, obj);
+                }
+            } 
+            else
+            {
+                var defaultMailContent = await _mailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+                var standardFooter = await _mailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
+                var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
+
+                if (defaultMailContent != null)
+                {
+                    body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
+                    string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
+                    if (body.Contains(footerPlaceholder))
+                    {
+                        body = body.Replace(footerPlaceholder, standardFooterContent);
+                    }
+
+                }
             }
+
             return body;
         }
         public async Task<string> GetMailSubjectContent(BookingMailContentViewModel obj)
         {
+            var booking = await _bookingRepository.GetById(obj.RecordId);
             var subject = string.Empty;
-            var defaultMailContent = await _mailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-            if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
+
+            if (booking != null && booking.NotificationTemplateEmailId > 0)
             {
-                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj);
+                var mailTemplateObj = await _mailTemplateRepository.GetById((int)booking.NotificationTemplateEmailId);
+                if (mailTemplateObj != null)
+                {
+                    subject = await ReplacePlaceHoldersValues(mailTemplateObj.Subject, obj);
+                }
             }
+            else
+            {
+                var defaultMailContent = await _mailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+                if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
+                {
+                    subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj);
+                }
+            }
+            
             return subject;
         }
 
         public async Task<string> GetSmsBodyContent(BookingMailContentViewModel obj)
         {
+            var booking = await _bookingRepository.GetById(obj.RecordId);
             var body = string.Empty;
-            var defaultMailContent = await _smsContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-            if (defaultMailContent != null)
+
+            if (booking != null && booking.NotificationTemplateEmailId > 0)
             {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
+                var smsTemplateObj = await _smsTemplateRepository.GetById((int)booking.NotificationTemplateSMSId);
+                if (smsTemplateObj != null)
+                {
+                    body = await ReplacePlaceHoldersValues(smsTemplateObj.Body, obj);
+                }
+            } else
+            {
+                var defaultMailContent = await _smsContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+                if (defaultMailContent != null)
+                {
+                    body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj);
+                }
             }
+
             return body;
         }
 

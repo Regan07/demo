@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, string action);
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
         Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action);
+        Task CancelBookingHangfireJob(int id);
     }
 }   
