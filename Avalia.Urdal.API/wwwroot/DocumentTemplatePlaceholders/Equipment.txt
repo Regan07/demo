@@ -21,9 +21,17 @@
 {"title":"Produsent","name":"FabricateName"},
 {"title":"Pnr","name":"Pnr"},
 {"title":"Kunde Navn","name":"customer_name"},
+{"title":"Kunde nummer","name":"customer_number"},
 {"title":"Kunde Telefon","name":"customer_phone"},
 {"title":"Kunde E-post","name":"customer_email"},
+{"title":"Kunde Addresse","name":"customer_address"},
+{"title":"Kunde Postnummer","name":"customer_zip"},
+{"title":"Kunde Poststed","name":"customer_city"},
 {"title":"Kontakt Navn","name":"contact_name"},
 {"title":"Kontakt E-post","name":"contact_email"},
-{"title":"Anleggsadresse","name":"building_address"}
+{"title":"Anleggs Adresse","name":"building_address"},
+{"title":"Anleggs Poststed","name":"building_city"},
+{"title":"Anleggs Postnummer","name":"building_zip"},
+{"title":"Ordre nummer","name":"order_number"},
+{"title":"Ordre kontakt navn","name":"order_contact_name"},
 ]
