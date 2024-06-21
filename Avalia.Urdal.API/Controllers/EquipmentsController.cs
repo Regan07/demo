@@ -25,6 +25,7 @@ using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentsController : ControllerBase
     {
         private readonly IDBRepository<Equipment> _dBRepository;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
+            IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
             IMapper mapper,
             IDBRepository<EquipmentHistory> equipmentHistoriesRepository,
@@ -76,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository)
         {
             _authServices = authServices;
+            _connectionStringProvider = connectionStringProvider;
             _dBRepository = dBRepository;
             _mapper = mapper;
             _equipmentHistoriesRepository = equipmentHistoriesRepository;

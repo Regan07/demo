@@ -30,4 +30,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string FabricateName { get; set; }
         public string ModelName { get; set; }
     }
+
+    public class CustomQuery_OrderWithContactInfo
+    {
+        public int Id { get; set; }
+        public int? Number { get; set; }
+        public string Contact_LastName { get; set; }
+        public string Contact_FirstName { get; set; }
+    }
 }

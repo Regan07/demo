@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Services
                 CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+                CustomerAddress projectAddress = getInvoice.InvoiceEHF.ProjectAddressData != null ? JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData) : null;
 
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
@@ -281,6 +282,9 @@ namespace Avalia.Urdal.API.Services
                     ),
                     // Accounting supplier party!
                     AddAccountingCustomerParty(invoiceParams.IsEinvoice, customer, customerAddress),
+
+                    // Add delivery location!
+                    AddDeliveryLocation(getInvoice.InvoiceEHF.Completed_Date, projectAddress),
 
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
@@ -714,6 +718,26 @@ namespace Avalia.Urdal.API.Services
                         );
             }
             return data;
+        }
+
+        private XElement AddDeliveryLocation(DateTime? invoiceCompletedDate, CustomerAddress projectAddress)
+        {
+            XElement xElement = null;
+            if (projectAddress != null && projectAddress.Id > 0)
+            {
+                xElement = new XElement(cacXmlns + "Delivery",
+                                new XElement(cacXmlns + "DeliveryLocation",
+                                    new XElement(cacXmlns + "Address", 
+                                    !string.IsNullOrEmpty(projectAddress.Address1) ? new XElement(cbcXmlns + "StreetName", projectAddress.Address1) : null,
+                                    !string.IsNullOrEmpty(projectAddress.City) ? new XElement(cbcXmlns + "CityName", projectAddress.City) : null,
+                                    !string.IsNullOrEmpty(projectAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", projectAddress.PostCode) : null,
+                                    new XElement(cacXmlns + "Country",
+                                        new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                    ))
+                                )
+                        );
+            }
+            return xElement;
         }
     }
 }

@@ -46,11 +46,6 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>AdminDBModelGeneratorConfig.tt</DependentUpon>
     </Compile>
-    <Compile Update="Models\GenericModelGenerator.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>GenericModelGenerator.tt</DependentUpon>
-    </Compile>
   </ItemGroup>
 
 </Project>

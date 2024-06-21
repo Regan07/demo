@@ -438,6 +438,7 @@ namespace Avalia.Urdal.API.Services
                         if (linesFromOrderOverviews != null && linesFromOrderOverviews.Any())
                         {
                             rentalApprovalOrder.Total = linesFromOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0); // 21444
+                            rentalApprovalOrder.Total_Sum_Incl_Vat = linesFromOrderOverviews.Sum(x => x.Price ?? 0); // 21444
 
                             if (systemConfig != null && systemConfig.WarehouseEnabled == true)
                             {

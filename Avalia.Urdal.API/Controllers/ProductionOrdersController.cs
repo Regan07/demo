@@ -573,7 +573,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
             orderPaginationResult.items = await dBProcedureRepository.P_PaginateProductionWorkList(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.FirstOrDefault().Total : 0;
 
             return orderPaginationResult;
         }

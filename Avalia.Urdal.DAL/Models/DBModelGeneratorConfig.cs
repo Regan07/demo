@@ -6,8 +6,13 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=DESKTOP-JUBJMQF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
+//     Connection String:      `Server=DESKTOP-UP610EA\SQLEXPRESS;initial catalog=Urdal;User Id=admin;Password=******;`
 //     Include Views:          `True`
+
+
+// -----------------------------------------------------------------------------------------
+// Failed to read database schema - A network-related or instance-specific error occurred while establishing a connection to SQL Server. The server was not found or was not accessible. Verify that the instance name is correct and that SQL Server is configured to allow remote connections. (provider: SQL Network Interfaces, error: 26 - Error Locating Server/Instance Specified)
+// -----------------------------------------------------------------------------------------
 
 namespace Avalia.Urdal.DAL.Models
 {
@@ -874,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Ordrestyring_Id { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
         public virtual int? Employee_DepartmentId { get; set; }
+        public virtual bool? IsNotDigitoolUser { get; set; }
     }
 
     /// <summary>
@@ -1092,6 +1098,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -1586,8 +1594,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
-        public virtual bool? ResourcePlannerShowProjectNr { get; set; } 
         public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
+        public virtual bool? ResourcePlannerShowProjectNr { get; set; }
     }
 
     /// <summary>
@@ -2507,12 +2515,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsManualSave { get; set; }
         public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
         public virtual string CustomizedChecklistDownloadName { get; set; }
+        public virtual bool? EnableVersion { get; set; }
+        public virtual DateTime? VersionDate { get; set; }
+        public virtual string VersionDocumentNumber { get; set; }
+        public virtual string VersionNumber { get; set; }
+        public virtual string CertificateNumber { get; set; }
         public virtual bool? ShowCompleteActionOnInspection { get; set; }
-        // public virtual bool? EnableVersion { get; set; }
-        // public virtual DateTime? VersionDate { get; set; }
-        // public virtual string VersionDocumentNumber { get; set; }
-        // public virtual string VersionNumber { get; set; }
-        // public virtual string CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -7477,6 +7485,83 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Booking table.
+    /// </summary>
+    [Table("Booking", Schema = "dbo")]
+    public partial class Booking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string UniqueId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? BookingStatus { get; set; }
+        public virtual DateTime? ValidStartDate { get; set; }
+        public virtual DateTime? ValidEndDate { get; set; }
+        public virtual DateTime? BookingStart { get; set; }
+        public virtual DateTime? BookingEnd { get; set; }
+        public virtual string WorkHoursStart { get; set; }
+        public virtual string WorkHoursEnd { get; set; }
+        public virtual DateTime? AllowBookingUntil { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))] 
+        public virtual decimal? MinSlotLength { get; set; }
+        public virtual int? MaximumOverlap { get; set; }
+        public virtual bool? AutoCreateOrders { get; set; }
+        public virtual int? OrderType { get; set; }
+        public virtual string ZipStart { get; set; }
+        public virtual string ZipEnd { get; set; }
+        public virtual string Streets { get; set; }
+        public virtual string Assignees { get; set; }
+        public virtual int? AssigneesQty { get; set; }
+        public virtual int? EquipmentQty { get; set; }
+        public virtual bool? NotifyBySMS { get; set; }
+        public virtual bool? NotifyByEmail { get; set; }
+        public virtual int? NotificationTemplateSMSId { get; set; }
+        public virtual int? NotificationTemplateEmailId { get; set; }
+        public virtual DateTime? NotificationTime { get; set; }
+        public virtual bool? NotificationSent { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerBooking table.
+    /// </summary>
+    [Table("CustomerBooking", Schema = "dbo")]
+    public partial class CustomerBooking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? MainBookingId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? EquipmentId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? NotificationId { get; set; }
+        public virtual string BookingLink { get; set; }
+        public virtual DateTime? BookingLinkViewed { get; set; }
+        public virtual bool? Accepted { get; set; }
+        public virtual DateTime? AcceptedStartTime { get; set; }
+        public virtual string CustomerComment { get; set; }
+        public virtual DateTime? RespondedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingStatus table.
+    /// </summary>
+    [Table("BookingStatus", Schema = "dbo")]
+    public partial class BookingStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>

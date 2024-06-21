@@ -43,11 +43,9 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _customerPortalUserRepository = customerPortalUserRepository;
         }
+
         public async Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj)
         {
-            //disabling this functionality for now 15.3.2024
-            // return false;
-
             if (contactObj == null) return false;
             
             var isUserCreated = false;
@@ -141,51 +139,23 @@ namespace Avalia.Urdal.API.Services
                         var userObj = _mapper.Map<User>(systemUserObj);
                         userObj.Is_Active = true;
                         userObj.IsCustomerUser = true;
+                        userObj.IsNotDigitoolUser = true;
                         userObj.Initial = CommonHelper.GetInitialFromName(userObj.Name);
                         await _usersRepository.Add(userObj);
+                    } 
+                    else
+                    {
+                        user.IsCustomerUser = true;
+                        await _usersRepository.Update(user);
                     }
+
                     isUserCreated = true;
                 }
             }
             return isUserCreated;
         }
 
-        public async void InactiveCustomerPortalUser(Contact contactObj)
-        {
-            if (contactObj == null) return;
-            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
-            if (customerPortalUser != null)
-            {
-                var customerIds = new List<int>();
-                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
-                {
-                    try
-                    {
-                        customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
-                    }
-                    catch
-                    {
-                        customerIds = new List<int>();
-                    }
-
-                }
-                
-                customerIds = customerIds.Where(x => x != contactObj.Customer_Id).ToList();
-                
-                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
-                
-                if (!customerIds.Any())
-                {
-                    customerPortalUser.IsActive = false;
-                }
-                
-                customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
-                
-                await _customerPortalUserRepository.Update(customerPortalUser);
-            }
-        }
-
-        public async Task<bool> DeleteCustomerPortalUser(Contact contactObj)
+        public async Task<bool> RemoveCustomerPortalAccess(Contact contactObj)
         {
             // return false;
             var isUserDeleted = false;
@@ -220,8 +190,17 @@ namespace Avalia.Urdal.API.Services
                 
                 if (!customerIds.Any())
                 {
+                    var userName = customerPortalUser.UserName.ToLower();
                     await _customerPortalUserRepository.Delete(customerPortalUser);
-                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == customerPortalUser.UserName.ToLower());
+
+                    var userObj = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName);
+                    if (userObj != null)
+                    {
+                        userObj.IsCustomerUser = false;
+                        await _usersRepository.Update(userObj);
+                    }
+
+                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName);
                     if (systemUser != null)
                     {
                         systemUser.IsCustomerUser = false;
@@ -233,7 +212,5 @@ namespace Avalia.Urdal.API.Services
             }
             return isUserDeleted;
         }
-
-
     }
 }

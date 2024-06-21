@@ -1124,7 +1124,6 @@ namespace Avalia.Urdal.API.Services
                         {
                             outgoingInvoice.Dim3Code = dimensionCode;
                         }
-
                     }
                 }
             }
