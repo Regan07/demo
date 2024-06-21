@@ -1789,6 +1789,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines)
         {
+            //If poweroffice integration is enabled, then check if dimension sync is enabled, if yes then need to sync the equipment number in POGO as demension
+            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            if (orderEquipmentObj != null)
+            {
+                var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
+                if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
+                {
+                    await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
+                }
+            }
+
+            //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                 && (x.Is_Excluded_From_Invoice != true)
@@ -1875,17 +1887,6 @@ namespace Avalia.Urdal.API.Services
                 //        return true;
                 //    }
                 //}
-            }
-
-            //If poweroffice integration is enabled, then check if dimension sync is enabled, if yes then need to sync the equipment number in POGO as demension
-            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
-            if(orderEquipmentObj != null)
-            {
-                var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
-                if(equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
-                {
-                    await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
-                }
             }
 
             return false;
