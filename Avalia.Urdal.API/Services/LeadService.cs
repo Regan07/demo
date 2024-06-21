@@ -397,7 +397,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<bool> AddHistoryAsync(Lead newObj, Lead obj)
+        public async Task<bool> AddHistoryAsync(Lead newObj, Lead obj, string action = "")
         {
             if (isStatusChanged(newObj, obj))
             {
@@ -407,7 +407,7 @@ namespace Avalia.Urdal.API.Services
                 leadHistory.OldStatus = obj.Status;
                 leadHistory.NewStatus = newObj.Status;
                 leadHistory.CreatedOn = DateTime.Now;
-                leadHistory.Comments = "Updated!";
+                leadHistory.Comments = string.IsNullOrEmpty(action) ? "Updated!" : action;
                 leadHistory.Type = Constants.LEAD_STATUS_CHANGED;
                 leadHistory.CreatedBy = _authServices.GetUserId();
                 await _leadHistoryRepo.Add(leadHistory);

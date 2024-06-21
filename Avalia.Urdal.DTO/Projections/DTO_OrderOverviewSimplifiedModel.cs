@@ -59,6 +59,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Product_Id { get; set; }
         public virtual int? Invoice_Id { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
 
@@ -86,12 +87,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual bool? Is_Excluded_From_Invoice { get; set; }
         public virtual int? PackageId { get; set; }
         public virtual int? MainPackageId { get; set; }
-
         public virtual int? Product_Id { get; set; }
         public virtual string? BatchNumber { get; set; }
-
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
+        public virtual int? Parent_Row { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelWithBackOrderModel : DTO_OrderOverviewSimplifiedModel

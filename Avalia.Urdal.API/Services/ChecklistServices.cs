@@ -530,7 +530,7 @@ namespace Avalia.Urdal.API.Services
             File.Copy(pdfTemplatePath, pdfPath, true);
 
             string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
-            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+            //Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
             //Create a pdf document
             PdfDocument doc = new PdfDocument();
             //Load from file
@@ -611,13 +611,37 @@ namespace Avalia.Urdal.API.Services
                             {
                                 if (field is PdfRadioButtonListFieldWidget)
                                 {
-                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
                                     var selectedValue = checklistField.Value.ToString();
-                                    if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+
+                                    PdfRadioButtonListFieldWidget radioField = field as PdfRadioButtonListFieldWidget;
+                                    // new appproach 20-6-2024
+                                    // radio group
+                                    List<PdfRadioButtonWidgetItem> radioOptions = new List<PdfRadioButtonWidgetItem>();
+                                    var widgetItemsCount = radioField.WidgetWidgetItems?.List?.Count ?? 0;
+                                    for (int i = 0; i < widgetItemsCount; i++)
                                     {
-                                        var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
-                                        radioField.SelectedIndex = index;
+                                        PdfRadioButtonWidgetItem radioOptionWidget = radioField.WidgetWidgetItems.List[i] as PdfRadioButtonWidgetItem;
+                                        if (radioOptionWidget != null)
+                                        {
+                                            radioOptions.Add(radioOptionWidget);
+                                        }
                                     }
+                                    if (radioOptions != null && radioOptions.Any() && radioOptions.Any(x => x.Value.Equals(selectedValue)))
+                                    {
+                                        foreach (PdfRadioButtonWidgetItem radioOptionWidget in radioOptions)
+                                        {
+                                            radioOptionWidget.Selected = radioOptionWidget.Value.Equals(selectedValue);
+                                        }
+                                    } 
+                                    else
+                                    {
+                                        // old approach 
+                                        if (checklistField.options != null && checklistField.options.Any(x => x.value.Equals(selectedValue)))
+                                        {
+                                            var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
+                                            radioField.SelectedIndex = index;
+                                        }
+                                    } 
                                 }
                                 else if (field is PdfTextBoxFieldWidget)
                                 {
@@ -796,11 +820,34 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             if (surveyAnswerField is PdfRadioButtonListFieldWidget) // Radio
                                             {
+                                                var selectedValue = surveyComponentValues.answer;
+
                                                 PdfRadioButtonListFieldWidget radioField = surveyAnswerField as PdfRadioButtonListFieldWidget;
-                                                if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(surveyComponentValues.answer)))
+                                                // new appproach 20-6-2024
+                                                // radio group
+                                                List<PdfRadioButtonWidgetItem> radioOptions = new List<PdfRadioButtonWidgetItem>();
+                                                var widgetItemsCount = radioField.WidgetWidgetItems?.List?.Count ?? 0;
+                                                for (int i = 0; i < widgetItemsCount; i++)
                                                 {
-                                                    var index = surveyComponent.options.FindIndex(x => x.value.Equals(surveyComponentValues.answer));
-                                                    radioField.SelectedIndex = index;
+                                                    PdfRadioButtonWidgetItem radioOptionWidget = radioField.WidgetWidgetItems.List[i] as PdfRadioButtonWidgetItem;
+                                                    if (radioOptionWidget != null)
+                                                    {
+                                                        radioOptions.Add(radioOptionWidget);
+                                                    }
+                                                }
+                                                if (radioOptions != null && radioOptions.Any() && radioOptions.Any(x => x.Value.Equals(selectedValue)))
+                                                {
+                                                    foreach (PdfRadioButtonWidgetItem radioOptionWidget in radioOptions)
+                                                    {
+                                                        radioOptionWidget.Selected = radioOptionWidget.Value.Equals(selectedValue);
+                                                    }
+                                                } else
+                                                {
+                                                    if (surveyComponent.options != null && surveyComponent.options.Any(x => x.value.Equals(selectedValue)))
+                                                    {
+                                                        var index = surveyComponent.options.FindIndex(x => x.value.Equals(selectedValue));
+                                                        radioField.SelectedIndex = index;
+                                                    }
                                                 }
                                             }
                                             else if (surveyAnswerField is PdfTextBoxFieldWidget) // Text
@@ -907,9 +954,9 @@ namespace Avalia.Urdal.API.Services
                 for (int i = originalDoc.Pages.Count - 1; i >= 0; i--)
                 {
                     PdfPageBase originalPage = originalDoc.Pages[i];
-                    string text = originalPage.ExtractText();
-                    Image[] imgs = originalPage.ExtractImages();
-                    if ((text == null || text.Trim().Length == 0) && (imgs == null || imgs.Length == 0))
+                   // string text = originalPage.ExtractText();
+                  //  Image[] imgs = originalPage.ExtractImages();
+                    if (originalPage.IsBlank())
                     {
                         originalDoc.Pages.Remove(originalPage);
                     }

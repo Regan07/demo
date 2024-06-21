@@ -879,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Ordrestyring_Id { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
         public virtual int? Employee_DepartmentId { get; set; }
+        public virtual bool? IsNotDigitoolUser { get; set; }
     }
 
     /// <summary>
@@ -946,6 +947,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsAllDayEvent { get; set; }
         public virtual DateTime? EndDate { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string ExternalAttendees { get; set; }
     }
 
     /// <summary>
@@ -1096,6 +1098,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -7491,8 +7495,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string UniqueId { get; set; }
-        public virtual string HangfireJobId { get; set; }
-        public virtual int BookingStatus { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? BookingStatus { get; set; }
         public virtual DateTime? ValidStartDate { get; set; }
         public virtual DateTime? ValidEndDate { get; set; }
         public virtual DateTime? BookingStart { get; set; }
@@ -7502,22 +7506,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AllowBookingUntil { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))] 
-        public virtual decimal MinSlotLength { get; set; }
-        public virtual int MaximumOverlap { get; set; }
-        public virtual bool AutoCreateOrders { get; set; }
-        public virtual int OrderType { get; set; }
+        public virtual decimal? MinSlotLength { get; set; }
+        public virtual int? MaximumOverlap { get; set; }
+        public virtual bool? AutoCreateOrders { get; set; }
+        public virtual int? OrderType { get; set; }
         public virtual string ZipStart { get; set; }
         public virtual string ZipEnd { get; set; }
         public virtual string Streets { get; set; }
         public virtual string Assignees { get; set; }
-        public virtual int AssigneesQty { get; set; }
-        public virtual int EquipmentQty { get; set; }
-        public virtual bool NotifyBySMS { get; set; }
-        public virtual bool NotifyByEmail { get; set; }
-        public virtual int NotificationTemplateSMSId { get; set; }
-        public virtual int NotificationTemplateEmailId { get; set; }
+        public virtual int? AssigneesQty { get; set; }
+        public virtual int? EquipmentQty { get; set; }
+        public virtual bool? NotifyBySMS { get; set; }
+        public virtual bool? NotifyByEmail { get; set; }
+        public virtual int? NotificationTemplateSMSId { get; set; }
+        public virtual int? NotificationTemplateEmailId { get; set; }
         public virtual DateTime? NotificationTime { get; set; }
-        public virtual bool NotificationSent { get; set; }
+        public virtual bool? NotificationSent { get; set; }
     }
 
     /// <summary>
@@ -7529,16 +7533,18 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int MainBookingId { get; set; }
-        public virtual int CustomerId { get; set; }
-        public virtual int EquipmentId { get; set; }
-        public virtual int NotificationId { get; set; }
+        public virtual int? MainBookingId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? EquipmentId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
-        public virtual DateTime BookingLinkViewed { get; set; }
-        public virtual int Accepted { get; set; }
-        public virtual DateTime AcceptedStartTime { get; set; }
+        public virtual DateTime? BookingLinkViewed { get; set; }
+        public virtual bool? Accepted { get; set; }
+        public virtual DateTime? AcceptedStartTime { get; set; }
         public virtual string CustomerComment { get; set; }
-        public virtual DateTime RespondedOn { get; set; }
+        public virtual DateTime? RespondedOn { get; set; }
     }
 
     /// <summary>
@@ -7567,6 +7573,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
     }
 
+    /// <summary>
     /// A class which represents the CostAccount table.
     /// </summary>
     [Table("SupplierOrderCostHistory", Schema = "dbo")]

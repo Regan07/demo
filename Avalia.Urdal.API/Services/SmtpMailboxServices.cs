@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.IdentityModel.Tokens;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,11 +35,13 @@ namespace Avalia.Urdal.API.Services
         }
 
         public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, 
-                                IConfiguration configuration, 
+                                IConfiguration configuration,
+                                IDBBackgroundActionsManager backgroundActionsManager,
                                 IConnectionStringProvider connectionStringProvider,
                                 Tenant tenant)
         {
             _smtpConfiguration = smtpConfiguration;
+            _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
 
             if (tenant != null && !string.IsNullOrEmpty(tenant.DBName))

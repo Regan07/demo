@@ -91,14 +91,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (typesToSendNotification != null && typesToSendNotification.Any())
                 {
                     ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenant);
+                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     
                     foreach (var type in typesToSendNotification)
                     {
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
                         {
-                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
+                            if (reminderView.Attendees != null && reminderView.Attendees.Any())
+                            {
+                                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, reminderView.Attendees, null, null, reminderView.Subject, reminderView.Body, null);
+                            }
                         }
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
                         {

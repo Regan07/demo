@@ -17,6 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Azure.Core;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -101,6 +102,18 @@ namespace Avalia.Urdal.API.Services
             }
 
             DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
+            DBRepository<ChecklistApiSetting> fromTenantChecklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, fromTenant);
+
+            string checklistApiAccessToken;
+            var targetChecklistApiSetting = await fromTenantChecklistApiSettingRepository.GetSingle(x => x.Id != 0);
+            if (targetChecklistApiSetting != null && !string.IsNullOrEmpty(targetChecklistApiSetting.AccessToken))
+            {
+                checklistApiAccessToken = targetChecklistApiSetting.AccessToken;
+            }
+            else
+            {
+                throw new Exception("No Checklist configuration found!");
+            }
 
             var allChecklists = await fromTenantChecklistRepository.GetAll();
 
@@ -115,7 +128,6 @@ namespace Avalia.Urdal.API.Services
 
             var checklistApiConfig = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
             if (checklistApiConfig == null) checklistApiConfig = new ChecklistApiSetting();
-            var checklistApiAccessToken = await GetChecklistApiAccessToken();
 
             foreach (var checklistObj in allChecklists)
             {

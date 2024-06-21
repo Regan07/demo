@@ -1259,7 +1259,7 @@ namespace Avalia.Urdal.API.Controllers
         private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<OrderOverview> orderMaterials)
         {
             //logic is taken from stockservices.cs
-            var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
+            var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
             var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
 
             var onCustomerOrder = qty;

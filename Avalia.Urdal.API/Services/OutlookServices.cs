@@ -402,14 +402,7 @@ namespace Avalia.Urdal.API.Services
                             var participants = await _userRepository.GetMultiple(x => orderParticipants.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
                             foreach (var participant in participants)
                             {
-                                attendees.Add(new Attendee
-                                {
-                                    EmailAddress = new EmailAddress
-                                    {
-                                        Address = participant.Email
-                                    },
-                                    Type = AttendeeType.Required
-                                });
+                                attendees.Add(constructAttendee(participant.UserName));
                             }
                         }
 
@@ -484,14 +477,7 @@ namespace Avalia.Urdal.API.Services
 
                 var attendees = new List<Attendee>();
 
-                attendees.Add(new Attendee
-                {
-                    EmailAddress = new EmailAddress
-                    {
-                        Address = userObj.UserName
-                    },
-                    Type = AttendeeType.Required
-                });
+                attendees.Add(constructAttendee(userObj.UserName));
 
                 outlookEvent.Attendees = attendees;
 
@@ -1036,6 +1022,11 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
+                if(appointment.IsRecurrent)
+                {
+                    appointment.EndDate = null;
+                }
+
                 if (appointment.EndDate == null)
                 {
                     appointment.EndDate = appointment.StartDate.Value;
@@ -1073,21 +1064,21 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.IsAllDay = appointment.IsAllDayEvent == true;
 
-                //if (outlookEvent.IsAllDay == true)
-                //{
-                //    //if the event is all day then set the timing to 00:00
-                //    outlookEvent.Start = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
+                if (outlookEvent.IsAllDay == true)
+                {
+                    //if the event is all day then set the timing to 00:00
+                    outlookEvent.Start = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(startDate.Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
 
-                //    outlookEvent.End = new DateTimeTimeZone
-                //    {
-                //        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
-                //        TimeZone = _headerTimeZone.StandardName
-                //    };
-                //}
+                    outlookEvent.End = new DateTimeTimeZone
+                    {
+                        DateTime = CommonHelper.FormatDate(endDate.Date.AddDays(1).Date, dateFormat),
+                        TimeZone = _headerTimeZone.StandardName
+                    };
+                }
 
                 if (!string.IsNullOrEmpty(appointment.MeetingLocation))
                 {
@@ -1110,22 +1101,14 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                        if (responsibleUsers != null && responsibleUsers.Count > 0)
+                        if (responsibleUsers != null && responsibleUsers.Any())
                         {
                             var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
                             foreach (var participant in participants)
                             {
-                                attendees.Add(new Attendee
-                                {
-                                    EmailAddress = new EmailAddress
-                                    {
-                                        Address = participant.UserName
-                                    },
-                                    Type = AttendeeType.Required
-                                });
+                                attendees.Add(constructAttendee(participant.UserName));
                             }
                         }
-
                     }
                     catch
                     {
@@ -1133,36 +1116,41 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (!string.IsNullOrEmpty(appointment.ExternalAttendees))
+                {
+                    try
+                    {
+                        var externalAttendees = JsonConvert.DeserializeObject<List<string>>(appointment.ExternalAttendees);
+                        if (externalAttendees != null && externalAttendees.Any())
+                        {
+                            foreach (var externalAttendee in externalAttendees)
+                            {
+                                attendees.Add(constructAttendee(externalAttendee));
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        //
+                    }
+                }
+
                 //check if the customer or lead has to be added as attendee
 
                 if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
                 {
-                    var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                    var customerObj = await _customerRepository.GetById(appointment.CustomerId ?? 0);
                     if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
                     {
-                        attendees.Add(new Attendee
-                        {
-                            EmailAddress = new EmailAddress
-                            {
-                                Address = customerObj.Email
-                            },
-                            Type = AttendeeType.Required
-                        });
+                        attendees.Add(constructAttendee(customerObj.Email));
                     }
                 }
                 if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
                 {
-                    var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                    var leadObj = await _leadRepository.GetById(appointment.LeadId ?? 0);
                     if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
                     {
-                        attendees.Add(new Attendee
-                        {
-                            EmailAddress = new EmailAddress
-                            {
-                                Address = leadObj.Email
-                            },
-                            Type = AttendeeType.Required
-                        });
+                        attendees.Add(constructAttendee(leadObj.Email));
                     }
                 }
 
@@ -1227,6 +1215,20 @@ namespace Avalia.Urdal.API.Services
             }
             return null;
         }
+
+        private Attendee constructAttendee(string emailAddress)
+        {
+            var attendee = new Attendee
+            {
+                EmailAddress = new EmailAddress
+                {
+                    Address = emailAddress
+                },
+                Type = AttendeeType.Required
+            };
+
+            return attendee;
+        }
         #endregion
 
         static Microsoft.Graph.DayOfWeek MapToDayOfWeek(int value)
@@ -1265,8 +1267,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day).AddDays(-1), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day).AddDays(1), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

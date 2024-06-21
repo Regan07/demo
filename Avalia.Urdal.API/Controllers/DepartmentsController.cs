@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -22,10 +23,13 @@ namespace Avalia.Urdal.API.Controllers
     public class DepartmentsController : ControllerBase
     {
         private readonly IDepartmentServices _services;
+        private readonly ISyncForIntegrations _syncForIntegrationServices;
         public DepartmentsController(
-            IDepartmentServices services)
+            IDepartmentServices services,
+            ISyncForIntegrations syncForIntegrationServices)
         {
             _services = services;
+            _syncForIntegrationServices = syncForIntegrationServices;
         }
 
         [HttpGet]
@@ -70,6 +74,10 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Department>> Post(Department obj)
         {
             var newObj = await _services.Add(obj);
+
+            //sync to erp
+            newObj = await _syncForIntegrationServices.AddUpdateDepartmentForIntegration(newObj);
+
             return newObj;
         }
 
@@ -80,6 +88,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _services.Update(obj, parameters);
+
+                //sync to erp
+                newObj = await _syncForIntegrationServices.AddUpdateDepartmentForIntegration(newObj);
+
                 return newObj;
             }
             else

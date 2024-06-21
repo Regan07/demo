@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
                 if ((obj.AllowCustomerPortalAccess != null && (bool)obj.AllowCustomerPortalAccess) && (contactObj.AllowCustomerPortalAccess == null || !(bool)contactObj.AllowCustomerPortalAccess))
                 {
-                    _contactServices.InactiveCustomerPortalUser(newObj);
+                    await _contactServices.RemoveCustomerPortalAccess(newObj);
                 } else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
                 {
                     await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
-                await _contactServices.DeleteCustomerPortalUser(obj);
+                await _contactServices.RemoveCustomerPortalAccess(obj);
                 await _syncForIntegrations.On_ContactDelete(obj);
 
                 return true;
@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var contact in contacts)
                     {
                         await _dBRepository.Delete(contact);
-                        await _contactServices.DeleteCustomerPortalUser(contact);
+                        await _contactServices.RemoveCustomerPortalAccess(contact);
                         await _syncForIntegrations.On_ContactDelete(contact);
                     }
 

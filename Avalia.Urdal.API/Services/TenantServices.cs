@@ -52,6 +52,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<Tenant> CreateNew(TenantViewModel model)
         {
             var tenant = _mapper.Map<Tenant>(model);
+
+            //set the server , //doing this temporarily, need to change this approach later.
+            tenant.ConnectionString = "server2";
+
             //construct the dbname
             string dbNamePrefix = _configuration["DBNamePrefix"];
             var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}_{tenant.Name}";
@@ -231,26 +235,36 @@ namespace Avalia.Urdal.API.Services
             }    
         }
 
-        private async Task<bool> CreateChecklistTenant(Tenant tenant)
+        public async Task<bool> CreateChecklistTenant(Tenant tenant)
         {
             bool tenantCreated = false;
             ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant();
             string dbNamePrefix = _configuration["ChecklistTenantDBNamePrefix"];
-            var dbName = $"{dbNamePrefix}{tenant.DBName}";
+            string envName = _configuration["DBNamePrefix"];
+            var dbName = $"{dbNamePrefix}{envName}{tenant.Domain}";
             dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
             dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
             checklistApiTenant.DBName = dbName;
             checklistApiTenant.Domain = tenant.Domain;
             checklistApiTenant.IsActive = true;
-            checklistApiTenant.AccessToken = Guid.NewGuid().ToString();
             var checklistTenant = await _checklistApiServices.CreateChecklistTenant(checklistApiTenant);
             if (checklistTenant != null)
             {
                 IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                ChecklistApiSetting checklistApiSetting = new ChecklistApiSetting();
-                checklistApiSetting.AccessToken = checklistTenant.AccessToken;
-                await _checklistApiConfigRepo.Add(checklistApiSetting);
+                ChecklistApiSetting checklistApiSetting = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+                if(checklistApiSetting != null)
+                {
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Update(checklistApiSetting);
+                }
+                else
+                {
+                    checklistApiSetting = new ChecklistApiSetting();
+                    checklistApiSetting.AccessToken = checklistTenant.AccessToken;
+                    await _checklistApiConfigRepo.Add(checklistApiSetting);
+                }
+                
                 tenantCreated = true;
             }
             return tenantCreated;

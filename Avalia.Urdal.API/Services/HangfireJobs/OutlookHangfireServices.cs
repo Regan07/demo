@@ -174,6 +174,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (refObj != null && refObj.ModuleId != 0 && refObj.RecordId != 0 && !string.IsNullOrEmpty(refObj.Organizer) && !string.IsNullOrEmpty(userName) && refObj.Organizer.ToLower() == userName.ToLower())
             {
+                bool recordDeleted = false; 
                 //if only the webhook is triggered for the same organizer of the event, then do the deletion
 
                 if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
@@ -185,6 +186,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         orderObj.IsDeletedOnOutlook = true;
                         await orderRepository.Update(orderObj);
                         // await orderRepository.Delete(orderObj);
+
+                        recordDeleted = true;
                     }
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.ORDER_PLAN)
@@ -200,6 +203,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     //        //
                     //    }
                     //}
+
+                    recordDeleted = true;
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -219,17 +224,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await _appointmentRecurrentRepository.Delete(item);
                             }
                         }
+
+                        recordDeleted = true;
                     }
                 }
 
-
-                //Delete from admin outlook event reference table
-                if (adminOutlookRef != null)
+                if (recordDeleted)
                 {
-                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+                    // delete the refObj 
+                    await outlookObjReferecenRepository.Delete(refObj); 
+
+                    //Delete from admin outlook event reference table
+                    if (adminOutlookRef != null)
+                    {
+                        await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+                    }
                 }
             }
-
         }
 
         private async Task createOrUpdateEvent(string userName, Microsoft.Graph.Event outlookEvent, SharePointCredential sharePointCredential, Tenant tenant, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
@@ -877,6 +888,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
+            if (appointment.IsAllDayEvent == true)
+            {
+                if (appointment.StartDate != null && appointment.EndDate != null && appointment.EndDate.Value.Date > appointment.StartDate.Value.Date)
+                {
+                    appointment.EndDate = appointment.EndDate.Value.AddDays(-1);
+                }
+            }
+
             if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address))
             {
                 appointment.OrganizerEmailAddress = eventObj.Organizer.EmailAddress.Address.ToLower();
@@ -900,6 +919,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
             {
                 List<int> attendees = new List<int>();
+                List<string> externalAttendees = new List<string>();
+
                 foreach (var attendee in eventObj.Attendees)
                 {
                     if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
@@ -920,12 +941,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             {
                                 attendees.Add(currentUserObj.Id);
                             }
+                        } else
+                        {
+                            if (!externalAttendees.Contains(email))
+                            {
+                                externalAttendees.Add(email);
+                            }
                         }
                     }
                 }
                 if (attendees.Any())
                 {
                     appointment.Responsible = JsonConvert.SerializeObject(attendees);
+                }
+
+                if (externalAttendees.Any())
+                {
+                    appointment.ExternalAttendees = JsonConvert.SerializeObject(externalAttendees);
                 }
             }
 

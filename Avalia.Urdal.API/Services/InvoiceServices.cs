@@ -385,6 +385,18 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        //update content rows if current row is a package under fixedprice
+                        var fixedPackageContents = allOrderOverviews.Where(x => x.Parent_Row == item.Id).ToList();
+                        if (fixedPackageContents != null && fixedPackageContents.Count > 0)
+                        {
+                            foreach (var packageContent in fixedPackageContents)
+                            {
+                                packageContent.Invoice_Id = invoice.Id;
+                                //packageContent.Invoice_Item_Id = invoiceItem.Id;
+                                await _orderOverviewRepository.Update(packageContent);
+                            }
+                        }
+
                         invoiceItems.Add(invoiceItem);
 
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
@@ -442,6 +454,7 @@ namespace Avalia.Urdal.API.Services
                                                     && x.Is_Excluded_From_Invoice != true
                                                     && (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                    && (x.Parent_Row == null || x.Parent_Row == 0) // exclude the children!
                                                     );
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
@@ -1775,6 +1788,7 @@ namespace Avalia.Urdal.API.Services
                                                 && (x.Is_Excluded != true)
                                                 && (x.PackageId == null || x.PackageId == 0)
                                                 && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                && (x.Parent_Row == null || x.Parent_Row == 0)
                                                 // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
                                                 );
 
@@ -1793,26 +1807,29 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Row with 0 qty found!");
                 }
 
-                // check for the material is selected with Warehouse, Location and if Batch
-                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                if (specificOrderLines != null && specificOrderLines.Count > 0)
                 {
-                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                    var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                    bool isMissingWarehouseLocation = orderOverviews.Any(line =>
-                                    products.Any(product => product.Id == line.Product_Id &&
-                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
-
-                    var batchProducts = products.Where(x => x.BatchRequired).ToList();
-                    if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                    bool isMissingBatch = orderOverviews.Any(line =>
-                        batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
-
-                    bool missingSelection = (isMissingWarehouseLocation || isMissingBatch);
-                    if (missingSelection)
+                    // check for the material is selected with Warehouse, Location and if Batch
+                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
                     {
-                        throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                        var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                        var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingWarehouseLocation = orderOverviews.Any(line =>
+                                        products.Any(product => product.Id == line.Product_Id &&
+                                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                        bool isMissingBatch = orderOverviews.Any(line =>
+                            batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                        bool missingSelection = (isMissingBatch);
+                        if (missingSelection)
+                        {
+                            throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                        }
                     }
                 }
                 return true;

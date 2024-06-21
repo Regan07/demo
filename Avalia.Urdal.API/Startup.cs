@@ -213,6 +213,12 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
@@ -284,6 +290,7 @@ namespace Avalia.Urdal.API
             // Register the recurring job
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *"); // it will run for every 6 hours
+            RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllExpiredBookingUsingHangfire", x => x.CloseAllExpiredBookingUsingHangfire(), "*/1 * * * *"); // it will run for every minute
 
             app.UseEndpoints(endpoints =>
             {

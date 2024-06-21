@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
+            services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
@@ -176,6 +177,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICostAccountServices, CostAccountServices>();
             
             services.AddScoped<IBookingServices, BookingServices>();
+            services.AddScoped<IBookingOpenServices, BookingOpenServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
 
             //Hangfire services

@@ -29,6 +29,13 @@ namespace Avalia.Urdal.API.Controllers
     public class BookingsController : ControllerBase
     {
         private readonly IDBRepository<Booking> _dBRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
@@ -42,6 +49,13 @@ namespace Avalia.Urdal.API.Controllers
 
         public BookingsController(
             IDBRepository<Booking> dBRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentType> equipmentTypeRepository,
+            IDBRepository<Order> orderRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
             IAdminDBRepository<Tenant> adminRepository,
@@ -55,6 +69,13 @@ namespace Avalia.Urdal.API.Controllers
         )
         {
             _dBRepository = dBRepository;
+            _customerBookingRepository = customerBookingRepository;
+            _customerRepository = customerRepository;
+            _equipmentRepository = equipmentRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentTypeRepository = equipmentTypeRepository;
+            _orderRepository = orderRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
             _adminRepository = adminRepository;
@@ -87,6 +108,97 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("customers/{id}")]
+        public async Task<IEnumerable<BookingCustomerEquipmentModel>> GetCustomerAndEquipmentById(int id)
+        {
+            List<BookingCustomerEquipmentModel> result = new List<BookingCustomerEquipmentModel>(); 
+
+            var booking = await _dBRepository.GetById(id); 
+            if (booking != null)
+            {
+                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
+                foreach (var customerBooking in customerBookings)
+                {
+                    BookingCustomerEquipmentModel model = new BookingCustomerEquipmentModel();
+                    model.Id = customerBooking.Id;
+                    model.BookingId = booking.Id;
+                    model.CustomerBookingId = customerBooking.Id;
+                    model.EquipmentId = customerBooking.EquipmentId;
+                    model.CustomerId = customerBooking.CustomerId;
+                    model.OrderId = customerBooking.OrderId;
+                    model.BookingLink = customerBooking.BookingLink;
+                    model.BookingLinkViewed = customerBooking.BookingLinkViewed != null ? (DateTime)customerBooking.BookingLinkViewed : null;
+                    model.Accepted = customerBooking.Accepted;
+                    model.AcceptedStartTime = customerBooking.AcceptedStartTime != null ? (DateTime)customerBooking.AcceptedStartTime : null;
+                    model.CustomerComment = customerBooking.CustomerComment;
+
+                    // Get customer
+                    if (customerBooking.CustomerId > 0)
+                    {
+                        Customer customer = await _customerRepository.GetById((int)customerBooking.CustomerId);
+                        if (customer != null)
+                        {
+                            model.CustomerName = customer.Name;
+                        }
+                    }
+
+                    // Get order
+                    if (customerBooking.OrderId > 0)
+                    {
+                        Order order = await _orderRepository.GetById((int)customerBooking.OrderId);
+                        if (order != null)
+                        {
+                            model.OrderName = order.Name;
+                            model.OrderNumber = order.Number;
+                        }
+                    }
+
+                    // Get equipment
+                    if (customerBooking.EquipmentId > 0)
+                    {
+                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.EquipmentId);
+                        if (equipment != null)
+                        {
+                            model.EquipmentName = equipment.Machine;
+                            model.EquipmentSerialNumber = equipment.Serial_Number;
+
+                            if (equipment.Model_Id > 0)
+                            {
+                                var equipmentModel = await _equipmentModelRepository.GetById((int)equipment.Model_Id);
+                                if (equipmentModel != null)
+                                {
+                                    model.EquipmentModel = equipmentModel.Name;
+                                }
+                            }
+
+                            if (equipment.Fabricate_Id > 0)
+                            {
+                                var equipmentFabricate = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
+                                if (equipmentFabricate != null)
+                                {
+                                    model.EquipmentFabricate = equipmentFabricate.Name;
+                                }
+                            }
+
+                            if (equipment.Type_Id > 0)
+                            {
+                                var equipmentType = await _equipmentTypeRepository.GetById((int)equipment.Type_Id);
+                                if (equipmentType != null)
+                                {
+                                    model.EquipmentType = equipmentType.Name;
+                                }
+                            }
+                        }
+                    }
+
+                    result.Add(model);
+                }
+            }
+            
+            return result;
         }
 
         [HttpPost]
@@ -125,6 +237,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
                 newObj = await UpdateBookingHangfireJob(oldObj, newObj);
+
+                if (newObj.BookingStatus == Constants.BOOKING_STATUS_CLOSED || newObj.BookingStatus == Constants.BOOKING_STATUS_CANCELLED)
+                {
+                    await _bookingServices.CancelBookingHangfireJob(newObj.Id);
+                }
                 return newObj;
             }
             else
@@ -139,10 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (!string.IsNullOrEmpty(obj.HangfireJobId))
-                {
-                    _bookingHangfireService.DeleteHangfireJobId(obj.HangfireJobId);
-                }
+                await _bookingServices.CancelBookingHangfireJob(obj.Id);
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -159,11 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ids.ids.ForEach(async (id) =>
                 {
-                    var obj = await _dBRepository.GetById(id);
-                    if (obj != null && !string.IsNullOrEmpty(obj.HangfireJobId))
-                    {
-                        _bookingHangfireService.DeleteHangfireJobId(obj.HangfireJobId);
-                    }
+                    await _bookingServices.CancelBookingHangfireJob(id);
                 });
 
                 return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
@@ -180,7 +290,6 @@ namespace Avalia.Urdal.API.Controllers
 
             if (!string.IsNullOrEmpty(domain))
             {
-                List<string> jobIds = new List<string>();
                 var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
 
                 if (tenantObj != null)
@@ -192,12 +301,17 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (noticationView != null)
                         {
-                            string jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
-                            jobIds.Add(jobId);
+                            int jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                            if (jobId > 0) {
+                                CustomerBooking customerBooking = noticationView.CustomerBooking;
+
+                                customerBooking.HangfireJobId = jobId;
+                                await _customerBookingRepository.Update(customerBooking);
+                            }
                         }
                     }
 
-                    newObj.HangfireJobId = string.Join(",", jobIds);
+                    newObj.HangfireJobId = null;
                     newObj = await _dBRepository.Update(newObj);
                 }
             }
@@ -212,8 +326,6 @@ namespace Avalia.Urdal.API.Controllers
             var domain = _authServices.GetDomain();
 
             var updateDataModel = CommonHelper.Clone(newObj);
-            List<string> jobIds = new List<string>();
-
             if (isNotificationTimeUpdated)
             {
                 if (domain != null)
@@ -228,16 +340,27 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (noticationView != null)
                             {
-                                string jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
-                                jobIds.Add(jobId);
+                                if (noticationView.CustomerBooking != null && noticationView.CustomerBooking.HangfireJobId > 0)
+                                {
+                                    _bookingHangfireService.DeleteHangfireJobId((int)noticationView.CustomerBooking.HangfireJobId);
+                                }
+
+                                int jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
+                                if (jobId > 0)
+                                {
+                                    CustomerBooking customerBooking = noticationView.CustomerBooking;
+
+                                    customerBooking.HangfireJobId = jobId;
+                                    await _customerBookingRepository.Update(customerBooking);
+                                }
                             }
                         }
                     }
                 }
             }
 
-            updateDataModel.HangfireJobId = string.Join(",", jobIds);
-            updateDataModel = await _dBRepository.Update(updateDataModel);
+            //updateDataModel.HangfireJobId = null;
+            //updateDataModel = await _dBRepository.Update(updateDataModel);
             return updateDataModel;
         }
 

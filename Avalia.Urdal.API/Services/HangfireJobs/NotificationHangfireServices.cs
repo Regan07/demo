@@ -12,25 +12,12 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Avalia.Urdal.DTO.Projections;
 using Hangfire;
-using Humanizer;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
-using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -234,7 +221,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                         INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
@@ -292,7 +279,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
-                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                             INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                             var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
@@ -392,7 +379,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (to.Any())
                     {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _connectionStringProvider, tenantObj);
+                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                         INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                         var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 

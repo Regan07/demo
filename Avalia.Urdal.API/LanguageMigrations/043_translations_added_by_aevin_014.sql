@@ -33,27 +33,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'timer', N'rejected', N'Rejected', N'Rejected')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'resourcePlanner' AND [Key] = 'showProjectNumber')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'POCreateTwoRecordMessage')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'resourcePlanner', N'showProjectNumber', N'Show project number on resource planner', N'Show project number on resource planner')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'customer', N'POCreateTwoRecordMessage', N'You have PowerOffice integration enabled, so this record will be creating 2 records, 1 for supplier and 1 for customer.', N'You have PowerOffice integration enabled, so this record will be creating 2 records, 1 for supplier and 1 for customer.')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'keepCreateOrderEnabled')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'okproceed')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepCreateOrderEnabled', N'Keep "Create order" enabled by default', N'Keep "Create order" enabled by default')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'resourcePlanner' AND [Key] = 'showProjectNumber')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'resourcePlanner', N'showProjectNumber', N'Show project number on resource planner', N'Show project number on resource planner')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'keepAutoImportSupplierInvoice')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'project', N'keepAutoImportSupplierInvoice', N'Keep "Auto supplier import invoices" enabled by default', N'Keep "Auto supplier import invoices" enabled by default')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'inclVat')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'product', N'inclVat', N'Incl. VAT', N'Inkl. MVA')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'okproceed', N'Ok proceed', N'Ok proceed')
 END;
