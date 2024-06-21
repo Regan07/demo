@@ -1984,6 +1984,18 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
+        #region Equipment_Dimension
+        public async Task MakeSureEquipmentExtraDimension(Equipment equipment)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
+            }
+        }
+
+        #endregion
+
         #region Invoice
 
         public async Task<int> GetLastInvoiceNumberFromERP()
