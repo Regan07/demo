@@ -7495,7 +7495,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string UniqueId { get; set; }
-        public virtual string HangfireJobId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
         public virtual int? BookingStatus { get; set; }
         public virtual DateTime? ValidStartDate { get; set; }
         public virtual DateTime? ValidEndDate { get; set; }
@@ -7536,6 +7536,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? MainBookingId { get; set; }
         public virtual int? CustomerId { get; set; }
         public virtual int? EquipmentId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? OrderId { get; set; }
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }

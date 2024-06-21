@@ -136,6 +136,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (customerBooking != null)
             {
+                var booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
                 var canrespond = _bookingOpenServices.CanRespond(customerBooking);
                 if (canrespond)
                 {
@@ -145,6 +146,17 @@ namespace Avalia.Urdal.API.Controllers
                     customerBooking.AcceptedStartTime = model.DateTime;
                     await customerBookingRepository.Update(customerBooking);
 
+                    // Create order
+                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.OrderId == null)
+                    {
+                        var order = await _bookingOpenServices.GenerateOrder(configuration, _backgroundActionsManager, tenant.DBName, booking, customerBooking);
+                        if (order != null)
+                        {
+                            customerBooking.OrderId = order.Id;
+                            await customerBookingRepository.Update(customerBooking);
+                        }
+                    }
+
                     result.Status = "responded";
                 } else
                 {
@@ -153,6 +165,34 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return result;
+        }
+
+        [HttpPost]
+        [Route("viewed")]
+        public async Task<ActionResult<CustomerBooking>> UpdateBookingLingViewed(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            BookingLinkViewModel model)
+        {
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+
+            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
+            var customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
+
+            if (customerBooking != null)
+            {
+                if (customerBooking.BookingLinkViewed == null)
+                {
+                    customerBooking.BookingLinkViewed = DateTime.Now;
+                }
+                return await customerBookingRepository.Update(customerBooking);
+            }
+
+            return null;
         }
     }
 }

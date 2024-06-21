@@ -42,27 +42,22 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
 
-        public string EnqueueBackgroundJob(BookingNotificationView view, string dbName)
+        public int EnqueueBackgroundJob(BookingNotificationView view, string dbName)
         {
             if (view.Booking.NotificationTime != null)
             {
-                DeleteHangfireJobId(view.Booking.HangfireJobId);
+                if (view.CustomerBooking.HangfireJobId > 0) DeleteHangfireJobId((int)view.CustomerBooking.HangfireJobId);
                 string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, dbName), (DateTimeOffset)view.Booking.NotificationTime);
-                return jobId;
+                return Convert.ToInt32(jobId);
             }
-            return null;
+            return 0;
         }
 
-        public bool DeleteHangfireJobId(string data)
+        public bool DeleteHangfireJobId(int jobId)
         {
-            if (!string.IsNullOrEmpty(data))
+            if (jobId > 0)
             {
-                List<string> jobIds = new List<string>();
-                jobIds = data.Split(",").ToList();
-                jobIds.ForEach(jobId =>
-                {
-                    Hangfire.BackgroundJob.Delete(jobId);
-                });
+                Hangfire.BackgroundJob.Delete(jobId.ToString());
             }
 
             return true;
@@ -82,7 +77,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var bookingObj = await bookingRepository.GetById(view.Booking.Id);
-            if (bookingObj != null)
+            if (bookingObj != null && bookingObj.BookingStatus == Constants.BOOKING_STATUS_OPEN)
             {
                 ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenantObj);
                 ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);

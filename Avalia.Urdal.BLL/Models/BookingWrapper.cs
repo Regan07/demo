@@ -3,6 +3,29 @@ using Microsoft.Graph;
 
 namespace Avalia.Urdal.BLL.Models
 {
+    public class BookingCustomerEquipmentModel
+    {
+        public int Id {  get; set; }
+        public int? BookingId { get; set; }
+        public int? CustomerBookingId { get; set; }
+        public int? EquipmentId { get; set; }
+        public string EquipmentName { get; set; }
+        public string EquipmentModel { get; set; }
+        public string EquipmentFabricate { get; set; }
+        public string EquipmentType { get; set; }
+        public string EquipmentSerialNumber { get; set; }
+        public int? CustomerId {  get; set; }
+        public string CustomerName { get; set; }
+        public string BookingLink { get; set; }
+        public DateTime? BookingLinkViewed { get; set; }
+        public bool? Accepted { get; set; }
+        public DateTime? AcceptedStartTime {  get; set; }
+        public string? CustomerComment {  get; set; }
+        public int? OrderId {  get; set; }
+        public string? OrderName {  get; set; }
+        public int? OrderNumber {  get; set; }
+
+    }
     public class BookingNotificationView
     {
         public int CustomerId { get; set; }
@@ -12,6 +35,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Subject { get; set; }
         public string Body { get; set; }
         public Booking Booking { get; set; }
+        public CustomerBooking CustomerBooking { get; set; }
         public List<SmsSendModel> SmsSendModels { get; set; }
     }
 
@@ -64,5 +88,12 @@ namespace Avalia.Urdal.BLL.Models
     {
         public bool Valid { get; set; }
         public string Status { get; set; }
+    }
+
+    public class BookingLinkViewModel
+    {
+        public string Domain { get; set; }
+        public string UUID { get; set; }
+        public int CustomerBookingId { get; set; }
     }
 }
