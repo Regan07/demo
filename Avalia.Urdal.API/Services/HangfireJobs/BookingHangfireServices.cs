@@ -16,6 +16,8 @@ using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using NuGet.Packaging.Signing;
+using ProcessDrive.Libs.PDOData;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -23,26 +25,29 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     {
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public BookingHangfireServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
+                                            IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
 
-        public int EnqueueBackgroundJob(BookingNotificationView view, string dbName)
+        public int EnqueueBackgroundJob(BookingNotificationView view, Tenant tenant)
         {
             if (view.Booking.NotificationTime != null)
             {
                 if (view.CustomerBooking.HangfireJobId > 0) DeleteHangfireJobId((int)view.CustomerBooking.HangfireJobId);
-                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, dbName), (DateTimeOffset)view.Booking.NotificationTime);
+                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, tenant), (DateTimeOffset)view.Booking.NotificationTime);
                 return Convert.ToInt32(jobId);
             }
             return 0;
@@ -58,15 +63,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        public async Task SendNotificationFromHangFireAsync(BookingNotificationView view, string dbName)
+        public async Task SendNotificationFromHangFireAsync(BookingNotificationView view, Tenant tenant)
         {
-            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, dbName);
+            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var bookingObj = await bookingRepository.GetById(view.Booking.Id);
             if (bookingObj != null && bookingObj.BookingStatus == Constants.BOOKING_STATUS_OPEN)
             {
-                ISmsServices _smsServices = new SmsServices(_configuration, _backgroundActionsManager, _loggerManager, dbName);
-                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, dbName);
+                ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 // Send email
                 List<string> toEmail = new List<string>();

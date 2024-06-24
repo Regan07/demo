@@ -24,16 +24,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     {
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public BookingRecurringJobServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
+                                            IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
@@ -50,7 +53,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     foreach (var tenant in allTenants)
                     {
-                        IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, tenant.DBName);
+                        IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IEnumerable<Booking> bookings = await bookingRepository.GetMultiple(x => 
                             x.AllowBookingUntil <= DateTime.Now
                             && x.BookingStatus == Constants.BOOKING_STATUS_OPEN
