@@ -57,5 +57,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj);
         Task SyncTheApprovedHour(List<Hour> hour);
         Task RemoveTheHourEntry(List<Hour> hour);
+
+        Task MakeSureEquipmentExtraDimension(Equipment equipment);
     }
 }
