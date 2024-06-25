@@ -2698,6 +2698,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MachineChecklistFooter_ResponsibleSignature { get; set; }
         public virtual string MachineChecklistFooter_CustomerSignature { get; set; }
         public virtual string MachineChecklistFooter_Description { get; set; }
+        public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
 
     }
 
