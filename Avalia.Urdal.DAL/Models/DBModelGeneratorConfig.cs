@@ -1092,6 +1092,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -4544,6 +4546,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string? AnsweredMessage { get; set; }
         public virtual long? AirVolume_Deduction { get; set; }
         public virtual long? AirVolume_Supply { get; set; }
+        public virtual long? PowerOffice_Dimension_Id { get; set; }
     }
 
     /// <summary>
@@ -5726,6 +5729,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual int? RoundingAccountCode { get; set; }
         public virtual DateTime? FromERP_LastSyncedAt { get; set; }
+        public virtual bool? DoSyncDimension { get; set; }
+        public virtual int? DimensionOrdinal { get; set; }
     }
 
     /// <summary>
@@ -7140,6 +7145,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MailStatus { get; set; }
         public virtual DateTime? ScheduledAt { get; set; }
         public virtual bool? MailSent { get; set; }
+        public virtual string Smtp2GoMessage { get; set; }
     }
 
     /// <summary>

@@ -26,6 +26,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Spire.Pdf.Graphics;
+using OfficeOpenXml.FormulaParsing.Utilities;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -56,6 +57,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -93,6 +96,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -124,6 +129,8 @@ namespace Avalia.Urdal.API.Services
             _orderHistoryRepository = orderHistoryRepository;
             _orderStatusListRepository = orderStatusListRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _equipmentRepository = equipmentRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -1782,6 +1789,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines)
         {
+            //If poweroffice integration is enabled, then check if dimension sync is enabled, if yes then need to sync the equipment number in POGO as demension
+            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
+            if (orderEquipmentObj != null)
+            {
+                var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
+                if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
+                {
+                    await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
+                }
+            }
+
+            //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                 && (x.Is_Excluded_From_Invoice != true)
