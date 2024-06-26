@@ -657,6 +657,11 @@ namespace Avalia.Urdal.API.Services
         private XElement AddAccountingCustomerParty(bool isEfaktura, Customer customer, CustomerAddress customerAddress)
         {
             XElement data;
+            string customerEmail = customer.Invoice_Email;
+            if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            {
+                customerEmail = customer.Email;
+            }
             if (isEfaktura)
             {
                 data = new XElement(cacXmlns + "AccountingCustomerParty",
@@ -675,7 +680,7 @@ namespace Avalia.Urdal.API.Services
                             new XElement(cacXmlns + "Contact",
                                 !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
                                 !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
-                                !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
+                                !string.IsNullOrEmpty(customerEmail) ? new XElement(cbcXmlns + "ElectronicMail", customerEmail) : null
                             )
                         )
                     );
@@ -712,7 +717,7 @@ namespace Avalia.Urdal.API.Services
                                 new XElement(cacXmlns + "Contact",
                                     !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
                                     !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
-                                    !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
+                                    !string.IsNullOrEmpty(customerEmail) ? new XElement(cbcXmlns + "ElectronicMail", customerEmail) : null
                                 )
                             )
                         );

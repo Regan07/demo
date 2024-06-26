@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IMailHistoryHangfireServices mailHistoryTrackingHangfireServices,
           [FromForm] Smtp2GoWebhookResponse mailResult)
         {
-            Hangfire.BackgroundJob.Enqueue(() => mailHistoryTrackingHangfireServices.ProcessSmtp2GoWebhookCallToUpdateMailStatus(mailResult));
+            Hangfire.BackgroundJob.Schedule(() => mailHistoryTrackingHangfireServices.ProcessSmtp2GoWebhookCallToUpdateMailStatus(mailResult), TimeSpan.FromSeconds(20));
         }
     }
 }
