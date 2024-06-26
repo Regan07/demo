@@ -1,3 +1,3 @@
-﻿Alter table MailSentHistory
-Add
-	Smtp2GoMessage varchar(3000)
+﻿CREATE UNIQUE NONCLUSTERED INDEX idx_mailid_notnull
+ON [MailSentHistory](MailId)
+WHERE MailId IS NOT NULL;
