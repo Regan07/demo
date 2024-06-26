@@ -107,11 +107,11 @@ namespace Avalia.Urdal.API.Services
         {
             var uniqueId = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             var payload = await mapCordelOrder(order, uniqueId);
-            _logger.LogInfo($"Cordel payload: {payload}");
+            _logger.LogInfo($"Cordel payload: {JsonConvert.SerializeObject(payload)}");
             var response = await MakeAPIRequest("POST", "Orders", payload);
             _logger.LogInfo($"Cordel response: {response}");
             var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
-            if (cordelOrder != null)
+            if (cordelOrder != null && cordelOrder.OrderNumber != 0)
             {
                 var materialRef = new Dictionary<int, string>();
                 if (cordelOrder.WorkingHours != null && cordelOrder.WorkingHours.Any())
@@ -154,6 +154,10 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+            else
+            {
+                throw new Exception($"Cordel returned: {response}");
             }
 
             return cordelOrder;
@@ -408,7 +412,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
+                throw new Exception("Cordel APi error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
 
