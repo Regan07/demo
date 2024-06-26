@@ -1596,6 +1596,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
         public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
+        public virtual bool? ShowEquipmentForNewCustomer { get; set; }
+        public virtual int? EquipmentSectionForCustomerType { get; set; }
         public virtual bool? ResourcePlannerShowProjectNr { get; set; }
         public virtual bool? SetOrderEndDate_Next30thDay { get; set; }
     }
