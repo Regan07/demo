@@ -949,14 +949,26 @@ namespace Avalia.Urdal.API.Controllers
             List<PackageProduct> getProductWithMinStock = new List<PackageProduct>();
             for (int i = 0; i < getAllSupplierProducts.Count; i++)
             {
+                var productId = getAllSupplierProducts[i].Id;
+
                 var productSerialize = JsonConvert.SerializeObject(getAllSupplierProducts[i]);
                 ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
                 PackageProduct packageProduct = new PackageProduct();
-                var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
+                var stockObjs = getStockData.Where(x => x.ProductId == productId);
                 decimal availableStockCount = stockObjs.Sum(x => x.OnStock);
-                decimal onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
+                decimal onOrderQty = getOnOrderedStockValuesPerProduct(productId, allOrderItems);
                 decimal minStock = 0;
-                var unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.IsSupplier == true);
+
+                var productDefaultWarehouse = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == productId);
+                UnitMatrix unitObj = null;
+
+                unitObj = productUnitMatices.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
+
+                if (unitObj == null)
+                {
+                    unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == productId && x.IsSupplier == true);
+                }
+
                 if (unitObj != null)
                 {
 
@@ -968,7 +980,7 @@ namespace Avalia.Urdal.API.Controllers
                     // productObj.MinQty = unitObj.MinQty;
                     // productObj.OrderQty = unitObj.OrderQty;
 
-                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && unitObj.UnitId == x.UnitId);
+                    var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == productId && unitObj.UnitId == x.UnitId);
                     if (defaultWarehouseLocation != null)
                     {
                        productObj.OrderQty = defaultWarehouseLocation.OrderQty;
@@ -982,7 +994,7 @@ namespace Avalia.Urdal.API.Controllers
                     productObj.UnitQty = unitObj.Qty;
                     productObj.UnitMatrixId = unitObj.Id;
                 }
-                var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials);
+                var onCustomerOrderQty = getOnCustomerStockValuePerProduct(productId, orderMaterials);
                 decimal finalStockValue = availableStockCount;
                 if (onCustomerOrderQty != 0 || onOrderQty != 0)
                 {
@@ -1020,7 +1032,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     packageProduct.Product = productObj;
                     packageProduct.Product.Available = availableStockCount;
-                    var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.SupplierId == supplierId);
+                    var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == productId && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
