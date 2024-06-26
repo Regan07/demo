@@ -2796,3 +2796,11 @@ BEGIN
 END;
 
 ---------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'locationMissingWarehouseSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'locationMissingWarehouseSettings', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location')
+END;
+
+------------------------
