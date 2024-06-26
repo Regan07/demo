@@ -13,6 +13,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -66,7 +67,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 mailSentHistory.MailStatus = mailResult.Event;
                                 if(!string.IsNullOrEmpty(mailResult.message))
                                 {
-                                    mailSentHistory.Smtp2GoMessage = mailResult.message.Substring(0, 3000);
+                                    if(mailResult.message.Length > 3000)
+                                    {
+                                        mailSentHistory.Smtp2GoMessage = mailResult.message.Substring(0, 3000);
+                                    }
+                                    else
+                                    {
+                                        mailSentHistory.Smtp2GoMessage = mailResult.message;
+                                    }
                                 }
                                 await mailSentHistoryRepo.Update(mailSentHistory);
                             }
