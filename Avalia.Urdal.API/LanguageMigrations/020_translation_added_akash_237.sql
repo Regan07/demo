@@ -2791,9 +2791,13 @@ END;
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'selectCustomerOrSupplier', N'Please check at least one of the following: ''Is Customer'' or ''Is Supplier''.', N'Please check at least one of the following: ''Is Customer'' or ''Is Supplier''.', N'Please check at least one of the following: ''Is Customer'' or ''Is Supplier''.', N'Please check at least one of the following: ''Is Customer'' or ''Is Supplier''.')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'selectCustomerOrSupplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Vennligst velg Kunde og/eller Leverandør', [En_Value] = 'Please select Customer and/or Supplier', [Po_Value] = 'Please select Customer and/or Supplier', [Sw_Value] = 'Please select Customer and/or Supplier' where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier'
+    END;
 
 ---------------
 
