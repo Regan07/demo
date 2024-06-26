@@ -107,7 +107,9 @@ namespace Avalia.Urdal.API.Services
         {
             var uniqueId = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             var payload = await mapCordelOrder(order, uniqueId);
+            _logger.LogInfo($"Cordel payload: {payload}");
             var response = await MakeAPIRequest("POST", "Orders", payload);
+            _logger.LogInfo($"Cordel response: {response}");
             var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
             if (cordelOrder != null)
             {

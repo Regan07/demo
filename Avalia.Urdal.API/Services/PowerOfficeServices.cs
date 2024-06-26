@@ -1102,29 +1102,32 @@ namespace Avalia.Urdal.API.Services
             int customerNumber = 0;
 
             //set equipment references
-            var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
-            if(orderEquipmentObj != null)
+            if(_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
-                var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                if(equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
+                var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
+                if (orderEquipmentObj != null)
                 {
-                    var dimensionCode = await MakSureCustomDimensionExists(equipment);
-                    if(!string.IsNullOrEmpty(dimensionCode))
+                    var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                    if (equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
                     {
-                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                        if (dimensionOrdinal == 1)
+                        var dimensionCode = await MakSureCustomDimensionExists(equipment);
+                        if (!string.IsNullOrEmpty(dimensionCode))
                         {
-                            outgoingInvoice.Dim1Code = dimensionCode;
-                        }
-                        else if (dimensionOrdinal == 2)
-                        {
-                            outgoingInvoice.Dim2Code = dimensionCode;
-                        }
-                        else if (dimensionOrdinal == 3)
-                        {
-                            outgoingInvoice.Dim3Code = dimensionCode;
-                        }
+                            var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                            if (dimensionOrdinal == 1)
+                            {
+                                outgoingInvoice.Dim1Code = dimensionCode;
+                            }
+                            else if (dimensionOrdinal == 2)
+                            {
+                                outgoingInvoice.Dim2Code = dimensionCode;
+                            }
+                            else if (dimensionOrdinal == 3)
+                            {
+                                outgoingInvoice.Dim3Code = dimensionCode;
+                            }
 
+                        }
                     }
                 }
             }

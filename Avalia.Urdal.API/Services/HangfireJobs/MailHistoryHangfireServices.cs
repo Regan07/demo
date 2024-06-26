@@ -64,6 +64,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             if (mailSentHistory != null)
                             {
                                 mailSentHistory.MailStatus = mailResult.Event;
+                                if(!string.IsNullOrEmpty(mailResult.message))
+                                {
+                                    mailSentHistory.Smtp2GoMessage = mailResult.message.Substring(0, 3000);
+                                }
                                 await mailSentHistoryRepo.Update(mailSentHistory);
                             }
 

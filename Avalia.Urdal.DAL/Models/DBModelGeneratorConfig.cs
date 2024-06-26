@@ -7145,6 +7145,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MailStatus { get; set; }
         public virtual DateTime? ScheduledAt { get; set; }
         public virtual bool? MailSent { get; set; }
+        public virtual string Smtp2GoMessage { get; set; }
     }
 
     /// <summary>
