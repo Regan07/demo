@@ -1092,6 +1092,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -7143,6 +7145,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MailStatus { get; set; }
         public virtual DateTime? ScheduledAt { get; set; }
         public virtual bool? MailSent { get; set; }
+        public virtual string Smtp2GoMessage { get; set; }
     }
 
     /// <summary>

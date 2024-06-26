@@ -16,6 +16,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TripletexContact> SyncContact(Contact contact);
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
+        Task<TripletexDepartment> AddOrUpdateDepartment(Department digitoolDepartment);
+
         Task<TripletexProject> SyncProject(Project project);
         Task SyncProjectFromTripletex(TripletexProjectWithContact item);
         Task DeleteProject(Project project);
