@@ -70,4 +70,10 @@ namespace Avalia.Urdal.BLL.Models
         public string Comments { get; set; }
         public string Content { get; set; }
     }
+
+    public class CustomerAddressZip
+    {
+        public int? From { get; set; }
+        public int? To { get; set; }
+    }
 }
