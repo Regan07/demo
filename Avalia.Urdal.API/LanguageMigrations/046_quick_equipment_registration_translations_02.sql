@@ -3,6 +3,16 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'next', N'Next', N'Next')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'saveAndNewEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'saveAndNewEquipment', N'Save and new equipment', N'Lagre og nytt utstyr')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'eqSecCustDoNotShowInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'admin', N'eqSecCustDoNotShowInfo', N'Show create equipment window immediately after the new customer is created.', N'Gir mulighet for å opprette nytt utstyr/anlegg umiddelbart etter at ny kunde er opprettet.')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'equipmentSectionCustomer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'admin', N'equipmentSectionCustomer', N'New equipment section when adding customer', N'Nytt utstyr for nye kunder')
