@@ -12,6 +12,12 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System;
+using OfficeOpenXml.FormulaParsing.Utilities;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DAL;
+using Dapper;
+using Microsoft.SharePoint.Client.RecordsRepository;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,14 +31,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerAddress> _dBRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDBProcedureRepository _dbProcedureRepository;
 
         public CustomerAddressesController(IDBRepository<CustomerAddress> dBRepository,
             IDBRepository<Customer> customersRepository,
-            ISyncForIntegrations syncForIntegrations)
+            ISyncForIntegrations syncForIntegrations,
+            IDBProcedureRepository dbProcedureRepository)
         {
             _dBRepository = dBRepository;
             _customersRepository = customersRepository;
             _syncForIntegrations = syncForIntegrations;
+            _dbProcedureRepository = dbProcedureRepository; 
         }
 
         [PublicEndpoint]
@@ -73,6 +82,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("filter_by_zip")]
+        public async Task<IEnumerable<CustomerAddress>> GetAddressByZipRange(CustomerAddressZip obj)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [CustomerAddress].*
+                            from [CustomerAddress]
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([CustomerAddress].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([CustomerAddress].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", obj.From);
+            parameters.Add("@to", obj.To);
+
+            List<CustomerAddress> addresses = (List<CustomerAddress>) await _dbProcedureRepository.ExecuteCustomScript<CustomerAddress>(query, parameters);
+            return addresses;
         }
 
         [HttpPost]
