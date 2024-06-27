@@ -16,6 +16,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         //public string ProjectLead_DepartmentIds { get; set; }
         public string MailId { get; set; }
         public string MailStatus { get; set; }
+        public string Smtp2GoMessage { get; set; }
 
     }
 }

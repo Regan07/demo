@@ -66,7 +66,15 @@ BEGIN
 
     -- QUERY TO RETURN RECORDS
     SET @SqlQuery = '
-    SELECT * 
+	  Select 
+		CustomersWithRowNumbers_3.*,
+		MailSentHistory.Smtp2GoMessage As Smtp2GoMessage,
+		MailSentHistory.MailStatus As MailStatus
+		from
+	(
+	SELECT 
+		CustomersWithRowNumbers_2.*
+
 	FROM  (SELECT *, 
 		(SELECT Id,Name, Number from [Order] where [Order].Parent_Invoice_Id = CustomersWithRowNumbers.Id  FOR JSON AUTO) As PartialCreditOrders,
 		ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
@@ -78,8 +86,7 @@ BEGIN
 		ProjectLead.Name AS ProjectLead_Name,
 		[Order].DepartmentId AS Order_Department_Id,
 		--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
-		CurrentInvoiceActivity.MailId As MailId,
-		CurrentInvoiceActivity.MailStatus As MailStatus 
+		CurrentInvoiceActivity.MailId As MailId
 		FROM Invoice
 		LEFT JOIN [Order]  ON [Order].Id = Invoice.Order_Id
 		LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = [Order].ProjectLead_Id
@@ -91,7 +98,8 @@ BEGIN
 		LEFT JOIN InvoiceActivity AS CurrentInvoiceActivity ON LatestInvoiceActivity.MaxId = CurrentInvoiceActivity.Id
         ' + @CommonSearchQuery + '
     ) AS CustomersWithRowNumbers) AS CustomersWithRowNumbers_2
-    WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+    WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS CustomersWithRowNumbers_3
+	LEFT JOIN MailSentHistory ON MailSentHistory.MailId = CustomersWithRowNumbers_3.MailId
     '
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255), @orderId int, @customerId int, @parentInvoiceId int,
