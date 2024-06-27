@@ -16,6 +16,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentModel_Name { get; set; }
         public string OrderName { get; set; }
         public int? OrderNumber { get; set; }
+        public int? Order_DepartmentId { get; set; }
+        public string Order_DepartmentName { get; set; }
         public int? Total { get; set; }
     }
 }

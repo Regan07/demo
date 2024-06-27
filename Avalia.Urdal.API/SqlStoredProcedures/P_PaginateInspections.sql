@@ -12,6 +12,7 @@
 	@inspectionDateFrom datetime,
 	@inspectionDateTill datetime,
 	@customerId int,
+	@orderDepartmentIds varchar(255),
 	@orderId int,
 	@withoutOrderOnly int
 AS  
@@ -43,6 +44,8 @@ BEGIN
 			EquipmentModel.Name as EquipmentModel_Name,
 			[User].Name as InspectedBy_Name,
 			[Order].Name as OrderName,
+			[Order].DepartmentId as Order_DepartmentId,
+			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
 			Customer.Name as Customer_Name
 			FROM [Inspection]
@@ -51,11 +54,14 @@ BEGIN
 		LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
 		LEFT JOIN [User] ON [User].Id = Inspection.InspectedBy
 		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
+		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
+		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
+		
     )  
     SELECT  
         Id,  
@@ -81,6 +87,8 @@ BEGIN
 		EquipmentModel_Name,
 		OrderName,
 		OrderNumber,
+		Order_DepartmentName,
+		Order_DepartmentId,
 		count(Id) over() as Total
     FROM Records  
     WHERE 
@@ -118,6 +126,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
 	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
     CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
+	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
+    CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 1 THEN Order_DepartmentName END DESC,
 	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
     CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
 	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
