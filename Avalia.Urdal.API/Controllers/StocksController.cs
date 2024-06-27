@@ -962,7 +962,10 @@ namespace Avalia.Urdal.API.Controllers
                 var productDefaultWarehouse = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == productId);
                 UnitMatrix unitObj = null;
 
-                unitObj = productUnitMatices.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
+                if (productDefaultWarehouse != null)
+                {
+                    unitObj = productUnitMatices.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
+                }
 
                 if (unitObj == null)
                 {
