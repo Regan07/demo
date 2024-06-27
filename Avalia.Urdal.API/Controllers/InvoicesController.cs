@@ -577,7 +577,8 @@ namespace Avalia.Urdal.API.Controllers
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                     }
 
-                    if (invoiceCompletionType != 2)
+                    //if completion type is "Save and Send" check if customer has email, if not set it to Download.
+                    if (invoiceCompletionType == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND)
                     {
                         var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
                         if (customerObj != null)
