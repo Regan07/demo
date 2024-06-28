@@ -1095,7 +1095,7 @@ namespace Avalia.Urdal.API.Services
                     await AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_COMPLETED, "Faktura opprettet", null, "");
                 }
 
-                if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED && items.DoStockReverse)
                 {
                     // Add up the stock!
                     await PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceObj, null);
