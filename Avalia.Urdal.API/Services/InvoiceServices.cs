@@ -1521,7 +1521,7 @@ namespace Avalia.Urdal.API.Services
             await releaseOverviewRecords(invoiceObj, invoiceItemsIds);
             await releaseHours(invoiceObj, invoiceItemsIds);
             await releaseProducts(invoiceObj, invoiceItemsIds);
-            await releaseAkontoRows(invoiceObj);
+            await releaseAkontoRows(invoiceObj, invoiceItemsIds);
         }
 
         // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
