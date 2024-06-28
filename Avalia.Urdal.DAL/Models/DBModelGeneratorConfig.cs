@@ -4703,6 +4703,8 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AmountOutstanding { get; set; }
+
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>

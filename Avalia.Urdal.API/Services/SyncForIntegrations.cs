@@ -2057,164 +2057,179 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+            string alreadySyncedMessage = "The invoice is already synced to ERP";
+            string actionNotAllowedErrorMessage = "Action not allowed! Invoices found that are not in sync with Accounting system. They need to be synced first.";
+            try
             {
-                var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
-                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                var _enabledIntegrations = await GetEnabledIntegrations();
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
-                    if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
+                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
+                    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                     {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
-                    }
-                    //sync to tripletex
-                    invoice = await _tripletexServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
-                {
-                    if (!string.IsNullOrEmpty(invoice.External_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
-                    }
-                    invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
-                {
-                    if (invoice.UniMicro_Id != 0)
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
-                    }
-                    var invoiceObj = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
-                    if (invoiceObj != null)
-                    {
-                        invoice.UniMicro_Id = invoiceObj.ID;
-                        invoice.Number = invoiceObj.InvoiceNumber;
-                        await _invoicesRepository.Update(invoice);
-                    }
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.FIKEN))
-                {
-                    if (!string.IsNullOrEmpty(invoice.Fiken_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Fiken. They need to be synced first.");
-                    }
-                    string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
-                {
-                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Visma Business. They need to be synced first.");
-                    }
-
-                    Customer customerObj = null;
-                    if (invoice.CustomerData != null)
-                    {
-                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
-                        if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                        if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
                         {
-                            // Sync the customer first! since we use customernumber as voucher Debit account number.
-                            orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
-                            customerObj = await _customersRepository.Update(orderCustomerObj);
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        //sync to tripletex
+                        invoice = await _tripletexServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.External_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                    {
+                        if (invoice.UniMicro_Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoiceObj = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
+                        if (invoiceObj != null)
+                        {
+                            invoice.UniMicro_Id = invoiceObj.ID;
+                            invoice.Number = invoiceObj.InvoiceNumber;
+                            await _invoicesRepository.Update(invoice);
                         }
                     }
-                    await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
-                }
 
-                if (_enabledIntegrations.Contains(Integrations.VISMA))
-                {
-                    invoice = await _vismaServices.Export(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
-                {
-                    if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
+                    if (_enabledIntegrations.Contains(Integrations.FIKEN))
                     {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with 24Seven. They need to be synced first.");
-                    }
-                    invoice = await _twentyFourSevenServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.DUETT))
-                {
-                    if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Duett. They need to be synced first.");
-                    }
-                    var overAllVoucher = await _duettServices.SyncVoucher(invoice);
-                    if (overAllVoucher.Count > 0)
-                    {
-                        var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
-                        if (validVoucherListItem != null)
+                        if (!string.IsNullOrEmpty(invoice.Fiken_Id))
                         {
-                            invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+
+                        Customer customerObj = null;
+                        if (invoice.CustomerData != null)
+                        {
+                            var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                            if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                            {
+                                // Sync the customer first! since we use customernumber as voucher Debit account number.
+                                orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
+                                customerObj = await _customersRepository.Update(orderCustomerObj);
+                            }
+                        }
+                        await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA))
+                    {
+                        invoice = await _vismaServices.Export(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                    {
+                        if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        invoice = await _twentyFourSevenServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.DUETT))
+                    {
+                        if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var overAllVoucher = await _duettServices.SyncVoucher(invoice);
+                        if (overAllVoucher.Count > 0)
+                        {
+                            var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
+                            if (validVoucherListItem != null)
+                            {
+                                invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                                await _invoicesRepository.Update(invoice);
+                            }
+                        }
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+
+                        var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
+                        if (invoiceObj != null)
+                        {
+                            invoice.VismaBusiness_Id = invoiceObj.Id;
+                            invoice.Number = invoiceObj.InvoiceNumber;
                             await _invoicesRepository.Update(invoice);
                         }
                     }
                 }
 
-                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
-                {
-                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
-                    }
-
-                    var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
-                    if (invoiceObj != null)
-                    {
-                        invoice.VismaBusiness_Id = invoiceObj.Id;
-                        invoice.Number = invoiceObj.InvoiceNumber;
-                        await _invoicesRepository.Update(invoice);
-                    }
-                }
+                return invoice;
             }
-
-            return invoice;
+            catch(Exception ex)
+            {
+                string errorMessage = ex.Message;
+                if(errorMessage != alreadySyncedMessage && errorMessage != actionNotAllowedErrorMessage)
+                {
+                    invoice.ErrorMessage = errorMessage;
+                    await _invoicesRepository.Update(invoice);
+                }
+                throw;
+            }
         }
 
         public async Task<bool> NotSyncedInvoiceExists()
