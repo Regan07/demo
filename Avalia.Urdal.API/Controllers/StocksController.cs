@@ -959,12 +959,13 @@ namespace Avalia.Urdal.API.Controllers
                 decimal onOrderQty = getOnOrderedStockValuesPerProduct(productId, allOrderItems);
                 decimal minStock = 0;
 
+                var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == productObj.Id);
                 var productDefaultWarehouse = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == productId);
                 UnitMatrix unitObj = null;
 
                 if (productDefaultWarehouse != null)
                 {
-                    unitObj = productUnitMatices.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
+                    unitObj = productUnitMatrixes.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
                 }
 
                 if (unitObj == null)
@@ -1018,7 +1019,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
 
-                    var productUnitMatrixes = unitMatrixes.Where(x => x.ProductId == productObj.Id);
                     if (productUnitMatrixes != null && productUnitMatrixes.Any())
                     {
                         foreach (var item in productUnitMatrixes)
