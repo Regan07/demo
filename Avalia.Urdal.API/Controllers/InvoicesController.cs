@@ -1037,7 +1037,7 @@ namespace Avalia.Urdal.API.Controllers
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                 //if it is credit note, release invoice
                 await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
@@ -1085,7 +1085,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                     //if it is credit note, release invoice
                     await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);

@@ -1095,6 +1095,12 @@ namespace Avalia.Urdal.API.Services
                     await AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_COMPLETED, "Faktura opprettet", null, "");
                 }
 
+                if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    // Add up the stock!
+                    await PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceObj, null);
+                }
+
                 InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
                 response.Invoice = invoiceObj;
                 response.InvoiceItems = result;
@@ -1139,17 +1145,17 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
         {
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            {
-                if (obj.Invoice_Ref != null && obj.Invoice_Ref > 0)
-                {
-                    var parentInoviceObj = await _invoiceRepository.GetById(obj.Invoice_Ref ?? 0);
-                    if (parentInoviceObj != null && parentInoviceObj.Has_CreditNote == true)
-                    {
-                        throw new Exception("Credit note already created for this inovice");
-                    }
-                }
-            }
+            //if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            //{
+            //    if (obj.Invoice_Ref != null && obj.Invoice_Ref > 0)
+            //    {
+            //        var parentInoviceObj = await _invoiceRepository.GetById(obj.Invoice_Ref ?? 0);
+            //        if (parentInoviceObj != null && parentInoviceObj.Has_CreditNote == true)
+            //        {
+            //            throw new Exception("Credit note already created for this inovice");
+            //        }
+            //    }
+            //}
 
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
@@ -1268,20 +1274,18 @@ namespace Avalia.Urdal.API.Services
                 //when credit note is created, delete the respective akonto rows from overview
                 if (obj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
-                if (doReverseStock)
-                {
-                    //put back warehouse qties
-                    //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                    await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
-
-                    //if it is credit note, then release shopbox entries of its respective invoice
-                    if (obj.Invoice_Ref != null)
-                    {
-                        var relatedInvoiceObj = await _invoiceRepository.GetById((int)obj.Invoice_Ref);
-                        await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
-                    }
-                }
-
+                //if (doReverseStock)
+                //{
+                //    //put back warehouse qties
+                //    //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
+                //    await PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj, null);
+                //}
+                ////if it is credit note, then release shopbox entries of its respective invoice
+                //if (obj.Invoice_Ref != null)
+                //{
+                //    var relatedInvoiceObj = await _invoiceRepository.GetById((int)obj.Invoice_Ref);
+                //    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj, null);
+                //}
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
@@ -1294,7 +1298,6 @@ namespace Avalia.Urdal.API.Services
                     await _invoiceRepository.Update(refInvoiceObj);
                 }
             }
-
 
             return newObj;
         }
@@ -1419,16 +1422,16 @@ namespace Avalia.Urdal.API.Services
                 //when credit note is created, delete the respective akonto rows from overview
                 if (newObj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
-                //put back warehouse qties
-                //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
+                ////put back warehouse qties
+                ////THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
+                //await PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
-                //if it is credit note, then release shopbox entries of its respective invoice
-                if (newObj.Invoice_Ref != null)
-                {
-                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)newObj.Invoice_Ref);
-                    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
-                }
+                ////if it is credit note, then release shopbox entries of its respective invoice
+                //if (newObj.Invoice_Ref != null)
+                //{
+                //    var relatedInvoiceObj = await _invoiceRepository.GetById((int)newObj.Invoice_Ref);
+                //    await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj);
+                //}
             }
 
             return newObj;
@@ -1513,11 +1516,11 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj)
+        public async Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
-            await releaseOverviewRecords(invoiceObj);
+            await releaseOverviewRecords(invoiceObj, invoiceItemsIds);
             await releaseHours(invoiceObj);
-            await releaseProducts(invoiceObj);
+            await releaseProducts(invoiceObj, invoiceItemsIds);
             await releaseAkontoRows(invoiceObj);
         }
 
@@ -1556,12 +1559,17 @@ namespace Avalia.Urdal.API.Services
 
         // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
         // PACKING PROCESS method: ReversePackingList in OrderOverviewSerives.cs
-        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
+        public async Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds)
         {
             var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
             var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
+            {
+                records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+            }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
             
@@ -1614,9 +1622,13 @@ namespace Avalia.Urdal.API.Services
             return orderOverviews != null && orderOverviews.Count() > 0;
         }
 
-        private async Task releaseOverviewRecords(Invoice invoiceObj)
+        private async Task releaseOverviewRecords(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+            if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
+            {
+                records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+            }
             foreach (var item in records)
             {
                 item.Invoice_Id = null;
@@ -1696,9 +1708,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task releaseProducts(Invoice invoiceObj)
+        private async Task releaseProducts(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
             var orderProducts = await _orderProductRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceObj.Id);
+            if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
+            {
+                orderProducts = orderProducts.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+            }
             foreach (var item in orderProducts)
             {
                 item.Invoice_Id = null;
