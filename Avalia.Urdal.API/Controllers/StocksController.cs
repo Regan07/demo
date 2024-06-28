@@ -965,7 +965,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (productDefaultWarehouse != null)
                 {
-                    unitObj = productUnitMatrixes.FirstOrDefault(x => x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
+                    unitObj = productUnitMatrixes.FirstOrDefault(x => x.ProductId == productId && x.UnitId == productDefaultWarehouse.UnitId && x.IsSupplier == true);
                 }
 
                 if (unitObj == null)
