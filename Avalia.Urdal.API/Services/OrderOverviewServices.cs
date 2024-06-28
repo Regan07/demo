@@ -4232,7 +4232,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderMaterials != null && orderMaterials.Count > 0)
                 {
                     // new logic
-                    var pickedMaterials = orderMaterials.Where(x => x.Qty > 0 && x.Product_Id != null && x.Product_Id != 0).ToList();
+                    var pickedMaterials = orderMaterials.Where(x => x.Qty != null && x.Product_Id != null && x.Product_Id != 0).ToList();
                     if (pickedMaterials != null && pickedMaterials.Count > 0)
                     {
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();

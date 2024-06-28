@@ -28,12 +28,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock);
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
-        Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj);
+        Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj, List<int> invoiceItemsIds);
         Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0);
         Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
         Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
 
         Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId);
+        Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
     }
 }
