@@ -44,8 +44,9 @@ namespace Avalia.Urdal.DTO
         public bool? IsOvertime { get; set; }
         public string EmployeeName { get; set; }
         public string Employee_Number { get; set; }
-        public string Employee_DepartmentIds { get; set; }
+        public string Employee_DepartmentId { get; set; }
         public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get; set; }
         public string AbsenceTypeName { get; set; }
         public string State_Name { get; set; }
 
@@ -63,5 +64,8 @@ namespace Avalia.Urdal.DTO
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
         public string HourAdditions { get; set; }
+
+        public string Order_Department_Name { get; set; }
+        public string Order_Department_Number { get; set;}
     }
 }

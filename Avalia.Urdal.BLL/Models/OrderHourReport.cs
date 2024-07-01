@@ -51,6 +51,34 @@ namespace Avalia.Urdal.BLL.Models
         public decimal Amount { get; set; }
     }
 
+    public class HourReportsByEmployeeDepartment : HourReportsByEmployeeForTripletexExport
+    {
+        public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get;set; }
+
+        public string WorkTypeName { get; set; }
+
+        public string Order_Number { get; set; }
+        public string Order_Department_Name { get; set; }
+        public string Order_Department_Number { get; set; }
+    }
+
+    public class HourReportsByEmployeeDepartmentPivot : HourReportsByEmployeeForTripletexExport
+    {
+        public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get; set; }
+
+        public string WorkTypeName { get; set; }
+
+        public List<HourReportByEmployeeDepartmentPerPivot> OrderDepartmentPivots { get; set; }
+    }
+
+    public class HourReportByEmployeeDepartmentPerPivot
+    {
+        public string DepartmentName { get; set; }
+        public decimal Amount { get; set; }
+    }
+
     public class HourReportsByCustomer
     {
         public int CustomerId { get; set; }
