@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultLocationRepository;
         private readonly IStockServices _stockServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ILoggerManager _logger;
 
         public StocksController(IDBRepository<Stock> commonManipulations,
@@ -54,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Product> productsRepository,
             IDBRepository<ProductWarehouseLocation> productDefaultLocationRepository,
             IStockServices stockServices,
+            IOrderOverviewServices orderOverviewServices,
             ILoggerManager logger)
         {
             _commonManipulations = commonManipulations;
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _productsRepository = productsRepository;
             _productDefaultLocationRepository = productDefaultLocationRepository;
             _stockServices = stockServices;
+            _orderOverviewServices = orderOverviewServices;
             _logger = logger;
         }
 
@@ -1252,9 +1255,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_cost_for_product_by_fifo")]
         public async Task<ActionResult<decimal>> CalculateCostPriceForFIFO(CalculateFIFOPriceModel priceModel)
         {
-            return await _stockServices.CalculateFIFOPriceForProduct(priceModel);
+            return await _orderOverviewServices.CalculateFIFOPriceForProduct(priceModel);
         }
-
 
         private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<OrderOverview> orderMaterials)
         {
