@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -150,6 +151,9 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<BuildingHourPricing>();
             if (list != null)
             {
+                var recordIds = list.Select(x => x.BuildingId).ToList();
+                var existingRecordPricings = await _commonManipulations.GetMultiple(x => recordIds.Contains(x.BuildingId));
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].Id != 0)
@@ -159,8 +163,53 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else
                     {
-                        var obj = await _commonManipulations.Add(list[i]);
-                        result.Add(obj);
+
+                        if (list[i].WorkTypeId != null)
+                        {
+
+                            var existingObj = existingRecordPricings.FirstOrDefault(x => x.BuildingId == list[i].BuildingId
+                                                                                             && x.Type == list[i].Type
+                                                                                             && x.WorkTypeId == list[i].WorkTypeId);
+
+                            if (existingObj == null)
+                            {
+                                var obj = await _commonManipulations.Add(list[i]);
+                                result.Add(obj);
+                            }
+                            else
+                            {
+                                existingObj.SalePrice = list[i].SalePrice;
+                                var obj = await _commonManipulations.Update(existingObj);
+                                result.Add(obj);
+                            }
+
+
+                        }
+                        else if (list[i].ProductId != null)
+                        {
+                            var existingObj = existingRecordPricings.FirstOrDefault(x => x.BuildingId == list[i].BuildingId
+                                                                                             && x.Type == list[i].Type
+                                                                                             && x.ProductId == list[i].ProductId);
+
+                            if (existingObj == null)
+                            {
+                                var obj = await _commonManipulations.Add(list[i]);
+                                result.Add(obj);
+                            }
+                            else
+                            {
+                                existingObj.SalePrice = list[i].SalePrice;
+                                var obj = await _commonManipulations.Update(existingObj);
+                                result.Add(obj);
+                            }
+
+                        }
+                        else
+                        {
+                            //
+                            var obj = await _commonManipulations.Add(list[i]);
+                            result.Add(obj);
+                        }
                     }
                 }
             }
