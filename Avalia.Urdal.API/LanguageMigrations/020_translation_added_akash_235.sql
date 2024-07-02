@@ -2781,3 +2781,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'departmentName', N'Department Name', N'Department Name', N'Department Name', N'Department Name')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'perDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'perDepartment', N'Per Department', N'Per Department', N'Per Department', N'Per Department')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'departmentPivot')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'departmentPivot', N'Department pivot', N'Department pivot', N'Department pivot', N'Department pivot')
+END;

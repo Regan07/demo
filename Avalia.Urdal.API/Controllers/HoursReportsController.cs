@@ -503,6 +503,9 @@ namespace Avalia.Urdal.API.Controllers
                     if (userObj != null)
                     {
                         HourReportsByEmployeeDepartmentPivot resultPerEmployeeDepartment = new HourReportsByEmployeeDepartmentPivot();
+                        resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                        resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
                         resultPerEmployeeDepartment.EmployeeId = userObj.Id;
                         resultPerEmployeeDepartment.EmployeeName = userObj.Name;
                         resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
@@ -547,6 +550,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (userObj != null)
                     {
                         HourReportsByEmployeeDepartmentPivot resultPerEmployeeDepartment = new HourReportsByEmployeeDepartmentPivot();
+
+                        resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                        resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
                         resultPerEmployeeDepartment.EmployeeId = userObj.Id;
                         resultPerEmployeeDepartment.EmployeeName = userObj.Name;
                         resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
