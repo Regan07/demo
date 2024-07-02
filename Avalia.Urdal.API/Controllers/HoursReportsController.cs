@@ -403,6 +403,9 @@ namespace Avalia.Urdal.API.Controllers
                         var firstRecord = groupedByEmployee.FirstOrDefault();
                         if (firstRecord != null)
                         {
+                            resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                            resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
                             resultPerEmployeeDepartment.WorkTypeName = firstRecord.WorkTypeName;
                             resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.WorkType_Ext_Salary_Code;
 
@@ -437,6 +440,9 @@ namespace Avalia.Urdal.API.Controllers
                         var firstRecord = groupedByEmployee.FirstOrDefault();
                         if (firstRecord != null)
                         {
+                            resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                            resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
                             resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName;
 
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
