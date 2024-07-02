@@ -20,6 +20,7 @@ using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Microsoft.AspNetCore.Http.Metadata;
 using Avalia.Urdal.DAL.ViewModels;
 using System.Xml.Linq;
+using System.Collections;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2904,17 +2905,55 @@ namespace Avalia.Urdal.API.Services
                     }
                        
                     decimal saleOrderReservedQty = 0;
+                    List<int> directReservedRefs = new List<int>();
                     if(allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
                     {
-                        saleOrderReservedQty = allOrderOverviewRecords.Sum(x => x.Qty ?? 0);
+                        // take all the direct reserved references!
+                        directReservedRefs = allOrderOverviewRecords.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef != 0).Select(x => x.SupplierOrderItemIdRef ?? 0).ToList();
                     }
 
-                    if (allStockTransactions != null && allStockTransactions.Count() > 0)
-                    {
-                        foreach (var stocks in allStockTransactions)
-                        {
-                            var remainingQtyOnStock = stocks.ReceivedQty + (stocks.AdjustedQty ?? 0);
+                    List<WarehouseReceivedOrderWrapper> stockWrapper = new List<WarehouseReceivedOrderWrapper>();
+                    List<int> directReservedIds = new List<int>();
 
+                    // Remove the stock which has direct connection of reservation of qty.
+                    foreach (var stock in allStockTransactions)
+                    {
+                        decimal onStock = (stock.ReceivedQty + stock.AdjustedQty) ?? 0;
+                        if (directReservedRefs != null && directReservedRefs.Contains(stock.OrderItemId))
+                        {
+                            var realReserved = allOrderOverviewRecords.FirstOrDefault(x => x.SupplierOrderItemIdRef == stock.OrderItemId);
+                            if (realReserved != null && realReserved.Qty != null && realReserved.Qty != 0)
+                            {
+                                onStock -= realReserved.Qty ?? 0; // This is added since, we can receive more than selling qty!
+
+                                directReservedIds.Add(realReserved.Id);
+                            }
+                        }
+                        stockWrapper.Add(new WarehouseReceivedOrderWrapper() { ProductId = stock.ProductId, OrderItemId = stock.OrderItemId, WarehouseId = stock.WarehouseId, LocationId = stock.LocationId, BatchNumber = stock.BatchNumber, OnStock = onStock, DiscountedNOK = stock.DiscountedNOK ?? 0 });
+                    }
+
+                    if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
+                    {
+                        // Take indirect reserved qties!
+                        saleOrderReservedQty += allOrderOverviewRecords.Where(x => !directReservedIds.Contains(x.Id)).Sum(x => x.Qty ?? 0);
+                    }
+
+                    if (priceModel.SupplierOrderItemId > 0)
+                    {
+                        // Allocate the direct reserved qty!
+                        stockWrapper = stockWrapper.Where(x => x.OrderItemId == priceModel.SupplierOrderItemId).ToList();
+                        // since this block is directly reserved so making reserved to be 0!
+                        saleOrderReservedQty = 0;
+                    }
+
+                    stockWrapper = stockWrapper.Where(x => x.OnStock > 0).ToList();
+
+                    if (stockWrapper != null && stockWrapper.Count() > 0)
+                    {
+                        foreach (var stocks in stockWrapper)
+                        {
+                            var remainingQtyOnStock = stocks.OnStock;
+                            
                             //check if the qty is not reserved
                             if(remainingQtyOnStock <= saleOrderReservedQty)
                             {
@@ -2926,11 +2965,12 @@ namespace Avalia.Urdal.API.Services
                                 remainingQtyOnStock = remainingQtyOnStock - saleOrderReservedQty;
                                 saleOrderReservedQty = -1;//set it to -1 so it can proceed in the next condition
                             }
+
                             if(saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
                             {
                                 var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
                                 priceForQty -= qtyToBeSubtracted;
-                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK;
 
                                 //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
                                 saleOrderReservedQty = 0;
