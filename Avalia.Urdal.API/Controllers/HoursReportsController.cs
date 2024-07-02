@@ -858,6 +858,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 file = await GenerateReportPerCustomer(filter, reportLogoUrl, translations, lang);
             }
+            else if (filter.Type == 7)//per department
+            {
+                file = await GenerateReportPerDepartment(filter, reportLogoUrl, translations, lang);
+            }
             return file;
 
         }
@@ -910,6 +914,25 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
                 }
+            }
+            return reportFile;
+        }
+
+        private async Task<string> GenerateReportPerDepartment(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
+        {
+            GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ExportForDepartmentPivot)
+            {
+                var records = await GetStandardReportResultPerEmployeeDepartmentPivot(filter);
+                var activeDepartments = await _departmentRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+                reportFile = await generator.GenerateForPerDepartmentPivot(records, fileName, reportLogoUrl, activeDepartments);
+            }
+            else
+            {
+                var records = await GetStandardReportResultPerEmployeeDepartment(filter);
+                reportFile = await generator.GenerateForPerDepartment(records, fileName, reportLogoUrl);
             }
             return reportFile;
         }
