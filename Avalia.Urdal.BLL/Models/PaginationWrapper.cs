@@ -253,6 +253,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalExVatTo { get; set; }
+        public int? Completion_Type { get; set; }
+        public string MailStatus { get; set; }
     }
 
 
