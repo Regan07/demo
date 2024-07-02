@@ -601,7 +601,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(
             int order_id,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
-            [FromBody] List<OrderOverview> items)
+            [FromBody] List<OrderOverview> items,
+            bool fromPWA = false)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
@@ -615,8 +616,11 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var orderviewItem in items)
                 {
                     var item = CommonHelper.Clone(orderviewItem);
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
+                    if (!fromPWA)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
 
                     item.Order_Id = order_id;
 

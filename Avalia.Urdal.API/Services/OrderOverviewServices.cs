@@ -233,15 +233,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
-                // Get currency exchange rate & apply the calculation!
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                decimal exchangeRate = 1;
-                if (currencyExchangeRateObj != null)
-                {
-                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
-                }
+                decimal exchangeRate = await getExchangeRate(orderObj);
 
                 var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
@@ -364,6 +356,20 @@ namespace Avalia.Urdal.API.Services
             await MakeSureTheProductExistsInStock(results);
 
             return results;
+        }
+
+        private async Task<decimal> getExchangeRate(Order orderObj)
+        {
+            // Get currency exchange rate & apply the calculation!
+            var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            decimal exchangeRate = 1;
+            if (currencyExchangeRateObj != null)
+            {
+                exchangeRate = currencyExchangeRateObj.ExchangeRate;
+            }
+            return exchangeRate;
         }
 
         public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
@@ -3793,6 +3799,120 @@ namespace Avalia.Urdal.API.Services
             }
             return true;
         }
+
+        #region OrderPackageContentCalculation
+        public async Task PriceCalculationForPackageMaterial(Order orderObj, OrderOverview orderOverview)
+        {
+            // when child is directly edited!
+            if (orderOverview != null) // check if it is open_struct!
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                var orderOverviews = orderOverviewsList.ToList();
+
+                int? packageId = orderOverview.PackageId != null && orderOverview.PackageId != 0 ? orderOverview.PackageId : 0;
+                int? mainPackageId = orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0 ? orderOverview.MainPackageId : 0;
+
+                int contentId = packageId != 0 ? packageId ?? 0: mainPackageId ?? 0;
+                if (contentId > 0)
+                {
+                    var parentModel = orderOverviews.Find(x => x.Id == contentId);
+                    if (parentModel != null)
+                    {
+                        var exchangeRate = await getExchangeRate(orderObj);
+                        var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
+
+                        orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
+
+                        if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                        {
+                            var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
+                            if (parentPackage != null)
+                            {
+                                parentPackage = await _orderOverviewRepository.Update(parentPackage);
+                            }
+                        }
+
+                        if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
+                        {
+                            await PriceCalculationForPackageMaterial(orderObj, parentModel);
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task UpdateQtyOnChildrenWhenParentQtyChangedOnPackage(Order orderObj, OrderOverview orderOverview)
+        {
+            if (orderOverview != null)
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                var exchangeRate = await getExchangeRate(orderObj);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
+
+                decimal parentQty = orderOverview.Qty ?? 0;
+
+                List<OrderOverview> directChildrenList = new List<OrderOverview>();
+
+                // Update the qty on the content!
+                var directContents = orderOverviewsList.Where(x => x.PackageId ==  orderOverview.Id).ToList();
+                if (directContents != null && directContents.Count > 0)
+                {
+                    foreach (var item in directContents)
+                    {
+                        var orderItem = item;
+                        var updatedQty = item.OriginalQty * parentQty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
+
+                        await _orderOverviewRepository.Update(orderItem);
+                    }
+                }
+
+                await CalculateForNestedPackages(orderObj, orderOverview, exchangeRate);
+
+                // calculate total for parent!
+                var parentMaterial = orderOverview;
+                if (orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0)
+                {
+                    var nestedParent = orderOverviewsList.FirstOrDefault(x => x.Id ==  orderOverview.MainPackageId);
+                    if (nestedParent != null)
+                    {
+                        parentMaterial = nestedParent;
+                    }
+                }
+                await PriceCalculationForPackageMaterial(orderObj, parentMaterial);
+            }
+        }
+
+        private async Task CalculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
+        {
+            var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+            var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
+            if (mainParents != null && mainParents.Count() > 0)
+            {
+                var parentMaterial = orderOverviewsList.FirstOrDefault(x => x.Id == orderOverview.Id);
+                if (parentMaterial != null)
+                {
+                    foreach (var item in mainParents)
+                    {
+                        var orderItem = item;
+                        var updatedQty = item.OriginalQty * parentMaterial.Qty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
+
+                        await _orderOverviewRepository.Update(orderItem);
+
+                        await UpdateQtyOnChildrenWhenParentQtyChangedOnPackage(orderObj, item);
+                    }
+                }
+            }
+        }
+        #endregion
 
         #region Warehouse
 
