@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
 
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
-                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Number;
+                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
 
                             resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
                         }
@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
 
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
-                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Number;
+                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
 
                             resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
                         }
