@@ -74,7 +74,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderNumber { get; set; }
         public string SaleOrderName { get; set; }
-        
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? AvailableByWarehouse { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierOrderCurrencyExchangeRate { get; set; }

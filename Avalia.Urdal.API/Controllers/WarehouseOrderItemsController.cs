@@ -66,6 +66,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_stock_by_warehouse/{productId}/{warehouseId}")]
+        public async Task<ActionResult<decimal>> GetStockByWarehouse(
+            [FromServices] IWarehouseServices warehouseServices,
+            int productId, int warehouseId)//Order Id
+        {
+            return await warehouseServices.GetStockByWarehouseAndProduct(productId, warehouseId);
+        }
+
+        [HttpGet]
         [Route("get_by_order_for_report/{id}")]
         public async Task<ActionResult<List<WarehouseOrderItemViewModel>>> GetByOrderForReport(
             [FromServices] IWarehouseServices warehouseServices,
