@@ -413,6 +413,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
 
                             resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
+                            resultPerEmployeeDepartment.Order_Id = firstRecord.Order_Id;
 
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
                             resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
@@ -449,6 +450,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
 
                             resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
+                            resultPerEmployeeDepartment.Order_Id = firstRecord.Order_Id;
 
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
                             resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;

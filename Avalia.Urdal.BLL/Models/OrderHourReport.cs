@@ -58,6 +58,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string WorkTypeName { get; set; }
 
+        public int? Order_Id { get; set; }
         public string Order_Number { get; set; }
         public string Order_Department_Name { get; set; }
         public string Order_Department_Number { get; set; }
