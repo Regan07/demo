@@ -27,5 +27,7 @@ namespace Avalia.Urdal.DTO
         public bool SaveReport { get; set; }
 
         public bool ExportForDepartmentPivot { get; set; }
+
+        public bool IsForOrderOverviewReport { get; set; }
     }
 }

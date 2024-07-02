@@ -126,6 +126,121 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
+        public async Task<string> GenerateForOrderOverview(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+
+                // _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "comments", "updatedbyinitial", "invoicesetbyinitial" };
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+                //Headers
+                int excelColumnIndex = 0;
+                foreach (var item in records)
+                {
+                    //project row
+                    row++;
+                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    projectCell.Merge = true;
+                    projectCell.Value = (havingProjectModule ? "Ordre" : "Prosjekt") + $": {item.OrderNumber} {item.OrderName}";
+                    Color colFromHex = ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    projectCell.Style.Font.Color.SetColor(textColFromHex);
+
+                    var employeename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
+
+                    var amount_transText = TranslationHelper.GetTextByTranslationKey("message.order.hours", lang, translations);
+                    row++;
+                    excelColumnIndex = 0;
+
+                    worksheet.Cells[$"A{row}"].Value = "Dato";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                    worksheet.Cells[$"B{row}"].Value = "Uke";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+
+                    worksheet.Cells[$"C{row}"].Value = employeename_transText;
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+
+                    worksheet.Cells[$"D{row}"].Value = amount_transText;
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    //Hours
+                    var hoursList = item.Hours.Where(x => x.Start_Date != null).OrderBy(x => x.Start_Date).ThenBy(x => x.EmployeeName);
+                    var groupedByWeekList = hoursList.GroupBy(x => new { x.Start_Date.Value.Year, x.StartDateWeekNr }).ToList();
+
+                    foreach (var groupedByWeek in groupedByWeekList)
+                    {
+                        foreach (var hour in groupedByWeek)
+                        {
+                            row++;
+                            worksheet.Cells[$"A{row}"].Value = hour.Start_Date.Value.ToString("dd.MM.yyyy");
+                            worksheet.Cells[$"A{row}"].AutoFitColumns();
+
+                            worksheet.Cells[$"B{row}"].Value = hour.StartDateWeekNr;
+                            worksheet.Cells[$"B{row}"].AutoFitColumns();
+
+                            worksheet.Cells[$"C{row}"].Value = hour.EmployeeName;
+                            worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                            worksheet.Cells[$"D{row}"].Value = hour.Amount;
+                            worksheet.Cells[$"D{row}"].AutoFitColumns();
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                        row++;
+                    }
+
+                    // SUM
+                    row++;
+                    var sumCell = worksheet.Cells[$"A{row}:C{row}"];
+                    sumCell.Merge = true;
+                    sumCell.Value = $"{item.OrderNumber} {item.OrderName} total:";
+                    sumCell.Style.Font.Bold = true;
+
+                    worksheet.Cells[$"D{row}"].Value = hoursList.Sum(x => x.Amount);
+                    worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
         public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
