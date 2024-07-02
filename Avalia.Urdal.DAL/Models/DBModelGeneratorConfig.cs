@@ -4888,6 +4888,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MailStatus { get; set; }
         public virtual int? OpenInvoiceLinkId { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>

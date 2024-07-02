@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivityRepository;
         private readonly ILoggerManager _logger;
 
         public SyncForIntegrations(
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<ProductGroup> productGroupRepository,
             IDBRepository<Department> departmentRepository,
+            IDBRepository<InvoiceActivity> invoiceActivityRepository,
             ILoggerManager logger)
         {
 
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _productGroupRepository = productGroupRepository;
             _departmentRepository = departmentRepository;
+            _invoiceActivityRepository = invoiceActivityRepository;
             _logger = logger;
         }
 
@@ -2227,46 +2230,55 @@ namespace Avalia.Urdal.API.Services
                 {
                     invoice.ErrorMessage = errorMessage;
                     await _invoicesRepository.Update(invoice);
+
+                    //add it to history as well
+                    InvoiceActivity invoiceActivity = new InvoiceActivity();
+                    invoiceActivity.Invoice_Id = invoice.Id;
+                    invoiceActivity.Type = Constants.INVOICE_ERROR;
+                    invoiceActivity.Subject = "Error";
+                    invoiceActivity.Date_On = DateTime.Now;
+                    invoiceActivity.ErrorMessage = errorMessage;
+                    await _invoiceActivityRepository.Add(invoiceActivity);
                 }
                 throw;
             }
         }
 
-        public async Task<bool> NotSyncedInvoiceExists()
+        public async Task<DTO_InvoiceSimpliedModelWithErrorMessage> NotSyncedInvoiceExists()
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.FIKEN))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
@@ -2276,31 +2288,31 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
-            return false;
+            return null;
         }
 
 

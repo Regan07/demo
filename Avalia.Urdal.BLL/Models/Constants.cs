@@ -122,6 +122,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
         public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
         public const int INVOICE_COMPLETION_TYPE_COMPLETED = 8;
+        public const int INVOICE_ERROR = 9;
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
