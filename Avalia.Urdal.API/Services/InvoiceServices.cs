@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Services
 
             //check if any invoice exists without in sync with integrations
             var invoicesWithoutSyncAvailable = await _syncForIntegrations.NotSyncedInvoiceExists();
-            if (invoicesWithoutSyncAvailable)
+            if (invoicesWithoutSyncAvailable != null)
             {
                 throw new Exception("Action not allowed! Invoices found that are not in sync with integrated ERP.");
             }
