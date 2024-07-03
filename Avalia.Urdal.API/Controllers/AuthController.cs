@@ -1058,6 +1058,7 @@ namespace Avalia.Urdal.API.Controllers
                 string dbName = string.Empty;//default for now
                 string connectionStringId = string.Empty;
                 string domain = string.Empty;
+                string subDomain = string.Empty;
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -1139,6 +1140,7 @@ namespace Avalia.Urdal.API.Controllers
                     dbName = tenant.DBName;
                     connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
+                    subDomain = tenant.CustomerSubDomain;
 
                     //IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     //var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
@@ -1312,6 +1314,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
                     domain,
+                    subDomain,
                     availableTenants,
                     availableTenantsV2,
                     user.Name,
