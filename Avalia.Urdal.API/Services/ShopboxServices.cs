@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
 
         public ShopboxServices(IDBRepository<ShopboxConfiguration> shopboxConfigManipulations,
@@ -35,6 +37,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Stock> stockManipulations,
             IConfiguration configuration,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<CustomerAddress> customerAddressRepository)
@@ -44,6 +47,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _smtpMailboxServices = smtpMailboxServices;
+            _connectionStringProvider = connectionStringProvider;
             _productCategoryManipulations = productCategoryManipulations;
             _shopboxConfigManipulations = shopboxConfigManipulations;
             _productsRepository = productsRepository;
@@ -52,19 +56,21 @@ namespace Avalia.Urdal.API.Services
 
         public ShopboxServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             ISmtpConfiguration smtpConfiguration,
-            string dbName)
+            Tenant tenant)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
-            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
-            _productUnitManipulations = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            _stockManipulations = new DBRepository<Stock>(_configuration, _backgroundActionsManager, dbName);
-            _productCategoryManipulations = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, dbName);
-            _shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, _backgroundActionsManager, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, dbName);
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productUnitManipulations = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _stockManipulations = new DBRepository<Stock>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productCategoryManipulations = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<List<ShopboxProduct>> GetProducts()

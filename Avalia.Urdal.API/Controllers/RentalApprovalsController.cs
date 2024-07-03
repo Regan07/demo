@@ -1,10 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,26 +21,44 @@ namespace Avalia.Urdal.API.Controllers
     public class RentalApprovalsController : ControllerBase
     {
         private readonly IDBRepository<OrderRentalApproval> _dBRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderEquipmentRentalRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _attachmentRepository;
         public RentalApprovalsController(IDBRepository<OrderRentalApproval> dBRepository,
             IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<RentalApprovalAttachment_File> attachmentRepository)
         {
             _dBRepository = dBRepository;
             _attachmentRepository = attachmentRepository;
             _orderEquipmentRentalRepository = orderEquipmentRentalRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _systemConfigRepository = systemConfigRepository;
+            _productRepository = productRepository;
         }
 
         [HttpPost]
         [Route("set_as_approved")]
-        public async Task<ActionResult<bool>> SetAsApproved([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> SetAsApproved(
+            [FromServices] IAuthServices authServices,
+            [FromBody] List<int> ids)
         {
             if (ids == null) return false;
             var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+
+            var userId = authServices.GetUserId();
+            var currentTime = DateTime.Now;
+            
             foreach (var rentalApproval in allOrderRentalApprovals)
             {
                 rentalApproval.IsApproved = true;
+                rentalApproval.ApprovedBy = userId;
+                rentalApproval.ApprovedOn = currentTime;
+
                 await _dBRepository.Update(rentalApproval);
             }
             return true;
@@ -46,18 +67,61 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("set_as_approved_by_order")]
         public async Task<ActionResult<bool>> SetAsApprovedByOrder(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             [FromBody] List<int> order_ids)
         {
             if (order_ids == null) return false;
+
+            var rentalOrderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => order_ids.Contains(x.Order_Id));
+            if (rentalOrderOverviews == null) rentalOrderOverviews = new List<DTO_OrderOverviewSimplifiedModelForStockListPage>();
+
+            var productIds = rentalOrderOverviews.Select(x => x.Product_Id);
+            if (productIds == null) productIds = new List<int?>();
+
+
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => productIds.Contains(x.Id));
+
             var rentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => order_ids.Contains(x.OrderId));
             if(rentalEquipments != null && rentalEquipments.Any())
             {
+                var userId = authServices.GetUserId();
+                var currentTime = DateTime.Now;
+
                 var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
                 var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
                 foreach (var rentalApproval in allOrderRentalApprovals)
                 {
+                    // check for the materials which has to be set with batch before approving for invoicing!
+                    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                    {
+                        var rentalEquipment = rentalEquipments.FirstOrDefault(x => x.Id == rentalApproval.OrderRentalEquipmentId);
+
+                        if (rentalEquipment != null)
+                        {
+                            var orderMaterials = rentalOrderOverviews.Where(x => x.Order_Id == rentalEquipment.OrderId);
+                            foreach (var orderMaterial in orderMaterials)
+                            {
+                                var productModel = allProducts.FirstOrDefault(x => x.Id == orderMaterial.Product_Id);
+
+                                if (orderMaterial.WarehouseId == null || orderMaterial.LocationId  == null || orderMaterial.WarehouseId == 0 || orderMaterial.LocationId == 0)
+                                {
+                                    throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of Warehouse/Location on OrderOverview!");
+                                }
+
+                                if (productModel?.BatchRequired == true && string.IsNullOrEmpty(orderMaterial.BatchNumber))
+                                {
+                                    throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of batches on OrderOverview!");
+                                }
+                            }
+                        }
+                    }
+
                     rentalApproval.IsApproved = true;
+                    rentalApproval.ApprovedBy = userId;
+                    rentalApproval.ApprovedOn = currentTime;
+
                     await _dBRepository.Update(rentalApproval);
                 }
             }

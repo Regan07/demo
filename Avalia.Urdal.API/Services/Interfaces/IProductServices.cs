@@ -13,8 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportProductSuppliersAsXlsx(int id);
         Task<string> ExportProductWarehouseLocations(ProductDefaultWarehouseLocationExport_FilterModel model);
         Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate);
-        void ImportProducts(string filePath);
-        void ImportProductSuppliers(string filePath);
+        Task ImportProducts(string filePath);
+        Task ImportProductSuppliers(string filePath);
         Task<string> ExportForCustomer(int customerId);
         Task ImportDefaultWarehouseLocations(string filePath);
         Task ImportSuppliersPrices(string filePath, int supplierId);

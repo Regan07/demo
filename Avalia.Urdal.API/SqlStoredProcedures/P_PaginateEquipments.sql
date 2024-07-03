@@ -80,6 +80,8 @@ BEGIN
 		Equipment.Info,
 		Equipment.IsActive,
 		Equipment.IsServiceAgreement,
+		Equipment.AirVolume_Supply,
+		Equipment.AirVolume_Deduction,
 		Refrigerant.Name as Refrigerant_Name,
 		Equipment.Customer_Id,
 		Equipment.Building_Id,
@@ -145,7 +147,9 @@ BEGIN
     LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
     LEFT JOIN Building ON Equipment.Building_Id = Building.Id
     LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
-    LEFT JOIN Refrigerant ON Equipment.Refrigerant_Id = Refrigerant.Id
+    LEFT JOIN Refrigerant ON Refrigerant.Id = (
+		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
+			EquipmentRefrigerantDetail.EquipmentId = Equipment.Id)
     LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
     LEFT JOIN EquipmentOwnStatusList ON EquipmentOwnStatusList.Id = Equipment.Status_Id
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
@@ -240,6 +244,8 @@ BEGIN
         AvailableForRental,
         Pnr,
         AnsweredMessage,
+        AirVolume_Supply,
+		AirVolume_Deduction,
 		RentalPercentage,
         RentedOut,
 		RentedOrderId,
@@ -322,6 +328,8 @@ BEGIN
                 Building_Zip,
                 Building_Id,
                 Type_Id,
+                AirVolume_Supply,
+		        AirVolume_Deduction,
                 IsChecklistCreated,
                 RentedOut,
 				RentedOrderId,

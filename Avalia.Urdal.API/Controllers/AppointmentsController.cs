@@ -45,7 +45,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOutlookServices _outlookServices;
         private readonly ICalendarServices _calendarServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IAuthServices _authServices;
         private readonly IAppointmentBackgroundServices _appointmentReminderServices;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
                                        ICalendarServices calendarServices,
                                        ISmtpMailboxServices smtpMailboxServices,
                                        IConfiguration configuration,
+                                       IConnectionStringProvider connectionStringProvider,
                                        IDBBackgroundActionsManager backgroundActionsManager,
                                        IAuthServices authServices,
                                        IAppointmentBackgroundServices appointmentReminderServices,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
             _adminRepository = adminRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _appointmentReminderServices = appointmentReminderServices;
@@ -150,6 +154,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.Status = occurenceObj.Status ?? 0;
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
+                        appointmentModel.EndDate = occurenceObj.StartDate;
                         appointmentModel.OccuranceId = occurenceObj.Id;
                         appointmentModel.MeetingLocation = occurenceObj.MeetingLocation;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
@@ -177,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<Appointment> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -220,11 +225,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _backgroundActionsManager,  _smtpConfiguration, _loggerManager);
+                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _connectionStringProvider, _backgroundActionsManager,  _smtpConfiguration, _loggerManager);
                     var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
                     if (noticationView != null)
                     {
-                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, _authServices.GetDbName());
+                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
                         newObj.HangfireJobId = jobId;
                         newObj = await _commonManipulations.Update(newObj);
                     }
@@ -267,13 +272,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
 
                         var noticationView = await _calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
 
                         if (noticationView != null)
                         {
-                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, dbName);
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
 
                             updateDataModel.HangfireJobId = jobId;
                         }
@@ -428,6 +433,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
+            if(occuranceView != null)
+            {
+                if(occuranceView.AppointmentOccurrence != null && occuranceView.AppointmentOccurrence.StartDate != null && occuranceView.AppointmentOccurrence.EndDate != null)
+                {
+                    occuranceView.AppointmentOccurrence.EndDate = CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(occuranceView.AppointmentOccurrence.StartDate.Value, "yyyy-MM-dd")}T{occuranceView.AppointmentOccurrence.EndDate.Value.ToString("HH:mm")}:00");
+                }
+                if(occuranceView.Appointment != null)
+                {
+                    occuranceView.Appointment.EndDate = CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(occuranceView.AppointmentOccurrence.StartDate.Value, "yyyy-MM-dd")}T{occuranceView.Appointment.EndDate.Value.ToString("HH:mm")}:00");
+                }
+            }
 
             Appointment appointment = occuranceView.Appointment;
             AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
@@ -436,6 +452,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (type == Constants.THIS_EVENT_ONLY)
             {
+                occuranceView.AppointmentOccurrence.EndDate = occuranceView.AppointmentOccurrence.EndDate;
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)

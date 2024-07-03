@@ -32,6 +32,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Linq;
 
@@ -197,6 +198,9 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
+            services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
+
+            services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
             services.AddScoped<WebVersionCheckingFilter>();
 
@@ -208,6 +212,12 @@ namespace Avalia.Urdal.API
             services.RegisterAppServices();
 
             services.AddHealthChecks();
+
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
 
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 

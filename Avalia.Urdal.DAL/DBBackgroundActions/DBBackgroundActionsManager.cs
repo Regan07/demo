@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
@@ -17,18 +18,21 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
     {
         private readonly IRedisConnectionManager _redisConnectionManager;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
 
         public DBBackgroundActionsManager(
             IRedisConnectionManager redisConnectionManager,
-            IConfiguration configuration) 
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider) 
         {
             _redisConnectionManager = redisConnectionManager;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
         }
 
-        public async Task ProcessAction<T>(string dbName, T obj)
+        public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj)
         {
-            IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration);
+            IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order)://Order table
@@ -44,7 +48,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var keyExists = await cache.KeyExistsAsync(keyName);
                                 if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
                             }
@@ -55,7 +59,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var keyExists = await cache.KeyExistsAsync(keyName);
                                 if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
                             }
@@ -75,7 +79,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var keyExists = await cache.KeyExistsAsync(keyName);
                                 if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
                             }
@@ -86,7 +90,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var keyExists = await cache.KeyExistsAsync(keyName);
                                 if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
                             }
@@ -118,7 +122,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var keyExists = await cache.KeyExistsAsync(keyName);
                                 if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnInspectionUpdate(dbName, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnInspectionUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
                             }

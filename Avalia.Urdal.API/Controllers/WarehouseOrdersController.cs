@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -413,6 +413,16 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("generate_picking_report")]
+        public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
+            [FromServices] IWarehouseServices warehouseServices,
+            [FromBody] StockPickFilter filter)
+        {
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
+        }
+        
 
         [HttpPost]
         [Route("get_receivable_items_location/{supplier_order_id}")]
@@ -732,8 +742,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var item in orderItems)
                         {
-                            item.SupplierId = 0;
+                            item.SupplierOrderId = 0;
                             item.SupplierOrderItemId = 0;
+                            item.SupplierOrderItemIdRef = 0;
+                            item.IsSupplierOrderCreatedByBackOrder = false;
                             await _orderMaterialsManipulations.Update(item);
                         }
                     }
@@ -1018,10 +1030,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("create_supplier_order_from_sale_order/{sale_order_id}")]
-        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] MultipleIntIds data, int sale_order_id)
+        [Route("create_bulk_back_orders")]
+        public async Task<bool> CreateBackOrdersForSaleOrder([FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id, data.ids);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, true);
+        }
+
+        [HttpPost]
+        [Route("create_supplier_order_from_sale_order")]
+        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] List<OverviewBackOrder> data)
+        {
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false);
         }
 
         [HttpGet("get_respective_view/{value}")]

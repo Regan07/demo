@@ -1,0 +1,1 @@
+﻿Update Tenant Set ConnectionString = 'server1'

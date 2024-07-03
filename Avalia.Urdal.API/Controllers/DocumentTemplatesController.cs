@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<DocumentTemplate> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -201,9 +201,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_module_field_values")]
         public async Task<Dictionary<string, object>> GetModuleFieldValues(
             [FromServices] IModuleFolderServices moduleFolderServices,
-            int module, int record_id)
+            int module, int record_id, int parentModuleId, int parentRecordId)
         {
-            var result = await moduleFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
+            var result = await moduleFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>(), parentModuleId, parentRecordId);
             return result;
         }
 

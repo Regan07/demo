@@ -25,6 +25,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProductCostPriceNOK { get; set; }
+
         public bool BatchRequired { get; set; }
         public string CurrencyName { get; set; }
         public int? SupplierCurrencyId { get; set; }
@@ -41,6 +44,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? OrderQty { get; set; }
         public decimal? MinQty { get; set; }
 
-       // public List<UnitMatrix> UnitMatrixes { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
+        // public List<UnitMatrix> UnitMatrixes { get; set; }
     }
 }

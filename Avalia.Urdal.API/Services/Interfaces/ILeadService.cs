@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> IsCustomerNameExists(int id, string name);
         Task<string> ExportLeads(List<LeadPaginationModel> leads);
         Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew);
-        Task<bool> AddHistoryAsync(Lead newObj, Lead obj);
+        Task<bool> AddHistoryAsync(Lead newObj, Lead obj, string action = "");
         Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names);
         Task CreateMainAddress(Lead leadObj);
 

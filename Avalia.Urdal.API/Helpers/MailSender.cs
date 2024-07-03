@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in To)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.To.Add(new MailAddress(item));
                         }
                     }
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in Cc)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.CC.Add(new MailAddress(item));
                         }
                     }
@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in Bcc)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.Bcc.Add(new MailAddress(item));
                         }
                     }
@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Helpers
                 newMail.to = new List<string>();
                 foreach (var item in To)
                 {
-                    if (!string.IsNullOrEmpty(item))
+                    if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                         newMail.to.Add(item);
                 }
             }
@@ -134,7 +134,7 @@ namespace Avalia.Urdal.API.Helpers
                 newMail.cc = new List<string>();
                 foreach (var item in Cc)
                 {
-                    if (!string.IsNullOrEmpty(item))
+                    if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                         newMail.cc.Add(item);
                 }
             }
@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Helpers
                 newMail.bcc = new List<string>();
                 foreach (var item in Bcc)
                 {
-                    if (!string.IsNullOrEmpty(item))
+                    if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                         newMail.bcc.Add(item);
                 }
             }
@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in To)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.To.Add(new MailAddress(item));
                         }
                     }
@@ -250,7 +250,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in Cc)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.CC.Add(new MailAddress(item));
                         }
                     }
@@ -259,7 +259,7 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         foreach (var item in Bcc)
                         {
-                            if (!string.IsNullOrEmpty(item))
+                            if (!string.IsNullOrEmpty(item) && item.ToLower() != "null")
                                 message.Bcc.Add(new MailAddress(item));
                         }
                     }

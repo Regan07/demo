@@ -22,6 +22,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderSimplifiedModelWithName : DTO_OrderSimplifiedModel
     {
         public virtual string Name { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
     }
 
     public class DTO_OrderSimplifiedModelWithProjectId : DTO_OrderSimplifiedModelWithName

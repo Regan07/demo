@@ -17,16 +17,17 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
     public class EquipmentDBActionsServices : IEquipmentDBActionsServices
     {
         private readonly IConfiguration _configuration;
-        public EquipmentDBActionsServices(IConfiguration configuration)
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public EquipmentDBActionsServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
-
+            _connectionStringProvider = connectionStringProvider;
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentNextServiceDate_OnOrderUpdate(string dbName, int orderId)
+        public async Task UpdateEquipmentNextServiceDate_OnOrderUpdate(string dbName, string connectionStringId, int orderId)
         {
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
             using (var _con = new SqlConnection(connString))
@@ -39,9 +40,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentLastVisitDate_OnOrderUpdate(string dbName, int orderId)
+        public async Task UpdateEquipmentLastVisitDate_OnOrderUpdate(string dbName, string connectionStringId, int orderId)
         {
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
             using (var _con = new SqlConnection(connString))
@@ -54,9 +55,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId)
+        public async Task UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(string dbName, string connectionStringId, int equipmentId)
         {
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
             using (var _con = new SqlConnection(connString))
@@ -69,9 +70,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(string dbName, int equipmentId)
+        public async Task UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(string dbName, string connectionStringId, int equipmentId)
         {
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
             using (var _con = new SqlConnection(connString))
@@ -84,9 +85,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentLastVisitDate_OnInspectionUpdate(string dbName, int equipmentId)
+        public async Task UpdateEquipmentLastVisitDate_OnInspectionUpdate(string dbName, string connectionStringId, int equipmentId)
         {
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
             using (var _con = new SqlConnection(connString))

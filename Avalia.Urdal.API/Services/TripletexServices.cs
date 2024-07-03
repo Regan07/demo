@@ -24,7 +24,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-
 namespace Avalia.Urdal.API.Services
 {
 
@@ -34,6 +33,7 @@ namespace Avalia.Urdal.API.Services
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
         private readonly IDBRepository<DAL.Models.TripletexLedgerAccount> _tripletexLedgerAccountsRepository;
         private readonly IDBRepository<DAL.Models.TripletexVatType> _tripletexVatTypeRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Services
 
         public TripletexServices(
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -95,10 +97,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> saleAccountsRepository,
             IDBRepository<DAL.Models.TripletexLedgerAccount> tripletexLedgerAccountsRepository,
             IDBRepository<DAL.Models.TripletexVatType> tripletexVatTypeRepository,
+            IDBRepository<Department> departmentRepository,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _customerAddressRepository = customerAddressRepository;
@@ -122,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             _saleAccountsRepository = saleAccountsRepository;
             _tripletexLedgerAccountsRepository = tripletexLedgerAccountsRepository;
             _tripletexVatTypeRepository = tripletexVatTypeRepository;
+            _departmentRepository = departmentRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -132,37 +137,39 @@ namespace Avalia.Urdal.API.Services
         public TripletexServices(
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             ILoggerManager logger,
-            string dbName
+            Tenant tenant
             )
         {
             // _adminTenantRepository = adminTenantRepository;
             _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, dbName);
-            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, dbName);
-            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, dbName);
-            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, dbName);
-            _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, dbName);
-            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, dbName);
-            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, _backgroundActionsManager, dbName);
-            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, dbName);
-            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, dbName);
-            _invoicesRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, dbName);
-            _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, dbName);
-            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, dbName);
-            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, dbName);
-            _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
-            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, dbName);
-            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, _backgroundActionsManager, dbName);
-            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, _backgroundActionsManager, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexSettingRepository = new DBRepository<TripletexSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderMaterialRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoicesRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tripletexVatTypeRepository = new DBRepository<DAL.Models.TripletexVatType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, dbName);
+            _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -380,6 +387,61 @@ namespace Avalia.Urdal.API.Services
             string url = tripletexConfiguration.Api_Url + "/employee";
             return await GetTripletexEntities<TripletexEmployee>(url);
         }
+
+        #region Department
+
+        public async Task<TripletexDepartment> AddOrUpdateDepartment(Department digitoolDepartment)
+        {
+            string _sessionToken = await returnSessionToken();
+            var tripletexConfiguration = await getTripletexConfiguration();
+            var tripletexDepartment = mapToTripletexDepartment(digitoolDepartment);
+            string url = tripletexConfiguration.Api_Url + "/department";
+            string response = string.Empty;
+            if (tripletexDepartment.id == 0)
+            {
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexDepartment);
+            }
+            else
+            {
+                url = url + $"/{tripletexDepartment.id}";
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexDepartment, true);
+            }
+            if (!string.IsNullOrEmpty(response))
+            {
+                var newObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexDepartment>>(response);
+                return newObj.value;
+            }
+            else
+            {
+                throw new Exception("Emptry response was returned!");
+            }
+        }
+
+        private TripletexDepartment mapToTripletexDepartment(Department digitoolDepartment)
+        {
+            TripletexDepartment tripletexDepartment = new TripletexDepartment();
+            if (!string.IsNullOrEmpty(digitoolDepartment.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(digitoolDepartment.Tripletex_Id, out id))
+                {
+                    tripletexDepartment.id = id;
+                }
+            }
+            tripletexDepartment.name = digitoolDepartment.Name;
+            tripletexDepartment.departmentNumber = digitoolDepartment.Number;
+            if (digitoolDepartment.IsActive != null && (bool)digitoolDepartment.IsActive)
+            {
+                tripletexDepartment.isInactive = false;
+            }
+            else
+            {
+                tripletexDepartment.isInactive = true;
+            }
+            return tripletexDepartment;
+        }
+
+        #endregion
 
         #region Customer
 
@@ -709,7 +771,7 @@ namespace Avalia.Urdal.API.Services
                 if (address != null && address.value != null)
                 {
                     postalAddress = address.value;
-                    if(postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
+                    if (postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
                     {
                         customerObj.Address = postalAddress.addressLine1;
                         customerObj.City = postalAddress.city;
@@ -1614,7 +1676,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(product.VATId != null)
+            if (product.VATId != null)
             {
                 var vatType = tripletexVatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)product.VATId);
                 if (vatType != null)
@@ -1800,7 +1862,7 @@ namespace Avalia.Urdal.API.Services
             productObj.Tripletex_Id = tripletexId;
             productObj.Tripletex_Url = tripletexUrl;
 
-            if(tripletexObj.resaleProduct == null)//if only the product passed in webhook is not a supplier product, then fill in these fields, because we found that the value from supplier product are wrong especially for prices.
+            if (tripletexObj.resaleProduct == null)//if only the product passed in webhook is not a supplier product, then fill in these fields, because we found that the value from supplier product are wrong especially for prices.
             {
 
                 productObj.Number = tripletexObj.number;
@@ -2150,6 +2212,17 @@ namespace Avalia.Urdal.API.Services
                 if (projectObj != null && projectObj.Tripletex_Id != null && int.TryParse(projectObj.Tripletex_Id, out projectId))
                 {
                     tripletexOrder.project = new TripletexEntity() { id = projectId, url = projectObj.Tripletex_Url };
+                }
+            }
+
+            //set department
+            if (order.DepartmentId != null && order.DepartmentId != 0)
+            {
+                var departmentObj = await _departmentRepository.GetById((int)order.DepartmentId);
+                int departmentId = 0;
+                if (departmentObj != null && departmentObj.Tripletex_Id != null && int.TryParse(departmentObj.Tripletex_Id, out departmentId))
+                {
+                    tripletexOrder.department = new TripletexEntity() { id = departmentId, url = departmentObj.Tripletex_Url };
                 }
             }
 
@@ -2656,7 +2729,7 @@ namespace Avalia.Urdal.API.Services
             TripletexInvoice tripletexInvoice = new TripletexInvoice();
             tripletexInvoice.invoiceNumber = 0;// invoice.Number ?? 0;//   //12.5.2022 commenting this out since Kent wanted to set 0 so that the number will be generated by Tripletex itself
             tripletexInvoice.comment = CommonHelper.StripHTML(invoice.Comments);
-           // tripletexInvoice.invoiceComment = string.Empty;
+            // tripletexInvoice.invoiceComment = string.Empty;
 
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
             int customerTripletexId = 0;

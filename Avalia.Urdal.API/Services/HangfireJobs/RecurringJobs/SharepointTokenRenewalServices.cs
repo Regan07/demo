@@ -9,23 +9,9 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
-using Spire.Pdf.Exporting.XPS.Schema;
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -34,12 +20,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
 
-        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager)
+        public SharepointTokenRenewalServices(IGraphAPIConfiguration graphAPIConfiguration, 
+                                                IConfiguration configuration, 
+                                                IConnectionStringProvider connectionStringProvider,
+                                                IDBBackgroundActionsManager backgroundActionsManager, 
+                                                ILoggerManager loggerManager)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _configuration = configuration;
             _loggerManager = loggerManager;
@@ -59,7 +51,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         try
                         {
-                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, tenant.DBName);
+                            IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null)

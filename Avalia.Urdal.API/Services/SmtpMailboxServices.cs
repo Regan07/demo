@@ -7,6 +7,9 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.IdentityModel.Tokens;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -14,27 +17,36 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<OwnSmtpConfiguration> _ownSmtpConfigurationRepository;
         public SmtpMailboxServices(
             ISmtpConfiguration smtpConfiguration,
             IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OwnSmtpConfiguration> ownSmtpConfigurationRepository)
         {
             _smtpConfiguration = smtpConfiguration;
+            _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _systemConfigurationRepository = systemConfigurationRepository;
             _ownSmtpConfigurationRepository = ownSmtpConfigurationRepository;
         }
 
-        public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
+        public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, 
+                                IConfiguration configuration,
+                                IDBBackgroundActionsManager backgroundActionsManager,
+                                IConnectionStringProvider connectionStringProvider,
+                                Tenant tenant)
         {
             _smtpConfiguration = smtpConfiguration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
 
-            if (!string.IsNullOrEmpty(dbName))
+            if (tenant != null && !string.IsNullOrEmpty(tenant.DBName))
             {
-                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, dbName);
+                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             }
             else
             {

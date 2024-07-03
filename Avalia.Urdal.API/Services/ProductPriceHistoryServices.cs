@@ -10,6 +10,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,30 +20,35 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<ProductPackage> _productPackageRepository;
         private readonly IDBRepository<Product> _productRepository;
-        private readonly IMapper _mapper;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
 
-        public ProductPriceHistoryServices(IConfiguration configuration,
-                                            IDBBackgroundActionsManager backgroundActionsManager, 
-                                            string dbName)
+        public ProductPriceHistoryServices(IDBRepository<ProductSupplier> productSupplierRepository, 
+            IDBRepository<ProductPriceHistory> productPriceHistoryRepository, 
+            IDBRepository<ProductPackage> productPackageRepository, 
+            IDBRepository<Product> productRepository, 
+            IDBBackgroundActionsManager backgroundActionsManager, 
+            IConnectionStringProvider connectionStringProvider)
         {
-            _backgroundActionsManager = backgroundActionsManager;
-            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, dbName);
-            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, dbName);
-            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, dbName);
-            _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, dbName);
-        }
-
-        public ProductPriceHistoryServices(IDBRepository<Product> productRepository,
-            IDBRepository<ProductSupplier> productSupplierRepository,
-            IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
-            IDBRepository<ProductPackage> productPackageRepository
-            )
-        {
-            _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
             _productPriceHistoryRepository = productPriceHistoryRepository;
             _productPackageRepository = productPackageRepository;
+            _productRepository = productRepository;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+        }
+
+        public ProductPriceHistoryServices(IConfiguration configuration,
+                                            IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager, 
+                                            Tenant tenant)
+        {
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate,

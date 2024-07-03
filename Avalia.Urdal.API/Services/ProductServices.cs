@@ -14,6 +14,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.IdentityModel.Tokens;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
 
         private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly IProductHangfireServices _productHangfireServices;
@@ -54,6 +58,7 @@ namespace Avalia.Urdal.API.Services
 
             ILoggerManager logger,
             IAuthServices authServices,
+            IConfiguration configuration,
             IProductPriceHistoryServices productPriceServices,
             IProductHangfireServices productHangfireServices)
         {
@@ -72,10 +77,18 @@ namespace Avalia.Urdal.API.Services
             _warehouseLocationRepository = warehouseLocationRepository;
 
             _logger = logger;
+            _configuration = configuration;
             _authServices = authServices;
             _productPriceServices = productPriceServices;
             _productHangfireServices = productHangfireServices;
         }
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
             return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), isPackage, groupId, mainSupplierId, null);
@@ -511,14 +524,14 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public void ImportProducts(string filePath)
+        public async Task ImportProducts(string filePath)
         {
-            _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
         }
 
-        public void ImportProductSuppliers(string filePath)
+        public async Task ImportProductSuppliers(string filePath)
         {
-            _productHangfireServices.ImportProductSuppliers(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProductSuppliers(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
         }
 
         public async Task ImportDefaultWarehouseLocations(string filePath)
@@ -565,7 +578,6 @@ namespace Avalia.Urdal.API.Services
 
                         bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
 
-
                         if (canDoThePricesUpdateNow)
                         {
                             // have to make sure this was the recent date
@@ -578,7 +590,6 @@ namespace Avalia.Urdal.API.Services
                                     canDoThePricesUpdateNow = false;
                                 }
                             }
-
                         }
 
                         if (canDoThePricesUpdateNow)
@@ -597,18 +608,26 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     product.CostPrice = item.RealCostNOK;
                                     decimal salesPrice = product.CostPrice ?? 0;
-                                    
-                                    // calculate the sales_price based on updated gross margin
-                                    if (product.GrosMargin > 0)
+
+                                    // these logic copied from productsupplier controller
+                                    //if (product.Group_Id != null && product.Group_Id > 0)
+                                    //{
+                                    //    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == product.Group_Id && x.Supplier_Id == item.SupplierId);
+                                    //    if (grossMarginObj != null)
+                                    //    {
+                                    //        product.GrosMargin = grossMarginObj.Gross_Margin;
+                                    //    }
+                                    //}
+
+                                    if (product.GrosMargin != null && product.GrosMargin > 0)
                                     {
-                                        salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                        salesPrice = ((product.CostPrice ?? 0) * ((product.GrosMargin ?? 0) / 100)) + (product.CostPrice ?? 0);
+                                        // salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
                                     }
 
-                                    product.SalesPrice = salesPrice;
-                                    // calculate the sales_price_including_vat based on updated gross margin
                                     var vatValue = product.VATId;
-                                    decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
-                                    product.SalesPriceIncVat = salesPriceIncVat;
+                                    product.SalesPrice = salesPrice;
+                                    product.SalesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                                     var newObj = await _productRepository.Update(product);
 
                                     // add the logics to update package as well

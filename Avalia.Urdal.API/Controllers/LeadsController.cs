@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<Lead> pDOData, PDOQuery query)//, Query query
         {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
@@ -112,6 +112,9 @@ namespace Avalia.Urdal.API.Controllers
             await _leadServices.CreateMainAddress(newObj); // Create main address from lead
 
             newObj = await _moduleFolderServices.SyncLeadFolder(newObj);
+
+
+            await _leadServices.AddHistoryAsync(newObj, new Lead(), "Added!");
 
             return newObj;
         }
@@ -338,7 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         leadHistories.Add(leadHistory);
                     }
-                    return leadHistories;
+                    return leadHistories.OrderByDescending(x => x.CreatedOn).ToList();
                 }
             }
             return new List<LeadHistoryWrapper>();
