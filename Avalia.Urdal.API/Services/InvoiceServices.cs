@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -105,7 +106,8 @@ namespace Avalia.Urdal.API.Services
             IOrderOverviewServices orderOverviewServices,
             IInvoicePdfServices invoicePdfServices,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentsRepository,
-            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository,
+            IDBRepository<OrderRentalApproval> orderRentalApprovalRepository
            )
         {
             _authServices = authServices;
@@ -143,6 +145,7 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = currencyRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
+            _orderRentalApprovalRepository = orderRentalApprovalRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
@@ -1622,6 +1625,26 @@ namespace Avalia.Urdal.API.Services
                 item.Invoice_Id = null;
                 item.Invoice_Item_Id = null;
                 await _orderOverviewRepository.Update(item);
+            }
+
+            //check if rows were created from Rental and set the last approval to false, so that they can change needed things and approve it again
+            if(records.Any(x => x.EquipmentRentalId != null && x.EquipmentRentalId > 0))
+            {
+                var groupedByEquipmentRentalIdList = records.GroupBy(x => x.EquipmentRentalId);
+                foreach (var groupedByEquipmentRentalId in groupedByEquipmentRentalIdList)
+                {
+                    var allApprovals = await _orderRentalApprovalRepository.GetMultiple(x => x.OrderRentalEquipmentId == groupedByEquipmentRentalId.Key);
+                    OrderRentalApproval rentalApproval = null;
+                    if (allApprovals != null && allApprovals.Any() && !allApprovals.Any(x => x.IsApproved == false))
+                    {
+                        rentalApproval = allApprovals.OrderByDescending(x => x.EndDate).FirstOrDefault();
+                    }
+                    if(rentalApproval != null)
+                    {
+                        rentalApproval.IsApproved = false;
+                        await _orderRentalApprovalRepository.Update(rentalApproval);
+                    }
+                }
             }
         }
 

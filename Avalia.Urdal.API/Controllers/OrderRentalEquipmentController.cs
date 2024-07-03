@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var approvalObjOfCurrentEquipment = await orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && !x.IsApproved);
-                if(approvalObjOfCurrentEquipment != null)
+                if (approvalObjOfCurrentEquipment != null)
                 {
                     return true;
                 }
@@ -99,6 +99,23 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return false;
                 }
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpGet]
+        [Route("is_rental_having_invoiced_orderlines/{id}")]
+        public async Task<ActionResult<bool>> IsHavingInvoicedOrderlines(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            int id)
+        {
+            var invoicedRowsCount = await orderOverviewRepository.GetTotalCount(x => x.EquipmentRentalId == id && x.Invoice_Id != null && x.Invoice_Id > 0);
+            if (invoicedRowsCount > 0)
+            {
+                return true;
             }
             else
             {
@@ -547,7 +564,7 @@ namespace Avalia.Urdal.API.Controllers
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
-                
+
                 worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PriceMonthly ?? 0);
                 worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
 
