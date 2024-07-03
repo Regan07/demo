@@ -215,7 +215,7 @@ namespace Avalia.Urdal.API.Services
                                                                                    && x.Is_Akonto == true);
                     var akontoInvoiceIds = akontoInvoices.Select(x => x.Id).ToList();
 
-                    var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => akontoInvoiceIds.Contains(x.Invoice_Id) 
+                    var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => akontoInvoiceIds.Contains(x.Invoice_Id)
                                                                                         && x.IsAddedToStandardInvoice != true
                                                                                         && x.Is_Akonto == true);
                     if (allInvoiceItems.Any())
@@ -284,7 +284,7 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
                                 }
                                 invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
-                                
+
                                 invoiceItem.IsAddedToStandardInvoice = true;
                                 invoiceItem.AkontoInvoiceItemId = item.Id;
 
@@ -360,7 +360,7 @@ namespace Avalia.Urdal.API.Services
                             if (item.Product_Id != null && item.Product_Id != 0)
                             {
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                                if(productObj != null)
+                                if (productObj != null)
                                 {
                                     invoicedProductIdsForAutoAddingProductAttachments.Add(productObj.Id);
                                 }
@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Services
 
                         //update content rows if current row is a package
                         var packageContents = allOrderOverviews.Where(x => x.PackageId == item.Id || x.MainPackageId == item.Id).ToList();
-                        if(packageContents != null && packageContents.Count > 0)
+                        if (packageContents != null && packageContents.Count > 0)
                         {
                             foreach (var packageContent in packageContents)
                             {
@@ -436,7 +436,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task autoAddProductAttachmentsAsInvoiceAttachments(int invoiceId, List<int> productIds)
         {
-            if(productIds != null && productIds.Count() > 0)
+            if (productIds != null && productIds.Count() > 0)
             {
                 var productAttachments = await _productInvoiceAttachmentsRepository.GetMultiple(x => productIds.Contains(x.ProductId));
                 if (productAttachments != null && productAttachments.Count() > 0)
@@ -479,7 +479,7 @@ namespace Avalia.Urdal.API.Services
             invoice.OrderCustomer_Id = order.CustomerId;
             invoice.Your_Reference = order.Your_Reference;
             invoice.Type = Constants.INVOICE_TYPE_INVOICE;
-            if(invoiceDate != null)
+            if (invoiceDate != null)
             {
                 invoice.Invoice_Date = invoiceDate;
             }
@@ -487,7 +487,7 @@ namespace Avalia.Urdal.API.Services
             {
                 invoice.Invoice_Date = DateTime.Now;
             }
-            
+
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
@@ -560,7 +560,7 @@ namespace Avalia.Urdal.API.Services
 
             //Set ourreference
             int ourReferenceUserId = 0;
-            if(order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
+            if (order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
             {
                 ourReferenceUserId = (int)order.ProjectLead_Id;
             }
@@ -569,7 +569,7 @@ namespace Avalia.Urdal.API.Services
                 ourReferenceUserId = _authServices.GetUserId();
             }
             var ourReferenceUserObj = await _usersRepository.GetById(ourReferenceUserId);
-            if(ourReferenceUserObj != null)
+            if (ourReferenceUserObj != null)
             {
                 invoice.Our_Reference = ourReferenceUserId;
                 invoice.OurReferenceName = ourReferenceUserObj.Name;
@@ -619,7 +619,7 @@ namespace Avalia.Urdal.API.Services
 
             int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
             invoice.Payment_Term = defaultPaymentTerms;
-            if(invoice.Invoice_Date != null)
+            if (invoice.Invoice_Date != null)
             {
                 invoice.Due_Date = invoice.Invoice_Date.Value.AddDays(defaultPaymentTerms ?? 0);
             }
@@ -694,7 +694,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //only for uni, visma eaccounting integration enabled tenants
-            if(enabledIntegrations !=  null && (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING)))
+            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING)))
             {
                 if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
                 {
@@ -750,7 +750,7 @@ namespace Avalia.Urdal.API.Services
             InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
 
             var orderObj = await _orderRepository.GetById(order_id);
-            if(orderObj == null)
+            if (orderObj == null)
             {
                 throw new Exception("Order is not found!");
             }
@@ -772,7 +772,7 @@ namespace Avalia.Urdal.API.Services
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
-            if(orderOverviews == null || orderOverviews.Count == 0)
+            if (orderOverviews == null || orderOverviews.Count == 0)
             {
                 throw new Exception("No items found to create invoice.");
             }
@@ -1089,7 +1089,7 @@ namespace Avalia.Urdal.API.Services
                 //sync to tripletex
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
-                if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED) 
+                if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
                     // add history for invoice creation
                     await AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_COMPLETED, "Faktura opprettet", null, "");
@@ -1191,7 +1191,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     newObj.Number = await getInvoiceOrCreditNoteNumber();
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     //if the issue occurs when generating number, then put back the invoice as draft
                     newObj.Status = Constants.INVOICE_STATUS_DRAFT;
@@ -1221,10 +1221,10 @@ namespace Avalia.Urdal.API.Services
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
-                    
+
                     if (!shouldSetOrderToInvoiced)
                     {
-                        if (orderObj.Status != null && orderObj.Status  > 0)
+                        if (orderObj.Status != null && orderObj.Status > 0)
                         {
                             var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
                             if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
@@ -1236,11 +1236,11 @@ namespace Avalia.Urdal.API.Services
 
                     var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
 
-                    if(shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
                         bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
-                        if(!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
+                        if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
                         {
                             shouldSetOrderToInvoiced = true;
                         }
@@ -1339,7 +1339,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     newObj.Number = await getInvoiceOrCreditNoteNumber();
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     //if the issue occurs when generating number, then put back the invoice as draft
                     newObj.Status = Constants.INVOICE_STATUS_DRAFT;
@@ -1519,9 +1519,9 @@ namespace Avalia.Urdal.API.Services
         public async Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
             await releaseOverviewRecords(invoiceObj, invoiceItemsIds);
-            await releaseHours(invoiceObj);
+            await releaseHours(invoiceObj, invoiceItemsIds);
             await releaseProducts(invoiceObj, invoiceItemsIds);
-            await releaseAkontoRows(invoiceObj);
+            await releaseAkontoRows(invoiceObj, invoiceItemsIds);
         }
 
         // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
@@ -1572,7 +1572,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
-            
+
             if (isPartialCreditNote)
             {
                 foreach (var record in records)
@@ -1653,59 +1653,82 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task releaseAkontoRows(Invoice invoiceObj)
+        private async Task releaseAkontoRows(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
             //var invoiceObj = await _invoiceRepository.GetById(invoiceId);
             //if (invoiceObj != null)
             //{
-                var orderId = invoiceObj.Order_Id;
-                var orderInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == orderId);
+            var orderId = invoiceObj.Order_Id;
+            var orderInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == orderId);
 
-                if (orderInvoices != null && orderInvoices.Any())
+            if (orderInvoices != null && orderInvoices.Any())
+            {
+                var orderInvoiceIds = orderInvoices.Select(x => x.Id).ToList();
+                var akontoRows = await _invoiceItemRepository.GetMultiple(x => orderInvoiceIds.Contains(x.Invoice_Id) && x.Is_Akonto == true);
+
+                if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
                 {
-                    var orderInvoiceIds = orderInvoices.Select(x => x.Id).ToList();
-                    var akontoRows = await _invoiceItemRepository.GetMultiple(x => orderInvoiceIds.Contains(x.Invoice_Id) && x.Is_Akonto == true);
+                    akontoRows = akontoRows.Where(x => invoiceItemsIds.Contains(x.Id));
+                }
 
-                    var currentInvoiceAkontoRows = akontoRows.Where(x => x.Invoice_Id == invoiceObj.Id);
-                    if (currentInvoiceAkontoRows != null && currentInvoiceAkontoRows.Any())
+                var currentInvoiceAkontoRows = akontoRows.Where(x => x.Invoice_Id == invoiceObj.Id);
+                if (currentInvoiceAkontoRows != null && currentInvoiceAkontoRows.Any())
+                {
+                    if (currentInvoiceAkontoRows.Any(x => x.AkontoInvoiceItemId != null && x.AkontoInvoiceItemId > 0))
                     {
-                        if (currentInvoiceAkontoRows.Any(x => x.AkontoInvoiceItemId != null && x.AkontoInvoiceItemId > 0))
-                        {
-                            // new approach, can have multiple akontos
-                            var currentInvoiceAkontoRowIds = currentInvoiceAkontoRows.Where(x =>x.AkontoInvoiceItemId != null).Select(x => x.AkontoInvoiceItemId).ToList();
-                            var parentAkontoRows = await _invoiceItemRepository.GetMultiple(x => currentInvoiceAkontoRowIds.Contains(x.Id));
+                        // new approach, can have multiple akontos
+                        var currentInvoiceAkontoRowIds = currentInvoiceAkontoRows.Where(x => x.AkontoInvoiceItemId != null).Select(x => x.AkontoInvoiceItemId).ToList();
+                        var parentAkontoRows = await _invoiceItemRepository.GetMultiple(x => currentInvoiceAkontoRowIds.Contains(x.Id));
 
-                            if (parentAkontoRows != null && parentAkontoRows.Any())
-                            {
-                                foreach (var akontoRow in parentAkontoRows)
-                                {
-                                    akontoRow.IsAddedToStandardInvoice = false;
-                                    await _invoiceItemRepository.Update(akontoRow);
-                                }
-                            }
-                        } else
+                        if (parentAkontoRows != null && parentAkontoRows.Any())
                         {
-                            // the order created by old approach, there must only one akanto
-                            foreach (var akontoRow in akontoRows)
+                            foreach (var akontoRow in parentAkontoRows)
                             {
                                 akontoRow.IsAddedToStandardInvoice = false;
                                 await _invoiceItemRepository.Update(akontoRow);
                             }
                         }
                     }
+                    else
+                    {
+                        // the order created by old approach, there must only one akanto
+                        foreach (var akontoRow in akontoRows)
+                        {
+                            akontoRow.IsAddedToStandardInvoice = false;
+                            await _invoiceItemRepository.Update(akontoRow);
+                        }
+                    }
                 }
+            }
 
-           // }
+            // }
         }
 
-        private async Task releaseHours(Invoice invoiceObj)
+        private async Task releaseHours(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
             var hours = await _hoursRepository.GetMultiple(x => x.Invoice_Id != null && x.Invoice_Id == invoiceObj.Id);
-            foreach (var item in hours)
+            if (hours.Any())
             {
-                item.Invoice_Id = null;
-                await _hoursRepository.Update(item);
+                if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
+                {
+                    var invoiceItemRecords = await _invoiceItemRepository.GetMultiple(x => invoiceItemsIds.Contains(x.Id) && x.Hour_Ref_Id != null && x.Hour_Ref_Id != 0);
+                    if (invoiceItemRecords != null && invoiceItemRecords.Count() > 0)
+                    {
+                        var hourIds = invoiceItemRecords.Select(x => (int)x.Hour_Ref_Id).ToList();
+                        hours = hours.Where(x => hourIds.Contains(x.Id));
+                    }
+                }
+                if (hours.Any())
+                {
+                    foreach (var item in hours)
+                    {
+                        item.Invoice_Id = null;
+                        await _hoursRepository.Update(item);
+                    }
+                }
+
             }
+
         }
 
         private async Task releaseProducts(Invoice invoiceObj, List<int> invoiceItemsIds)
@@ -1740,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
 
         public bool TestFunc(string num)
         {
-            if(num == "100")
+            if (num == "100")
             {
                 return true;
             }
@@ -1837,7 +1860,7 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
-                if(orderOverviews.Any(x => x.To_Invoice == 0))
+                if (orderOverviews.Any(x => x.To_Invoice == 0))
                 {
                     throw new Exception("Row with 0 qty found!");
                 }
@@ -2289,7 +2312,7 @@ namespace Avalia.Urdal.API.Services
 
                 row++;
                 var columnIndex = 0;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2301,11 +2324,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2313,23 +2336,23 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey(havingProjectModule ? "message.layout.order" : "message.layout.project", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoicedDate", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.duedate", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.totalExVat", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG%";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
