@@ -106,23 +106,23 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
-        [Route("is_rental_having_invoiced_orderlines/{id}")]
+        [HttpPost]
+        [Route("is_rental_having_invoiced_orderlines")]
         public async Task<ActionResult<bool>> IsHavingInvoicedOrderlines(
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
-            int id)
+            MultipleIntIds ids)
         {
-            var invoicedRowsCount = await orderOverviewRepository.GetTotalCount(x => x.EquipmentRentalId == id && x.Invoice_Id != null && x.Invoice_Id > 0);
-            if (invoicedRowsCount > 0)
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                return true;
+                ids.ids = ids.ids.Where(x => x != 0).ToList();
+                var invoicedRowsCount = await orderOverviewRepository.GetTotalCount(x => ids.ids.Contains(x.EquipmentRentalId ?? 0) && x.Invoice_Id != null && x.Invoice_Id > 0);
+                if (invoicedRowsCount > 0)
+                {
+                    return true;
+                }
             }
-            else
-            {
-                return false;
-            }
+            return false;
         }
-
 
         [HttpPost]
         [Route("query")]
