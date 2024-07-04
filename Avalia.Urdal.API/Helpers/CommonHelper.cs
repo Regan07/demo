@@ -120,6 +120,13 @@ namespace Avalia.Urdal.API.Helpers
             return monthsBetween;
         }
 
+        public static decimal CalculateAmountInclVat(decimal amount, decimal vatPercentage)
+        {
+            if (amount == 0) return 0;
+            if (vatPercentage == 0) return amount;
+            return amount * (1 + (vatPercentage / 100));
+        }
+
         public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
         {
             var startWeekNumber = GetWeekNumber(startDate);

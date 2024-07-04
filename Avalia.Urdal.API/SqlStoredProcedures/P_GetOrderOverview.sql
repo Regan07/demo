@@ -116,6 +116,8 @@ BEGIN
 	OrderOverview.IsPackedAndStockAdjusted,
 	OrderOverview.IsSupplierOrderCreatedByBackOrder,
 	OrderOverview.HasEnoughStock,
+	OrderOverview.AkontoInclVat,
+	OrderOverview.AkontoExclVat,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
