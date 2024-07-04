@@ -28,5 +28,6 @@
         PRODUCTION_ORDER_ITEM = 24,
         ORDER_PLAN = 25,
         BOOKING = 26
+        CHANGELOG = 100
     }
 }
