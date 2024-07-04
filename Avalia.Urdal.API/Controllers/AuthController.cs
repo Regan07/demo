@@ -39,6 +39,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.CustomerPortalModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -943,7 +944,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private void checkIfTenantIsActive(Tenant tenant)
         {
-            if (tenant != null && tenant.IsActive != null && (bool)tenant.IsActive)
+            if (tenant != null && tenant.IsActive == true)
             {
 
             }
@@ -1007,40 +1008,30 @@ namespace Avalia.Urdal.API.Controllers
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
             var obj = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
-            if (obj == null)
+            
+            if (obj == null) obj = new SharePointCredential();
+
+            if (fromPwa)
             {
-                obj = new SharePointCredential();
+                obj.PWAAccessToken = accessToken;
+                obj.PWARefreshToken = refreshToken;
+                obj.PWAAccessTokenExpiresAt = accessTokenExpiresAt;
+            }
+            else
+            {
+                obj.AccessToken = accessToken;
+                obj.RefreshToken = refreshToken;
+                obj.AccessTokenExpiresAt = accessTokenExpiresAt;
+            }
+
+            if (obj.Id == 0)
+            {
                 obj.Username = user.UserName.ToLower();
-                if (fromPwa)
-                {
-                    obj.PWAAccessToken = accessToken;
-                    obj.PWARefreshToken = refreshToken;
-                    obj.PWAAccessTokenExpiresAt = accessTokenExpiresAt;
-                }
-                else
-                {
-                    obj.AccessToken = accessToken;
-                    obj.RefreshToken = refreshToken;
-                    obj.AccessTokenExpiresAt = accessTokenExpiresAt;
-                }
 
                 await _sharePointCredential.Add(obj);
             }
             else
             {
-                if (fromPwa)
-                {
-                    obj.PWAAccessToken = accessToken;
-                    obj.PWARefreshToken = refreshToken;
-                    obj.PWAAccessTokenExpiresAt = accessTokenExpiresAt;
-                }
-                else
-                {
-                    obj.AccessToken = accessToken;
-                    obj.RefreshToken = refreshToken;
-                    obj.AccessTokenExpiresAt = accessTokenExpiresAt;
-                }
-
                 await _sharePointCredential.Update(obj);
             }
         }
@@ -1052,8 +1043,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("auth_customerportal_user")]
         public async Task<ActionResult> CustomerPortalUserLogin(
-            [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
-            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
             LoginModel login)
         {
 
@@ -1064,10 +1054,12 @@ namespace Avalia.Urdal.API.Controllers
                 List<string> listOfDomains = null;
                 MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
+                var customerPortalAvailableTenants = new List<PortalUserAvailableTenant>();
 
                 string dbName = string.Empty;//default for now
                 string connectionStringId = string.Empty;
                 string domain = string.Empty;
+                string subDomain = string.Empty;
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -1081,12 +1073,23 @@ namespace Avalia.Urdal.API.Controllers
 
                 string encryptedContactEmail = EncryptDecryptHelper.Decrypt(login.UserName);
 
-                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == encryptedContactEmail.ToLower().Trim());
+                var email = encryptedContactEmail.ToLower().Trim();
+
+                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == email);
+
 
                 if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants) && systemUser.IsCustomerUser == true)//ALLOW ONLY THE CUSTOMER USER TO LOGIN HERE
                 {
+                    var customerPortalUser = await customerPortalUserRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == email);
+
+                    if (customerPortalUser == null)
+                    {
+                        return Unauthorized();
+                    }
+
+                    //login.CustomerDomain must be the customer subdomain 
                     listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
-                    string customerSubDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
+                    string customerSubDomain = login.CustomerDomain ?? String.Empty;
                     if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
                     {
                         if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
@@ -1094,45 +1097,74 @@ namespace Avalia.Urdal.API.Controllers
                             return Unauthorized();
                         }
                     }
-                    if (string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)
+
+                    if (string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())
                     {
                         string ownDomain = systemUser.UserName.Split("@")[1];
                         customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, listOfDomains);
                     }
+
+
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(customerPortalUser.AvailableTenants))
+                        {
+                            customerPortalAvailableTenants = JsonConvert.DeserializeObject<List<PortalUserAvailableTenant>>(customerPortalUser.AvailableTenants);
+                        }
+                    }
+                    catch
+                    {
+                        customerPortalAvailableTenants = new List<PortalUserAvailableTenant>();
+                    }
+
+                    if (customerPortalAvailableTenants == null || !customerPortalAvailableTenants.Any())
+                    {
+                        return Unauthorized();
+                    }
+
+                    var activeCustomerPortalTenantAccess = customerPortalAvailableTenants.Find(x => x.TenantSubDomain.ToLower() == customerSubDomain.ToLower());
+
+                    if (activeCustomerPortalTenantAccess == null || (activeCustomerPortalTenantAccess.CustomerIds == null || !activeCustomerPortalTenantAccess.CustomerIds.Any()))
+                    {
+                        return Unauthorized();
+                    }
+
                     tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
                         throw new Exception("No tenant found!");
                     }
+
                     checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
                     connectionStringId = tenant.ConnectionString;
                     domain = tenant.Domain;
+                    subDomain = tenant.CustomerSubDomain;
 
-                    IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
+                    //IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    //var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
 
-                    if (contact == null || contact.AllowCustomerPortalAccess == null || !(bool)contact.AllowCustomerPortalAccess)
-                    {
-                        return Unauthorized();
-                    }
+
+                    //// what if I allow it on one, restrict it another
+                    //if (contact == null || contact.AllowCustomerPortalAccess != true)
+                    //{
+                    //    return Unauthorized();
+                    //}
 
                     //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
-                    if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
-                    {
-                        sharePointConfigDone = true;
-                    }
+                    sharePointConfigDone = tenant.NotUsingSharePoint == true;
 
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    // IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                     if (user == null)
                     {
                         var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
-                        if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Any())//cannot perform this validation for first logging in user
+                        if (tenant.AllowAllUserUnderOrganizationToLogin != true && allUsers != null && allUsers.Any())
                         {
+                            //cannot perform this validation for first logging in user
                             throw new Exception("New user login is restricted by your admin!");
                         }
 
@@ -1141,14 +1173,9 @@ namespace Avalia.Urdal.API.Controllers
                         user.Name = systemUser.Name;
                         user.UserName = systemUser.UserName.ToLower();
                         user.Is_Employee = true;
-                        bool isAdmin = false;
-
-                        if (allUsers == null || allUsers.Count() == 0)
-                        {
-                            isAdmin = true;
-                        }
-                        user.IsAdmin = isAdmin;
+                        user.IsAdmin = allUsers != null && allUsers.Any() ? false : true;
                         user.Password = null;
+                        
                         if (user.IsAdmin == true)
                         {
                             user.Role_Id = 1;
@@ -1157,6 +1184,7 @@ namespace Avalia.Urdal.API.Controllers
                         user.Initial = CommonHelper.GetInitialFromName(user.Name);
                         user.Is_Active = true;
                         user.Is_Employee = true;
+
                         user = await _commonManipulations.Add(user);
                     }
                 }
@@ -1175,7 +1203,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant, holidayAPIConfiguration);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1194,12 +1221,16 @@ namespace Avalia.Urdal.API.Controllers
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
-                if (listOfDomains != null && listOfDomains.Count > 0)
+                var availableTenantsV2 = new List<AvailableTenantsViewModel>();
+                if (customerPortalAvailableTenants != null && customerPortalAvailableTenants.Any())
                 {
-                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
+                    var tenantsList = customerPortalAvailableTenants.Select(x => x.TenantSubDomain).ToList();
+                    var tenants = await _tenantsRepository.GetMultiple(x => tenantsList.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
+                    tenants = tenants.OrderBy(x => x.Name).ToList();
                     foreach (var item in tenants)
                     {
                         availableTenants.Add(item.Domain, item.Name);
+                        availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = item.Name, Domain = item.Domain, CustomerDomain = item.CustomerSubDomain });
                     }
                 }
 
@@ -1253,7 +1284,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 List<string> permissions = new List<string>();
                 var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
-                if (permissionRecords != null && permissionRecords.Count() > 0)
+                if (permissionRecords != null && permissionRecords.Any())
                 {
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
@@ -1284,7 +1315,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
                     domain,
+                    subDomain,
                     availableTenants,
+                    availableTenantsV2,
                     user.Name,
                     user.Id,
                     user.Email,
