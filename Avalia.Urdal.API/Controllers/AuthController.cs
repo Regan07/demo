@@ -1054,6 +1054,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<string> listOfDomains = null;
                 MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
+                var customerPortalAvailableTenants = new List<PortalUserAvailableTenant>();
 
                 string dbName = string.Empty;//default for now
                 string connectionStringId = string.Empty;
@@ -1104,7 +1105,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
 
-                    var customerPortalAvailableTenants = new List<PortalUserAvailableTenant>();
                     try
                     {
                         if (!string.IsNullOrEmpty(customerPortalUser.AvailableTenants))
@@ -1222,9 +1222,10 @@ namespace Avalia.Urdal.API.Controllers
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
                 var availableTenantsV2 = new List<AvailableTenantsViewModel>();
-                if (listOfDomains != null && listOfDomains.Any())
+                if (customerPortalAvailableTenants != null && customerPortalAvailableTenants.Any())
                 {
-                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
+                    var tenantsList = customerPortalAvailableTenants.Select(x => x.TenantSubDomain).ToList();
+                    var tenants = await _tenantsRepository.GetMultiple(x => tenantsList.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive == true);
                     tenants = tenants.OrderBy(x => x.Name).ToList();
                     foreach (var item in tenants)
                     {
