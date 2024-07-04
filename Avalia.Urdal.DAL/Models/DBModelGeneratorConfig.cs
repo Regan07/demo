@@ -1337,6 +1337,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Participant_Status { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
+        public virtual int? DepartmentId { get; set; }
     }
 
     /// <summary>
