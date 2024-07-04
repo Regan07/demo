@@ -2393,6 +2393,7 @@ namespace Avalia.Urdal.API.Services
                 orderObj.StartDate = projectObj.StartDate;
                 orderObj.EndDate = projectObj.EndDate;
                 orderObj.Description = projectObj.Description;
+                orderObj.DepartmentId = projectObj.DepartmentId;
 
                 orderObj.Responsible_Id = projectObj.Responsible_Id;
                 orderObj.Responsible_Status = projectObj.Responsible_Status;
