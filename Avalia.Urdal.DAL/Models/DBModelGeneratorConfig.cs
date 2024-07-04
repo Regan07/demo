@@ -874,6 +874,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Ordrestyring_Id { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
         public virtual int? Employee_DepartmentId { get; set; }
+        public virtual string ChangelogMD5 { get; set; }
     }
 
     /// <summary>

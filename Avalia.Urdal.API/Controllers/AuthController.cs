@@ -571,6 +571,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Default_Dashboard,
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
+                    user.ChangelogMD5,
                     commonSetting,
                     modules,
                     isSuperAdmin,
