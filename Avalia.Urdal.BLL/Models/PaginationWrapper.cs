@@ -395,6 +395,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderId { get; set; }
         public string Status { get; set; }
         public int? CustomerId { get; set; }
+        public List<int> OrderDepartmentIds { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
         public DateTime? InspectionDate_From { get; set; }
