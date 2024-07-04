@@ -753,6 +753,8 @@ namespace Avalia.Urdal.API.Controllers
             var destCustomer = await _dBRepository.GetById(dest_customer_id);
             var sourceCustomer = await _dBRepository.GetById(source_customer_id);
 
+            bool updateCustomer = false;
+
             var fixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == source_customer_id);
             if (fixedPrices.Any())
             {
@@ -779,8 +781,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (destCustomer != null && sourceCustomer != null)
                 {
                     destCustomer.HasFixedPrice = sourceCustomer.HasFixedPrice;
-                    destCustomer.IsHourlyBased = sourceCustomer.IsHourlyBased;
-                    await _dBRepository.Update(destCustomer);
+                    updateCustomer = true;
                 }
             }
 
@@ -805,6 +806,17 @@ namespace Avalia.Urdal.API.Controllers
                     clonedObj.CustomerId = dest_customer_id;
                     await customerEarningAndDiscountRepo.Add(clonedObj);
                 }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.IsHourlyBased = sourceCustomer.IsHourlyBased;
+                    updateCustomer = true;
+                }
+            }
+            if(updateCustomer)
+            {
+                await _dBRepository.Update(destCustomer);
             }
             return destCustomer;
         }
