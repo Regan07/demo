@@ -1339,6 +1339,301 @@ namespace Avalia.Urdal.API.Controllers
             }
             return BadRequest();
         }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("switch_tenant_customerportal_user")]
+        public async Task<ActionResult> SwitchTenantFromCustomerPortal(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IDBRepository<User> userDBRepository,
+            SwithTenantRequest model)
+        {
+            if (ModelState.IsValid)
+            {
+                User user = null;
+                SystemUser systemUser = null;
+                MicrosoftAccessTokenResponse authResult = null;
+                List<int> permissionIds = new List<int>();
+
+                string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
+                string domain = string.Empty;
+                string subDomain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+
+                var sharePointConfigDone = false;
+                bool isSharePointUser = authServices.IsSharePointUser();
+                bool isSharePointUserFromAnotherDomain = false;
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+                if (tenant == null)
+                {
+                    throw new Exception("No tenant found!");
+                }
+                checkIfTenantIsActive(tenant);
+
+                var userId = authServices.GetUserId();
+                var currentUser = await userDBRepository.GetById(userId);
+                if (currentUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                dbName = tenant.DBName;
+                connectionStringId = tenant.ConnectionString;
+                domain = tenant.Domain;
+                subDomain = tenant.CustomerSubDomain;
+                tenantCustomerDomain = tenant.CustomerSubDomain;
+
+                //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                {
+                    sharePointConfigDone = true;
+                }
+
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
+                if (user == null || user.Is_Active != true || user.IsCustomerUser != true)
+                {
+                    return Unauthorized();
+                }
+
+                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == user.UserName.ToLower().Trim());
+                if (systemUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                if (listOfDomains == null || listOfDomains.Count == 0)
+                {
+                    return Unauthorized();
+                }
+
+                if (!listOfDomains.Contains(tenant.CustomerSubDomain, StringComparer.OrdinalIgnoreCase))
+                {
+                    return Unauthorized();
+                }
+
+                var customerPortalUser = await customerPortalUserRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == user.UserName.ToLower().Trim());
+
+                if (customerPortalUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
+
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                //if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
+                //{
+                //    string ownDomain = systemUser.UserName.Split("@")[1];
+                //    if (ownDomain.ToLower() == tenant.CustomerDomain.ToLower())//this condition has to happen against the CustomerDomain
+                //    {
+                //        string clientId = graphAPIConfiguration.ClientId;
+                //        string secretKey = graphAPIConfiguration.SecretKey;
+                //        string callBackUrl = graphAPIConfiguration.CallbackUrl;
+
+                //        if (model.FromPwa)
+                //        {
+                //            callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
+                //        }
+
+                //        string scopes = graphAPIConfiguration.Scopes;
+                //        string url = graphAPIConfiguration.MSTokenCreationUrl;
+                //        //if it is the own domain then do sharepoint auth
+                //        var sharePointCred = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
+                //        if (sharePointCred == null)
+                //        {
+                //            return Unauthorized();
+                //        }
+                //        string refreshToken = sharePointCred.RefreshToken;
+                //        if (model.FromPwa)
+                //        {
+                //            refreshToken = sharePointCred.RefreshToken;
+                //        }
+                //        authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+
+                //        if (authResult != null)
+                //        {
+                //            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                //            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
+                //            {
+                //                sharePointConfigDone = true;
+                //                try
+                //                {
+                //                    var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
+                //                    if (site != null && sharePointSetting.SiteId != site.id)
+                //                    {
+                //                        return Unauthorized();
+                //                    }
+                //                }
+                //                catch
+                //                {
+                //                    return Unauthorized();
+                //                }
+                //            }
+                //        }
+                //        else
+                //        {
+                //            return Unauthorized();
+                //        }
+                //    }
+                //    else
+                //    {
+                //        isSharePointUserFromAnotherDomain = true;
+                //    }
+                //}
+
+                if (!sharePointConfigDone)
+                {
+                    var _sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
+                    {
+                        sharePointConfigDone = true;
+                    }
+                }
+
+                //save or update sp creds to our db
+                if (authResult != null && !isSharePointUserFromAnotherDomain)
+                {
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, model.FromPwa);
+                }
+                string roleid = string.Empty;
+
+                //get all available domains for the user
+                Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+                var availableTenantsV2 = new List<AvailableTenantsViewModel>();
+                if (systemUser != null)
+                {
+                    if (listOfDomains != null && listOfDomains.Any())
+                    {
+                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
+                        if (tenants != null && tenants.Any())
+                        {
+                            tenants = tenants.OrderBy(x => x.Name).ToList();
+                            foreach (var tenantObj in tenants)
+                            {
+                                availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                                availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = tenant.Name, Domain = tenant.Domain, CustomerDomain = tenant.CustomerSubDomain });
+                            }
+                        }
+                    }
+                }
+
+
+                bool isExternalEmployee = user.IsExternalEmployee ?? false;
+                bool isCustomerUser = user.IsCustomerUser ?? false;
+
+                var claims = new[]
+                {
+                    new Claim(Constants.USERNAME, user.UserName),
+                    new Claim(Constants.ID, user.Id.ToString()),
+                    new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
+                    new Claim(Constants.USER_ROLE, roleid),
+                    new Claim(Constants.FROM_PWA, model.FromPwa.ToString()),
+                    new Claim(Constants.DOMAIN, domain),
+                    new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                    new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
+                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
+                    new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                var token = new JwtSecurityToken
+                (
+                    issuer: _configuration["Issuer"],
+                    audience: _configuration["Audience"],
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
+                    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                            SecurityAlgorithms.HmacSha256)
+                );
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                var modules = await _modulesRepo.GetAll();
+
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var checklistApiConfig = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+
+                if (checklistApiConfig == null)
+                {
+                    checklistApiConfig = new ChecklistApiSetting();
+                }
+
+                bool isSuperAdmin = false;
+
+                if (Constants.SuperAdmins.Contains(user.UserName))
+                {
+                    isSuperAdmin = true;
+                }
+
+                List<string> permissions = new List<string>();
+                var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if (permissionRecords != null && permissionRecords.Count() > 0)
+                {
+                    permissions = permissionRecords.Select(x => x.Action).ToList();
+                }
+
+                var EmployeesIdWhomIamHR = new List<int>();
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
+                {
+                    if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
+                    {
+                        var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
+                        if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                    }
+                }
+                return Ok(new
+                {
+                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
+                    domain,
+                    subDomain,
+                    availableTenants,
+                    availableTenantsV2,
+                    user.Name,
+                    user.Id,
+                    user.Email,
+                    user.UserName,
+                    user.IsAdmin,
+                    user.Role_Id,
+                    user.Initial,
+                    user.Default_Dashboard,
+                    user.DepartmentIds,
+                    user.Employee_DepartmentId,
+                    commonSetting,
+                    modules,
+                    isSuperAdmin,
+                    isSharePointUser,
+                    sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
+                    permissions,
+                    EmployeesIdWhomIamHR,
+                    checklistApiConfig
+                });
+            }
+            return BadRequest();
+        }
+
         #endregion
     }
 }

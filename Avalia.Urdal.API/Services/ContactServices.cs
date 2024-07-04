@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 customerPortalUser.AvailableTenants = JsonConvert.SerializeObject(customerPortalAvailableTenants);
-                await _customerPortalUserRepository.Update(customerPortalUser);
+                customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
             }
             else
             {
@@ -117,13 +117,14 @@ namespace Avalia.Urdal.API.Services
 
                     customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
-                    var systemUserObj = await syncSystemUser(email, tenant.CustomerSubDomain, customerPortalUser);
-
-                    var user = await syncUser(email, systemUserObj);
-
                     isUserCreated = true;
                 }
             }
+
+            var systemUserObj = await syncSystemUser(email, tenant.CustomerSubDomain, customerPortalUser);
+
+            var user = await syncUser(email, systemUserObj);
+
             return isUserCreated;
         }
 
@@ -177,7 +178,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<User> syncUser(string email, SystemUser systemUserObj)
         {
-            var user = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email); ;
+            var user = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
             if (user == null)
             {
                 // Save user in customer domain's user
