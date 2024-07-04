@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateInspections]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
