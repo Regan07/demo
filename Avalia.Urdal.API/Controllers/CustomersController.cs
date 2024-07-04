@@ -745,11 +745,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_prices_from_another_customer/{dest_customer_id}/{source_customer_id}")]
-        public async Task<ActionResult<bool>> CopyPricesFromAnotherCustomer(
+        public async Task<ActionResult<Customer>> CopyPricesFromAnotherCustomer(
             [FromServices] IDBRepository<CustomerFixedPricing> customerFixedPricingRepo,
             [FromServices] IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepo,
             int dest_customer_id, int source_customer_id)
         {
+            var destCustomer = await _dBRepository.GetById(dest_customer_id);
+            var sourceCustomer = await _dBRepository.GetById(source_customer_id);
+
             var fixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == source_customer_id);
             if (fixedPrices.Any())
             {
@@ -770,6 +773,14 @@ namespace Avalia.Urdal.API.Controllers
                     clonedObj.Id = 0;
                     clonedObj.CustomerId = dest_customer_id;
                     await customerFixedPricingRepo.Add(clonedObj);
+                }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.HasFixedPrice = sourceCustomer.HasFixedPrice;
+                    destCustomer.IsHourlyBased = sourceCustomer.IsHourlyBased;
+                    await _dBRepository.Update(destCustomer);
                 }
             }
 
@@ -795,7 +806,7 @@ namespace Avalia.Urdal.API.Controllers
                     await customerEarningAndDiscountRepo.Add(clonedObj);
                 }
             }
-            return true;
+            return destCustomer;
         }
 
         private async Task<bool> canDeleteCustomer(Customer customer)
