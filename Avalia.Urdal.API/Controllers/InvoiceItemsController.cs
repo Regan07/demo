@@ -182,6 +182,27 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _invoiceServices.PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceObj, creditedInvoiceItems);
                 }
+                else
+                {
+                    var isPartialCreditNote = invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+                    var invoiceId = isPartialCreditNote ? invoiceObj.Id : invoiceObj.Invoice_Ref;
+
+                    var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+                    if (creditedInvoiceItems != null && creditedInvoiceItems.Count > 0)
+                    {
+                        records = records.Where(x => x.Invoice_Item_Id != null && creditedInvoiceItems.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+                    }
+
+                    records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
+                    // set the flag that, stock was reduced on invoice but put back when credit note created!
+                    foreach (var item in records)
+                    {
+                        item.StockNotAdjustedDuringCredit = true;
+                        await _orderOverviewRepository.Update(item);
+                    }
+                }
 
                 //if it is credit note, then release invoiceitems of its respective invoice
                 if (invoiceObj.Invoice_Ref != null)
