@@ -28,7 +28,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using RtfPipe.Tokens;
 using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
@@ -56,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Project> _projectsRepository;
 
         private readonly ICurrencyServices _currencyServices;
@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<Project> projectsRepository,
+            IDBRepository<Hour> hoursRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderStatusListRepository = orderStatusListRepository;
+            _hoursRepository = hoursRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
@@ -2154,6 +2156,12 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost("has_sub_items")]
+        public async Task<ActionResult<bool>> HasSubItems([FromBody] List<int> ids)
+        {
+            return await checkIfOrderHasSubItems(ids);
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
@@ -2265,6 +2273,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return true;
             }
+            return false;
+        }
+
+        private async Task<bool> checkIfOrderHasSubItems(List<int> orderIds)
+        {
+            var orderMaterials = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+            if (orderMaterials != null && orderMaterials.Count() > 0) return true;
+
+            var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id > 0 && orderIds.Contains(x.Order_Id ?? 0));
+            if (hours != null && hours.Count() > 0) return true;
+
+            var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+            if (invoices != null && invoices.Count() > 0) return true;
+
             return false;
         }
 
