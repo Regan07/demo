@@ -164,6 +164,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
         }
 
+        [HttpGet]
+        [Route("any_unsynced_invoice_available")]
+        public async Task<DTO_InvoiceSimpliedModelWithErrorMessage> AnyUnSyncedInvoiceAvailable()
+        {
+            return await _syncForIntegrations.NotSyncedInvoiceExists();
+        }
+
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
         {
             await _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
