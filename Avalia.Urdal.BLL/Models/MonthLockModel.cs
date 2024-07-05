@@ -1,0 +1,17 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.BLL.Models
+{
+    public class MonthLockModel
+    {
+        public int Month { get; set; }
+        public int Year { get; set; }
+        public bool For_All { get; set; }
+        public List<int> Users { get; set; }
+        public bool IsLock { get; set; }
+    }
+}

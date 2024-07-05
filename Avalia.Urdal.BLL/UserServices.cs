@@ -24,6 +24,7 @@ namespace Avalia.Urdal.BLL
     {
 
         private readonly IDBRepository<User> _dBRepository;
+        private readonly IDBRepository<MonthLock> _monthLockRepository;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<Tenant> _tenantRepository;
         private readonly ICacheServices<User> _cacheServices;
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.BLL
 
         public UserServices(
             IDBRepository<User> dBRepository,
+            IDBRepository<MonthLock> monthLockRepository,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<Tenant> tenantRepository,
             ICacheServices<User> cacheServices,
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.BLL
             _cacheServicesForActiveUserModel = cacheServicesForActiveUserModel;
             _connectionStringProvider = connectionStringProvider;
             _mapper = mapper;
+            _monthLockRepository = monthLockRepository;
         }
 
         public UserServices(IConfiguration configuration, 
@@ -117,6 +120,8 @@ namespace Avalia.Urdal.BLL
         public async Task<User> Add(User obj)
         {
             var newObj = await _dBRepository.Add(obj);
+
+            await addNewUserToLockMonthOnCalendarWhenLocked(newObj);
 
             //delete cache
             await ClearCache();
@@ -241,6 +246,26 @@ namespace Avalia.Urdal.BLL
 
                         systemUserObj.Tenants = JsonConvert.SerializeObject(listOfDomains);
                         await _systemUsersRepository.Update(systemUserObj);
+                    }
+                }
+            }
+        }
+
+        private async Task addNewUserToLockMonthOnCalendarWhenLocked(User user)
+        {
+            if (user.Is_Active == true && user.IsCustomerUser != true && user.IsSystemUser != true)
+            {
+                var existingObjs = await _monthLockRepository.GetMultiple(x => x.For_All);
+                if (existingObjs != null && existingObjs.Any())
+                {
+                    foreach (var obj in existingObjs)
+                    {
+                        MonthLock monthLock = new MonthLock();
+                        monthLock.For_All = false;
+                        monthLock.Month = obj.Month;
+                        monthLock.Year = obj.Year;
+                        monthLock.User_Id = user.Id;
+                        await _monthLockRepository.Add(monthLock);
                     }
                 }
             }

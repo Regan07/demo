@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
+        private readonly IDBRepository<MonthLock> _monthLockRepo;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly ICommonSettingService _commonSettingService;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
              IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo,
              IDBRepository<User> usersRepository,
              IDBRepository<Permission> permissionsRepository,
+             IDBRepository<MonthLock> monthLockRepo,
              ISyncForIntegrations syncForIntegrations,
              ICommonSettingService commonSettingService)
         {
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _systemConfigRepository = systemConfigRepository;
             _absenceTypeRepo = absenceTypeRepo;
+            _monthLockRepo = monthLockRepo;
             _usersRepository = usersRepository;
             _permissionsRepository = permissionsRepository;
             _holidaysRepository = holidaysRepository;
@@ -405,6 +408,14 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return hours;
+        }
+
+        [HttpGet]
+        [Route("locked_months/{userId}")]
+        public async Task<ActionResult<List<MonthLock>>> IsMonthLocked(int userId)
+        {
+            var monthlocks = await _monthLockRepo.GetMultiple(x => x.User_Id == userId);
+            return monthlocks.ToList();
         }
 
         [HttpPost]
