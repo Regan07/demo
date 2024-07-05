@@ -2261,6 +2261,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsPackedAndStockAdjusted { get; set; }
         public virtual bool? IsSupplierOrderCreatedByBackOrder { get; set; }
         public virtual bool? HasEnoughStock { get; set; }
+        public virtual bool? StockNotAdjustedDuringCredit { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AkontoInclVat { get; set; }
