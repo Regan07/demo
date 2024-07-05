@@ -355,7 +355,6 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
-            Console.WriteLine("Creating customer record");
 
             var customerObj = await customerServices.CreateAsync(obj);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
