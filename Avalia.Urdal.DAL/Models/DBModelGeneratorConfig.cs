@@ -2650,6 +2650,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SegmentId { get; set; }
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
+        public virtual decimal? CurrencyExchangeRate { get; set; }
     }
 
     /// <summary>
@@ -3114,6 +3115,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccountCode { get; set; }
 
         public virtual DateTime? SyncedOn { get; set; }
+        public virtual decimal? AmountInCurrency { get; set; }
+        public virtual string CurrencyCode { get; set; }
     }
 
     /// <summary>
@@ -7320,7 +7323,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Leak_Check { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? LDS { get; set; }
 
@@ -7509,6 +7512,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RelatedVatCodes { get; set; }
     }
 
+    /// A class which represents the SupplierInvoiceAndOrder table.
+    /// </summary>
+    [Table("SupplierInvoiceAndOrder", Schema = "dbo")]
+    public partial class SupplierInvoiceAndOrder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual int SupplierOrderId { get; set; }
+    }
     /// <summary>
     /// A class which represents the Booking table.
     /// </summary>
@@ -7530,7 +7544,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WorkHoursEnd { get; set; }
         public virtual DateTime? AllowBookingUntil { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))] 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? MinSlotLength { get; set; }
         public virtual int? MaximumOverlap { get; set; }
         public virtual bool? AutoCreateOrders { get; set; }
