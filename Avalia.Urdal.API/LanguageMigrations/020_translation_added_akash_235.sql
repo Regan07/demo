@@ -2814,7 +2814,7 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
     END
 ELSE 
     BEGIN
-        Update [dbo].[Translation] SET [No_Value] = 'Avdelingsfordeling' where  [SectionKey] = 'reports' AND [Key] = 'perDepartment'
+        Update [dbo].[Translation] SET [No_Value] = 'Avdelingsfordeling' where  [SectionKey] = 'reports' AND [Key] = 'departmentPivot'
     END;
 
 ---------------------------------
