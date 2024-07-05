@@ -5,7 +5,7 @@ namespace Avalia.Urdal.DTO
 {
     public class OrderHourReportFilter
     {
-        public int Type { get; set; } //(1=per project, 2=per activities, 3=per customer)
+        public int Type { get; set; } //(1=per project, 2=per activities, 3=per customer, 7=per department)
         public List<int> Orders { get; set; }
         public List<int> Projects { get; set; }
         public List<int> Customers { get; set; }
@@ -25,5 +25,7 @@ namespace Avalia.Urdal.DTO
         public bool ShowOnlyUnInvoiced { get; set; }
         public bool ExportForTripletex { get; set; }
         public bool SaveReport { get; set; }
+
+        public bool ExportForDepartmentPivot { get; set; }
     }
 }
