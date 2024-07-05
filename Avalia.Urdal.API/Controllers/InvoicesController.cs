@@ -379,6 +379,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId ", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@completionType ", paginationRequest.Completion_Type ?? 0);
+            parameters.Add("@mailStatus ", paginationRequest.MailStatus ?? string.Empty);
 
             int parentInvoiceId = 0;
             if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)

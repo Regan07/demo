@@ -757,6 +757,84 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("copy_prices_from_another_customer/{dest_customer_id}/{source_customer_id}")]
+        public async Task<ActionResult<Customer>> CopyPricesFromAnotherCustomer(
+            [FromServices] IDBRepository<CustomerFixedPricing> customerFixedPricingRepo,
+            [FromServices] IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepo,
+            int dest_customer_id, int source_customer_id)
+        {
+            var destCustomer = await _dBRepository.GetById(dest_customer_id);
+            var sourceCustomer = await _dBRepository.GetById(source_customer_id);
+
+            bool updateCustomer = false;
+
+            var fixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == source_customer_id);
+            if (fixedPrices.Any())
+            {
+                var destCustomerFixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
+                if(destCustomerFixedPrices.Any())
+                {
+                    //remove the old records
+                    foreach (var item in destCustomerFixedPrices)
+                    {
+                        await customerFixedPricingRepo.Delete(item);
+                    }
+                }
+
+                //copy from source to dest
+                foreach (var item in fixedPrices)
+                {
+                    var clonedObj = CommonHelper.Clone(item);
+                    clonedObj.Id = 0;
+                    clonedObj.CustomerId = dest_customer_id;
+                    await customerFixedPricingRepo.Add(clonedObj);
+                }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.HasFixedPrice = sourceCustomer.HasFixedPrice;
+                    updateCustomer = true;
+                }
+            }
+
+            var discountAndEarnings = await customerEarningAndDiscountRepo.GetMultiple(x => x.CustomerId == source_customer_id);
+            if (discountAndEarnings.Any())
+            {
+                var destCustomerEarningAndDiscounts = await customerEarningAndDiscountRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
+                if(destCustomerEarningAndDiscounts.Any())
+                {
+                    //remove the old records
+                    foreach (var item in destCustomerEarningAndDiscounts)
+                    {
+                        await customerEarningAndDiscountRepo.Delete(item);
+                    }
+                }
+
+                //copy from source to dest
+                foreach (var item in discountAndEarnings)
+                {
+                    var clonedObj = CommonHelper.Clone(item);
+                    clonedObj.Id = 0;
+                    clonedObj.CustomerId = dest_customer_id;
+                    await customerEarningAndDiscountRepo.Add(clonedObj);
+                }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.IsHourlyBased = sourceCustomer.IsHourlyBased;
+                    updateCustomer = true;
+                }
+            }
+            if(updateCustomer)
+            {
+                await _dBRepository.Update(destCustomer);
+            }
+            return destCustomer;
+        }
+
         private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 

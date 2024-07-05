@@ -2727,6 +2727,13 @@ END;
 
 ----------------------------
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'showAllMyOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'calendar', N'showAllMyOrders', N'Show all my orders', N'Show all my orders', N'Daily inspections', N'Daily inspections')
+END;
+
+---------------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'airVolumeSupply')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'airVolumeSupply', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft')
@@ -2775,7 +2782,6 @@ BEGIN
 END;
 
 -------------------------
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'employeeDepartment')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'employeeDepartment', N'Employee Department', N'Employee Department', N'Employee Department', N'Employee Department')
@@ -2814,7 +2820,31 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'repor
     END
 ELSE 
     BEGIN
-        Update [dbo].[Translation] SET [No_Value] = 'Avdelingsfordeling' where  [SectionKey] = 'reports' AND [Key] = 'perDepartment'
+        Update [dbo].[Translation] SET [No_Value] = 'Avdelingsfordeling' where  [SectionKey] = 'reports' AND [Key] = 'departmentPivot'
     END;
 
 ---------------------------------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'searchByNameOrPhone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'searchByNameOrPhone', N'Search by name or phone', N'Søk på navn eller tlf', N'Search by name or phone', N'Search by name or phone')
+END;
+
+----------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'selectCustomerOrSupplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Vennligst velg Kunde og/eller Leverandør', [En_Value] = 'Please select Customer and/or Supplier', [Po_Value] = 'Please select Customer and/or Supplier', [Sw_Value] = 'Please select Customer and/or Supplier' where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier'
+    END;
+
+---------------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'autoStartChecklistWhenOpenInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'autoStartChecklistWhenOpenInspection', N'Autostart checklist when creating inspection', N'Autostart checklist when creating inspection', N'Autostart checklist when creating inspection', N'Autostart checklist when creating inspection')
+END;
+
+--------------

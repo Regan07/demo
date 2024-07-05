@@ -876,6 +876,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsCustomerUser { get; set; }
         public virtual int? Employee_DepartmentId { get; set; }
         public virtual bool? IsNotDigitoolUser { get; set; }
+        public virtual string ChangelogMD5 { get; set; }
     }
 
     /// <summary>
@@ -2714,6 +2715,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MachineChecklistFooter_Description { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
+        public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
 
     }
 

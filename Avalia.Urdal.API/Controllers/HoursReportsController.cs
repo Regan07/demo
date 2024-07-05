@@ -877,6 +877,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
             }
+            else if(filter.IsForOrderOverviewReport)
+            {
+                reportFile = await generator.GenerateForOrderOverview(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
+            }
             else
             {
                 reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
