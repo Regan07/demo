@@ -19,7 +19,9 @@
 	@dueDateFrom datetime,
 	@dueDateTill datetime,
 	@totalExVatFrom decimal,
-	@totalExVatTo decimal
+	@totalExVatTo decimal,
+	@completionType int,
+	@mailStatus varchar(255)
 
 AS  
 BEGIN  
@@ -43,6 +45,7 @@ BEGIN
 								OR [Order].Parent_Invoice_Id IN (SELECT Id FROM Invoice WHERE Order_Id = @orderId)
 								))
 		AND (@projectId = 0 OR [Order].Project_Id = @projectId)
+		AND (@completionType = 0 OR [Invoice].Completion_Type = @completionType)
 		AND (@customerId  = 0 OR (Invoice.OrderCustomer_Id = @customerId OR Invoice.Customer_Id = @customerId))
 		AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
 		AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
@@ -100,14 +103,15 @@ BEGIN
     ) AS CustomersWithRowNumbers) AS CustomersWithRowNumbers_2
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS CustomersWithRowNumbers_3
 	LEFT JOIN MailSentHistory ON MailSentHistory.MailId = CustomersWithRowNumbers_3.MailId
+	WHERE (@mailStatus = '''' OR (MailSentHistory.MailStatus = @mailStatus))
     '
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255), @orderId int, @customerId int, @parentInvoiceId int,
 									@projectId int, @projectleadid int, @departmentIds NVARCHAR(max), @orderCustomerIds varchar(max), @invoiceToIds varchar(max), 
-									@invoiceDateFrom datetime, @invoiceDateTill datetime, @dueDateFrom datetime, @dueDateTill datetime, @totalExVatFrom decimal, @totalExVatTo decimal',
+									@invoiceDateFrom datetime, @invoiceDateTill datetime, @dueDateFrom datetime, @dueDateTill datetime, @totalExVatFrom decimal, @totalExVatTo decimal, @completionType int, @mailStatus varchar(255)',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @status, @orderId, @customerId, @parentInvoiceId, 
 									@projectId, @projectleadid, @departmentIds, @orderCustomerIds, @invoiceToIds, 
-									@invoiceDateFrom, @invoiceDateTill, @dueDateFrom, @dueDateTill, @totalExVatFrom, @totalExVatTo
+									@invoiceDateFrom, @invoiceDateTill, @dueDateFrom, @dueDateTill, @totalExVatFrom, @totalExVatTo, @completionType, @mailStatus
 
 
     EXEC sp_recompile P_PaginateInvoice
