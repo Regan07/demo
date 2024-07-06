@@ -28,7 +28,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using RtfPipe.Tokens;
 using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
@@ -56,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Project> _projectsRepository;
 
         private readonly ICurrencyServices _currencyServices;
@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<Project> projectsRepository,
+            IDBRepository<Hour> hoursRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderStatusListRepository = orderStatusListRepository;
+            _hoursRepository = hoursRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
@@ -685,8 +687,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromBody] List<int> equipment_ids, bool include_equipment_products
-            )
+            [FromBody] List<int> equipment_ids,
+            bool include_equipment_products, 
+            int orderType)
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
@@ -700,7 +703,18 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentCustomerIds = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id ?? 0);
 
 
-                var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                OrderType defaultType = null;
+
+                if (orderType > 0)
+                {
+                    defaultType = await orderTypesRepository.GetById(orderType);
+                }
+
+                if (defaultType == null)
+                {
+                    defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                }
+
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultOrderStandard = await orderStandardRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allCustomers = await customerRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
@@ -1458,58 +1472,58 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
-        [HttpPost]
-        [Route("create_partial_credit_order_from_invoice/{invoice_id}")]
-        public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
-        {
-            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
-            if (invoiceItems != null && invoiceItems.Count() > 0)
-            {
-                var invoiceObj = await _invoicesRepository.GetById(invoice_id);
-                if (invoiceObj != null)
-                {
-                    var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
+        //[HttpPost]
+        //[Route("create_partial_credit_order_from_invoice/{invoice_id}")]
+        //public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
+        //{
+        //    var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+        //    if (invoiceItems != null && invoiceItems.Count() > 0)
+        //    {
+        //        var invoiceObj = await _invoicesRepository.GetById(invoice_id);
+        //        if (invoiceObj != null)
+        //        {
+        //            var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
 
-                    if (orderObj != null)
-                    {
-                        var item = CommonHelper.Clone(orderObj);
-                        item.SharePoint_Id = null;
-                        item.SharePoint_Link = null;
-                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
-                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
-                        item.UniMicro_Id = 0;
-                        item.Cordel_Id = null;
-                        item.PowerOfficeId = null;
-                        item.PcKasse_Id = null;
-                        item.Ordrestyring_Id = null;
-                        item.Tripletex_Id = null;
-                        item.Tripletex_Url = null;
-                        item.VismaBusiness_Id = null;
-                        item.BankGuaranteeReminderJobId = null;
-                        item.Number = null;
-                        item.ParentOfferId = null;
-                        item.ChildOfferId = null;
-                        item.Id = 0;
-                        item.AzureSharePath = null;
+        //            if (orderObj != null)
+        //            {
+        //                var item = CommonHelper.Clone(orderObj);
+        //                item.SharePoint_Id = null;
+        //                item.SharePoint_Link = null;
+        //                item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+        //                item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+        //                item.UniMicro_Id = 0;
+        //                item.Cordel_Id = null;
+        //                item.PowerOfficeId = null;
+        //                item.PcKasse_Id = null;
+        //                item.Ordrestyring_Id = null;
+        //                item.Tripletex_Id = null;
+        //                item.Tripletex_Url = null;
+        //                item.VismaBusiness_Id = null;
+        //                item.BankGuaranteeReminderJobId = null;
+        //                item.Number = null;
+        //                item.ParentOfferId = null;
+        //                item.ChildOfferId = null;
+        //                item.Id = 0;
+        //                item.AzureSharePath = null;
 
-                        //
-                        item.Parent_Invoice_Id = invoice_id;
+        //                //
+        //                item.Parent_Invoice_Id = invoice_id;
 
-                        var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
+        //                var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 
-                        if (newOrder != null)
-                        {
-                            await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
+        //                if (newOrder != null)
+        //                {
+        //                    await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
 
-                            return newOrder;
-                        }
-                    }
+        //                    return newOrder;
+        //                }
+        //            }
 
-                }
-            }
+        //        }
+        //    }
 
-            return null;
-        }
+        //    return null;
+        //}
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
@@ -2142,6 +2156,12 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost("has_sub_items")]
+        public async Task<ActionResult<bool>> HasSubItems([FromBody] List<int> ids)
+        {
+            return await checkIfOrderHasSubItems(ids);
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
@@ -2253,6 +2273,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return true;
             }
+            return false;
+        }
+
+        private async Task<bool> checkIfOrderHasSubItems(List<int> orderIds)
+        {
+            var orderMaterials = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+            if (orderMaterials != null && orderMaterials.Count() > 0) return true;
+
+            var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id > 0 && orderIds.Contains(x.Order_Id ?? 0));
+            if (hours != null && hours.Count() > 0) return true;
+
+            var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+            if (invoices != null && invoices.Count() > 0) return true;
+
             return false;
         }
 

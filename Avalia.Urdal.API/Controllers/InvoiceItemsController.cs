@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,18 +23,24 @@ namespace Avalia.Urdal.API.Controllers
     public class InvoiceItemsController : ControllerBase
     {
         private readonly IDBRepository<InvoiceItem> _dBRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IInvoiceServices _invoiceServices;
         public InvoiceItemsController(IDBRepository<InvoiceItem> dBRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<OrderProduct> orderProductRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository)
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IInvoiceServices invoiceServices)
         {
             _dBRepository = dBRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _invoiceServices = invoiceServices;
+            _invoiceRepository = invoiceRepository;
         }
 
         [HttpGet]
@@ -105,49 +112,105 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return NotFound();
                 }
-                var allInvoiceItems = items.Items;
-                var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
-                foreach (var item in parentRecords)
-                {
-                    int itemId = item.Id;
-                    var newInvoiceItem = item;
-                    newInvoiceItem.Invoice_Id = id;
-                    newInvoiceItem.Id = 0;
-                    newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
-                    result.Add(newInvoiceItem);
 
-                    if (newInvoiceItem != null)
-                    {
-                        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
-                        if (childRecords != null)
-                        {
-                            foreach (var childRecord in childRecords)
-                            {
-                                var newChildInvoiceItem = childRecord;
-                                newChildInvoiceItem.Invoice_Id = id;
-                                newChildInvoiceItem.Id = 0;
-                                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
-                                newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
-                                result.Add(newChildInvoiceItem);
-                            }
-                        }
-                    }
+                if (invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0)
+                {
+                    throw new Exception("The source invoice reference is missing");
                 }
-                var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row)
-                                                && (x.Parent_Row == null || x.Parent_Row == 0));
 
-                if (otherRecords != null)
+                var parentInvoiceItems = await _dBRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Invoice_Ref);
+                if (parentInvoiceItems == null)
                 {
-                    foreach (var item in otherRecords)
+                    parentInvoiceItems = new List<InvoiceItem>();
+                }
+
+                var allInvoiceItems = items.Items;
+
+                //var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
+                //foreach (var item in parentRecords)
+                //{
+                //    int itemId = item.Id;
+                //    var newInvoiceItem = item;
+                //    newInvoiceItem.Invoice_Id = id;
+                //    newInvoiceItem.Id = 0;
+                //    newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
+                //    result.Add(newInvoiceItem);
+
+                //    if (newInvoiceItem != null)
+                //    {
+                //        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
+                //        if (childRecords != null)
+                //        {
+                //            foreach (var childRecord in childRecords)
+                //            {
+                //                var newChildInvoiceItem = childRecord;
+                //                newChildInvoiceItem.Invoice_Id = id;
+                //                newChildInvoiceItem.Id = 0;
+                //                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
+                //                newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
+                //                result.Add(newChildInvoiceItem);
+                //            }
+                //        }
+                //    }
+                //}
+                //var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row)
+                //                                && (x.Parent_Row == null || x.Parent_Row == 0));
+
+                List<int> creditedInvoiceItems = new List<int>();
+                if (allInvoiceItems != null)
+                {
+                    foreach (var item in allInvoiceItems)
                     {
+                        var parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.Id);
                         item.Invoice_Id = id;
                         item.Id = 0;
                         var newInvoiceItemObj = await _dBRepository.Add(item);
                         result.Add(newInvoiceItemObj);
+
+                        //set the matching invoice item to iscredited true
+                        if (parentInvoiceItemObj != null)
+                        {
+                            parentInvoiceItemObj.IsCredited = true;
+                            await _dBRepository.Update(parentInvoiceItemObj);
+
+                            creditedInvoiceItems.Add(parentInvoiceItemObj.Id);
+                        }
                     }
                 }
 
-                //sync to tripletex
+                if (items.DoStockReverse)
+                {
+                    await _invoiceServices.PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceObj, creditedInvoiceItems);
+                }
+                else
+                {
+                    var isPartialCreditNote = invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+                    var invoiceId = isPartialCreditNote ? invoiceObj.Id : invoiceObj.Invoice_Ref;
+
+                    var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+                    if (creditedInvoiceItems != null && creditedInvoiceItems.Count > 0)
+                    {
+                        records = records.Where(x => x.Invoice_Item_Id != null && creditedInvoiceItems.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+                    }
+
+                    records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
+                    // set the flag that, stock was reduced on invoice but put back when credit note created!
+                    foreach (var item in records)
+                    {
+                        item.StockNotAdjustedDuringCredit = true;
+                        await _orderOverviewRepository.Update(item);
+                    }
+                }
+
+                //if it is credit note, then release invoiceitems of its respective invoice
+                if (invoiceObj.Invoice_Ref != null)
+                {
+                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)invoiceObj.Invoice_Ref);
+                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj, creditedInvoiceItems);
+                }
+
                 //sync to tripletex
                 invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
                 response.Invoice = invoiceObj;

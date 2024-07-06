@@ -1267,8 +1267,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day).AddDays(-1), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day).AddDays(1), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

@@ -185,14 +185,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_template_variables")]
-        public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IWebHostEnvironment hostingEnvironment,
-            int module)
+        public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(int module)
         {
-            TemplateVariablesView templateVariablesView = new TemplateVariablesView();
+            TemplateVariablesView templateVariablesView = new TemplateVariablesView()
+            {
+                SharePointFields = new List<SharePointField>(),
+                ModuleFields = new List<SharePointField>()
+            };
             // int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
+            try
+            {
+                templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
+            } catch
+            {
+                // No permission to read sharepoint fields
+            }
             templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             return templateVariablesView;
         }

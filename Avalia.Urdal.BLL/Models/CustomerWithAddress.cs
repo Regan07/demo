@@ -27,10 +27,14 @@ namespace Avalia.Urdal.BLL.Models
         public int Worktype_Id { get; set; }
     }
 
-    public class CustomerPhoneNumber
+    public class GlobalPhoneNumberModel
     {
         public string DialCode { get; set; }
         public string PhoneNumber { get; set; }
+    }
+
+    public class CustomerPhoneNumber : GlobalPhoneNumberModel
+    {
         public string Name { get; set; }
         public bool IsCustomer { get; set; }
     }

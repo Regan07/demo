@@ -17,6 +17,11 @@ namespace Avalia.Urdal.DTO.Projections
 
     }
 
+    public class DTO_InvoiceSimpliedModelWithErrorMessage : DTO_InvoiceSimplifiedModel
+    {
+        public string ErrorMessage { get; set; }
+    }
+
     public class DTO_InvoiceSimplifiedModelWithOnlyGrandTotal : DTO_IdEntity
     {
         [JsonConverter(typeof(NumericConverter<decimal>))]

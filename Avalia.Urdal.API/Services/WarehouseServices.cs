@@ -1153,6 +1153,18 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<decimal> GetStockByWarehouseAndProduct(int productId, int warehouseId)
+        {
+            if (productId != 0 && warehouseId != 0)
+            {
+                var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == productId && x.WarehouseId == warehouseId);
+                return stocks.Sum(x => x.OnStock);
+            } else
+            {
+                return 0;
+            }
+        }
+
         public async Task<List<WarehouseOrderItemsModelForWeb>> GetWarehouseOrderItemsByOrderId(int id)
         {
             List<WarehouseOrderItemsModelForWeb> orderItemsModels = new List<WarehouseOrderItemsModelForWeb>();
@@ -1349,6 +1361,12 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     orderItemsModel.AdjustOrder = new WarehouseAdjustOrderViewModel();
+                }
+
+                var stockByWarehouse = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
+                if (stockByWarehouse != null)
+                {
+                    orderItemsModel.AvailableByWarehouse = stockByWarehouse.Sum(x => x.OnStock);
                 }
 
                 var materials = new List<int>();
