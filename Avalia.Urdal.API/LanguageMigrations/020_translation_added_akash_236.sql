@@ -2840,8 +2840,6 @@ ELSE
     BEGIN
         Update [dbo].[Translation] SET [En_Value] = 'Private customer', [No_Value] = 'Privat kunde', [Po_Value] = 'Private customer', [Sw_Value] = 'Private customer' where [SectionKey] = 'customer' AND [Key] = 'isPrivateCustomer'
     END;
-=======
-========
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'employeeDepartment')
 BEGIN
