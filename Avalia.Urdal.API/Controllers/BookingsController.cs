@@ -1,0 +1,372 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData.Models;
+using ProcessDrive.Libs.PDOData;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class BookingsController : ControllerBase
+    {
+        private readonly IDBRepository<Booking> _dBRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IBookingServices _bookingServices;
+        private readonly IBookingHangfireServices _bookingHangfireService;
+        private readonly IAdminDBRepository<Tenant> _adminRepository;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _loggerManager;
+        private readonly IModuleFolderServices _moduleFolderServices;
+
+        public BookingsController(
+            IDBRepository<Booking> dBRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentType> equipmentTypeRepository,
+            IDBRepository<Order> orderRepository,
+            IBookingServices bookingServices,
+            IBookingHangfireServices bookingHangfireService,
+            IAdminDBRepository<Tenant> adminRepository,
+            ISmtpMailboxServices smtpMailboxServices,
+            IConfiguration configuration,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IConnectionStringProvider connectionStringProvider,
+            IAuthServices authServices,
+            ILoggerManager loggerManager,
+            IModuleFolderServices moduleFolderServices
+        )
+        {
+            _dBRepository = dBRepository;
+            _customerBookingRepository = customerBookingRepository;
+            _customerRepository = customerRepository;
+            _equipmentRepository = equipmentRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentTypeRepository = equipmentTypeRepository;
+            _orderRepository = orderRepository;
+            _bookingHangfireService = bookingHangfireService;
+            _bookingServices = bookingServices;
+            _adminRepository = adminRepository;
+            _smtpMailboxServices = smtpMailboxServices;
+            _adminRepository = adminRepository;
+            _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _authServices = authServices;
+            _loggerManager = loggerManager;
+            _moduleFolderServices = moduleFolderServices;
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<Booking>> Get()
+        {
+            var result = await _dBRepository.GetAll();
+            return result;
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Booking>> Get(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("customers/{id}")]
+        public async Task<IEnumerable<BookingCustomerEquipmentModel>> GetCustomerAndEquipmentById(int id)
+        {
+            List<BookingCustomerEquipmentModel> result = new List<BookingCustomerEquipmentModel>(); 
+
+            var booking = await _dBRepository.GetById(id); 
+            if (booking != null)
+            {
+                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
+                foreach (var customerBooking in customerBookings)
+                {
+                    BookingCustomerEquipmentModel model = new BookingCustomerEquipmentModel();
+                    model.Id = customerBooking.Id;
+                    model.BookingId = booking.Id;
+                    model.CustomerBookingId = customerBooking.Id;
+                    model.EquipmentId = customerBooking.EquipmentId;
+                    model.CustomerId = customerBooking.CustomerId;
+                    model.OrderId = customerBooking.OrderId;
+                    model.BookingLink = customerBooking.BookingLink;
+                    model.BookingLinkViewed = customerBooking.BookingLinkViewed != null ? (DateTime)customerBooking.BookingLinkViewed : null;
+                    model.Accepted = customerBooking.Accepted;
+                    model.AcceptedStartTime = customerBooking.AcceptedStartTime != null ? (DateTime)customerBooking.AcceptedStartTime : null;
+                    model.CustomerComment = customerBooking.CustomerComment;
+
+                    // Get customer
+                    if (customerBooking.CustomerId > 0)
+                    {
+                        Customer customer = await _customerRepository.GetById((int)customerBooking.CustomerId);
+                        if (customer != null)
+                        {
+                            model.CustomerName = customer.Name;
+                        }
+                    }
+
+                    // Get order
+                    if (customerBooking.OrderId > 0)
+                    {
+                        Order order = await _orderRepository.GetById((int)customerBooking.OrderId);
+                        if (order != null)
+                        {
+                            model.OrderName = order.Name;
+                            model.OrderNumber = order.Number;
+                        }
+                    }
+
+                    // Get equipment
+                    if (customerBooking.EquipmentId > 0)
+                    {
+                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.EquipmentId);
+                        if (equipment != null)
+                        {
+                            model.EquipmentName = equipment.Machine;
+                            model.EquipmentSerialNumber = equipment.Serial_Number;
+
+                            if (equipment.Model_Id > 0)
+                            {
+                                var equipmentModel = await _equipmentModelRepository.GetById((int)equipment.Model_Id);
+                                if (equipmentModel != null)
+                                {
+                                    model.EquipmentModel = equipmentModel.Name;
+                                }
+                            }
+
+                            if (equipment.Fabricate_Id > 0)
+                            {
+                                var equipmentFabricate = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
+                                if (equipmentFabricate != null)
+                                {
+                                    model.EquipmentFabricate = equipmentFabricate.Name;
+                                }
+                            }
+
+                            if (equipment.Type_Id > 0)
+                            {
+                                var equipmentType = await _equipmentTypeRepository.GetById((int)equipment.Type_Id);
+                                if (equipmentType != null)
+                                {
+                                    model.EquipmentType = equipmentType.Name;
+                                }
+                            }
+                        }
+                    }
+
+                    result.Add(model);
+                }
+            }
+            
+            return result;
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Booking> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
+            return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Booking>> Post(Booking obj)
+        {
+            Guid guid = Guid.NewGuid();
+            var uniqueId = guid.ToString();
+            obj.UniqueId = uniqueId;
+
+            var newObj = await _dBRepository.Add(obj);
+
+            if (newObj.NotificationTime != null)
+            {
+                newObj = await AddBookingHangfireJob(newObj);
+            }
+
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Booking>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            var oldObj = CommonHelper.Clone(obj);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                newObj = await UpdateBookingHangfireJob(oldObj, newObj);
+
+                if (newObj.BookingStatus == Constants.BOOKING_STATUS_CLOSED || newObj.BookingStatus == Constants.BOOKING_STATUS_CANCELLED)
+                {
+                    await _bookingServices.CancelBookingHangfireJob(newObj.Id);
+                }
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                await _bookingServices.CancelBookingHangfireJob(obj.Id);
+                return await _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                ids.ids.ForEach(async (id) =>
+                {
+                    await _bookingServices.CancelBookingHangfireJob(id);
+                });
+
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task<Booking> AddBookingHangfireJob(Booking newObj)
+        {
+            var domain = _authServices.GetDomain();
+
+            if (!string.IsNullOrEmpty(domain))
+            {
+                var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
+
+                if (tenantObj != null)
+                {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
+                    foreach (var noticationView in noticationViews)
+                    {
+                        if (noticationView != null)
+                        {
+                            int jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
+                            if (jobId > 0) {
+                                CustomerBooking customerBooking = noticationView.CustomerBooking;
+
+                                customerBooking.HangfireJobId = jobId;
+                                await _customerBookingRepository.Update(customerBooking);
+                            }
+                        }
+                    }
+
+                    newObj.HangfireJobId = null;
+                    newObj = await _dBRepository.Update(newObj);
+                }
+            }
+
+            return newObj;
+        }
+
+        private async Task<Booking> UpdateBookingHangfireJob(Booking oldObj, Booking newObj)
+        {
+            bool isNotificationTimeUpdated = CheckDiscrepancy(oldObj, newObj);
+            var dbName = _authServices.GetDbName();
+            var domain = _authServices.GetDomain();
+
+            var updateDataModel = CommonHelper.Clone(newObj);
+            if (isNotificationTimeUpdated)
+            {
+                if (domain != null)
+                {
+                    var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
+                    if (tenantObj != null)
+                    {
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
+                        foreach (var noticationView in noticationViews)
+                        {
+                            if (noticationView != null)
+                            {
+                                if (noticationView.CustomerBooking != null && noticationView.CustomerBooking.HangfireJobId > 0)
+                                {
+                                    _bookingHangfireService.DeleteHangfireJobId((int)noticationView.CustomerBooking.HangfireJobId);
+                                }
+
+                                int jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
+                                if (jobId > 0)
+                                {
+                                    CustomerBooking customerBooking = noticationView.CustomerBooking;
+
+                                    customerBooking.HangfireJobId = jobId;
+                                    await _customerBookingRepository.Update(customerBooking);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            //updateDataModel.HangfireJobId = null;
+            //updateDataModel = await _dBRepository.Update(updateDataModel);
+            return updateDataModel;
+        }
+
+        public static bool CheckDiscrepancy(Booking model1, Booking model2)
+        {
+            return model1.NotificationTime != model2.NotificationTime;
+        }
+    }
+}

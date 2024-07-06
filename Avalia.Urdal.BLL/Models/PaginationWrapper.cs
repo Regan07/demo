@@ -253,6 +253,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalExVatTo { get; set; }
+        public int? Completion_Type { get; set; }
+        public string MailStatus { get; set; }
     }
 
 
@@ -395,6 +397,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderId { get; set; }
         public string Status { get; set; }
         public int? CustomerId { get; set; }
+        public List<int> OrderDepartmentIds { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
         public DateTime? InspectionDate_From { get; set; }

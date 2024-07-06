@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -19,13 +20,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IDBRepository<Notification> _notificationRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IAuthServices _authServices;
         public NotificationsController(IDBRepository<NotificationsQueueEmail> notificationsQueueEmail,
+            IDBRepository<User> userRepository,
             IDBRepository<Notification> notificationRepository,
             IAuthServices authServices)
         {
             _notificationsQueueEmail = notificationsQueueEmail;
             _notificationRepository = notificationRepository;
+            _userRepository = userRepository;
             _authServices = authServices;
         }
         [HttpGet]
@@ -65,12 +69,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_all_as_read")]
-        public async Task<bool> SetAllAsRead()
+        public async Task<bool> SetAllAsRead([FromBody] ChangelogModel model)
         {
             var userId = _authServices.GetUserId();
             var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
             foreach (var item in records)
             {
+                if (item.ModuleId == (int)ModuleIdConstants.CHANGELOG && model != null && model.UserId > 0)
+                {
+                    User user = await _userRepository.GetById(model.UserId);
+                    user.ChangelogMD5 = model.MD5;
+                    await _userRepository.Update(user);
+                }
+
                 item.IsRead = true;
                 await _notificationRepository.Update(item);
             }
@@ -79,11 +90,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_read/{id}")]
-        public async Task<bool> SetAsRead(int id)
+        public async Task<bool> SetAsRead([FromBody] ChangelogModel model, int id)
         {
             var record = await _notificationRepository.GetById(id);
             if (record != null)
             {
+                if (record.ModuleId == (int)ModuleIdConstants.CHANGELOG && model != null && model.UserId > 0)
+                {
+                    User user = await _userRepository.GetById(model.UserId);
+                    user.ChangelogMD5 = model.MD5;
+                    await _userRepository.Update(user);
+                }
+
                 record.IsRead = true;
                 await _notificationRepository.Update(record);
             }

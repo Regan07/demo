@@ -776,6 +776,8 @@ namespace Avalia.Urdal.API.Services
             bool skipOrderProduct)
         {
             OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
+            
             if (skipOrderProduct || orderOverview == null)
             {
                 orderOverview = new OrderOverview();
@@ -808,7 +810,6 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverview.KickBack = 0;
             }
-            var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             int additionalRateTaxProductId = 0;
             if (productObj != null)
             {
@@ -859,6 +860,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.SupplierId = mainSupplier.SupplierId;
                 }
+
+                if (orderOverview.Id == 0)
+                {
+                    orderOverview.AkontoExclVat = productObj.AkontoValue ?? 0;
+                }
+
             }
             else
             {
@@ -905,6 +912,8 @@ namespace Avalia.Urdal.API.Services
 
             //do sale price calculation from cost margin percentage
             orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+            orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
 
             if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
             {
@@ -2154,6 +2163,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 orderOverview.DG = orderOverview.DB * 100 / sumExVat;
             }
+
+            orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
+
             return orderOverview;
         }
 
@@ -4213,7 +4225,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderMaterials != null && orderMaterials.Count > 0)
                 {
                     // new logic
-                    var pickedMaterials = orderMaterials.Where(x => x.Qty > 0 && x.Product_Id != null && x.Product_Id != 0).ToList();
+                    var pickedMaterials = orderMaterials.Where(x => x.Qty != null && x.Product_Id != null && x.Product_Id != 0).ToList();
                     if (pickedMaterials != null && pickedMaterials.Count > 0)
                     {
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();

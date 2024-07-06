@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DTO
 
         public string NameWithNumber { get; set; }
         public int PaddingIndex { get; set; }
+        public int VATId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }

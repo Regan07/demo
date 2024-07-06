@@ -122,6 +122,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
         public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
         public const int INVOICE_COMPLETION_TYPE_COMPLETED = 8;
+        public const int INVOICE_ERROR = 9;
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
@@ -445,5 +446,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string LEAD_STATUS_CHANGED = "status_changed";
 
         public const string OFFER_FILTER_NO_ZONE = "no_zone";
+
+        // booking constants
+        public const string BOOKING_SEND_NOTIFICATION = "booking_send_notification";
+        public const int BOOKING_STATUS_OPEN = 1;
+        public const int BOOKING_STATUS_CANCELLED = 3;
+        public const int BOOKING_STATUS_CLOSED = 2;
     }
 }

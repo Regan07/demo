@@ -100,6 +100,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("preview_per_department")]
+        public async Task<ActionResult<List<HourReportsByEmployeeDepartment>>> PreviewPerDepartment(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerEmployeeDepartment(filter);
+        }
+
+        [HttpPost]
+        [Route("preview_per_department_pivot")]
+        public async Task<ActionResult<List<HourReportsByEmployeeDepartmentPivot>>> PreviewPerDepartmentPivot(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerEmployeeDepartmentPivot(filter);
+        }
+
+        [HttpPost]
         [Route("preview_per_employee_for_tripletex_export")]
         public async Task<ActionResult<List<HourReportsByEmployeeForTripletexExport>>> PreviewPerEmployeeForTripletexExport(OrderHourReportFilter filter)
         {
@@ -123,7 +137,8 @@ namespace Avalia.Urdal.API.Controllers
                 string fileName = $"Rapport_Timeføring_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss")}";
                 reportFilePath = GeneratePdfReport(model.Content, fileName);
 
-            } else
+            }
+            else
             {
                 var hourAdditionsList = await _hourAdditionsRepository.GetAll();
                 var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
@@ -182,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = "Rapport_Timeføring_";
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss");
-            
+
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
@@ -191,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
@@ -200,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
@@ -354,6 +369,239 @@ namespace Avalia.Urdal.API.Controllers
             return report;
         }
 
+        private async Task<List<HourReportsByEmployeeDepartment>> GetStandardReportResultPerEmployeeDepartment(OrderHourReportFilter filter)
+        {
+            List<HourReportsByEmployeeDepartment> report = new List<HourReportsByEmployeeDepartment>();
+
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var includeNonWorking = true;
+            if (filter.Orders == null || filter.Orders.Count == 0)
+            {
+                filter.Orders = orders.Select(x => x.Id).ToList();
+            }
+            else
+            {
+                includeNonWorking = false;
+            }
+            var hours = await FilterHours(filter, includeNonWorking);
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithNumber>();
+
+
+            //construct working hours
+            {
+                var recordsWithWorkType = hours.Where(x => x.Work_Id != null && x.Work_Id != 0).ToList();
+                var hoursGroupedByList = recordsWithWorkType.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.User_Id, x.Order_Id, x.Work_Id });
+                foreach (var groupedByEmployee in hoursGroupedByList)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == groupedByEmployee.Key.User_Id);
+                    if (userObj != null)
+                    {
+                        HourReportsByEmployeeDepartment resultPerEmployeeDepartment = new HourReportsByEmployeeDepartment();
+                        resultPerEmployeeDepartment.EmployeeId = userObj.Id;
+                        resultPerEmployeeDepartment.EmployeeName = userObj.Name;
+                        resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
+                        var firstRecord = groupedByEmployee.FirstOrDefault();
+                        if (firstRecord != null)
+                        {
+                            resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                            resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
+                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.WorkTypeName;
+                            resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.WorkType_Ext_Salary_Code;
+
+                            resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
+                            resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
+
+                            resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
+                            resultPerEmployeeDepartment.Order_Id = firstRecord.Order_Id;
+
+                            resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
+                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
+
+                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
+                        }
+                        report.Add(resultPerEmployeeDepartment);
+                    }
+                }
+            }
+
+            //construct absence hours
+            {
+                var recordsWithWorkType = hours.Where(x => x.AbsenceType_Id != null && x.AbsenceType_Id != 0).ToList();
+                var hoursGroupedByList = recordsWithWorkType.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.User_Id, x.Order_Id, x.AbsenceType_Id });
+                foreach (var groupedByEmployee in hoursGroupedByList)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == groupedByEmployee.Key.User_Id);
+                    if (userObj != null)
+                    {
+                        HourReportsByEmployeeDepartment resultPerEmployeeDepartment = new HourReportsByEmployeeDepartment();
+                        resultPerEmployeeDepartment.EmployeeId = userObj.Id;
+                        resultPerEmployeeDepartment.EmployeeName = userObj.Name;
+                        resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
+                        var firstRecord = groupedByEmployee.FirstOrDefault();
+                        if (firstRecord != null)
+                        {
+                            resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                            resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
+                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName;
+
+                            resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
+                            resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
+
+                            resultPerEmployeeDepartment.Order_Number = firstRecord.OrderNumber;
+                            resultPerEmployeeDepartment.Order_Id = firstRecord.Order_Id;
+
+                            resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
+                            resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
+
+                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
+                        }
+                        report.Add(resultPerEmployeeDepartment);
+                    }
+                }
+            }
+
+            if(report.Any())
+            {
+                report = report
+                            .OrderBy(x => x.Year)
+                            .ThenBy(x => x.Month)
+                            .ThenBy(x => x.Employee_Department_Number)
+                            .ThenBy(x => x.Employee_Number)
+                            .ThenBy(x => x.WorkType_Ext_Salary_Code)
+                            .ThenBy(x => x.Order_Number)
+                            .ToList();
+            }
+
+            return report;
+        }
+
+        private async Task<List<HourReportsByEmployeeDepartmentPivot>> GetStandardReportResultPerEmployeeDepartmentPivot(OrderHourReportFilter filter)
+        {
+            List<HourReportsByEmployeeDepartmentPivot> report = new List<HourReportsByEmployeeDepartmentPivot>();
+
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var includeNonWorking = true;
+            if (filter.Orders == null || filter.Orders.Count == 0)
+            {
+                filter.Orders = orders.Select(x => x.Id).ToList();
+            }
+            else
+            {
+                includeNonWorking = false;
+            }
+            var hours = await FilterHours(filter, includeNonWorking);
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithNumber>();
+
+
+            //construct working hours
+            {
+                var recordsWithWorkType = hours.Where(x => x.Work_Id != null && x.Work_Id != 0).ToList();
+                var hoursGroupedByList = recordsWithWorkType.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.User_Id, x.Work_Id });
+                foreach (var groupedByEmployee in hoursGroupedByList)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == groupedByEmployee.Key.User_Id);
+                    if (userObj != null)
+                    {
+                        HourReportsByEmployeeDepartmentPivot resultPerEmployeeDepartment = new HourReportsByEmployeeDepartmentPivot();
+                        resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                        resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
+                        resultPerEmployeeDepartment.EmployeeId = userObj.Id;
+                        resultPerEmployeeDepartment.EmployeeName = userObj.Name;
+                        resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
+                        var firstRecord = groupedByEmployee.FirstOrDefault();
+                        if (firstRecord != null)
+                        {
+                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.WorkTypeName;
+                            resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.WorkType_Ext_Salary_Code;
+
+                            resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
+                            resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
+
+                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Id);
+
+                            resultPerEmployeeDepartment.OrderDepartmentPivots = new List<HourReportByEmployeeDepartmentPerPivot>();
+                            foreach (var groupedByOrder in groupedByOrderList)
+                            {
+                                HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
+                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
+                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.To_Invoice ?? 0);
+
+                                resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);  
+                            }
+
+                            if (resultPerEmployeeDepartment.OrderDepartmentPivots.Any())
+                            {
+                                resultPerEmployeeDepartment.OrderDepartmentPivots = resultPerEmployeeDepartment.OrderDepartmentPivots.OrderBy(x => x.DepartmentName).ToList();
+                            }
+                        }
+                        report.Add(resultPerEmployeeDepartment);
+                    }
+                }
+            }
+
+            //construct absence hours
+            {
+                var recordsWithWorkType = hours.Where(x => x.AbsenceType_Id != null && x.AbsenceType_Id != 0).ToList();
+                var hoursGroupedByList = recordsWithWorkType.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.User_Id, x.Order_Id, x.AbsenceType_Id });
+                foreach (var groupedByEmployee in hoursGroupedByList)
+                {
+                    var userObj = users.FirstOrDefault(x => x.Id == groupedByEmployee.Key.User_Id);
+                    if (userObj != null)
+                    {
+                        HourReportsByEmployeeDepartmentPivot resultPerEmployeeDepartment = new HourReportsByEmployeeDepartmentPivot();
+
+                        resultPerEmployeeDepartment.Year = groupedByEmployee.Key.Year;
+                        resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
+
+                        resultPerEmployeeDepartment.EmployeeId = userObj.Id;
+                        resultPerEmployeeDepartment.EmployeeName = userObj.Name;
+                        resultPerEmployeeDepartment.Employee_Number = userObj.Employee_Number;
+                        var firstRecord = groupedByEmployee.FirstOrDefault();
+                        if (firstRecord != null)
+                        {
+                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName;
+
+                            resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
+                            resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
+
+                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Id);
+
+                            resultPerEmployeeDepartment.OrderDepartmentPivots = new List<HourReportByEmployeeDepartmentPerPivot>();
+                            foreach (var groupedByOrder in groupedByOrderList)
+                            {
+                                HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
+                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
+                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.To_Invoice ?? 0);
+
+                                resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);
+                            }
+                            if(resultPerEmployeeDepartment.OrderDepartmentPivots.Any())
+                            {
+                                resultPerEmployeeDepartment.OrderDepartmentPivots = resultPerEmployeeDepartment.OrderDepartmentPivots.OrderBy(x =>x.DepartmentName).ToList();
+                            }
+                        }
+                        report.Add(resultPerEmployeeDepartment);
+                    }
+                }
+            }
+
+            if (report.Any())
+            {
+                report = report
+                            .OrderBy(x => x.Year)
+                            .ThenBy(x => x.Month)
+                            .ThenBy(x => x.Employee_Department_Number)
+                            .ThenBy(x => x.Employee_Number)
+                            .ThenBy(x => x.WorkType_Ext_Salary_Code)
+                            .ToList();
+            }
+
+            return report;
+        }
+
         private async Task<List<HourReportsByEmployeeForTripletexExport>> getHourReportsByEmployeeForTripletexExport(OrderHourReportFilter filter)
         {
             List<HourReportsByEmployeeForTripletexExport> result = new List<HourReportsByEmployeeForTripletexExport>();
@@ -363,11 +611,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var hourRecordsPerEmplyee in hourRecords)
                 {
-                    if(hourRecordsPerEmplyee.Orders != null)
+                    if (hourRecordsPerEmplyee.Orders != null)
                     {
                         foreach (var hourRecordPerWorkType in hourRecordsPerEmplyee.Orders)
                         {
-                            if(hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
+                            if (hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
                             {
                                 var groupedByMOnthAndYearList = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month });
                                 foreach (var groupedByMOnthAndYear in groupedByMOnthAndYearList)
@@ -386,6 +634,10 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
+            }
+            if (result.Any())
+            {
+                result = result.OrderBy(x => x.Year).ThenBy(x => x.Month).ThenBy(x => x.Employee_Number).ThenBy(x => x.WorkType_Ext_Salary_Code).ToList();
             }
             return result;
         }
@@ -608,6 +860,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 file = await GenerateReportPerCustomer(filter, reportLogoUrl, translations, lang);
             }
+            else if (filter.Type == 7)//per department
+            {
+                file = await GenerateReportPerDepartment(filter, reportLogoUrl, translations, lang);
+            }
             return file;
 
         }
@@ -620,6 +876,10 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.ShowOnlySum)
             {
                 reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
+            }
+            else if(filter.IsForOrderOverviewReport)
+            {
+                reportFile = await generator.GenerateForOrderOverview(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
             }
             else
             {
@@ -637,7 +897,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var records = await getHourReportsByEmployeeForTripletexExport(filter);
                 reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl);
-            } 
+            }
             else
             {
                 var records = await GetStandardReportResultPerEmployee(filter);
@@ -660,6 +920,25 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
                 }
+            }
+            return reportFile;
+        }
+
+        private async Task<string> GenerateReportPerDepartment(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
+        {
+            GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ExportForDepartmentPivot)
+            {
+                var records = await GetStandardReportResultPerEmployeeDepartmentPivot(filter);
+                var activeDepartments = await _departmentRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+                reportFile = await generator.GenerateForPerDepartmentPivot(records, fileName, reportLogoUrl, activeDepartments);
+            }
+            else
+            {
+                var records = await GetStandardReportResultPerEmployeeDepartment(filter);
+                reportFile = await generator.GenerateForPerDepartment(records, fileName, reportLogoUrl);
             }
             return reportFile;
         }
@@ -702,7 +981,7 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
-            
+
             string orders = string.Empty;
             if (filter.Orders != null && filter.Orders.Any())
             {
@@ -750,7 +1029,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@workTypes", workTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
-            
+
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
@@ -782,40 +1061,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if (hours != null && hours.Any())
-            {
-                List<EmployeeViewModel> allUserViews = new List<EmployeeViewModel>();
-                var employeesEnumList = await _userRepository.GetAll();
-                var allDepartments = await _departmentRepository.GetAll();
-                foreach (var employee in employeesEnumList)
-                {
-                    EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
-
-                    if (employeeView.Employee_DepartmentId != null && employeeView.Employee_DepartmentId != 0)
-                    {
-                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employeeView.Employee_DepartmentId);
-
-                        if (userDepartment != null)
-                        {
-                            employeeView.Department_Name = userDepartment.Name;
-                        }
-                    }
-
-                    allUserViews.Add(employeeView);
-                }
-
-                foreach(var hour in hours)
-                {
-                    var userObj = allUserViews.FirstOrDefault(x => x.Id == hour.User_Id);
-                    if (userObj != null)
-                    {
-                        hour.Employee_Department_Name = userObj.Department_Name;
-                    }
-                }
-            }
-
             return hours;
         }
+
         private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -855,8 +1103,8 @@ namespace Avalia.Urdal.API.Controllers
                 string tempStoragePath = CommonHelper.GetTempFolderPath();
                 var dmsType = await _documentManagementServices.getDMSType();
                 var sharepointIdOrAzurePath = string.Empty;
-                
-                if(dmsType == Constants.DMS_TYPE_SHAREPOINT)
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
                     sharepointIdOrAzurePath = orderObj?.SharePoint_Id ?? "";
                 }
@@ -868,7 +1116,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(sharepointIdOrAzurePath))
                 {
                     string tempFilePath = Path.Combine(tempStoragePath, fileName);
-                    
+
                     if (System.IO.File.Exists(tempFilePath))
                     {
                         await _documentManagementServices.UploadFile(sharepointIdOrAzurePath, tempFilePath, new Dictionary<string, object>());

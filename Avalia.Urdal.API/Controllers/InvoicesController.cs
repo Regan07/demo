@@ -164,6 +164,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
         }
 
+        [HttpGet]
+        [Route("any_unsynced_invoice_available")]
+        public async Task<DTO_InvoiceSimpliedModelWithErrorMessage> AnyUnSyncedInvoiceAvailable()
+        {
+            return await _syncForIntegrations.NotSyncedInvoiceExists();
+        }
+
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
         {
             await _invoiceAttachmentFileRepository.DeleteMultiple(x => x.Invoice_Id == Invoice_Id);
@@ -372,6 +379,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId ", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@completionType ", paginationRequest.Completion_Type ?? 0);
+            parameters.Add("@mailStatus ", paginationRequest.MailStatus ?? string.Empty);
 
             int parentInvoiceId = 0;
             if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)
@@ -1037,7 +1046,7 @@ namespace Avalia.Urdal.API.Controllers
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                 //if it is credit note, release invoice
                 await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
@@ -1085,7 +1094,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                     //if it is credit note, release invoice
                     await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);

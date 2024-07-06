@@ -6,6 +6,7 @@ using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Graph;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
@@ -21,9 +22,12 @@ namespace Avalia.Urdal.API.Controllers
     public class MonthLocksController : ControllerBase
     {
         private readonly IDBRepository<MonthLock> _dBRepository;
-        public MonthLocksController(IDBRepository<MonthLock> dBRepository)
+        private readonly IDBRepository<DAL.Models.User> _usersRepository;
+        public MonthLocksController(IDBRepository<MonthLock> dBRepository,
+            IDBRepository<DAL.Models.User> usersRepository)
         {
             _dBRepository = dBRepository;
+            _usersRepository = usersRepository;
         }
 
         [HttpGet]
@@ -87,36 +91,99 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        [HttpPost]
-        [Route("lock_for_users")]
-        public async Task<IEnumerable<MonthLock>> LockForUsers(int year, int month, [FromBody] List<int> users)
+        private async Task addNewMonthLock(MonthLockModel monthLockModel, int userId)
         {
-            var allUserObjs = await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.For_All);
-            foreach (var item in allUserObjs)
+            MonthLock monthLock = new MonthLock();
+            monthLock.For_All = userId == 0 ? monthLockModel.For_All : false;
+            monthLock.Month = monthLockModel.Month;
+            monthLock.Year = monthLockModel.Year;
+            monthLock.User_Id = userId;
+            await _dBRepository.Add(monthLock);
+        }
+
+        private async Task deleteRecords(MonthLockModel monthLockModel)
+        {
+            var allRecords = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month);
+            foreach (var item in allRecords)
             {
                 await _dBRepository.Delete(item);
             }
-            var existingObjs = await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.User_Id != null && x.User_Id != 0);
-            foreach (var item in existingObjs)
+        }
+
+        private async Task addUsers(List<int> users, MonthLockModel monthLockModel)
+        {
+            var existingObjs = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month && x.User_Id != null && x.User_Id != 0);
+            foreach (var user in users)
             {
-                if (!users.Contains((int)item.User_Id))
+                if (!existingObjs.Any(x => x.User_Id == user))
                 {
-                    await _dBRepository.Delete(item);
+                    await addNewMonthLock(monthLockModel, user);
                 }
             }
-            foreach (var item in users)
+        }
+
+
+        [HttpPost]
+        [Route("lock_or_unlock_for_users")]
+        public async Task<IEnumerable<MonthLock>> LockForUsers(MonthLockModel monthLockModel)
+        {
+            if (monthLockModel.IsLock)
             {
-                if (!existingObjs.Any(x => x.User_Id == item))
+                if (monthLockModel.For_All)
                 {
-                    MonthLock monthLock = new MonthLock();
-                    monthLock.For_All = false;
-                    monthLock.Month = month;
-                    monthLock.Year = year;
-                    monthLock.User_Id = item;
-                    await _dBRepository.Add(monthLock);
+                    // Add new entry for all
+                    await addNewMonthLock(monthLockModel, 0);
+
+                    var allUsers = await _usersRepository.GetMultiple(x => x.Is_Active == true && x.IsCustomerUser != true && x.IsSystemUser != true);
+                    // we have to lock for others except this current users
+                    if (allUsers != null && allUsers.Any())
+                    {
+                        List<int> userIds = allUsers.Select(x => x.Id).ToList();
+                        await addUsers(userIds, monthLockModel);
+                    }
+                }
+                else
+                {
+                    if (monthLockModel.Users != null && monthLockModel.Users.Any())
+                    {
+                        await addUsers(monthLockModel.Users, monthLockModel);
+                    }
                 }
             }
-            return await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month);
+            else
+            {
+                // When unlocking!
+                if (monthLockModel.For_All)
+                {
+                    await deleteRecords(monthLockModel);
+                } else
+                {
+                    if (monthLockModel.Users != null && monthLockModel.Users.Any())
+                    {
+                        // Delete for_all record
+                        var existingObjs = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month && x.For_All);
+                        if (existingObjs != null && existingObjs.Any())
+                        {
+                            foreach (var item in existingObjs)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+
+                        // Remove users when unlocking
+                        var toBeRemovedUsers = await _dBRepository.GetMultiple(x => monthLockModel.Users.Contains(x.User_Id ?? 0));
+                        if (toBeRemovedUsers != null && toBeRemovedUsers.Any())
+                        {
+                            foreach (var item in toBeRemovedUsers)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month);
         }
 
         [HttpDelete]
