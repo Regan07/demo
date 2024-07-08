@@ -748,6 +748,7 @@ namespace Avalia.Urdal.API.Services
                 parentPackage.Base_Price = salesPrice;
 
                 parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
+                parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
             }
             return parentPackage;
         }
@@ -3813,10 +3814,10 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
-        public async Task PriceCalculationForPackageMaterial(Order orderObj, OrderOverview orderOverview)
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
         {
             // when child is directly edited!
-            if (orderOverview != null) // check if it is open_struct!
+            if (orderOverview != null)
             {
                 var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 var orderOverviews = orderOverviewsList.ToList();
@@ -3830,30 +3831,38 @@ namespace Avalia.Urdal.API.Services
                     var parentModel = orderOverviews.Find(x => x.Id == contentId);
                     if (parentModel != null)
                     {
-                        var exchangeRate = await getExchangeRate(orderObj);
-                        var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
+                        var productObj = await _productsRepository.GetSingle(x => x.Id == parentModel.Product_Id);
+                        if (productObj == null) productObj = new Product();
 
-                        orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
-
-                        if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                        if (productObj.OpenStructure == true || parentModel.IsFixedPriceRow == true) // If only it is open structure/fixedpricerow then we have to do the parent calculation!
                         {
-                            var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
-                            if (parentPackage != null)
+                            var exchangeRate = await getExchangeRate(orderObj);
+                            var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
+
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
+                        
+                            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                            if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
-                                parentPackage = await _orderOverviewRepository.Update(parentPackage);
+                                var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
+                                if (parentPackage != null)
+                                {
+                                    parentPackage = await _orderOverviewRepository.Update(parentPackage);
+                                }
                             }
-                        }
 
-                        if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
-                        {
-                            await PriceCalculationForPackageMaterial(orderObj, parentModel);
+                            if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
+                            {
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
+                            }
                         }
                     }
                 }
             }
         }
 
-        public async Task UpdateQtyOnChildrenWhenParentQtyChangedOnPackage(Order orderObj, OrderOverview orderOverview)
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
         {
             if (orderOverview != null)
             {
@@ -3861,12 +3870,13 @@ namespace Avalia.Urdal.API.Services
 
                 var exchangeRate = await getExchangeRate(orderObj);
                 orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 decimal parentQty = orderOverview.Qty ?? 0;
 
                 List<OrderOverview> directChildrenList = new List<OrderOverview>();
 
-                // Update the qty on the content!
+                // Update the calculation on the direct contents!
                 var directContents = orderOverviewsList.Where(x => x.PackageId ==  orderOverview.Id).ToList();
                 if (directContents != null && directContents.Count > 0)
                 {
@@ -3878,24 +3888,17 @@ namespace Avalia.Urdal.API.Services
                         orderItem.To_Invoice = updatedQty;
 
                         orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
                         await _orderOverviewRepository.Update(orderItem);
                     }
                 }
 
+                // Update the calculation on the direct nested packages and its contents!
                 await CalculateForNestedPackages(orderObj, orderOverview, exchangeRate);
-
-                // calculate total for parent!
-                var parentMaterial = orderOverview;
-                if (orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0)
-                {
-                    var nestedParent = orderOverviewsList.FirstOrDefault(x => x.Id ==  orderOverview.MainPackageId);
-                    if (nestedParent != null)
-                    {
-                        parentMaterial = nestedParent;
-                    }
-                }
-                await PriceCalculationForPackageMaterial(orderObj, parentMaterial);
+                
+                // to update the price details from current to upwards!
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
             }
         }
 
@@ -3917,9 +3920,11 @@ namespace Avalia.Urdal.API.Services
 
                         orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
 
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
+
                         await _orderOverviewRepository.Update(orderItem);
 
-                        await UpdateQtyOnChildrenWhenParentQtyChangedOnPackage(orderObj, item);
+                        await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
                     }
                 }
             }

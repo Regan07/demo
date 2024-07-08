@@ -683,6 +683,18 @@ namespace Avalia.Urdal.API.Controllers
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
                         var newObj = await _dBRepository.Update(item);
+
+                        if (fromPWA)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                            }
+                            else
+                            {
+                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
+                            }
+                        }
                         result.Add(newObj);
                     }
                 }
