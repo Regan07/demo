@@ -879,12 +879,33 @@ namespace Avalia.Urdal.API.Controllers
             //}
 
             //check for same event 
-            var sameEventInDifferentDate = await _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
-            if (sameEventInDifferentDate != null)
+            if (orderObj.OccurOnSpecificDays == true)
             {
-                result.StatusCode = 103;//same event already exists!
-                return result;
+                // check the date has any plan first
+                var orderPlanObj = await _orderPlansRepository.GetSingle(x => x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
+                if (orderPlanObj != null)
+                {
+                    //check for same event 
+                    var sameEventInDifferentDate = await _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
+                    if (sameEventInDifferentDate != null)
+                    {
+                        result.StatusCode = 103;//same event already exists!
+                        return result;
+                    }
+                }
+
             }
+            else
+            {
+                //check for same event 
+                var sameEventInDifferentDate = await _dBRepository.GetSingle(x => x.Id != model.Id && x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date && x.EmployeeId == model.EmployeeId);
+                if (sameEventInDifferentDate != null)
+                {
+                    result.StatusCode = 103;//same event already exists!
+                    return result;
+                }
+            }
+
             // if not occuring on specific dates then save the order startat and end at
             if (orderObj.OccurOnSpecificDays == null || !(bool)orderObj.OccurOnSpecificDays)
             {

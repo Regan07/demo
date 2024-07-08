@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (order_ids == null) return false;
 
-            var rentalOrderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => order_ids.Contains(x.Order_Id));
+            var rentalOrderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => order_ids.Contains(x.Order_Id) && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (rentalOrderOverviews == null) rentalOrderOverviews = new List<DTO_OrderOverviewSimplifiedModelForStockListPage>();
 
             var productIds = rentalOrderOverviews.Select(x => x.Product_Id);

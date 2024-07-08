@@ -2727,6 +2727,12 @@ END;
 
 ----------------------------
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'showAllMyOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'calendar', N'showAllMyOrders', N'Show all my orders', N'Show all my orders', N'Daily inspections', N'Daily inspections')
+END;
+
+---------------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'airVolumeSupply')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'airVolumeSupply', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft')
@@ -2759,3 +2765,59 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isRequired', N'Is required', N'Is required', N'Is required', N'Is required')
 END;
 ------------------------------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'akontoInclVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'akontoInclVat', N'Akonto incl. VAT', N'Akonto m/mva', N'Akonto incl. VAT', N'Akonto incl. VAT')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'subModule' AND [Key] = 'checklists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'subModule', N'checklists', N'Checklists', N'Sjekklister', N'Checklists', N'Checklists')
+END;
+------------------------------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'costAccount2')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'costAccount2', N'Cost account 2', N'Cost account 2', N'Cost account 2', N'Cost account 2')
+END;
+
+-------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'searchByNameOrPhone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'searchByNameOrPhone', N'Search by name or phone', N'Søk på navn eller tlf', N'Search by name or phone', N'Search by name or phone')
+END;
+
+----------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'selectCustomerOrSupplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier', N'Please select Customer and/or Supplier')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Vennligst velg Kunde og/eller Leverandør', [En_Value] = 'Please select Customer and/or Supplier', [Po_Value] = 'Please select Customer and/or Supplier', [Sw_Value] = 'Please select Customer and/or Supplier' where [SectionKey] = 'customer' AND [Key] = 'selectCustomerOrSupplier'
+    END;
+
+---------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'locationMissingWarehouseSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'locationMissingWarehouseSettings', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location', N'One of the default warehouse doesn''t have location')
+END;
+
+------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'minimumHoursToNotify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'minimumHoursToNotify', N'Minimum hours to notify', N'Minimum hours to notify', N'Minimum hours to notify', N'Minimum hours to notify')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'minimumHoursToBreak')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'minimumHoursToBreak', N'Minimum hours for break', N'Mimimumstid (t) for pause', N'Minimum hours for break', N'Minimum hours for break')
+END;
+
+
+--------------

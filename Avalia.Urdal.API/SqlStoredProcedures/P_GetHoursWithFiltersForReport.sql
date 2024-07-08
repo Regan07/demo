@@ -104,6 +104,9 @@ BEGIN
     AbsenceType.Name AS AbsenceTypeName,
     [User].Name AS EmployeeName,
     [User].Employee_Number AS Employee_Number,
+	Department.Id AS Employee_DepartmentId,
+	Department.Name as Employee_Department_Name,
+	Department.Number as Employee_Department_Number,
 	Records.InvoiceSetAt,
 	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
@@ -112,6 +115,8 @@ BEGIN
 	UpdatedByUser.Initial AS UpdatedByInitial,
 	Records.CreatedBy,
 	Records.Updated_By,
+	OrderDepartment.Name as Order_Department_Name,
+	OrderDepartment.Number as Order_Department_Number,
     CASE 
         WHEN State = 'not_delivered' THEN 'Ikke levert'
         WHEN State = 'delivered' THEN 'levert'
@@ -121,10 +126,12 @@ BEGIN
     From
     Records
     LEFT JOIN [Order] ON Records.Order_Id = [Order].Id
+	LEFT JOIN Department OrderDepartment ON OrderDepartment.Id = [Order].DepartmentId
 	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
     LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id
     LEFT JOIN WorkType ON Records.Work_Id = WorkType.Id
     LEFT JOIN [dbo].[User] ON Records.User_Id = [dbo].[User].Id
+	LEFT JOIN Department On Department.Id = [User].Employee_DepartmentId
 	LEFT JOIN [User] InvoiceUser ON Records.InvoiceSetBy = InvoiceUser.Id
 	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id

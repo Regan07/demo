@@ -11,15 +11,12 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.HangfireJobs;
-using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
@@ -338,15 +335,25 @@ namespace Avalia.Urdal.API.Controllers
                 var userObj = await _userRepo.GetById(UserId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
                     MailContentGetModel mailContentGetModel = new MailContentGetModel();
                     mailContentGetModel.RecordId = obj.Id;
                     mailContentGetModel.Action = action;
                     mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
+
+                    var from = _smtpConfiguration.From;
+
+                    var assignedByUser = await _userRepo.GetById(obj.CreatedBy ?? 0);
+                    if (assignedByUser != null && !string.IsNullOrEmpty(assignedByUser.Email))
+                    {
+                        from =  assignedByUser.Email;
+                    }
+
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
                 }
             }
         }

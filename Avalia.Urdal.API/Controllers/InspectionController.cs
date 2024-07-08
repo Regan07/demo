@@ -10,6 +10,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -133,6 +134,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+
+            var orderDepartmentIds = string.Empty;
+            if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
+            {
+                orderDepartmentIds = JsonConvert.SerializeObject(paginationRequest.OrderDepartmentIds);
+            }
+            parameters.Add("@orderDepartmentIds", orderDepartmentIds);
 
             parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
             parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);

@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
+        private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
+            IDBRepository<Currency> currenciesRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _currenciesRepository = currenciesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _warehouseServices = warehouseServices;
@@ -362,6 +365,9 @@ namespace Avalia.Urdal.API.Controllers
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
             obj.Number = await warehouseServices.GetOrderNumber();
+
+            obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -371,12 +377,31 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> CreateBulkSupplierOrders(
             [FromServices] IStockServices stockServices,
             [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseOrdersRepository,
+            [FromServices] ICurrencyServices currencyServices,
+            [FromServices] IDBRepository<CurrencyList> currencyListRepository,
             WarehouseSupplierOrderBulkSaveModel model)
         {
             if (model != null && model.Items != null && model.Items.Count > 0)
             {
                 List<WarehouseOrder> warehouseOrders = new List<WarehouseOrder>();
                 List<WarehouseOrderItem> orderItemsResult = new List<WarehouseOrderItem>();
+
+                var supplierIds = model.Items.Select(x => x.SupplierId);
+                supplierIds = supplierIds.Distinct();
+
+                var suppliers = await warehouseOrdersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => supplierIds.Contains(x.Id));
+
+                int defaultCurrencyId = 0;
+                var defaultCurrency = await currencyServices.GetDefaultCurrency();
+                if (!string.IsNullOrEmpty(defaultCurrency))
+                {
+                    var defaultCurrencyObj = await currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                    if (defaultCurrencyObj != null)
+                    {
+                        defaultCurrencyId = defaultCurrencyObj.Id;
+                    }
+                }
 
                 var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
                 foreach (var groupedBySupplier in groupedBySupplierList)
@@ -389,6 +414,22 @@ namespace Avalia.Urdal.API.Controllers
                     obj.UpdatedOn = DateTime.Now;
                     obj.Number = await warehouseServices.GetOrderNumber();
                     obj.Status = Constants.ORDER_STATE_DRAFT;//must be in draft (#16159) state as explained by Vitali
+
+                    if(obj.CurrencyId == null || obj.CurrencyId == 0)
+                    {
+                        var supplierObj = suppliers.FirstOrDefault(x => x.Id == obj.SupplierId);
+                        if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
+                        {
+                            obj.CurrencyId = supplierObj.CurrencyId;
+                        }
+                        else
+                        {
+                            obj.CurrencyId = defaultCurrencyId;
+                        }
+                    }
+
+                    obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+
                     var newObj = await _commonManipulations.Add(obj);
 
                     warehouseOrders.Add(newObj);
@@ -412,6 +453,18 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
+        }
+
+        private async Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder)
+        {
+            var currencExchangeRates = await _currenciesRepository.GetMultiple(x => x.CurrencyId == warehouseOrder.CurrencyId);
+            var currencyList = currencExchangeRates.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            if (currencyExchangeRate != null)
+            {
+                warehouseOrder.CurrencyExchangeRate = currencyExchangeRate.ExchangeRate;
+            }
+            return warehouseOrder;
         }
 
         [HttpPost]

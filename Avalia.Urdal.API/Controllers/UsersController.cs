@@ -480,7 +480,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 userObj = await SyncEmployeeFolder(userObj);
 
-
                 List<string> availableTenants = new List<string>();
                 if (!string.IsNullOrEmpty(systemUser.Tenants))
                 {

@@ -25,45 +25,57 @@ namespace Avalia.Urdal.API.Services
         private readonly ISharePointFolderServices _sharePointFolderServices;
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAuthServices _authServices;
+        
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
+        
         private readonly IDBRepository<Building> _buildingsRepository;
-        private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
+        
+        private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
         private readonly IDBRepository<Expertise> _expertiseRepo;
+        
         private readonly IDBRepository<ToDo> _todoRepo;
         private readonly IDBRepository<ToDoStatusType> _todoStatusRepo;
         private readonly IDBRepository<User> _usersRepo;
         private readonly IDBRepository<Offer> _offersRepo;
+        
         private readonly IDBRepository<Project> _projectsRepo;
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        
         private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        
         private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
+        
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionOrderItem> _productionOrderItemRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        
         private readonly IDBRepository<OfferType> _offerTypeRepository;
         private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettinRepository;
+
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -112,6 +124,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferType> offerTypeRepository,
             IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<CommonSetting> commonSettinRepository,
             IDBProcedureRepository dbProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment
@@ -160,6 +173,7 @@ namespace Avalia.Urdal.API.Services
             _offerTypeRepository = offerTypeRepository;
             _offerOrderOverviewRepository = offerOrderOverviewRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _commonSettinRepository = commonSettinRepository;
 
             _dbProcedureRepository = dbProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
@@ -1597,7 +1611,35 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.BOOKING: //Booking
+                    {
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Booking].*
+                                        from [Booking]
+                                        where [Booking].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Booking>(query, parameters);
+
+                        if (recordObj != null && recordObj.Any())
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                        }
+                    }
+                    break;
             }
+
+            var commonSettings = await _commonSettinRepository.GetSingle(x => x.Id != 0);
+            string commonSetting_machinechecklistfooter_description = string.Empty;
+
+            if (commonSettings != null && !string.IsNullOrEmpty(commonSettings.MachineChecklistFooter_Description))
+            {
+                commonSetting_machinechecklistfooter_description = commonSettings.MachineChecklistFooter_Description;
+            }
+
+            moduleFieldValues["commonsetting_machinechecklistfooter_description"] = commonSetting_machinechecklistfooter_description;
 
             // do the template filling action here
             foreach (var item in properties)
@@ -2207,6 +2249,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
                     moduleName = nameof(ProductionOrderItem);
+                    break;
+                case (int)ModuleIdConstants.BOOKING:
+                    moduleName = nameof(Booking);
                     break;
             }
 
