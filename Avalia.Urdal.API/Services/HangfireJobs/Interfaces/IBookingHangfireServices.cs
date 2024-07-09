@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     public interface IBookingHangfireServices
     {
         int EnqueueBackgroundJob(BookingNotificationView obj, Tenant tenant);
-        Task SendNotificationFromHangFireAsync(BookingNotificationView obj, Tenant tenant);
+        Task SendNotificationFromHangFireAsync(BookingNotificationView obj, string dbName);
         bool DeleteHangfireJobId(int jobId);
     }
 }

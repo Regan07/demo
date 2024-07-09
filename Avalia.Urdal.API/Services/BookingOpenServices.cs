@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Order> GenerateOrder(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant, Booking booking, CustomerBooking customerBooking)
         {
-            var tenantObj = await getTenantByDbName(dbName);
+            var tenantObj = tenant; // await getTenantByDbName(dbName);
 
             IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<int> getOrderNumber(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
-            var tenantObj = await getTenantByDbName(dbName);
+            var tenantObj = tenant; // await getTenantByDbName(dbName);
             IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();

@@ -26,21 +26,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
-        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public BookingHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
                                             IDBBackgroundActionsManager backgroundActionsManager,
-                                            IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
-            _connectionStringProvider = connectionStringProvider;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
@@ -50,7 +47,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (view.Booking.NotificationTime != null)
             {
                 if (view.CustomerBooking.HangfireJobId > 0) DeleteHangfireJobId((int)view.CustomerBooking.HangfireJobId);
-                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, tenant), (DateTimeOffset)view.Booking.NotificationTime);
+                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, tenant.DBName), (DateTimeOffset)view.Booking.NotificationTime);
                 return Convert.ToInt32(jobId);
             }
             return 0;

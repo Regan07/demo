@@ -45,7 +45,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
-        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IModuleFolderServices _moduleFolderServices;
 
         public BookingsController(
@@ -66,7 +65,6 @@ namespace Avalia.Urdal.API.Controllers
             IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
             ILoggerManager loggerManager,
-            IConnectionStringProvider connectionStringProvider,
             IModuleFolderServices moduleFolderServices
         )
         {
@@ -88,7 +86,6 @@ namespace Avalia.Urdal.API.Controllers
             _connectionStringProvider = connectionStringProvider;
             _authServices = authServices;
             _loggerManager = loggerManager;
-            _connectionStringProvider = connectionStringProvider;
             _moduleFolderServices = moduleFolderServices;
         }
 
