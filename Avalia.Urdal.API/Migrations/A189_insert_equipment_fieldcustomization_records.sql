@@ -3,6 +3,12 @@ DECLARE @machineServiceEnabled BIT = 0;
 
 SET @machineServiceEnabled = IIF((SELECT Equipment_As_Machine FROM SystemConfiguration) = 1, 1, 0);
 
+
+
+DECLARE @makeEquipmentNumberAutoIncrement BIT = 0;
+
+SET @makeEquipmentNumberAutoIncrement = IIF((SELECT MakeEquipmentNumberAutoIncrement FROM SystemConfiguration) = 1, 1, 0);
+
 -- common fields 
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible])
@@ -35,7 +41,7 @@ VALUES
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible])
 VALUES 
-    ('equipment', 'pnr_slot', 'message.equipment.pnr', 4, IIF (@machineServiceEnabled = 1, 1, 0)),
+    ('equipment', 'pnr', 'message.equipment.pnr', 4, IIF (@machineServiceEnabled = 1, 1, 0)),
     ('equipment', 'categoryid', 'message.equipment.equipmentCategory', 6, IIF (@machineServiceEnabled = 1, 1, 0)),
     ('equipment', 'model_details', 'message.equipment.modelDetail', 10, IIF (@machineServiceEnabled = 1, 1, 0)),
     ('equipment', 'location', 'message.equipment.location', 10, IIF (@machineServiceEnabled = 1, 1, 0)),
@@ -71,5 +77,9 @@ Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND 
 GO
 
 Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'serial_number'
+
+GO
+
+Update [FieldCustomization] Set [IsRequired] = (IIF (@machineServiceEnabled = 1 OR @makeEquipmentNumberAutoIncrement = 1, 0, 1)) Where Module = 'equipment' AND  [FieldName] = 'number'
 
 GO
