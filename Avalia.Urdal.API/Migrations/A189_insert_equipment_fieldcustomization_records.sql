@@ -66,20 +66,10 @@ VALUES
 	('equipment', 'airvolume_deduction', 'message.equipment.airVolumeDeduction', 39, IIF (@machineServiceEnabled = 1, 0, 1));
 
 
-Go 
+Update [FieldCustomization] Set [IsVisibleInPwa] = [IsVisible], [Type] = 'field' Where Module = 'equipment';
 
-Update [FieldCustomization] Set [IsVisibleInPwa] = [IsVisible], [Type] = 'field' Where Module = 'equipment'
+Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'customer_id';
 
-GO
+Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'serial_number';
 
-Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'customer_id'
-
-GO
-
-Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'serial_number'
-
-GO
-
-Update [FieldCustomization] Set [IsRequired] = (IIF (@machineServiceEnabled = 1 OR @makeEquipmentNumberAutoIncrement = 1, 0, 1)) Where Module = 'equipment' AND  [FieldName] = 'number'
-
-GO
+Update [FieldCustomization] Set [IsRequired] = (IIF (@machineServiceEnabled = 1 OR @makeEquipmentNumberAutoIncrement = 1, 0, 1)) Where Module = 'equipment' AND  [FieldName] = 'number';
