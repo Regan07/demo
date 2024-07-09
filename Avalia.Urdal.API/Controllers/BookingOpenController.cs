@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                     // Create order
                     if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.OrderId == null)
                     {
-                        var order = await _bookingOpenServices.GenerateOrder(configuration, _backgroundActionsManager, tenant.DBName, booking, customerBooking);
+                        var order = await _bookingOpenServices.GenerateOrder(configuration, _backgroundActionsManager, _connectionStringProvider, tenant, booking, customerBooking);
                         if (order != null)
                         {
                             customerBooking.OrderId = order.Id;

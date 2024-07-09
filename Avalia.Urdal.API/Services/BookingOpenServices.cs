@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.Services
             _connectionStringProvider = connectionStringProvider;
         }
 
-        public async Task<Order> GenerateOrder(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, string dbName, Booking booking, CustomerBooking customerBooking)
+        public async Task<Order> GenerateOrder(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant, Booking booking, CustomerBooking customerBooking)
         {
             var tenantObj = await getTenantByDbName(dbName);
 
@@ -42,7 +42,7 @@ namespace Avalia.Urdal.API.Services
             var endDateTime = customerBooking.AcceptedStartTime.Value.AddHours((double)booking.MinSlotLength);
             var orderObj = new Order();
 
-            orderObj.Number = await getOrderNumber(configuration, _backgroundActionsManager, dbName);
+            orderObj.Number = await getOrderNumber(configuration, _backgroundActionsManager, connectionStringProvider, tenant);
             orderObj.CustomerId = (int) customerBooking.CustomerId;
             orderObj.Type_Id = booking.OrderType;
             orderObj.StartDate = customerBooking.AcceptedStartTime;
@@ -113,7 +113,7 @@ namespace Avalia.Urdal.API.Services
             return valid;
         }
 
-        private async Task<int> getOrderNumber(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, string dbName)
+        private async Task<int> getOrderNumber(IConfiguration configuration, IDBBackgroundActionsManager _backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             var tenantObj = await getTenantByDbName(dbName);
             IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);

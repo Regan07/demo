@@ -1597,12 +1597,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
-        public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
-        public virtual bool? ShowOrderDefaultDashboard { get; set; }
         public virtual bool? ShowProjectDefaultDashboard { get; set; }
+        public virtual bool? ShowOrderDefaultDashboard { get; set; }
+        public virtual bool? ResourcePlannerShowProjectNr { get; set; }
+        public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
         public virtual bool? ShowEquipmentForNewCustomer { get; set; }
         public virtual int? EquipmentSectionForCustomerType { get; set; }
-        public virtual bool? ResourcePlannerShowProjectNr { get; set; }
         public virtual bool? SetOrderEndDate_Next30thDay { get; set; }
     }
 
@@ -3464,6 +3464,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool IsDefault { get; set; }
+        public virtual string InputType { get; set; }
+        public virtual decimal? MinNumericValue { get; set; }
+        public virtual decimal? MaxNumericValue { get; set; }
+        public virtual string Options { get; set; }
     }
 
     /// <summary>
@@ -3710,6 +3714,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentDetailId { get; set; }
         public virtual string Text { get; set; }
         public virtual string SerialNo { get; set; }
+        public virtual decimal? NumericValue { get; set; }
+        public virtual string OptionValue { get; set; }
     }
 
     /// <summary>
@@ -7363,6 +7369,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
         public virtual bool? IsRequired { get; set; }
+        public virtual bool? IsVisibleInPwa { get; set; }
+        public virtual string Type { get; set; }
 
     }
 

@@ -687,8 +687,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             [FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromBody] List<int> equipment_ids, bool include_equipment_products, int orderType
-            )
+            [FromBody] List<int> equipment_ids,
+            bool include_equipment_products, 
+            int orderType)
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();

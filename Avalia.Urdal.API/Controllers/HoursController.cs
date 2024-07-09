@@ -951,6 +951,10 @@ namespace Avalia.Urdal.API.Controllers
             var overviewObj = await _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
             if (overviewObj != null)
             {
+                if(overviewObj.Invoice_Id != null && overviewObj.Invoice_Id != 0)
+                {
+                    throw new Exception("Cannot perform the action! The respective orderline is invoiced!");
+                }
                 await _orderOverviewRepository.Delete(overviewObj);
             }
         }
