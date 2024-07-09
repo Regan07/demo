@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
+        private readonly ILoggerManager _loggerManager;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -60,7 +61,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
-            IStockServices stockServices)
+            IStockServices stockServices,
+            ILoggerManager loggerManager)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderRepository = warehouseOrderRepository;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _loggerManager = loggerManager;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -618,6 +621,23 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Any())
             {
+                //validate for already updated
+                var existingMaterialsForValidation = existingItems;
+                foreach (var item in items)
+                {
+                    if (item.Id != 0)
+                    {
+                        var existingObj = existingMaterialsForValidation.FirstOrDefault(x => x.Id == item.Id);
+                        if (existingObj != null && existingObj.Modified_On != null && item.Modified_On != null
+                            && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(item.Modified_On.Value))
+                        {
+                            _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
+                            _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                            throw new Exception("Cannot update! Found latest data in DB.");
+                        }
+                    }
+                }
+
                 var allWarehouseLocations = await warehouseLocationRepo.GetAll();
 
                 int orderIndex = 0;
@@ -688,17 +708,19 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (item.IsPackage == true)
                             {
-                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item, result);
                             }
                             else
                             {
-                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
+                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item, result);
                             }
                         }
                         result.Add(newObj);
                     }
                 }
             }
+
+            result = result.Distinct().ToList();
 
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);

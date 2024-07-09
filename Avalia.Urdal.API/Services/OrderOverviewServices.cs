@@ -3814,7 +3814,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
-        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview, List<OrderOverview> results)
         {
             // when child is directly edited!
             if (orderOverview != null)
@@ -3839,7 +3839,7 @@ namespace Avalia.Urdal.API.Services
                             var exchangeRate = await getExchangeRate(orderObj);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
 
-                            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview); // update current children!
                         
                             orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
@@ -3849,12 +3849,14 @@ namespace Avalia.Urdal.API.Services
                                 if (parentPackage != null)
                                 {
                                     parentPackage = await _orderOverviewRepository.Update(parentPackage);
+
+                                    results.Add(parentPackage);
                                 }
                             }
 
                             if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
                             {
-                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel, results);
                             }
                         }
                     }
@@ -3862,14 +3864,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview, List<OrderOverview> results)
         {
             if (orderOverview != null)
             {
                 var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
                 var exchangeRate = await getExchangeRate(orderObj);
-                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview);
                 orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 decimal parentQty = orderOverview.Qty ?? 0;
@@ -3883,26 +3885,29 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in directContents)
                     {
                         var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
                         var updatedQty = item.OriginalQty * parentQty;
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
-                        await _orderOverviewRepository.Update(orderItem);
+                        var updatedItem = await _orderOverviewRepository.Update(orderItem);
+
+                        results.Add(updatedItem);
                     }
                 }
 
                 // Update the calculation on the direct nested packages and its contents!
-                await CalculateForNestedPackages(orderObj, orderOverview, exchangeRate);
+                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate, results);
                 
                 // to update the price details from current to upwards!
-                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview, results);
             }
         }
 
-        private async Task CalculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
+        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate, List<OrderOverview> results)
         {
             var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
             var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
@@ -3914,17 +3919,20 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in mainParents)
                     {
                         var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
                         var updatedQty = item.OriginalQty * parentMaterial.Qty;
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
 
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
-                        await _orderOverviewRepository.Update(orderItem);
+                        var updatedItem = await _orderOverviewRepository.Update(orderItem);
 
-                        await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                        results.Add(updatedItem);
+
+                        await UpdateDataOnChildrenAndNestedChildren(orderObj, item, results);
                     }
                 }
             }
