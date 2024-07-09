@@ -63,3 +63,13 @@ VALUES
 Go 
 
 Update [FieldCustomization] Set [IsVisibleInPwa] = [IsVisible], [Type] = 'field' Where Module = 'equipment'
+
+GO
+
+Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'customer_id'
+
+GO
+
+Update [FieldCustomization] Set [IsRequired] = 1 Where Module = 'equipment' AND  [FieldName] = 'serial_number'
+
+GO
