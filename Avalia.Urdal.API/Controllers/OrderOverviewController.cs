@@ -679,8 +679,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
-                        var newObj = await _dBRepository.Add(item);
-                        result.Add(newObj);
+                        await _dBRepository.Add(item);
                     }
                     else
                     {
@@ -702,25 +701,25 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
-                        var newObj = await _dBRepository.Update(item);
+                        await _dBRepository.Update(item);
 
                         if (fromPWA)
                         {
                             if (item.IsPackage == true)
                             {
-                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item, result);
+                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item);
                             }
                             else
                             {
-                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item, result);
+                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
                             }
                         }
-                        result.Add(newObj);
                     }
                 }
             }
 
-            result = result.Distinct().ToList();
+            var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            result = updatedItems.ToList();
 
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);

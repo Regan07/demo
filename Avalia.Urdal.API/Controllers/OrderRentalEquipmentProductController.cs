@@ -441,7 +441,7 @@ namespace Avalia.Urdal.API.Controllers
 
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
-            var newObj = await updateOrderRentalEquipmentProduct(obj);
+            var newObj = await updateOrderRentalEquipmentProduct(obj);           
 
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
 
