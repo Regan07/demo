@@ -348,6 +348,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
             [FromServices] IDBRepository<HseChecklist> hseChecklistRepository,
+            [FromServices] IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             [FromServices] IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
             [FromServices] IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
@@ -417,6 +418,16 @@ namespace Avalia.Urdal.API.Controllers
                         moduleId = (int)ModuleIdConstants.INTERNAL_EQUIPMENT;
                     }
                     break;
+                case "inspection":
+                    var inspectionChecklistObj = await inspectionChecklistRepository.GetById(id);
+                    if (inspectionChecklistObj != null)
+                    {
+                        checklistName = inspectionChecklistObj.Name;
+                        checklistTemplateId = inspectionChecklistObj.Checklist_Template_Id;
+                        recordId = inspectionChecklistObj.Inspection_Id;
+                        moduleId = (int)ModuleIdConstants.INSPECTION;
+                    }
+                    break;
             }
            
             checklistName = CommonHelper.getSafeName(checklistName);
@@ -468,7 +479,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
 
                                 var field = new ChecklistPdfTemplateFieldDataSet();
-                                field.Type = FieldTypes.TEXT;
+                                field.Type = getModuleFieldType(item.Key, moduleId);
                                 field.Name = "{" + item.Key + "}";
                                 field.Value = item.Value;
                                 model.Fields.Add(field);
@@ -519,6 +530,25 @@ namespace Avalia.Urdal.API.Controllers
 
             return NotFound();
         }
+
+        private int getModuleFieldType(string fieldName, int moduleId)
+        {
+            var fieldType = FieldTypes.TEXT;
+
+            if (moduleId == (int)ModuleIdConstants.INSPECTION)
+            {
+                var signatureFieldNames = new List<string>() { nameof(Inspection.ResponsibleSignature), nameof(Inspection.CustomerSignature), nameof(Inspection.InspectorSignature) };
+
+                if (!string.IsNullOrEmpty(fieldName) && signatureFieldNames.Any(x => x.ToLower() == fieldName.ToLower()))
+                {
+                    fieldType = FieldTypes.SIGNATURE;
+                }
+            }
+
+            return fieldType;
+
+        }
+
         [HttpDelete]
         [Route("delete_checklist_preview")]
         public ActionResult<bool> DeleteChecklistPreview(string filename,
