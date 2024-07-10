@@ -2168,9 +2168,12 @@ namespace Avalia.Urdal.API.Services
             {
                 if (sumExVat == 0)
                 {
-                    sumExVat = 1;
+                    orderOverview.DG = 0;
                 }
-                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                else
+                {
+                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                }
             }
 
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
