@@ -2876,3 +2876,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isVisibleInPWA', N'Is visible in PWA', N'Is visible in PWA', N'Is visible in PWA', N'Is visible in PWA')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'panels')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'panels', N'Panel(s)', N'Panel(s)', N'Panel(s)', N'Panel(s)')
+END;
