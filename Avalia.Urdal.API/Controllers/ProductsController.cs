@@ -891,11 +891,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath); // Products import
                         }
                         else if (type == 2)
                         {
-                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {
