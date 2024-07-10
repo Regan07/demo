@@ -475,11 +475,12 @@ namespace Avalia.Urdal.API.Services
             var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
             if (fixedRowObj != null)
             {
-                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && x.PackageId == fixedRowId).Sum(x => (x.Qty * x.Net_Price));
+                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => (x.Qty * x.Net_Price));
                 if (totalCost != null)
                 {
                     fixedRowObj.Net_Price = totalCost;
                     fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
                     await _orderOverviewRepository.Update(fixedRowObj);
                 }
             }
@@ -975,9 +976,6 @@ namespace Avalia.Urdal.API.Services
                 await _orderProductsRepository.Update(orderProduct);
             }
 
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
             ////if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
             //{
@@ -996,6 +994,10 @@ namespace Avalia.Urdal.API.Services
             //    orderOverview.Discount = 0;
             //}
             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
             orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
             orderOverview.Modified_On = DateTime.Now;
@@ -1242,10 +1244,10 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Discount = 0;
                     }
 
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
                     //calculate the cost earning if it is missing
                     orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
                     orderOverview.Created_On = orderProduct.DateOn;
                     orderOverview.Created_By = orderProduct.UserId;
