@@ -237,15 +237,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
-                // Get currency exchange rate & apply the calculation!
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                decimal exchangeRate = 1;
-                if (currencyExchangeRateObj != null)
-                {
-                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
-                }
+                decimal exchangeRate = await getExchangeRate(orderObj);
 
                 var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
@@ -370,6 +362,20 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
+        private async Task<decimal> getExchangeRate(Order orderObj)
+        {
+            // Get currency exchange rate & apply the calculation!
+            var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            decimal exchangeRate = 1;
+            if (currencyExchangeRateObj != null)
+            {
+                exchangeRate = currencyExchangeRateObj.ExchangeRate;
+            }
+            return exchangeRate;
+        }
+
         public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
         {
             var listOfRows = new List<OrderOverview>();
@@ -473,11 +479,12 @@ namespace Avalia.Urdal.API.Services
             var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
             if (fixedRowObj != null)
             {
-                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && x.PackageId == fixedRowId).Sum(x => (x.Qty * x.Net_Price));
+                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => (x.Qty * x.Net_Price));
                 if (totalCost != null)
                 {
                     fixedRowObj.Net_Price = totalCost;
                     fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
                     await _orderOverviewRepository.Update(fixedRowObj);
                 }
             }
@@ -746,6 +753,7 @@ namespace Avalia.Urdal.API.Services
                 parentPackage.Base_Price = salesPrice;
 
                 parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
+                parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
             }
             return parentPackage;
         }
@@ -972,9 +980,6 @@ namespace Avalia.Urdal.API.Services
                 await _orderProductsRepository.Update(orderProduct);
             }
 
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
             ////if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
             //{
@@ -993,6 +998,10 @@ namespace Avalia.Urdal.API.Services
             //    orderOverview.Discount = 0;
             //}
             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
             orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
             orderOverview.Modified_On = DateTime.Now;
@@ -1242,10 +1251,10 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Discount = 0;
                     }
 
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
                     //calculate the cost earning if it is missing
                     orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
                     orderOverview.Created_On = orderProduct.DateOn;
                     orderOverview.Created_By = orderProduct.UserId;
@@ -2125,19 +2134,19 @@ namespace Avalia.Urdal.API.Services
             // Currency logic should work only when we add Product
             if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
             {
-                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
-                if (previousCurrencyExchangeRate != 0)
-                {
-                    costPrice *= previousCurrencyExchangeRate;
-                    salePrice *= previousCurrencyExchangeRate;
-                }
-                costPrice /= activeCurrencyExchangeRate;
-                salePrice /= activeCurrencyExchangeRate;
+                    // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                    if (previousCurrencyExchangeRate != 0)
+                    {
+                        costPrice *= previousCurrencyExchangeRate;
+                        salePrice *= previousCurrencyExchangeRate;
+                    }
+                    costPrice /= activeCurrencyExchangeRate;
+                    salePrice /= activeCurrencyExchangeRate;
 
-                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
-                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
-                orderOverview.Net_Price = costPrice;
-                orderOverview.Base_Price = salePrice;
+                    costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                    salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                    orderOverview.Net_Price = costPrice;
+                    orderOverview.Base_Price = salePrice;
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
@@ -2178,9 +2187,12 @@ namespace Avalia.Urdal.API.Services
             {
                 if (sumExVat == 0)
                 {
-                    sumExVat = 1;
+                    orderOverview.DG = 0;
                 }
-                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                else
+                {
+                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                }
             }
 
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
@@ -3501,7 +3513,7 @@ namespace Avalia.Urdal.API.Services
 
                             }
                             orderLine.To_Invoice = orderLine.Qty;
-                            orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
+                            orderLine = DoAllSummingForOrderOverview(orderLine);
                             orderLine.IsPacked = true;
                             orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -3549,7 +3561,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Created_On = DateTime.Now.Date;
                                 newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                                 newOrderOverview.Modified_On = DateTime.Now;
-                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, exchangeRate);
+                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
                                 newOrderOverview.Invoice_Id = null;
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
@@ -3824,6 +3836,126 @@ namespace Avalia.Urdal.API.Services
             }
             return true;
         }
+
+        #region OrderPackageContentCalculation
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
+        {
+            // when child is directly edited!
+            if (orderOverview != null)
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                var orderOverviews = orderOverviewsList.ToList();
+
+                int? packageId = orderOverview.PackageId != null && orderOverview.PackageId != 0 ? orderOverview.PackageId : 0;
+                int? mainPackageId = orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0 ? orderOverview.MainPackageId : 0;
+
+                int contentId = packageId != 0 ? packageId ?? 0: mainPackageId ?? 0;
+                if (contentId > 0)
+                {
+                    var parentModel = orderOverviews.Find(x => x.Id == contentId);
+                    if (parentModel != null)
+                    {
+                        var productObj = await _productsRepository.GetSingle(x => x.Id == parentModel.Product_Id);
+                        if (productObj == null) productObj = new Product();
+
+                        if (productObj.OpenStructure == true || parentModel.IsFixedPriceRow == true) // If only it is open structure/fixedpricerow then we have to do the parent calculation!
+                        {
+                            var exchangeRate = await getExchangeRate(orderObj);
+                            var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
+
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview); // update current children!
+                        
+                            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                            if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                            {
+                                var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
+                                if (parentPackage != null)
+                                {
+                                    parentPackage = await _orderOverviewRepository.Update(parentPackage);
+                                }
+                            }
+
+                            if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
+                            {
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
+        {
+            if (orderOverview != null)
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                var exchangeRate = await getExchangeRate(orderObj);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                decimal parentQty = orderOverview.Qty ?? 0;
+
+                List<OrderOverview> directChildrenList = new List<OrderOverview>();
+
+                // Update the calculation on the direct contents!
+                var directContents = orderOverviewsList.Where(x => x.PackageId ==  orderOverview.Id).ToList();
+                if (directContents != null && directContents.Count > 0)
+                {
+                    foreach (var item in directContents)
+                    {
+                        var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
+                        var updatedQty = item.OriginalQty * parentQty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
+
+                        await _orderOverviewRepository.Update(orderItem);
+                    }
+                }
+
+                // Update the calculation on the direct nested packages and its contents!
+                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate);
+                
+                // to update the price details from current to upwards!
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
+            }
+        }
+
+        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
+        {
+            var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+            var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
+            if (mainParents != null && mainParents.Count() > 0)
+            {
+                var parentMaterial = orderOverviewsList.FirstOrDefault(x => x.Id == orderOverview.Id);
+                if (parentMaterial != null)
+                {
+                    foreach (var item in mainParents)
+                    {
+                        var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
+                        var updatedQty = item.OriginalQty * parentMaterial.Qty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
+
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
+
+                        await _orderOverviewRepository.Update(orderItem);
+
+                        await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                    }
+                }
+            }
+        }
+        #endregion
 
         #region Warehouse
 

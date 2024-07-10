@@ -55,6 +55,10 @@ namespace Avalia.Urdal.API.Helpers
             return unixTime;
         }
 
+        public static DateTime TrimMilliseconds(DateTime dt)
+        {
+            return new DateTime(dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second, 0, dt.Kind);
+        }
 
         public static int GetIso8601WeekOfYear(DateTime time)
         {
