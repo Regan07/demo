@@ -54,12 +54,16 @@ namespace Avalia.Urdal.API.Services
         public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate,
             int userId)
         {
+
+            var singleRecord = await _productPriceHistoryRepository.GetSingle(x => x.Id != 0 && x.ProductId == newObject.Id);
+            bool hasNoHistory = singleRecord == null; // Just to make sure it has the history while adding the product itself!
             if (newObject.PriceValidFrom != null
                 &&
                 (oldObject.PriceValidFrom != newObject.PriceValidFrom
                 || oldObject.CostPrice != newObject.CostPrice
                 || oldObject.SalesPrice != newObject.SalesPrice
                 || oldObject.GrosMargin != newObject.GrosMargin
+                || hasNoHistory
                 )
 
                 )//first of all, the pricevalidfrom should have been edited
