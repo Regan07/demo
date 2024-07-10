@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -9,6 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -18,12 +21,12 @@ namespace Avalia.Urdal.API.Controllers
     public class BookingOpenController : ControllerBase
     {
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
-        private readonly IBookingOpenServices _bookingOpenServices;
+        private readonly IBookingServices _bookingServices;
 
-        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingOpenServices bookingOpenServices)
+        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices)
         {
             _backgroundActionsManager = backgroundActionsManager;
-            _bookingOpenServices = bookingOpenServices;
+            _bookingServices = bookingServices;
         }
 
         [HttpPost]
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             var equipmentFabricate = new EquipmentFabricate();
             var equipmentModel = new EquipmentModel();
             var equipmentType = new EquipmentType();
+            IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
 
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
@@ -62,23 +66,29 @@ namespace Avalia.Urdal.API.Controllers
                 if (customerBooking != null)
                 {
                     booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
-                    equipment = customerBooking.EquipmentId != null ? await equipmentRepository.GetById((int)customerBooking.EquipmentId) : null;
 
-                    equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
-                    equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
-                    equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
+                    if (booking != null)
+                    {
+                        customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
+                        equipment = customerBooking.EquipmentId != null ? await equipmentRepository.GetById((int)customerBooking.EquipmentId) : null;
+
+                        equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
+                        equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
+                        equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
+
+                        result.Booking = booking;
+                        result.CustomerBooking = customerBooking;
+                        result.Equipment = equipment;
+                        result.EquipmentFabricate = equipmentFabricate;
+                        result.EquipmentModel = equipmentModel;
+                        result.EquipmentType = equipmentType;
+                        result.Logo = systemConfig != null ? systemConfig.Logo : "";
+                        result.IsOpen = _bookingServices.IsBookingOpen(booking);
+                        result.CanRespond = _bookingServices.CanRespond(customerBooking);
+                        result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                    }
                 }
             }
-
-            result.Booking = booking;
-            result.CustomerBooking = customerBooking;
-            result.Equipment = equipment;
-            result.EquipmentFabricate = equipmentFabricate;
-            result.EquipmentModel = equipmentModel;
-            result.EquipmentType = equipmentType;
-            result.Logo = systemConfig != null ? systemConfig.Logo : "";
-            result.IsOpen = _bookingOpenServices.IsBookingOpen(booking);
-            result.CanRespond = _bookingOpenServices.CanRespond(customerBooking);
 
             return result;
         }
@@ -111,8 +121,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IConfiguration configuration,
             BookingBookAppointmentModel model)
         {
-            var result = new BookingAppointmentResponse();
-
             var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
             if (tenant == null) return Unauthorized();
 
@@ -121,45 +129,11 @@ namespace Avalia.Urdal.API.Controllers
 
             IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, tenant.DBName);
             IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, tenant.DBName);
-            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, tenant.DBName);
+            IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, tenant.DBName);
 
-            result.CustomerBookingId = model.CustomerBookingId;
-            result.UniqueId = model.UUID;
-            result.Accepted = model.Accepted;
-            result.Status = "invalid";
-
-            var customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
-
-            if (customerBooking != null)
-            {
-                var booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
-                var canrespond = _bookingOpenServices.CanRespond(customerBooking);
-                if (canrespond)
-                {
-                    customerBooking.Accepted = model.Accepted;
-                    customerBooking.CustomerComment = model.Comment;
-                    customerBooking.RespondedOn = DateTime.Now;
-                    customerBooking.AcceptedStartTime = model.DateTime;
-                    await customerBookingRepository.Update(customerBooking);
-
-                    // Create order
-                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.OrderId == null)
-                    {
-                        var order = await _bookingOpenServices.GenerateOrder(configuration, _backgroundActionsManager, tenant.DBName, booking, customerBooking);
-                        if (order != null)
-                        {
-                            customerBooking.OrderId = order.Id;
-                            await customerBookingRepository.Update(customerBooking);
-                        }
-                    }
-
-                    result.Status = "responded";
-                } else
-                {
-                    result.Status = "already-responded";
-                }
-            }
-
+            var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository);
             return result;
         }
 

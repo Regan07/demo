@@ -19,6 +19,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +37,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
@@ -55,6 +58,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
             IAdminDBRepository<Tenant> adminRepository,
@@ -74,6 +79,8 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _orderHistoriesRepository = orderHistoriesRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
             _adminRepository = adminRepository;
@@ -107,6 +114,26 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("details/{id}")]
+        public async Task<ActionResult<BookingDetails>> GetBookingDetails(int id)
+        {
+            var booking = await _dBRepository.GetById(id);
+
+            if (booking != null)
+            {
+                IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
+                customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
+
+                var result = new BookingDetails() { Booking = booking };
+                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpGet]
         [Route("customers/{id}")]
         public async Task<IEnumerable<BookingCustomerEquipmentModel>> GetCustomerAndEquipmentById(int id)
@@ -122,6 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                     BookingCustomerEquipmentModel model = new BookingCustomerEquipmentModel();
                     model.Id = customerBooking.Id;
                     model.BookingId = booking.Id;
+                    model.BookingUUId = booking.UniqueId;
                     model.CustomerBookingId = customerBooking.Id;
                     model.EquipmentId = customerBooking.EquipmentId;
                     model.CustomerId = customerBooking.CustomerId;
@@ -139,6 +167,9 @@ namespace Avalia.Urdal.API.Controllers
                         if (customer != null)
                         {
                             model.CustomerName = customer.Name;
+                            model.CustomerEmail = customer.Email;
+                            model.CustomerPhoneDialCode = string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode;
+                            model.CustomerPhone = customer.Phone;
                         }
                     }
 
@@ -205,6 +236,14 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPDOData<Booking> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("respond")]
+        public async Task<ActionResult<BookingAppointmentResponse>> Respond(BookingBookAppointmentModel model)
+        {
+            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository);
             return result;
         }
 

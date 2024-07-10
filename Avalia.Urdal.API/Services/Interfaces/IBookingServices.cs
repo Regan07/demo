@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -13,5 +15,26 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
         Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action);
         Task CancelBookingHangfireJob(int id);
+        Task<List<DateTime>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings);
+        Task<int> GetOrderAssignee(Booking booking, CustomerBooking customerBooking, IDBRepository<CustomerBooking> customerBookingRepository, IDBRepository<Order> orderRepository);
+        Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking);
+        Task<BookingAppointmentResponse> Respond(
+            BookingBookAppointmentModel model,
+            IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository
+        );
+        Task<Order> GenerateOrder(
+            Booking booking,
+            CustomerBooking customerBooking,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository
+        );
+        bool CanRespond(CustomerBooking model);
+        bool IsBookingOpen(Booking model);
     }
 }   

@@ -7483,6 +7483,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotificationTemplateEmailId { get; set; }
         public virtual DateTime? NotificationTime { get; set; }
         public virtual bool? NotificationSent { get; set; }
+        public virtual int? TotalNotificationEmailCount { get; set; }
+        public virtual int? TotalNotificationSMSCount { get; set; }
     }
 
     /// <summary>
@@ -7494,7 +7496,7 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual int? MainBookingId { get; set; }
+        public virtual int MainBookingId { get; set; }
         public virtual int? CustomerId { get; set; }
         public virtual int? EquipmentId { get; set; }
         public virtual int? HangfireJobId { get; set; }
