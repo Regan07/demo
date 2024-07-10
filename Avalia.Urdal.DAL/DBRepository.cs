@@ -89,7 +89,7 @@ namespace Avalia.Urdal.DAL
                 await _con.InsertAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
 
                 return obj;
             }
@@ -106,7 +106,7 @@ namespace Avalia.Urdal.DAL
                     await _con.InsertAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
 
                     result.Add(obj);
                 }
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.DAL
                 await _con.DeleteAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.DELETE);
 
                 return true;
             }
@@ -178,8 +178,7 @@ namespace Avalia.Urdal.DAL
                     await _con.DeleteAsync(item);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item);
-
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item, DBOperationTypeEnum.DELETE);
                 }
                 return true;
             }
@@ -254,7 +253,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
 
                 return obj;
             }
@@ -318,7 +317,7 @@ namespace Avalia.Urdal.DAL
                 await _con.UpdateAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
 
                 return obj;
             }
@@ -383,7 +382,7 @@ namespace Avalia.Urdal.DAL
                     var updatedObj = await _con.UpdateAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj, DBOperationTypeEnum.UPDATE);
 
                     if (updatedObj)
                     {

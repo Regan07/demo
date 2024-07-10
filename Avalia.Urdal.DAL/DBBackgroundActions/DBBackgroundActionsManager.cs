@@ -3,14 +3,18 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
@@ -30,7 +34,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
-        public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj)
+        public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -129,6 +133,24 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
+                case nameof(Product):
+                    {
+                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.Product.Id));
+                        if(productId != 0)
+                        {
+                            await InsertChangeLog<T>(productId, dbOperationType, connectionStringId, dbName);
+                        }
+                    }
+                    break;
+                case nameof(Customer):
+                    {
+                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.Customer.Id));
+                        if (productId != 0)
+                        {
+                            await InsertChangeLog<T>(productId, dbOperationType, connectionStringId, dbName);
+                        }
+                    }
+                    break;
                 default: 
                     break;
             }
@@ -164,6 +186,28 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 throw new Exception("Env name is empty for caching!");
             }
             return $"{envName}:{dbName}";
+        }
+
+        private async Task InsertChangeLog<T>(int recordId, char dbOperationType, string connectionStringId, string dbName)
+        {
+            ChangeLog changeLog = new ChangeLog();
+            changeLog.PrimaryKeyValue = recordId;
+            changeLog.TableName = typeof(T).Name;
+            changeLog.OperationType = dbOperationType;
+            changeLog.ChangeTimestamp = DateTime.Now;
+            changeLog.Processed = false;
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+                string insertQuery = @"
+                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed)
+                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed);";
+
+                await _con.ExecuteAsync(insertQuery, changeLog);
+            }
         }
 
     }
