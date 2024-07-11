@@ -1,21 +1,18 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL.DBBackgroundActions;
-using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Hangfire;
+using Avalia.Urdal.DTO.Projections;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs;
-using Dapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -26,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmsServices _smsServices;
@@ -41,6 +39,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Order> orderRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
             ISmsServices smsServices,
@@ -56,6 +55,7 @@ namespace Avalia.Urdal.API.Services
             _customerBookingRepository = customerBookingRepository;
             _customerRepository = customerRepository;
             _equipmentRepository = equipmentRepository;
+            _orderRepository = orderRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
             _smsServices = smsServices;
@@ -71,10 +71,16 @@ namespace Avalia.Urdal.API.Services
             List<BookingNotificationView> views = new List<BookingNotificationView>();
             if (booking.NotificationTime != null)
             {
+                int notificationEmailCount = 0;
+                int notificationSMSCount = 0;
+                int equipmentCount = 0;
+
                 List<Customer> customers = await GetCustomers(booking);
                 foreach (var customer in customers)
                 {
                     List<Equipment> equipments = (await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id)).ToList();
+                    equipmentCount += equipments.Count;
+
                     if (booking.ValidStartDate != null)
                     {
                         equipments = equipments.Where(i => i.CalculatedNextVisitDate >= booking.ValidStartDate).ToList();
@@ -87,7 +93,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var equipment in equipments)
                     {
                         CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
-                        if (customerBooking != null)
+                        if (customerBooking != null && await CanReceiveNotification(booking, customerBooking))
                         {
                             BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
                             notificationView.CustomerId = customer.Id;
@@ -100,6 +106,7 @@ namespace Avalia.Urdal.API.Services
                                 notificationView.CustomerEmail = emailViewObj.CustomerEmail;
                                 notificationView.Subject = emailViewObj.Subject;
                                 notificationView.Body = emailViewObj.Body;
+                                notificationEmailCount++;
                                 // await SendMail(notificationView);
                             }
 
@@ -107,6 +114,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
                                 notificationView.SmsSendModels = smsViewObj.SmsSendModels;
+                                notificationSMSCount++;
                                 // await SendSms(notificationView);
                             }
 
@@ -114,6 +122,11 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+
+                booking.TotalNotificationEmailCount = notificationEmailCount;
+                booking.TotalNotificationSMSCount = notificationSMSCount;
+                booking.EquipmentQty = equipmentCount;
+                await _bookingRepository.Update(booking);
             }
 
             return views;
@@ -208,6 +221,230 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        public async Task<List<DateTime>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
+        {
+            List<DateTime> availableSlots = new List<DateTime>();
+            List<DateTime> allSlots = new List<DateTime>();
+
+            for (DateTime date = (DateTime)booking.BookingStart; date <= (DateTime)booking.BookingEnd; date = date.AddDays(1))
+            {
+                TimeSpan startTime = TimeSpan.Parse(booking.WorkHoursStart);
+                TimeSpan endTime = TimeSpan.Parse(booking.WorkHoursEnd);
+                for (TimeSpan time = startTime; time < endTime; time = time.Add(TimeSpan.FromHours((double)booking.MinSlotLength))) {
+                    for (int slot = 1; slot <= booking.AssigneesQty; slot++) {
+                        DateTime dateTime = date.Date + time;
+                        allSlots.Add(dateTime);
+                    }
+                }
+            }
+            availableSlots = allSlots;
+
+            if (customerBookings != null) {
+                foreach (var item in customerBookings)
+                {
+                    if (item.Accepted == true && item.AcceptedStartTime != null)
+                    {
+                        availableSlots.Remove((DateTime) item.AcceptedStartTime);
+                    }
+                }
+            }
+
+            return availableSlots;
+        }
+
+        public async Task<int> GetOrderAssignee(
+            Booking booking,
+            CustomerBooking customerBooking,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Order> orderRepository
+        )
+        {
+            int id = 0;
+            var assignees = JsonConvert.DeserializeObject<List<string>>(booking.Assignees);
+            if (assignees != null)
+            {
+                var assignee = assignees.First();
+                id = !string.IsNullOrEmpty(assignee) ? Convert.ToInt32(assignee) : 0;
+
+                if (assignees.Count > 1)
+                {
+                    var customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
+                    var customerBookingOrderIds = customerBookings.Select(x => x.OrderId).ToArray();
+
+                    var orders = await orderRepository.GetMultiple(x => customerBookingOrderIds.Contains(x.Id) && x.CustomerId == customerBooking.CustomerId);
+                    var orderResponsibleIds = orders.Select(x => x.Responsible_Id.ToString()).ToArray();
+
+                    string[] assigneeIds = assignees.Except(orderResponsibleIds).ToArray();
+                    if (assigneeIds.Length > 0)
+                    {
+                        assignee = assigneeIds.First();
+                        id = !string.IsNullOrEmpty(assignee) ? Convert.ToInt32(assignee) : 0;
+                    }
+                }
+            }
+
+            return id;
+        }
+
+        public async Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking)
+        {
+            bool result = true;
+
+            var openBookings = await _bookingRepository.GetMultiple(
+                x => x.Id != booking.Id && 
+                x.BookingStatus == Constants.BOOKING_STATUS_OPEN && 
+                x.ZipStart == booking.ZipStart &&
+                x.ZipEnd == booking.ZipEnd &&
+                x.BookingStart == booking.BookingStart &&
+                x.BookingEnd == booking.BookingEnd
+            );
+
+            var openBookingIds = openBookings.Select(x => x.Id).ToArray();
+
+            if (openBookingIds.Length > 0) {
+                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.Id != customerBooking.Id && x.CustomerId == customerBooking.CustomerId && x.EquipmentId == customerBooking.EquipmentId && openBookingIds.Contains(x.MainBookingId) && (x.Accepted == null || x.Accepted == false));
+                result = (customerBookings.Count() == 0) ? false : true;
+            }
+
+            return result;
+        }
+
+        public async Task<BookingAppointmentResponse> Respond(
+            BookingBookAppointmentModel model,
+            IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository
+        )
+        {
+            var result = new BookingAppointmentResponse();
+            result.CustomerBookingId = model.CustomerBookingId;
+            result.UniqueId = model.UUID;
+            result.Accepted = model.Accepted;
+            result.Status = "invalid";
+
+            var customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
+
+            if (customerBooking != null)
+            {
+                var booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
+                var canrespond = CanRespond(customerBooking);
+                if (canrespond)
+                {
+                    customerBooking.Accepted = model.Accepted;
+                    customerBooking.CustomerComment = model.Comment;
+                    customerBooking.RespondedOn = DateTime.Now;
+                    customerBooking.AcceptedStartTime = model.DateTime;
+                    await customerBookingRepository.Update(customerBooking);
+
+                    // Create order
+                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.OrderId == null)
+                    {
+                        var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository);
+                        if (order != null)
+                        {
+                            customerBooking.OrderId = order.Id;
+                            await customerBookingRepository.Update(customerBooking);
+                        }
+                    }
+
+                    result.Status = "responded";
+                }
+                else
+                {
+                    result.Status = "already-responded";
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<Order> GenerateOrder(
+            Booking booking,
+            CustomerBooking customerBooking,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository
+        )
+        {
+            var endDateTime = customerBooking.AcceptedStartTime.Value.AddHours((double)booking.MinSlotLength);
+            var orderObj = new Order();
+
+            orderObj.Number = await getOrderNumber(orderRepository);
+            orderObj.CustomerId = (int)customerBooking.CustomerId;
+            orderObj.Type_Id = booking.OrderType;
+            orderObj.StartDate = customerBooking.AcceptedStartTime;
+            orderObj.StartAt = customerBooking.AcceptedStartTime.Value.ToString("HH:mm");
+            orderObj.EndDate = endDateTime;
+            orderObj.EndAt = endDateTime.ToString("HH:mm");
+            orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+            orderObj.Updated_By = null;
+            orderObj.Updated_On = DateTime.Now;
+            orderObj.Created_By = null;
+            orderObj.Created_On = DateTime.Now;
+
+            var assigneeId = await GetOrderAssignee(booking, customerBooking, customerBookingRepository, orderRepository);
+            if (assigneeId > 0)
+            {
+                var orderState = new OrderStateModel();
+                orderState.userid = assigneeId;
+                orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+
+                orderObj.Responsible_Id = assigneeId;
+                orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+            }
+
+            var newOrderObj = await orderRepository.Add(orderObj);
+
+            // Add OrderEquipment
+            if (customerBooking.EquipmentId > 0)
+            {
+                OrderEquipment orderEquipment = new OrderEquipment();
+                orderEquipment.Order_Id = newOrderObj.Id;
+                orderEquipment.Equipment_Id = (int)customerBooking.EquipmentId;
+                orderEquipment = await orderEquipmentsRepository.Add(orderEquipment);
+            }
+
+            // Add OrderHistory
+            OrderHistory orderHistory = new OrderHistory
+            {
+                OrderId = newOrderObj.Id,
+                Status = newOrderObj.Status,
+                UpdatedOn = DateTime.Now,
+                Comments = string.Empty,
+                UpdatedBy = null,
+                Recipients = string.Empty,
+                MailId = null
+            };
+            await orderHistoriesRepository.Add(orderHistory);
+
+            return newOrderObj;
+        }
+
+        public bool CanRespond(CustomerBooking model)
+        {
+            bool valid = model.Accepted == null && model.AcceptedStartTime == null && model.RespondedOn == null;
+            return valid;
+        }
+
+        public bool IsBookingOpen(Booking model)
+        {
+            var result = true;
+
+            if (model.BookingStatus != Constants.BOOKING_STATUS_OPEN) result = false;
+            if (model.AllowBookingUntil <= DateTime.Now) result = false;
+
+            return result;
+        }
+
+        private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
+        {
+            var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
         private async Task<List<Customer>> GetCustomers(Booking obj)

@@ -7,6 +7,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int Id {  get; set; }
         public int? BookingId { get; set; }
+        public string BookingUUId { get; set; }
         public int? CustomerBookingId { get; set; }
         public int? EquipmentId { get; set; }
         public string EquipmentName { get; set; }
@@ -16,6 +17,9 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentSerialNumber { get; set; }
         public int? CustomerId {  get; set; }
         public string CustomerName { get; set; }
+        public string CustomerPhone { get; set; }
+        public string CustomerPhoneDialCode{ get; set; }
+        public string CustomerEmail { get; set; }
         public string BookingLink { get; set; }
         public DateTime? BookingLinkViewed { get; set; }
         public bool? Accepted { get; set; }
@@ -25,6 +29,16 @@ namespace Avalia.Urdal.BLL.Models
         public string? OrderName {  get; set; }
         public int? OrderNumber {  get; set; }
 
+    }
+    public class BookingDetails
+    {
+        public Booking Booking { get; set; }
+        public List<DateTime> AvailableSlots { get; set; }
+    }
+    public class BookingDetailsModel
+    {
+        public int BookingId { get; set; }
+        public int CustomerBookingId { get; set; }
     }
     public class BookingNotificationView
     {
@@ -57,6 +71,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Logo { get; set; }
         public bool IsOpen { get; set; }
         public bool CanRespond { get; set; }
+        public List<DateTime> AvailableSlots { get; set; }
     }
 
     public class BookingBookAppointmentModel
