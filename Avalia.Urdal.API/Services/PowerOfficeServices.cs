@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
             var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
             {
                 return null;
             }
@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer)
         {
             var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
             {
                 return null;
             }
@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> DeleteCustomer(DAL.Models.Customer customer)
         {
             var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no") && customer.IsSupplier == true)
+            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
             {
                 return true;
             }
@@ -155,7 +155,7 @@ namespace Avalia.Urdal.API.Services
             var tenantDomain = _authServices.GetDomain();
 
             List<DAL.Models.Customer> recordsTobeDeleted = customers;
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
             }
@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Services
             _customer.Name = (customerFromDb.Name ?? "");
 
             var tenantDomain = _authServices.GetDomain();
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 _customer.Code = customerFromDb.Custom_Number ?? 0;
             }
