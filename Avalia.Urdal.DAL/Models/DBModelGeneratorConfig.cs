@@ -7642,5 +7642,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int PrimaryKeyValue { get; set; }
         public virtual DateTime ChangeTimestamp { get; set; }
         public virtual bool Processed {get; set;}
+        public virtual string Purpose { get; set; }
     }
 }

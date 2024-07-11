@@ -74,97 +74,43 @@ namespace Avalia.Urdal.DTO
     }
 
 
-
     public class ProductPaginationModel
     {
         public int Id { get; set; }
         public string Number { get; set; }
         public string Name { get; set; }
-        public string ShortName { get; set; }
         public string Type { get; set; }
-        public int? ProductGroupId { get; set; }
-        public int? UnitId { get; set; }
-        public bool? IsActive { get; set; }
-        public bool? StockItem { get; set; }
-        public bool? InventoryItem { get; set; }
-        public bool? CertificateRequired { get; set; }
-        public string HS { get; set; }
-        public string COO { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? GrosMargin { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalesPrice { get; set; }
-        public DateTime? PriceValidFrom { get; set; }
+        public int? Group_Id { get; set; }
+        public int? UnitId { get; set; }
+        public int? TypeId { get; set; }
+        public int? Supplier_Id { get; set; }
+        public string Barcode { get; set; }
+
+        public bool? IsActive { get; set; }
         public int? VATId { get; set; }
         public int? SalesAccountId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Available { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MinStock { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? OrderQty { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Length { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Width { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Thickness { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Weight { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Radius { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? Area { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MinLength { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MinWidth { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MinThickness { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MaxLength { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MaxWidth { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? MaxThickness { get; set; }
+        public decimal? GrosMargin { get; set; }
+        public DateTime? PriceValidFrom { get; set; }
         public bool IsPackage { get; set; }
-        public string Image { get; set; }
-        public string SharePoint_Link { get; set; }
-        public string SharePoint_Id { get; set; }
-        public bool BatchRequired { get; set; }
-        public string Barcode { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? SalesPriceIncVat { get; set; }
 
         public string ProductGroupName { get; set; }
         public string ProductGroupNumber { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? SalesPriceIncVat { get; set; }
-        public int Total { get; set; }
-
-        public string SupplierName { get; set; }
-        public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }
+        public string SupplierName { get; set; }
+        public string SupplierArticleNumber { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierPrice { get; set; }
