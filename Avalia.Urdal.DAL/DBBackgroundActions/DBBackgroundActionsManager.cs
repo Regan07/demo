@@ -151,6 +151,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
+                case nameof(ProductSupplier):
+                    {
+                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.ProductSupplier.Id));
+                        if (productId != 0)
+                        {
+                            await InsertChangeLog<T>(productId, dbOperationType, connectionStringId, dbName);
+                        }
+                    }
+                    break;
                 default: 
                     break;
             }

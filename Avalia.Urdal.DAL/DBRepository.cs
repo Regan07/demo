@@ -89,7 +89,7 @@ namespace Avalia.Urdal.DAL
                 await _con.InsertAsync(obj);
 
                 //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
+                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
 
                 return obj;
             }
@@ -106,7 +106,7 @@ namespace Avalia.Urdal.DAL
                     await _con.InsertAsync(obj);
 
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
 
                     result.Add(obj);
                 }
