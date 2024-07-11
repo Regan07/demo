@@ -7311,8 +7311,8 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Refrigerant_Volume { get; set; }
-        public virtual string? Cooling_Performance { get; set; }
-        public virtual string? Heat_Performance { get; set; }
+        public virtual string Cooling_Performance { get; set; }
+        public virtual string Heat_Performance { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? GWP { get; set; }
