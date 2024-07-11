@@ -954,6 +954,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SupplierInvoiceAndOrder>, DBRepository<SupplierInvoiceAndOrder>>();
             services.AddScoped<IPDOData<SupplierInvoiceAndOrder>, PDOData<SupplierInvoiceAndOrder>>();
+
+            services.AddScoped<IDBRepository<ChangeLog>, DBRepository<ChangeLog>>();//no need of PDOData for this
+
+
         }
     }
 }

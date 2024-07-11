@@ -7635,4 +7635,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ChangeLog table.
+    /// </summary>
+    [Table("ChangeLog", Schema = "dbo")]
+    public partial class ChangeLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int ChangeID { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual char OperationType { get; set; }
+        public virtual int PrimaryKeyValue { get; set; }
+        public virtual DateTime ChangeTimestamp { get; set; }
+        public virtual bool Processed {get; set;}
+        public virtual string Purpose { get; set; }
+    }
 }
