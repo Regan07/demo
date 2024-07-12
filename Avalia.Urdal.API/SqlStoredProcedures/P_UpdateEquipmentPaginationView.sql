@@ -559,10 +559,11 @@ BEGIN
 			NextInspectionId,
 			NextInspection.Date As NextInspectionDate,
 			LastInspection.Date As LastInspectionDate,
-			(Select Top 1 OperationType from @Changes) As OperationType 
+			OperationType 
 
 			From (Select 
 					EquipmentId,
+					Results.OperationType,
 					(Select TOP(1) 
 							[Inspection].Id 
 						FROM [Inspection] 
@@ -579,10 +580,10 @@ BEGIN
 							Order By [Inspection].[Date] ASC) As NextInspectionId
 					From
 
-						(Select (SELECT EquipmentId 
+						(SELECT EquipmentId, cl.OperationType As OperationType
 											FROM Inspection ca 
 												JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
-												WHERE cl.TableName = 'Inspection') As EquipmentId) As Results 
+												WHERE cl.TableName = 'Inspection') As Results 
 				) As Results2
 				LEFT JOIN Inspection as NextInspection ON NextInspection.Id = NextInspectionId
 				LEFT JOIN Inspection as LastInspection ON LastInspection.Id = LastInspectionId
