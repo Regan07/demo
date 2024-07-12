@@ -1,0 +1,420 @@
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_UpdateEquipmentPaginationView]
+AS
+BEGIN
+	
+	 -- Declare a temporary table to hold changes to be processed
+    DECLARE @Changes TABLE (
+        ChangeID INT,
+        TableName NVARCHAR(255),
+        OperationType CHAR(1),
+        PrimaryKeyValue INT,
+        ChangeTimestamp DATETIME
+    );
+
+    -- Insert relevant changes from ChangeLog into the temporary table
+    INSERT INTO @Changes
+    SELECT ChangeID, TableName, OperationType, PrimaryKeyValue, ChangeTimestamp
+    FROM ChangeLog
+    WHERE Processed = 0 AND Purpose = 'equipment_pagination' AND
+		(  TableName = 'Product' 
+		OR TableName = 'Customer' 
+		OR TableName = 'SalesAccount' 
+		OR TableName = 'CostAccount' 
+		OR TableName = 'ProductGroup' 
+		OR TableName = 'ProductSupplier');
+
+	 -- Mark processed changes
+    UPDATE ChangeLog
+    SET Processed = 1
+    WHERE Processed = 0 AND Purpose = 'equipment_pagination';
+
+	-- Declare temporary tables to hold changes to be processed
+
+    DECLARE @UpdateChanges TABLE (
+        ChangeID INT,
+        TableName NVARCHAR(255),
+		OperationType CHAR(1),
+        PrimaryKeyValue INT,
+        ChangeTimestamp DATETIME
+    );
+
+    DECLARE @DeleteChanges TABLE (
+        ChangeID INT,
+        TableName NVARCHAR(255),
+		OperationType CHAR(1),
+        PrimaryKeyValue INT,
+        ChangeTimestamp DATETIME
+    );
+
+    -- Insert relevant changes from ChangeLog into temporary tables
+    INSERT INTO @UpdateChanges
+    SELECT ChangeID, TableName, OperationType, PrimaryKeyValue, ChangeTimestamp
+    FROM @Changes
+    WHERE OperationType = 'U';
+
+    INSERT INTO @DeleteChanges
+    SELECT ChangeID, TableName, OperationType , PrimaryKeyValue, ChangeTimestamp
+    FROM @Changes
+    WHERE OperationType = 'D';
+
+	-- Deduplicate and process insertions and updates
+    ;WITH DeduplicatedChanges AS (
+        SELECT 
+            Equipment.Id AS EquipmentId,
+		    Equipment.Number,
+		    Equipment.Agreement_Number,
+		    Equipment.Barcode,
+		    Equipment.Serial_Number,
+		    Equipment.Refrigerant_Volume,
+		    Equipment.AvailableForRental,
+		    Equipment.Install_Date,
+		    Equipment.Warrenty_Due,
+		    Equipment.Hours_Per_Visit,
+		    Equipment.SharePoint_Id,
+		    Equipment.CategoryId,
+		    Equipment.SharePoint_Link,
+		    Equipment.Checklist_Id,
+		    Equipment.NextService,
+		    Equipment.LastService,
+		    Equipment.Machine,
+		    Equipment.Comment,
+		    Equipment.Type_Id,
+		    Equipment.Location,
+		    Equipment.Info,
+		    Equipment.IsActive,
+		    Equipment.IsServiceAgreement,
+		    Equipment.AirVolume_Supply,
+		    Equipment.AirVolume_Deduction,
+		    Equipment.Customer_Id,
+		    Equipment.Building_Id,
+		    Equipment.ServiceInterval,
+		    Equipment.FollowUp,
+		    Equipment.Year,
+		    Equipment.Pnr,
+		    Equipment.RentalPercentage,
+	        Equipment.AnsweredMessage,
+
+			Equipment.Model_Id,
+			Equipment.Fabricate_Id,
+			Equipment.Status_Id,
+
+            Refrigerant.Name as Refrigerant_Name,
+		    IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
+		    [Order].Id as RentedOrderId,
+		    [Order].Number as RentedOrderNumber,
+		    [Order].Name as RentedOrderName,
+		    [Order].Your_Reference as RentedOrderYourReference,
+
+            OrderCustomer.Name as RentedOrderCustomerName,
+			OrderCustomer.Id as RentedOrderCustomerId,
+			-- EquipmentStatusList.Id AS EquipmentStatusId,
+			-- EquipmentStatusList.Name AS EquipmentStatus,
+			
+			Building.Zip As Building_Zip,
+			Building.City As Building_City,
+			
+			IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
+			IIF(Building.Short_Name is not null AND Building.Short_Name != '', CONCAT(Building.Short_Name, ', ', Building.Address), Building.Address) AS Building_Name,
+			Customer.Name AS Customer_Name,
+			Customer.Custom_Number AS Customer_Custom_Number,
+			Customer.Phone As Customer_Phone,
+			Customer.Email As Customer_Email,
+			Customer.PostCode As Customer_Zip,
+			EquipmentFabricate.Name As Fabricate_Name,
+			EquipmentModel.Name AS Model_Name,
+			EquipmentCategory.Name AS Category_Name,
+			EquipmentType.Name AS Type_Name,
+			EquipmentOwnStatusList.Name AS Status_Name,
+			EquipmentLastNote.CreatedOn As LastNoteAddedAt,
+
+			Equipment.CalculatedNextVisitDate AS Next_Visit,
+			InspectionForStatus.Status As EquipmentInspectionStatus,
+			NextInspection.[Date] As ScheduledDate,
+
+            'U' AS OperationType,
+            ROW_NUMBER() OVER (PARTITION BY Equipment.Id ORDER BY cl.ChangeTimestamp DESC) AS RowNum
+        FROM Equipment
+        JOIN @UpdateChanges cl ON Equipment.Id = cl.PrimaryKeyValue
+        -- LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
+		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
+		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
+		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
+		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
+		LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
+		LEFT JOIN Refrigerant ON Refrigerant.Id = (
+			Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
+				EquipmentRefrigerantDetail.EquipmentId = Equipment.Id)
+		LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
+		LEFT JOIN EquipmentOwnStatusList ON EquipmentOwnStatusList.Id = Equipment.Status_Id
+		LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
+		LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
+			Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
+				([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
+				AND [Inspection].EquipmentId = Equipment.Id
+				Order By [Inspection].[Date] DESC
+		)
+		LEFT JOIN Inspection as NextInspection ON NextInspection.Id = (
+			Select TOP(1) [Inspection].Id FROM [Inspection] WHERE ([Inspection].Status = 'not_controlled')
+				AND [Inspection].EquipmentId = Equipment.Id
+				Order By [Inspection].[Date] ASC
+		)
+		LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+			SELECT TOP 1 Id
+			FROM Inspection
+			Where EquipmentId = Equipment.Id
+			ORDER BY
+				CASE 
+					WHEN Inspection.Status = 'not_approved' THEN 1
+					WHEN Inspection.Status = 'not_controlled' THEN 2
+					ELSE 3
+				END,
+				CASE 
+					WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+					ELSE 1
+				END,
+				Inspection.Date DESC
+			)
+		LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
+		LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
+		LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
+		-- LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
+		LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
+
+
+		WHERE cl.TableName = 'Equipment'
+    )
+	-- The correct placement of the MERGE statement
+	MERGE EquipmentPaginationView AS Target
+	USING (
+		SELECT *
+		FROM DeduplicatedChanges
+		WHERE RowNum = 1
+	) AS Source
+	ON Target.EquipmentId = Source.EquipmentId
+	WHEN MATCHED AND Source.OperationType = 'U'
+		THEN UPDATE SET 
+			Target.Number = Source.Number,
+			Target.Agreement_Number = Source.Agreement_Number,
+			Target.Barcode = Source.Barcode,
+
+			Target.Serial_Number = Source.Serial_Number,
+			Target.Refrigerant_Volume = Source.Refrigerant_Volume,
+			Target.AvailableForRental = Source.AvailableForRental,
+			Target.Install_Date = Source.Install_Date,
+			
+			Target.Warrenty_Due = Source.Warrenty_Due,
+			Target.Hours_Per_Visit = Source.Hours_Per_Visit,
+			Target.SharePoint_Id = Source.SharePoint_Id,
+			
+			Target.CategoryId = Source.CategoryId,
+			Target.SharePoint_Link = Source.SharePoint_Link,
+			Target.Checklist_Id = Source.Checklist_Id,
+			
+			Target.NextService = Source.NextService,
+			Target.LastService = Source.LastService,
+			Target.Machine = Source.Machine,
+			
+			Target.Type_Id = Source.Type_Id,
+			Target.Location = Source.Location,
+			Target.Info = Source.Info,
+			
+			Target.IsActive = Source.IsActive,
+			Target.IsServiceAgreement = Source.IsServiceAgreement,
+			
+			Target.AirVolume_Supply = Source.AirVolume_Supply,
+			Target.AirVolume_Deduction = Source.AirVolume_Deduction,
+			Target.Customer_Id = Source.Customer_Id,
+			
+			Target.Building_Id = Source.Building_Id,
+			Target.FollowUp = Source.FollowUp,
+			Target.Year = Source.Year,
+			
+			Target.Pnr = Source.Pnr,
+			Target.RentalPercentage = Source.RentalPercentage,
+			Target.AnsweredMessage = Source.AnsweredMessage,
+
+			Target.Model_Id = Source.Model_Id,
+			Target.Fabricate_Id = Source.Fabricate_Id,
+			Target.Status_Id = Source.Status_Id,
+
+			Target.Refrigerant_Name = Source.Refrigerant_Name,
+			Target.RentedOut = Source.RentedOut,
+			Target.RentedOrderId = Source.RentedOrderId,
+			
+			Target.RentedOrderNumber = Source.RentedOrderNumber,
+			Target.RentedOrderName = Source.RentedOrderName,
+			Target.RentedOrderYourReference = Source.RentedOrderYourReference,
+			
+			Target.RentedOrderCustomerName = Source.RentedOrderCustomerName,
+			Target.RentedOrderCustomerId = Source.RentedOrderCustomerId,
+			Target.Building_Zip = Source.Building_Zip,
+
+			Target.Building_City = Source.Building_City,
+			Target.IsChecklistCreated = Source.IsChecklistCreated,
+			Target.Building_Name = Source.Building_Name,
+
+			Target.Customer_Name = Source.Customer_Name,
+			Target.Customer_Custom_Number = Source.Customer_Custom_Number,
+			Target.Customer_Phone = Source.Customer_Phone,
+			
+			Target.Customer_Email = Source.Customer_Email,
+			Target.Customer_Zip = Source.Customer_Zip,
+			Target.Fabricate_Name = Source.Fabricate_Name,
+			
+			Target.Model_Name = Source.Model_Name,
+			Target.Category_Name = Source.Category_Name,
+			Target.Type_Name = Source.Type_Name,
+			
+			Target.Status_Name = Source.Status_Name,
+			Target.LastNoteAddedAt = Source.LastNoteAddedAt,
+			Target.Next_Visit = Source.Next_Visit,
+			
+			Target.EquipmentInspectionStatus = Source.EquipmentInspectionStatus,
+			Target.ScheduledDate = Source.ScheduledDate
+	WHEN NOT MATCHED BY TARGET
+		THEN INSERT (
+			EquipmentId, Number, Agreement_Number, Barcode, 
+			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
+			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
+			CategoryId, SharePoint_Link, Checklist_Id,
+			NextService, LastService, Machine, 
+
+			Type_Id, Location, Info, 
+			IsActive, IsServiceAgreement, 
+			AirVolume_Supply, AirVolume_Deduction, Customer_Id, 
+			
+			Building_Id, FollowUp, Year, 
+			Pnr, RentalPercentage, AnsweredMessage, 
+			Model_Id, Fabricate_Id, Status_Id, 
+			
+			Refrigerant_Name, RentedOut, RentedOrderId, 
+			RentedOrderNumber, RentedOrderName, RentedOrderYourReference, 
+			RentedOrderCustomerName, RentedOrderCustomerId, Building_Zip, 
+			
+			Building_City, IsChecklistCreated, Building_Name, 
+			Customer_Name, Customer_Custom_Number, Customer_Phone, 
+			Customer_Email, Customer_Zip, Fabricate_Name, 
+			
+			Model_Name, Category_Name, Type_Name, 
+			Status_Name, LastNoteAddedAt, Next_Visit, 
+			EquipmentInspectionStatus, ScheduledDate
+		)
+		VALUES (
+			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.Barcode, 
+			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
+			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
+			Source.CategoryId, Source.SharePoint_Link, Source.Checklist_Id, 
+			Source.NextService, Source.LastService, Source.Machine, 
+			
+			Source.Type_Id, Source.Location, Source.Info, 
+			Source.IsActive, Source.IsServiceAgreement, 
+			Source.AirVolume_Supply, Source.AirVolume_Deduction, Source.Customer_Id, 
+			
+			Source.Building_Id, Source.FollowUp, Source.Year, 
+			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
+			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id, 
+			
+			Source.Refrigerant_Name, Source.RentedOut, Source.RentedOrderId, 
+			Source.RentedOrderNumber, Source.RentedOrderName, Source.RentedOrderYourReference, 
+			Source.RentedOrderCustomerName, Source.RentedOrderCustomerId, Source.Building_Zip, 
+			
+			Source.Building_City, Source.IsChecklistCreated, Source.Building_Name, 
+			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
+			Source.Customer_Email, Source.Customer_Zip, Source.Fabricate_Name, 
+
+			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
+			Source.Status_Name, Source.LastNoteAddedAt, Source.Next_Visit, 
+			Source.EquipmentInspectionStatus, Source.ScheduledDate
+		);
+        
+    -- Process deletions
+    MERGE ProductPaginationView AS Target
+    USING (
+        SELECT 
+            p.Id AS ProductId,
+            cl.OperationType AS OperationType
+        FROM Product p
+        JOIN @DeleteChanges cl ON p.Id = cl.PrimaryKeyValue
+		WHERE cl.TableName = 'Product'
+    ) AS Source
+    ON Target.ProductId = Source.ProductId
+    WHEN MATCHED AND Source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'Customer'
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT c.Id as CustomerId, c.Name as CustomerName, cl.OperationType
+        FROM Customer c
+        JOIN @Changes cl ON c.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'Customer'
+    ) AS source
+    ON target.Supplier_Id = source.CustomerId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.SupplierName = source.CustomerName
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'SalesAccount'
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT sa.Id as SaleAccountId, sa.AccountNumber AS SalesAccountNumber,
+            sa.Name AS SalesAccountName, cl.OperationType
+        FROM SalesAccount sa
+        JOIN @Changes cl ON sa.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'SalesAccount'
+    ) AS source
+    ON target.SalesAccountId = source.SaleAccountId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.SalesAccountNumber = source.SalesAccountNumber,
+			target.SalesAccountName = source.SalesAccountName
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'CostAccount'
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT ca.Id as CostAccountId,
+            ca.AccountNumber AS CostAccountNumber,
+            ca.Name AS CostAccountName, cl.OperationType
+        FROM CostAccount ca
+        JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'CostAccount'
+    ) AS source
+    ON target.CostAccountId = source.CostAccountId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.CostAccountNumber = source.CostAccountNumber,
+			target.CostAccountName = source.CostAccountName
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'ProductSupplier'
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT ps.Id AS ProductSupplierId, ps.AlternativeProductNumber_1,
+            ps.AlternativeProductNumber_2,
+            ps.ArticleNumber AS SupplierArticleNumber,
+            ps.SupplierPrice,
+            cl.OperationType
+        FROM ProductSupplier ps
+        JOIN @Changes cl ON ps.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'ProductSupplier'
+    ) AS source
+    ON target.ProductSupplierId = source.ProductSupplierId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.AlternativeProductNumber_1 = source.AlternativeProductNumber_1,
+			target.AlternativeProductNumber_2 = source.AlternativeProductNumber_2,
+			target.SupplierArticleNumber = source.SupplierArticleNumber,
+			target.SupplierPrice = source.SupplierPrice
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Clean up processed changes
+    DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE());
+END;
+
+GO

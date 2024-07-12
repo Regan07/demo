@@ -32,6 +32,10 @@ Year int,
 Pnr int,
 RentalPercentage int,
 AnsweredMessage  varchar(max),
+
+Model_Id int,
+Fabricate_Id int,
+Status_Id int,
 --
 Refrigerant_Name varchar(255),
 --
