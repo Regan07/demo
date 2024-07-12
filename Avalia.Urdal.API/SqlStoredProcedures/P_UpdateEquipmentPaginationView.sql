@@ -444,6 +444,48 @@ BEGIN
         THEN DELETE;
 
 
+	-- Update the materialized view based on the changes in 'Building'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT b.Id as BuildingId,
+           b.Zip As Building_Zip,
+           b.City As Building_City,
+           b.Short_Name As Building_Short_Name,
+           b.Address As Building_Address,
+		   cl.OperationType
+        FROM Building b
+        JOIN @Changes cl ON b.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'Building'
+    ) AS source
+    ON target.Building_Id = source.Building_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Building_Zip = source.Building_Zip,
+            target.Building_City = source.Building_City
+            target.Building_Name = IIF(source.Building_Short_Name is not null AND source.Building_Short_Name != '''', CONCAT(source.Building_Short_Name, '', '', source.Building_Address), source.Building_Address)
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+
+	-- Update the materialized view based on the changes in 'CustomerAddress'
+    MERGE EquipmentPaginationView AS target
+    USING (
+		Select Top(1) 
+			[CustomerAddress].Address1  As CustomerAddress_Address1,
+			[CustomerAddress].Customer_Id,
+		From CustomerAddress
+			Where CustomerAddress.Customer_Id = (SELECT CustomerAddress_Customer_Id FROM CustomerAddress ca
+														JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
+														WHERE cl.TableName = 'CustomerAddress') AND [CustomerAddress].Type = 4
+        
+    ) AS source
+    ON target.Customer_Id = source.Customer_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Customer_District_Address = source.CustomerAddress_Address1
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
 	-- Update the materialized view based on the changes in 'Order'
     MERGE EquipmentPaginationView AS target
     USING (
