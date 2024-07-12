@@ -135,6 +135,10 @@ BEGIN
 			InspectionForStatus.Status As EquipmentInspectionStatus,
 			NextInspection.[Date] As ScheduledDate,
 
+			smsSentTrack.DateOn As LastSmsSent,
+			MailSentHistory.SentOn As LastMailSent,
+			OE.NumberOfOffers AS OffersCount,
+
             'U' AS OperationType,
             ROW_NUMBER() OVER (PARTITION BY Equipment.Id ORDER BY cl.ChangeTimestamp DESC) AS RowNum
         FROM Equipment
@@ -183,6 +187,28 @@ BEGIN
 		LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 		-- LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
 		LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
+		
+		LEFT JOIN (
+			SELECT [Equipment_Id], COUNT([Offer_Id]) AS NumberOfOffers
+			FROM [OfferEquipment]
+			GROUP BY [Equipment_Id]
+		) OE ON Equipment.[Id] = OE.[Equipment_Id]
+    
+      	LEFT JOIN (
+			SELECT RecordId, MAX(Id) AS MaxId
+			FROM smsSentTrack
+			WHERE ModuleId = 3
+			GROUP BY RecordId
+		) AS LastSmsSentActivity ON Equipment.Id = LastSmsSentActivity.RecordId
+		LEFT JOIN smsSentTrack ON LastSmsSentActivity.MaxId = smsSentTrack.Id
+
+    	LEFT JOIN (
+		    SELECT RecordId, MAX(Id) AS MaxId
+		    FROM MailSentHistory
+		    WHERE ModuleId = 3
+		    GROUP BY RecordId
+    	) AS LastMailSentActivity ON Equipment.Id = LastMailSentActivity.RecordId
+    	LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
 
 
 		WHERE cl.TableName = 'Equipment'
@@ -274,7 +300,12 @@ BEGIN
 			Target.Next_Visit = Source.Next_Visit,
 			
 			Target.EquipmentInspectionStatus = Source.EquipmentInspectionStatus,
-			Target.ScheduledDate = Source.ScheduledDate
+			Target.ScheduledDate = Source.ScheduledDate,
+
+			Target.LastSmsSent = Source.LastSmsSent,
+			Target.LastMailSent = Source.LastMailSent,
+			Target.OffersCount = Source.OffersCount
+
 	WHEN NOT MATCHED BY TARGET
 		THEN INSERT (
 			EquipmentId, Number, Agreement_Number, Barcode, 
@@ -301,7 +332,9 @@ BEGIN
 			
 			Model_Name, Category_Name, Type_Name, 
 			Status_Name, LastNoteAddedAt, Next_Visit, 
-			EquipmentInspectionStatus, ScheduledDate
+			EquipmentInspectionStatus, ScheduledDate,
+
+			LastSmsSent, LastMailSent, OffersCount
 		)
 		VALUES (
 			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.Barcode, 
@@ -328,7 +361,9 @@ BEGIN
 
 			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
 			Source.Status_Name, Source.LastNoteAddedAt, Source.Next_Visit, 
-			Source.EquipmentInspectionStatus, Source.ScheduledDate
+			Source.EquipmentInspectionStatus, Source.ScheduledDate,
+
+			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
 		);
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
@@ -341,7 +376,7 @@ BEGIN
         JOIN @Changes cl ON ef.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentFabricate'
     ) AS source
-    ON target.Fabricate_Id = source.Fabricate_Id 
+    ON target.Fabricate_Id = source.EquipmentFabricateId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Fabricate_Name = source.Fabricate_Name
@@ -358,7 +393,7 @@ BEGIN
         JOIN @Changes cl ON em.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentModel'
     ) AS source
-    ON target.Model_Id = source.Model_Id 
+    ON target.Model_Id = source.EquipmentModelId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Model_Name = source.Model_Name
@@ -375,7 +410,7 @@ BEGIN
         JOIN @Changes cl ON ec.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentCategory'
     ) AS source
-    ON target.CategoryId = source.CategoryId 
+    ON target.CategoryId = source.EquipmentCategoryId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Category_Name = source.Category_Name
@@ -386,13 +421,13 @@ BEGIN
     MERGE EquipmentPaginationView AS target
     USING (
         SELECT eos.Id as EquipmentOwnStatusListId,
-           eos.Name As Type_Name,
+           eos.Name As Status_Name,
 		   cl.OperationType
         FROM EquipmentOwnStatusList eos
         JOIN @Changes cl ON eos.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentOwnStatusList'
     ) AS source
-    ON target.Status_Id = source.Status_Id 
+    ON target.Status_Id = source.EquipmentOwnStatusListId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Status_Name = source.Status_Name
@@ -409,7 +444,7 @@ BEGIN
         JOIN @Changes cl ON et.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentType'
     ) AS source
-    ON target.Type_Id = source.Type_Id 
+    ON target.Type_Id = source.EquipmentTypeId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Type_Name = source.Type_Name
@@ -439,7 +474,7 @@ BEGIN
             target.Customer_Custom_Number = source.Customer_Custom_Number,
             target.Customer_Phone = source.Customer_Phone,
             target.Customer_Email = source.Customer_Email,
-            target.Customer_Zip = source.Customer_Zip
+            target.Customer_Zip = source.Customer_PostCode
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
@@ -457,24 +492,26 @@ BEGIN
         JOIN @Changes cl ON b.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Building'
     ) AS source
-    ON target.Building_Id = source.Building_Id 
+    ON target.Building_Id = source.BuildingId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.Building_Zip = source.Building_Zip,
-            target.Building_City = source.Building_City
-            target.Building_Name = IIF(source.Building_Short_Name is not null AND source.Building_Short_Name != '''', CONCAT(source.Building_Short_Name, '', '', source.Building_Address), source.Building_Address)
+            target.Building_City = source.Building_City,
+            target.Building_Name = IIF(source.Building_Short_Name IS NOT NULL AND source.Building_Short_Name != '', CONCAT(source.Building_Short_Name, ', ', source.Building_Address), source.Building_Address)
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
-
+		 
 	-- Update the materialized view based on the changes in 'CustomerAddress'
     MERGE EquipmentPaginationView AS target
     USING (
+		
 		Select Top(1) 
 			[CustomerAddress].Address1  As CustomerAddress_Address1,
 			[CustomerAddress].Customer_Id,
+		   	(Select Top 1 OperationType from @Changes) As OperationType 
 		From CustomerAddress
-			Where CustomerAddress.Customer_Id = (SELECT CustomerAddress_Customer_Id FROM CustomerAddress ca
+			Where CustomerAddress.Customer_Id = (SELECT Customer_Id FROM CustomerAddress ca
 														JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
 														WHERE cl.TableName = 'CustomerAddress') AND [CustomerAddress].Type = 4
         
@@ -490,15 +527,18 @@ BEGIN
     MERGE EquipmentPaginationView AS target
     USING (
 
+
 		Select Top(1) 
 			EquipmentRefrigerantDetail.Refrigerant_Id  As Refrigerant_Id,
 			Refrigerant.Name As Refrigerant_Name,
-			[EquipmentRefrigerantDetail].EquipmentId
+			[EquipmentRefrigerantDetail].EquipmentId,
+		   	(Select Top 1 OperationType from @Changes) As OperationType 
 		From EquipmentRefrigerantDetail
 			LEFT JOIN Refrigerant ON EquipmentRefrigerantDetail.Refrigerant_Id = Refrigerant.Id
-			Where EquipmentRefrigerantDetail.EquipmentId = (SELECT EquipmentId FROM EquipmentRefrigerantDetail ca
-																			JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
-																			WHERE cl.TableName = 'EquipmentRefrigerantDetail')
+			Where EquipmentRefrigerantDetail.EquipmentId = (SELECT EquipmentId 
+											FROM EquipmentRefrigerantDetail ca
+												JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
+												WHERE cl.TableName = 'EquipmentRefrigerantDetail')
         
     ) AS source
     ON target.EquipmentId = source.EquipmentId 
@@ -508,38 +548,85 @@ BEGIN
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
-	-- Update the materialized view based on the changes in 'Order'
+
+	-- Update the materialized view based on the changes in 'Inspection'
     MERGE EquipmentPaginationView AS target
     USING (
-        SELECT 
-			o.Id as OrderId, 
-			o.Number as Order_Number, 
-			o.Name as Order_Name, 
-			o.Your_Reference as Order_Your_Reference, 
-			o.SharePoint_Id as Order_SharePoint_Id, 
-			o.Responsible_Id as Order_Responsible_Id, 
-			o.Participant as Order_Participant, 
-			o.ProjectLead_Id as Order_ProjectLead_Id, 
-			o.Status as Order_Status, 
-			cl.OperationType
-        FROM [Order] o
-        JOIN @Changes cl ON o.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'Order'
+
+		Select 
+			Results2.EquipmentId,
+			LastInspectionId,
+			NextInspectionId,
+			NextInspection.Date As NextInspectionDate,
+			LastInspection.Date As LastInspectionDate,
+			(Select Top 1 OperationType from @Changes) As OperationType 
+
+			From (Select 
+					EquipmentId,
+					(Select TOP(1) 
+							[Inspection].Id 
+						FROM [Inspection] 
+						WHERE
+							([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
+							AND [Inspection].EquipmentId = EquipmentId
+							Order By [Inspection].[Date] DESC) As LastInspectionId,
+
+					(Select TOP(1)
+							[Inspection].Id 
+						FROM [Inspection] 
+						WHERE 
+							([Inspection].Status = 'not_controlled') AND [Inspection].EquipmentId = EquipmentId
+							Order By [Inspection].[Date] ASC) As NextInspectionId
+					From
+
+						(Select (SELECT EquipmentId 
+											FROM Inspection ca 
+												JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
+												WHERE cl.TableName = 'Inspection') As EquipmentId) As Results 
+				) As Results2
+				LEFT JOIN Inspection as NextInspection ON NextInspection.Id = NextInspectionId
+				LEFT JOIN Inspection as LastInspection ON LastInspection.Id = LastInspectionId
+        
     ) AS source
-    ON target.Supplier_Id = source.CustomerId 
+    ON target.EquipmentId = source.EquipmentId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
-            target.RentedOrderId = source.OrderId,
-            target.RentedOrderNumber = source.Order_Number,
-            target.RentedOrderName = source.Order_Name,
-            target.RentedOrderYourReference = source.Order_Your_Reference,
-            target.RentedOrderSharepointId = source.Order_SharePoint_Id,
-            target.RentedOrderResponsibleId = source.Order_Responsible_Id,
-            target.RentedOrderParticipant = source.Order_Participant,
-            target.RentedOrderProjectLead = source.Order_ProjectLead_Id,
-            target.RentedOrderStatus = source.Order_Status,
+            target.ScheduledDate = source.NextInspectionDate
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'Order'
+   -- MERGE EquipmentPaginationView AS target
+   -- USING (
+   --     SELECT 
+			--o.Id as OrderId, 
+			--o.Number as Order_Number, 
+			--o.Name as Order_Name, 
+			--o.Your_Reference as Order_Your_Reference, 
+			--o.SharePoint_Id as Order_SharePoint_Id, 
+			--o.Responsible_Id as Order_Responsible_Id, 
+			--o.Participant as Order_Participant, 
+			--o.ProjectLead_Id as Order_ProjectLead_Id, 
+			--o.Status as Order_Status, 
+			--cl.OperationType
+   --     FROM [Order] o
+   --     JOIN @Changes cl ON o.Id = cl.PrimaryKeyValue
+   --     WHERE cl.TableName = 'Order'
+   -- ) AS source
+   -- ON target.Supplier_Id = source.CustomerId 
+   -- WHEN MATCHED AND source.OperationType IN ('U', 'I')
+   --     THEN UPDATE SET 
+   --         target.RentedOrderId = source.OrderId,
+   --         target.RentedOrderNumber = source.Order_Number,
+   --         target.RentedOrderName = source.Order_Name,
+   --         target.RentedOrderYourReference = source.Order_Your_Reference,
+   --         target.RentedOrderSharepointId = source.Order_SharePoint_Id,
+   --         target.RentedOrderResponsibleId = source.Order_Responsible_Id,
+   --         target.RentedOrderParticipant = source.Order_Participant,
+   --         target.RentedOrderProjectLead = source.Order_ProjectLead_Id,
+   --         target.RentedOrderStatus = source.Order_Status,
+   -- WHEN MATCHED AND source.OperationType = 'D'
+   --     THEN DELETE;
 
 	-- Clean up processed changes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;

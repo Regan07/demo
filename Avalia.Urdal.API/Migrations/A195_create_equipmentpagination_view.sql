@@ -76,6 +76,9 @@ ScheduledDate datetime,
 LastSmsSent datetime,
 LastMailSent datetime,
 --
+NextInspectionDate datetime,	
+LastInspectionDate datetime
+--
 OffersCount int,
 PRIMARY KEY CLUSTERED 
 (
