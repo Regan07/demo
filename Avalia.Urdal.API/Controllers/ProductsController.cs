@@ -184,7 +184,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = constructProductPaginationParams(paginationRequest);
 
             paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+          //  paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
