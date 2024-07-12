@@ -16,12 +16,16 @@ BEGIN
     SELECT ChangeID, TableName, OperationType, PrimaryKeyValue, ChangeTimestamp
     FROM ChangeLog
     WHERE Processed = 0 AND Purpose = 'equipment_pagination' AND
-		(  TableName = 'Product' 
-		OR TableName = 'Customer' 
-		OR TableName = 'SalesAccount' 
-		OR TableName = 'CostAccount' 
-		OR TableName = 'ProductGroup' 
-		OR TableName = 'ProductSupplier');
+		( TableName = 'Customer' 
+		OR TableName = 'Order' 
+		OR TableName = 'EquipmentFabricate' 
+		OR TableName = 'EquipmentModel' 
+		OR TableName = 'EquipmentCategory' 
+		OR TableName = 'Building' 
+		OR TableName = 'EquipmentType' 
+		OR TableName = 'EquipmentOwnStatusList'
+		OR TableName = 'SystemConfiguration'
+		);
 
 	 -- Mark processed changes
     UPDATE ChangeLog
@@ -327,94 +331,154 @@ BEGIN
 			Source.EquipmentInspectionStatus, Source.ScheduledDate
 		);
         
-    -- Process deletions
-    MERGE ProductPaginationView AS Target
+	-- Update the materialized view based on the changes in 'EquipmentFabricate'
+    MERGE EquipmentPaginationView AS target
     USING (
-        SELECT 
-            p.Id AS ProductId,
-            cl.OperationType AS OperationType
-        FROM Product p
-        JOIN @DeleteChanges cl ON p.Id = cl.PrimaryKeyValue
-		WHERE cl.TableName = 'Product'
-    ) AS Source
-    ON Target.ProductId = Source.ProductId
-    WHEN MATCHED AND Source.OperationType = 'D'
+        SELECT ef.Id as EquipmentFabricateId,
+           ef.Name As Fabricate_Name,
+		   cl.OperationType
+        FROM EquipmentFabricate ef
+        JOIN @Changes cl ON ef.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'EquipmentFabricate'
+    ) AS source
+    ON target.Fabricate_Id = source.Fabricate_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Fabricate_Name = source.Fabricate_Name
+    WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
-	-- Update the materialized view based on the changes in 'Customer'
-    MERGE ProductPaginationView AS target
+	-- Update the materialized view based on the changes in 'EquipmentModel'
+    MERGE EquipmentPaginationView AS target
     USING (
-        SELECT c.Id as CustomerId, c.Name as CustomerName, cl.OperationType
+        SELECT em.Id as EquipmentModelId,
+           em.Name As Model_Name,
+		   cl.OperationType
+        FROM EquipmentModel em
+        JOIN @Changes cl ON em.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'EquipmentModel'
+    ) AS source
+    ON target.Model_Id = source.Model_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Model_Name = source.Model_Name
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'EquipmentCategory'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT ec.Id as EquipmentCategoryId,
+           ec.Name As Category_Name,
+		   cl.OperationType
+        FROM EquipmentCategory ec
+        JOIN @Changes cl ON ec.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'EquipmentCategory'
+    ) AS source
+    ON target.CategoryId = source.CategoryId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Category_Name = source.Category_Name
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'EquipmentOwnStatusList'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT eos.Id as EquipmentOwnStatusListId,
+           eos.Name As Type_Name,
+		   cl.OperationType
+        FROM EquipmentOwnStatusList eos
+        JOIN @Changes cl ON eos.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'EquipmentOwnStatusList'
+    ) AS source
+    ON target.Status_Id = source.Status_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Status_Name = source.Status_Name
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'EquipmentType'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT et.Id as EquipmentTypeId,
+           et.Name As Type_Name,
+		   cl.OperationType
+        FROM EquipmentType et
+        JOIN @Changes cl ON et.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'EquipmentType'
+    ) AS source
+    ON target.Type_Id = source.Type_Id 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Type_Name = source.Type_Name
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+
+	-- Update the materialized view based on the changes in 'Customer'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT 
+			c.Id as CustomerId, 
+			c.Name as Customer_Name, 
+			c.Custom_Number as Customer_Custom_Number, 
+			c.Phone as Customer_Phone, 
+			c.Email as Customer_Email, 
+			c.PostCode as Customer_PostCode, 
+			cl.OperationType
         FROM Customer c
         JOIN @Changes cl ON c.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Customer'
     ) AS source
+    ON target.Customer_Id = source.CustomerId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Customer_Name = source.Customer_Name,
+            target.Customer_Custom_Number = source.Customer_Custom_Number,
+            target.Customer_Phone = source.Customer_Phone,
+            target.Customer_Email = source.Customer_Email,
+            target.Customer_Zip = source.Customer_Zip
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
+
+	-- Update the materialized view based on the changes in 'Order'
+    MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT 
+			o.Id as OrderId, 
+			o.Number as Order_Number, 
+			o.Name as Order_Name, 
+			o.Your_Reference as Order_Your_Reference, 
+			o.SharePoint_Id as Order_SharePoint_Id, 
+			o.Responsible_Id as Order_Responsible_Id, 
+			o.Participant as Order_Participant, 
+			o.ProjectLead_Id as Order_ProjectLead_Id, 
+			o.Status as Order_Status, 
+			cl.OperationType
+        FROM [Order] o
+        JOIN @Changes cl ON o.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'Order'
+    ) AS source
     ON target.Supplier_Id = source.CustomerId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
-            target.SupplierName = source.CustomerName
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
-
-	-- Update the materialized view based on the changes in 'SalesAccount'
-    MERGE ProductPaginationView AS target
-    USING (
-        SELECT sa.Id as SaleAccountId, sa.AccountNumber AS SalesAccountNumber,
-            sa.Name AS SalesAccountName, cl.OperationType
-        FROM SalesAccount sa
-        JOIN @Changes cl ON sa.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'SalesAccount'
-    ) AS source
-    ON target.SalesAccountId = source.SaleAccountId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.SalesAccountNumber = source.SalesAccountNumber,
-			target.SalesAccountName = source.SalesAccountName
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
-
-	-- Update the materialized view based on the changes in 'CostAccount'
-    MERGE ProductPaginationView AS target
-    USING (
-        SELECT ca.Id as CostAccountId,
-            ca.AccountNumber AS CostAccountNumber,
-            ca.Name AS CostAccountName, cl.OperationType
-        FROM CostAccount ca
-        JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'CostAccount'
-    ) AS source
-    ON target.CostAccountId = source.CostAccountId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.CostAccountNumber = source.CostAccountNumber,
-			target.CostAccountName = source.CostAccountName
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
-
-	-- Update the materialized view based on the changes in 'ProductSupplier'
-    MERGE ProductPaginationView AS target
-    USING (
-        SELECT ps.Id AS ProductSupplierId, ps.AlternativeProductNumber_1,
-            ps.AlternativeProductNumber_2,
-            ps.ArticleNumber AS SupplierArticleNumber,
-            ps.SupplierPrice,
-            cl.OperationType
-        FROM ProductSupplier ps
-        JOIN @Changes cl ON ps.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'ProductSupplier'
-    ) AS source
-    ON target.ProductSupplierId = source.ProductSupplierId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.AlternativeProductNumber_1 = source.AlternativeProductNumber_1,
-			target.AlternativeProductNumber_2 = source.AlternativeProductNumber_2,
-			target.SupplierArticleNumber = source.SupplierArticleNumber,
-			target.SupplierPrice = source.SupplierPrice
+            target.RentedOrderId = source.OrderId,
+            target.RentedOrderNumber = source.Order_Number,
+            target.RentedOrderName = source.Order_Name,
+            target.RentedOrderYourReference = source.Order_Your_Reference,
+            target.RentedOrderSharepointId = source.Order_SharePoint_Id,
+            target.RentedOrderResponsibleId = source.Order_Responsible_Id,
+            target.RentedOrderParticipant = source.Order_Participant,
+            target.RentedOrderProjectLead = source.Order_ProjectLead_Id,
+            target.RentedOrderStatus = source.Order_Status,
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
 	-- Clean up processed changes
-    DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE());
+    DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
 END;
 
 GO
