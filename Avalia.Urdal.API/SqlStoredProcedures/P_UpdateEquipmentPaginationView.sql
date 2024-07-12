@@ -486,6 +486,28 @@ BEGIN
     WHEN MATCHED AND source.OperationType = 'D'
         THEN DELETE;
 
+	-- Update the materialized view based on the changes in 'EquipmentRefrigerantDetail'
+    MERGE EquipmentPaginationView AS target
+    USING (
+
+		Select Top(1) 
+			EquipmentRefrigerantDetail.Refrigerant_Id  As Refrigerant_Id,
+			Refrigerant.Name As Refrigerant_Name,
+			[EquipmentRefrigerantDetail].EquipmentId
+		From EquipmentRefrigerantDetail
+			LEFT JOIN Refrigerant ON EquipmentRefrigerantDetail.Refrigerant_Id = Refrigerant.Id
+			Where EquipmentRefrigerantDetail.EquipmentId = (SELECT EquipmentId FROM EquipmentRefrigerantDetail ca
+																			JOIN @Changes cl ON ca.Id = cl.PrimaryKeyValue
+																			WHERE cl.TableName = 'EquipmentRefrigerantDetail')
+        
+    ) AS source
+    ON target.EquipmentId = source.EquipmentId 
+    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+        THEN UPDATE SET 
+            target.Refrigerant_Name = source.Refrigerant_Name
+    WHEN MATCHED AND source.OperationType = 'D'
+        THEN DELETE;
+
 	-- Update the materialized view based on the changes in 'Order'
     MERGE EquipmentPaginationView AS target
     USING (
