@@ -15,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using System.Reflection.Metadata.Ecma335;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -64,6 +65,25 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return Ok();
+        }
+
+        [HttpPost]
+        [Route("get_content_template")]
+        public async Task<ActionResult<OfferMailStatusTemplate>> GetOfferStatusTemplate(OfferOpenApiModel model)
+        {
+            var tenant = await getTenant(model);
+            if (tenant != null)
+            {
+                var tenantObj = await getTenantByDbName(tenant.DbName);
+
+                IDBRepository<OfferMailStatusTemplate> offersTemplateRepository = new DBRepository<OfferMailStatusTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                var offerTemplateObj = await offersTemplateRepository.GetSingle(x => x.Id != 0);
+                if (offerTemplateObj != null)
+                {
+                    return offerTemplateObj;
+                }
+            }
+            return null;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
