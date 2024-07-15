@@ -7658,7 +7658,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual char OperationType { get; set; }
         public virtual int PrimaryKeyValue { get; set; }
         public virtual DateTime ChangeTimestamp { get; set; }
-        public virtual bool Processed {get; set;}
+        public virtual bool Processed { get; set; }
         public virtual string Purpose { get; set; }
+    }
+    
+    /// A class which represents the OfferMailStatusTemplate table.
+    /// </summary>
+    [Table("OfferMailStatusTemplate", Schema = "dbo")]
+    public partial class OfferMailStatusTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AcceptedContent { get; set; }
+        public virtual string ContactMeContent { get; set; }
+        public virtual string DeclinedContent { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
     }
 }

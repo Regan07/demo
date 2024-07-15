@@ -963,7 +963,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ChangeLog>, DBRepository<ChangeLog>>();//no need of PDOData for this
 
-
+            services.AddScoped<IDBRepository<OfferMailStatusTemplate>, DBRepository<OfferMailStatusTemplate>>();
+            services.AddScoped<IPDOData<OfferMailStatusTemplate>, PDOData<OfferMailStatusTemplate>>();
         }
     }
 }
