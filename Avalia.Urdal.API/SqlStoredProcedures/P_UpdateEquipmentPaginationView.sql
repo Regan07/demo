@@ -68,13 +68,13 @@ BEGIN
             Equipment.Id AS EquipmentId,
 		    Equipment.Number,
 		    Equipment.Agreement_Number,
-		    
-			Equipment.Barcode,
+
+		    Equipment.Barcode,
 		    Equipment.Serial_Number,
 		    Equipment.Refrigerant_Volume,
 		    Equipment.AvailableForRental,
-		    
-			Equipment.Install_Date,
+
+		    Equipment.Install_Date,
 		    Equipment.Warrenty_Due,
 		    Equipment.Hours_Per_Visit,
 		    Equipment.SharePoint_Id,
@@ -91,8 +91,8 @@ BEGIN
 		    Equipment.Location,
 		    Equipment.Info,
 		    Equipment.IsActive,
-		    
-			Equipment.IsServiceAgreement,
+
+		    Equipment.IsServiceAgreement,
 		    Equipment.AirVolume_Supply,
 		    Equipment.AirVolume_Deduction,
 
@@ -247,7 +247,7 @@ BEGIN
 		THEN UPDATE SET 
 			Target.Number = Source.Number,
 			Target.Agreement_Number = Source.Agreement_Number,
-			Target.Barcode = Source.Barcode,
+			Target.Barcode = IIF(Source.Barcode is null, '', Source.Barcode),
 
 			Target.Serial_Number = Source.Serial_Number,
 			Target.Refrigerant_Volume = Source.Refrigerant_Volume,
@@ -341,7 +341,7 @@ BEGIN
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
 
 			CategoryId, Checklist_Id,
-			NextService, LastService, Machine, Comment,
+			NextService, LastService, Machine, Comment, 
 
 			Type_Id, Location, Info, 
 			IsActive, IsServiceAgreement, 
@@ -376,7 +376,7 @@ BEGIN
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
 			Source.CategoryId, Source.Checklist_Id, 
-			Source.NextService, Source.LastService, Source.Machine, Source.Comment, 
+			Source.NextService, Source.LastService, Source.Machine, Source.Comment,
 			
 			Source.Type_Id, Source.Location, Source.Info, 
 			Source.IsActive, Source.IsServiceAgreement, 
