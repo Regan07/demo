@@ -22,15 +22,16 @@ BEGIN
 		OR TableName = 'EquipmentModel' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
+		OR TableName = 'Equipment' 
 		OR TableName = 'EquipmentType' 
 		OR TableName = 'EquipmentOwnStatusList'
 		OR TableName = 'SystemConfiguration'
 		);
 
 	 -- Mark processed changes
-    UPDATE ChangeLog
-    SET Processed = 1
-    WHERE Processed = 0 AND Purpose = 'equipment_pagination';
+    -- UPDATE ChangeLog
+    -- SET Processed = 1
+    -- WHERE Processed = 0 AND Purpose = 'equipment_pagination';
 
 	-- Declare temporary tables to hold changes to be processed
 
@@ -67,26 +68,31 @@ BEGIN
             Equipment.Id AS EquipmentId,
 		    Equipment.Number,
 		    Equipment.Agreement_Number,
-		    Equipment.Barcode,
+		    
+			Equipment.Barcode,
 		    Equipment.Serial_Number,
 		    Equipment.Refrigerant_Volume,
 		    Equipment.AvailableForRental,
-		    Equipment.Install_Date,
+		    
+			Equipment.Install_Date,
 		    Equipment.Warrenty_Due,
 		    Equipment.Hours_Per_Visit,
 		    Equipment.SharePoint_Id,
 		    Equipment.CategoryId,
+
 		    -- Equipment.SharePoint_Link,
 		    Equipment.Checklist_Id,
 		    Equipment.NextService,
 		    Equipment.LastService,
 		    Equipment.Machine,
 		    Equipment.Comment,
+
 		    Equipment.Type_Id,
 		    Equipment.Location,
 		    Equipment.Info,
 		    Equipment.IsActive,
-		    Equipment.IsServiceAgreement,
+		    
+			Equipment.IsServiceAgreement,
 		    Equipment.AirVolume_Supply,
 		    Equipment.AirVolume_Deduction,
 
@@ -259,6 +265,7 @@ BEGIN
 			Target.NextService = Source.NextService,
 			Target.LastService = Source.LastService,
 			Target.Machine = Source.Machine,
+			Target.Comment = Source.Comment,
 			
 			Target.Type_Id = Source.Type_Id,
 			Target.Location = Source.Location,
@@ -332,8 +339,9 @@ BEGIN
 			EquipmentId, Number, Agreement_Number, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
+
 			CategoryId, Checklist_Id,
-			NextService, LastService, Machine, 
+			NextService, LastService, Machine, Comment,
 
 			Type_Id, Location, Info, 
 			IsActive, IsServiceAgreement, 
@@ -368,7 +376,7 @@ BEGIN
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
 			Source.CategoryId, Source.Checklist_Id, 
-			Source.NextService, Source.LastService, Source.Machine, 
+			Source.NextService, Source.LastService, Source.Machine, Source.Comment, 
 			
 			Source.Type_Id, Source.Location, Source.Info, 
 			Source.IsActive, Source.IsServiceAgreement, 
