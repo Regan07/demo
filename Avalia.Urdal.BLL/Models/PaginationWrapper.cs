@@ -161,7 +161,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
     }
+
+    public class EquipmentDetailFilter
+    {
+        public int? Id { get; set; }
+        public string Text { get; set; }
+        public decimal? NumericValueRangeFrom { get; set; }
+        public decimal? NumericValueRangeTill { get; set; }
+        public string OptionValue { get; set; }
+    }
+
     public class ToDoPaginationRequest : PaginationRequest
     {
 
