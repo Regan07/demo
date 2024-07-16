@@ -37,6 +37,9 @@ Model_Id int,
 Fabricate_Id int,
 Status_Id int,
 --
+CalculatedLastVisitDate datetime,
+CalculatedNextVisitDate datetime,
+--
 Refrigerant_Name varchar(255),
 --
 RentedOut bit,

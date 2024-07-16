@@ -76,7 +76,7 @@ BEGIN
 		    Equipment.Hours_Per_Visit,
 		    Equipment.SharePoint_Id,
 		    Equipment.CategoryId,
-		    Equipment.SharePoint_Link,
+		    -- Equipment.SharePoint_Link,
 		    Equipment.Checklist_Id,
 		    Equipment.NextService,
 		    Equipment.LastService,
@@ -89,6 +89,7 @@ BEGIN
 		    Equipment.IsServiceAgreement,
 		    Equipment.AirVolume_Supply,
 		    Equipment.AirVolume_Deduction,
+
 		    Equipment.Customer_Id,
 		    Equipment.Building_Id,
 		    Equipment.ServiceInterval,
@@ -101,35 +102,50 @@ BEGIN
 			Equipment.Model_Id,
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
+			
+			Equipment.CalculatedLastVisitDate,
+			Equipment.CalculatedNextVisitDate,
 
             Refrigerant.Name as Refrigerant_Name,
-		    IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
-		    [Order].Id as RentedOrderId,
-		    [Order].Number as RentedOrderNumber,
-		    [Order].Name as RentedOrderName,
-		    [Order].Your_Reference as RentedOrderYourReference,
 
-            OrderCustomer.Name as RentedOrderCustomerName,
-			OrderCustomer.Id as RentedOrderCustomerId,
+		    -- IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
+		    -- [Order].Id as RentedOrderId,
+		    -- [Order].Number as RentedOrderNumber,
+		    -- [Order].Name as RentedOrderName,
+		    -- [Order].Your_Reference as RentedOrderYourReference,
+
+            -- OrderCustomer.Name as RentedOrderCustomerName,
+			-- OrderCustomer.Id as RentedOrderCustomerId,
 			-- EquipmentStatusList.Id AS EquipmentStatusId,
 			-- EquipmentStatusList.Name AS EquipmentStatus,
 			
 			Building.Zip As Building_Zip,
 			Building.City As Building_City,
-			
-			IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
 			IIF(Building.Short_Name is not null AND Building.Short_Name != '', CONCAT(Building.Short_Name, ', ', Building.Address), Building.Address) AS Building_Name,
+			
+			-- IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
+			
 			Customer.Name AS Customer_Name,
 			Customer.Custom_Number AS Customer_Custom_Number,
 			Customer.Phone As Customer_Phone,
 			Customer.Email As Customer_Email,
 			Customer.PostCode As Customer_Zip,
+			
 			EquipmentFabricate.Name As Fabricate_Name,
 			EquipmentModel.Name AS Model_Name,
 			EquipmentCategory.Name AS Category_Name,
 			EquipmentType.Name AS Type_Name,
 			EquipmentOwnStatusList.Name AS Status_Name,
+			
+			-- done
+
 			EquipmentLastNote.CreatedOn As LastNoteAddedAt,
+			(SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
+				WHERE 
+				Equipment.Customer_Id = [CustomerAddress].Customer_Id AND [CustomerAddress].Type = 4
+				--AND
+				--(@districtSearchTerm = ''''  OR [CustomerAddress].Address1 LIKE ''%''+@districtSearchTerm+''%'')
+			) As Customer_District_Address,
 
 			Equipment.CalculatedNextVisitDate AS Next_Visit,
 			InspectionForStatus.Status As EquipmentInspectionStatus,
@@ -182,9 +198,9 @@ BEGIN
 				END,
 				Inspection.Date DESC
 			)
-		LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
-		LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
-		LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
+		-- LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
+		-- LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
+		-- LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 		-- LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
 		LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
 		
@@ -237,7 +253,7 @@ BEGIN
 			Target.SharePoint_Id = Source.SharePoint_Id,
 			
 			Target.CategoryId = Source.CategoryId,
-			Target.SharePoint_Link = Source.SharePoint_Link,
+			-- Target.SharePoint_Link = Source.SharePoint_Link,
 			Target.Checklist_Id = Source.Checklist_Id,
 			
 			Target.NextService = Source.NextService,
@@ -267,20 +283,23 @@ BEGIN
 			Target.Fabricate_Id = Source.Fabricate_Id,
 			Target.Status_Id = Source.Status_Id,
 
+			Target.CalculatedLastVisitDate = Source.CalculatedLastVisitDate,
+			Target.CalculatedNextVisitDate = Source.CalculatedNextVisitDate,
+
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
-			Target.RentedOut = Source.RentedOut,
-			Target.RentedOrderId = Source.RentedOrderId,
+			-- Target.RentedOut = Source.RentedOut,
+			-- Target.RentedOrderId = Source.RentedOrderId,
 			
-			Target.RentedOrderNumber = Source.RentedOrderNumber,
-			Target.RentedOrderName = Source.RentedOrderName,
-			Target.RentedOrderYourReference = Source.RentedOrderYourReference,
+			-- Target.RentedOrderNumber = Source.RentedOrderNumber,
+			-- Target.RentedOrderName = Source.RentedOrderName,
+			-- Target.RentedOrderYourReference = Source.RentedOrderYourReference,
 			
-			Target.RentedOrderCustomerName = Source.RentedOrderCustomerName,
-			Target.RentedOrderCustomerId = Source.RentedOrderCustomerId,
+			--Target.RentedOrderCustomerName = Source.RentedOrderCustomerName,
+			--Target.RentedOrderCustomerId = Source.RentedOrderCustomerId,
 			Target.Building_Zip = Source.Building_Zip,
 
 			Target.Building_City = Source.Building_City,
-			Target.IsChecklistCreated = Source.IsChecklistCreated,
+			-- Target.IsChecklistCreated = Source.IsChecklistCreated,
 			Target.Building_Name = Source.Building_Name,
 
 			Target.Customer_Name = Source.Customer_Name,
@@ -296,7 +315,9 @@ BEGIN
 			Target.Type_Name = Source.Type_Name,
 			
 			Target.Status_Name = Source.Status_Name,
+
 			Target.LastNoteAddedAt = Source.LastNoteAddedAt,
+			Target.Customer_District_Address = Source.Customer_District_Address,
 			Target.Next_Visit = Source.Next_Visit,
 			
 			Target.EquipmentInspectionStatus = Source.EquipmentInspectionStatus,
@@ -311,7 +332,7 @@ BEGIN
 			EquipmentId, Number, Agreement_Number, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
-			CategoryId, SharePoint_Link, Checklist_Id,
+			CategoryId, Checklist_Id,
 			NextService, LastService, Machine, 
 
 			Type_Id, Location, Info, 
@@ -321,17 +342,23 @@ BEGIN
 			Building_Id, FollowUp, Year, 
 			Pnr, RentalPercentage, AnsweredMessage, 
 			Model_Id, Fabricate_Id, Status_Id, 
+
+			CalculatedLastVisitDate, CalculatedNextVisitDate,
 			
-			Refrigerant_Name, RentedOut, RentedOrderId, 
-			RentedOrderNumber, RentedOrderName, RentedOrderYourReference, 
-			RentedOrderCustomerName, RentedOrderCustomerId, Building_Zip, 
+			Refrigerant_Name,
+			-- RentedOut, RentedOrderId, 
+			-- RentedOrderNumber, RentedOrderName, RentedOrderYourReference, 
+			-- RentedOrderCustomerName, RentedOrderCustomerId,
 			
-			Building_City, IsChecklistCreated, Building_Name, 
+			Building_Zip, Building_City, Building_Name,
+			
+			-- IsChecklistCreated 
+			
 			Customer_Name, Customer_Custom_Number, Customer_Phone, 
 			Customer_Email, Customer_Zip, Fabricate_Name, 
 			
 			Model_Name, Category_Name, Type_Name, 
-			Status_Name, LastNoteAddedAt, Next_Visit, 
+			Status_Name, LastNoteAddedAt, Customer_District_Address, Next_Visit, 
 			EquipmentInspectionStatus, ScheduledDate,
 
 			LastSmsSent, LastMailSent, OffersCount
@@ -340,7 +367,7 @@ BEGIN
 			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.Barcode, 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
-			Source.CategoryId, Source.SharePoint_Link, Source.Checklist_Id, 
+			Source.CategoryId, Source.Checklist_Id, 
 			Source.NextService, Source.LastService, Source.Machine, 
 			
 			Source.Type_Id, Source.Location, Source.Info, 
@@ -349,18 +376,24 @@ BEGIN
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
-			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id, 
+			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
+
+			Source.CalculatedLastVisitDate, Source.CalculatedNextVisitDate,
 			
-			Source.Refrigerant_Name, Source.RentedOut, Source.RentedOrderId, 
-			Source.RentedOrderNumber, Source.RentedOrderName, Source.RentedOrderYourReference, 
-			Source.RentedOrderCustomerName, Source.RentedOrderCustomerId, Source.Building_Zip, 
+			Source.Refrigerant_Name, 
+			-- Source.RentedOut, Source.RentedOrderId, 
+			-- Source.RentedOrderNumber, Source.RentedOrderName, Source.RentedOrderYourReference, 
+			-- Source.RentedOrderCustomerName, Source.RentedOrderCustomerId,
 			
-			Source.Building_City, Source.IsChecklistCreated, Source.Building_Name, 
+			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
+
+			-- Source.IsChecklistCreated,
+
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
 			Source.Customer_Email, Source.Customer_Zip, Source.Fabricate_Name, 
 
 			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
-			Source.Status_Name, Source.LastNoteAddedAt, Source.Next_Visit, 
+			Source.Status_Name, Source.LastNoteAddedAt, Source.Customer_District_Address, Source.Next_Visit, 
 			Source.EquipmentInspectionStatus, Source.ScheduledDate,
 
 			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
