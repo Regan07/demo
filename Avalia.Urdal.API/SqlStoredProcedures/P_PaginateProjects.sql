@@ -28,7 +28,9 @@ BEGIN
 	   [Project].ProjectLead_Id,  
        [Project].Responsible_Id,  
        [Project].SharePoint_Id,  
-	   [Project].Description,  
+       [Project].DepartmentId,  
+	   [Project].Description,
+       Department.Name as Department_Name,
 	   ProjectStatusList.Name as Status_Name,
 	   ProjectStatusList.Color as Status_Color,
        [Project].Status,  
@@ -40,6 +42,7 @@ BEGIN
 	LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
 	LEFT JOIN [dbo].[User] US ON US.Id = Responsible_Id  
     LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id  
+    LEFT JOIN Department ON Department.Id = [Project].DepartmentId
 	LEFT JOIN ProjectStatusList ON ProjectStatusList.Status = Project.Status
     )  
     SELECT  
@@ -53,7 +56,8 @@ BEGIN
 		ProjectLead_Id,  
         Responsible_Id,  
         SharePoint_Id,  
-        StartDate,  
+        StartDate,
+        Department_Name,
         Status,  
 		Status_Name,
         Status_Color,
