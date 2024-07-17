@@ -78,16 +78,16 @@ namespace Avalia.Urdal.API.Services
                 List<Customer> customers = await GetCustomers(booking);
                 foreach (var customer in customers)
                 {
-                    List<Equipment> equipments = (await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id)).ToList();
-                    equipmentCount += equipments.Count;
+                    var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                    List<Equipment> equipments = equipmentData.ToList();
 
                     if (booking.ValidStartDate != null)
                     {
-                        equipments = equipments.Where(i => i.CalculatedNextVisitDate >= booking.ValidStartDate).ToList();
+                        equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= booking.ValidStartDate).ToList();
                     }
                     if (booking.ValidEndDate != null)
                     {
-                        equipments = equipments.Where(i => i.CalculatedNextVisitDate <= booking.ValidEndDate).ToList();
+                        equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= booking.ValidEndDate).ToList();
                     }
 
                     foreach (var equipment in equipments)
@@ -95,6 +95,8 @@ namespace Avalia.Urdal.API.Services
                         CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
                         if (customerBooking != null && await CanReceiveNotification(booking, customerBooking))
                         {
+                            equipmentCount++;
+
                             BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
                             notificationView.CustomerId = customer.Id;
                             notificationView.CustomerBookingId = customerBooking.Id;
@@ -304,7 +306,13 @@ namespace Avalia.Urdal.API.Services
             var openBookingIds = openBookings.Select(x => x.Id).ToArray();
 
             if (openBookingIds.Length > 0) {
-                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.Id != customerBooking.Id && x.CustomerId == customerBooking.CustomerId && x.EquipmentId == customerBooking.EquipmentId && openBookingIds.Contains(x.MainBookingId) && (x.Accepted == null || x.Accepted == false));
+                var customerBookings = await _customerBookingRepository.GetMultiple(
+                    x => x.Id != customerBooking.Id &&
+                    x.CustomerId == customerBooking.CustomerId &&
+                    x.EquipmentId == customerBooking.EquipmentId &&
+                    openBookingIds.Contains(x.MainBookingId) &&
+                    (x.Accepted == null || x.Accepted == false)
+                );
                 result = (customerBookings.Count() == 0) ? false : true;
             }
 
