@@ -80,6 +80,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id);
                     List<Equipment> equipments = equipmentData.ToList();
+                    foreach (var model in equipments)
+                    {
+                        model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                        if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                        {
+                            model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                        }
+                    }
 
                     if (booking.ValidStartDate != null)
                     {
