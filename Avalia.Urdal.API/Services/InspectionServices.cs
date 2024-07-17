@@ -8,18 +8,24 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
     public class InspectionServices : IInspectionServices
     {
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+
         private readonly IDocumentManagementServices _documentManagementServices;
         public InspectionServices(
+            IDBRepository<Equipment> equipmentRepository,
             IDocumentManagementServices documentManagementServices
             )
         {
+            _equipmentRepository = equipmentRepository;
             _documentManagementServices = documentManagementServices;
         }
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
@@ -56,6 +62,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+
+        public async Task<List<int>> CreateInspectionsFromEquipment(List<int> equipment_ids)
+        {
+            List<int> createdInspectionIds = new List<int>();
+            var createdOrders = new List<Order>();
+            if (equipment_ids != null && equipment_ids.Any())
+            {
+                var allEquipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+            }
+
+            return createdInspectionIds;
         }
     }
 }

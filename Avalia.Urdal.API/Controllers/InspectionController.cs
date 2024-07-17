@@ -197,6 +197,20 @@ namespace Avalia.Urdal.API.Controllers
                 return newObj;
         }
 
+
+        [HttpPost]
+        [Route("create_orders_from_equipment")]
+        public async Task<IEnumerable<int>> CreateOrders(
+            [FromServices] IInspectionServices inspectionServices,
+            [FromBody] List<int> equipment_ids)
+        {
+            var createdOrderIds = await inspectionServices.CreateInspectionsFromEquipment(equipment_ids);
+
+            return createdOrderIds;
+        }
+
+        
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
