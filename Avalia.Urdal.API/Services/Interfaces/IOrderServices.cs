@@ -31,6 +31,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
+        Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType);
+
+        Task<string> GetOrderEquipmentDescriptionContent(int order_id, int equipmentId);
+
+        Order validateOrderParticipantAndResponsible(Order order);
 
         Task ManageParticipantStates(Order order);
         Task SyncOrderResourcePlannings(Order order);
