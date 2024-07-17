@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> SyncContact(Contact contact)
         {
             var customerObj = await _customersRepository.GetById(contact.Customer_Id);
-            if (!string.IsNullOrEmpty(customerObj.Fiken_Id))
+            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Fiken_Id))
             {
                 FikenContactPerson fikenContact = new FikenContactPerson();
 

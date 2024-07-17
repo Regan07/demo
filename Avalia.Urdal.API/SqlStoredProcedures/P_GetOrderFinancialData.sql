@@ -26,7 +26,8 @@ BEGIN
       Final_raw_data.Cost_Total AS Cost_Total,
       Final_raw_data.Invoice_reserve_w_margin AS Invoice_reserve_w_margin,
       Final_raw_data.Invoice_total_ex_vat AS Sales_total_ex_vat,
-      Final_raw_data.Invoiced_ex_vat AS Invoiced_ex_vat,
+      -- Final_raw_data.Invoiced_ex_vat AS Invoiced_ex_vat,
+	  I2.Invoiced_ex_vat,
       Final_raw_data.Akonto_ex_vat AS Akonto_ex_vat,
       Final_raw_data.Fixed_Price AS Fixed_Price,
       Final_raw_data.Invoice_reserve AS Invoice_reserve,
@@ -38,7 +39,8 @@ BEGIN
      SELECT [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId, --CurrencyId, 
        SUM(Cost_Hours) AS Cost_Hours, SUM(Cost_Materials) AS Cost_Materials, SUM(Cost_Total) AS Cost_Total, 
        SUM(Invoice_w_margin) AS Invoice_reserve_w_margin, SUM(Invoice_sales_ex_vat) AS Invoice_total_ex_vat, 
-       SUM(Invoiced_ex_vat) AS Invoiced_ex_vat, SUM(Akonto_ex_vat) AS Akonto_ex_vat , 
+       -- SUM(Invoiced_ex_vat) AS Invoiced_ex_vat, 
+	   SUM(Akonto_ex_vat) AS Akonto_ex_vat , 
        SUM(Fixed_Price) AS Fixed_Price , SUM(Invoice_reserve) AS Invoice_reserve
      FROM (
       SELECT [Order_Id],[Created_On],Invoiced,Is_Akonto,Invoice_Date,[Is_Excluded],[Is_Excluded_From_Invoice]--, CurrencyId
@@ -46,12 +48,14 @@ BEGIN
        ,SUM(CASE WHEN [Entry_Type] <> 2 THEN SUM_Cost ELSE 0 END) AS Cost_Materials
        ,SUM(SUM_Cost) AS Cost_Total
        ,ROUND(SUM(Invoice_w_margin),2) AS Invoice_w_margin --Calculated reserves based on cost with margin
-        ,SUM(CASE WHEN [Is_Excluded] = 0 AND [Is_Excluded_From_Invoice] = 0 AND Invoice_Date <= @filterdate AND Is_Akonto = 1 THEN  0-[Sum_Ex_Vat]
+        ,SUM(CASE 
+			WHEN [Is_Excluded] = 0 AND [Is_Excluded_From_Invoice] = 0 AND Invoice_Date <= @filterdate AND Is_Akonto = 1 THEN  0-[Sum_Ex_Vat]
             WHEN [Is_Excluded] = 0 AND [Is_Excluded_From_Invoice] = 0 AND Invoice_Date <= @filterdate THEN [Sum_Ex_Vat] 
-            ELSE 0 END) AS Invoice_sales_ex_vat --When rows are not excluded we will add those prices to the total sales price
-        ,SUM(CASE WHEN Invoiced >0 AND Invoice_Date <= @filterdate AND Is_Akonto > 0 THEN 0-[Sum_Ex_Vat]
-            WHEN Invoiced >0 AND Invoice_Date <= @filterdate THEN [Sum_Ex_Vat]
-            ELSE 0 END) AS Invoiced_ex_vat -- records with invoice are summed 
+            ELSE 0 
+			END) AS Invoice_sales_ex_vat --When rows are not excluded we will add those prices to the total sales price
+        --,SUM(CASE WHEN Invoiced >0 AND Invoice_Date <= @filterdate AND Is_Akonto > 0 THEN 0-[Sum_Ex_Vat]
+        --    WHEN Invoiced >0 AND Invoice_Date <= @filterdate THEN [Sum_Ex_Vat]
+        --    ELSE 0 END) AS Invoiced_ex_vat -- records with invoice are summed 
         ,SUM(CASE WHEN Is_Akonto >0  THEN [Sum_Ex_Vat] ELSE 0 END) AS Akonto_ex_vat -- we will include even if they are excluded for some reason
         ,SUM(CASE WHEN (Color <> '0' and Entry_Type <> 2 and Parent_Row = 0) THEN [Sum_Ex_Vat] ELSE 0 END) AS Fixed_Price -- fixed price
        ,ROUND(SUM(SUM_Cost) / (1 - @margin/100) - SUM(CASE WHEN Invoiced >0 AND Invoice_Date <= @filterdate AND Is_Akonto = 1 THEN 0-[Sum_Ex_Vat] 
@@ -139,10 +143,17 @@ BEGIN
     LEFT JOIN
      (SELECT Id, [Name] FROM PowerOfficeDepartmentCode) AS PODC
      ON PODC.Id = Final_raw_data.PowerOfficeDepartmentCodeId
+	LEFT JOIN
+	 ( SELECT Order_Id, SUM(Total_Sum) AS Invoiced_ex_vat 
+		FROM Invoice 
+		WHERE Invoice_Date  <= @filterdate 
+		GROUP BY Order_Id) AS I2
+	 ON I2.Order_Id = Final_raw_data.Order_Id
     WHERE Final_raw_data.Number IS NOT NULL 
       AND C.Name NOT Like '%AVALIA%'
       AND (@orderstatus_to_exclude_ids = '' OR (@orderstatus_to_exclude_ids != '' AND Final_raw_data.Status NOT IN (SELECT CAST(value AS int) FROM OPENJSON(@orderstatus_to_exclude_ids))))
       AND (@orderdepartment_ids = '' OR (@orderdepartment_ids != '' AND Final_raw_data.DepartmentId IN (SELECT CAST(value AS int) FROM OPENJSON(@orderdepartment_ids))))
+	  --AND Final_raw_data.Number = 10438
     ORDER BY Final_raw_data.Number
 
     EXEC sp_recompile [P_GetOrderFinancialData];
