@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 12000;
             }
 
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 numStarts = 16000;
             }
