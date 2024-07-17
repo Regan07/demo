@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IInspectionServices _inpspectionServices;
         IDBRepository<Equipment> _equipmentRepository;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
@@ -40,7 +41,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IChecklistApiServices checklistApiServices)
+            IChecklistApiServices checklistApiServices,
+            IInspectionServices inpspectionServices)
         {
             _dbRepository = dbRepository;
             _authServices = authServices;
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
+            _inpspectionServices = inpspectionServices;
         }
         [HttpGet]
         public async Task<IEnumerable<Inspection>> Get()
@@ -181,26 +184,31 @@ namespace Avalia.Urdal.API.Controllers
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
             {
-                await Task.Run(() => createDefaultChecklists(newObj));
+                await _inpspectionServices.CreateDefaultChecklists(newObj);
             }
 
             if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
             {
-                var orderEquipment = new OrderEquipment()
+                var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Order_Id == newObj.OrderId && x.Equipment_Id == newObj.EquipmentId);
+
+                if (orderEquipment == null)
                 {
-                    Order_Id = newObj.OrderId  ?? 0,
-                    Equipment_Id = newObj.EquipmentId ?? 0
-                };
-                await orderEquipmentRepo.Add(orderEquipment);
+                    orderEquipment = new OrderEquipment()
+                    {
+                        Order_Id = newObj.OrderId  ?? 0,
+                        Equipment_Id = newObj.EquipmentId ?? 0
+                    };
+                    await orderEquipmentRepo.Add(orderEquipment);
+                }
             }
 
-                return newObj;
+            return newObj;
         }
 
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
-        public async Task<IEnumerable<int>> CreateOrders(
+        public async Task<IEnumerable<Inspection>> CreateOrders(
             [FromServices] IInspectionServices inspectionServices,
             [FromBody] List<int> equipment_ids)
         {
@@ -410,48 +418,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return false;
         }
-        private async Task createDefaultChecklists(Inspection inspection)
-        {
-            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
-            {
-                var inspectionChecklistForm = await _checklistRepository.GetById(inspection.ChecklistTemplateId ?? 0);
-                if (inspectionChecklistForm != null)
-                {
-                    var userId = _authServices.GetUserId();
-                    var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
-                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
-                    {
-                        Form_Id = inspectionChecklistForm.Form_Id,
-                        Data = "{}"
-                    });
-                    try
-                    {
-                        var savedChecklists = await _checklistApiServices.CreateChecklists<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
-
-                        if (savedChecklists != null && savedChecklists.Count > 0)
-                        {
-                            var checklist = savedChecklists[0];
-                            InspectionChecklist inspectionChecklistObj = new InspectionChecklist()
-                            {
-                                Form_Id = checklist.Form_Id,
-                                Name = inspectionChecklistForm?.Name,
-                                Checklist_Id = checklist._id,
-                                Checklist_Template_Id = inspectionChecklistForm.Id,
-                                Inspection_Id = inspection.Id,
-                                Created_On = DateTime.Now,
-                                Created_By = userId,
-                                Updated_On = DateTime.Now,
-                                Updated_By = userId
-                            };
-                            await _inspectionChecklistRepository.Add(inspectionChecklistObj);
-                        }
-                    } catch (Exception ex)
-                    {
-                        var exception = ex.ToString();
-                    }
-                }
-            }
-        }
+        
         private async void UpdateEquipmentNextInspectionDate(DateTime NextInspection, int EquipmentId)
         {
             var equipmentObj = await _equipmentRepository.GetSingle(x => x.Id == EquipmentId);

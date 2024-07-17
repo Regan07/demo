@@ -10,6 +10,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName);
 
-        Task<List<int>> CreateInspectionsFromEquipment(List<int> equipment_ids);
+        Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids);
+
+        Task CreateDefaultChecklists(Inspection inspection);
     }
 }
