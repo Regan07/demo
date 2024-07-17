@@ -240,6 +240,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<EquipmentDetailFilteredResponseModel>> GetFilteredEquipmentDetails(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<EquipmentDetailFilteredResponseModel>("P_GetFilteredEquipmentDetails", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels()
         {
             using (var _con = new SqlConnection(_connString))

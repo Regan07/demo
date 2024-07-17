@@ -166,11 +166,11 @@ namespace Avalia.Urdal.BLL.Models
 
     public class EquipmentDetailFilter
     {
-        public int? Id { get; set; }
-        public string Text { get; set; }
-        public decimal? NumericValueRangeFrom { get; set; }
-        public decimal? NumericValueRangeTill { get; set; }
-        public string OptionValue { get; set; }
+        public int? EquipmentDetailId { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValueFrom { get; set; }
+        public decimal? EquipmentDetailNumericValueTill { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
     }
 
     public class ToDoPaginationRequest : PaginationRequest

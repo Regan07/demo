@@ -48,4 +48,15 @@ namespace Avalia.Urdal.DAL.ViewModels
         //
         // public int Total { get; set; }
     }
+
+    public class EquipmentDetailFilteredResponseModel
+    {
+        public int EquipmentId { get; set; }
+        public int EquipmentDetailId { get; set; }
+        public string InputType { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValue { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+        public bool IsFilterSucceed { get; set; }
+    }
 }

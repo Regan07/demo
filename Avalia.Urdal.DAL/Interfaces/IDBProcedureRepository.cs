@@ -37,6 +37,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
         Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
         Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
+        Task<IEnumerable<EquipmentDetailFilteredResponseModel>> GetFilteredEquipmentDetails(DynamicParameters parameters);
         // Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
         Task<IEnumerable<EventPaginationModel>> PaginateEvents(DynamicParameters parameters);
         Task<int> GetPaginateEventsCount(DynamicParameters parameters);
