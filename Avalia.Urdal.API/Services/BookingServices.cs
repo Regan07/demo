@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Services
             var assignees = JsonConvert.DeserializeObject<List<string>>(booking.Assignees);
             if (assignees != null)
             {
-                var assignee = assignees.First();
+                var assignee = assignees.FirstOrDefault();
                 id = !string.IsNullOrEmpty(assignee) ? Convert.ToInt32(assignee) : 0;
 
                 if (assignees.Count > 1)
