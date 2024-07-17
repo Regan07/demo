@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        [Route("create_orders_from_equipment")]
+        [Route("create_inpsections_from_equipment")]
         public async Task<IEnumerable<Inspection>> CreateOrders(
             [FromServices] IInspectionServices inspectionServices,
             [FromBody] List<int> equipment_ids)

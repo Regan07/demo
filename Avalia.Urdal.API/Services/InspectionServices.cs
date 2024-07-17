@@ -19,30 +19,41 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepo;
 
         private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
-        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
-
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
         public InspectionServices(
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<CheckList> checklistRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IDBRepository<UserSignature> userSignatureRepo,
 
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
-            IDocumentManagementServices documentManagementServices
+            IModuleFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices,
+            IDBProcedureRepository dBProcedureRepository
             )
         {
             _authServices = authServices;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
+            _checklistRepository = checklistRepository;
+            _userSignatureRepo = userSignatureRepo;
+
+            _sharePointFolderServices = sharePointFolderServices;
             _inspectionRepository = inspectionRepository;
             _checklistApiServices = checklistApiServices;
             _documentManagementServices = documentManagementServices;
+            _dBProcedureRepository = dBProcedureRepository;
         }
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {
@@ -100,6 +111,22 @@ namespace Avalia.Urdal.API.Services
                     var serviceInternval = equipment.ServiceInterval ?? 0;
 
                     inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
+
+                    var userId = _authServices.GetUserId();
+
+                    inspection.CreatedBy = userId;
+                    inspection.CreatedAt = DateTime.Now;
+                    inspection.ModifiedBy = inspection.CreatedBy;
+                    inspection.ModifiedAt = DateTime.Now;
+                    inspection.InspectedBy = userId;
+
+                    var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
+                    if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                    {
+                        inspection.InspectorSignature = userSignatureObj.Signature;
+                    }
+
+                    if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
 
                     // sync to sharepoint
                     inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
