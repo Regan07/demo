@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
 
 
@@ -172,6 +173,7 @@ namespace Avalia.Urdal.API.Services
             IChecklistServices checklistServices,
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
+            IInspectionServices inspectionServices,
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
 
@@ -248,6 +250,7 @@ namespace Avalia.Urdal.API.Services
             _azureBlobServices = azureBlobServices;
             _notificationHangfireServices = notificationHangfireServices;
             _smsServices = smsServices;
+            _inspectionServices = inspectionServices;
 
             _checklistApiServices = checklistApiServices;
 
@@ -3384,7 +3387,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType)
+        public async Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection)
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
@@ -3657,15 +3660,12 @@ namespace Avalia.Urdal.API.Services
 
                 }
             }
-            if (createdOrderIds != null && createdOrderIds.Count > 0)
-            {
-                // return createdOrderIds[0];
-                return createdOrderIds;
-            }
+           
+
             if (createdOrders != null && createdOrders.Count > 0)
             {
                 // create default checklists
-                await Task.Run(() => CreateDefaultChecklistsForOrders(createdOrders));
+                await Task.Run(() => _inspectionServices.CreateInspectionsFromOrder(createdOrders));
             }
 
             return createdOrderIds;
@@ -3677,7 +3677,7 @@ namespace Avalia.Urdal.API.Services
             var templateContent = await _textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
             if (templateContent != null)
             {
-                description = templateContent.Content;
+                description = templateContent.Content ?? string.Empty;
             }
 
             if (equipmentId == 0 && order_id > 0)

@@ -13,5 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids);
 
         Task CreateDefaultChecklists(Inspection inspection);
+
+        Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders);
     }
 }
