@@ -32,7 +32,9 @@ BEGIN
 			Customer_Email, Customer_Zip, Fabricate_Name, 
 			
 			Model_Name, Category_Name, Type_Name, 
-			Status_Name, LastNoteAddedAt, Next_Visit, 
+			Status_Name, Customer_District_Address, 
+			-- LastNoteAddedAt, 
+			Next_Visit, 
 			EquipmentInspectionStatus, ScheduledDate,
 
 			LastSmsSent, LastMailSent, OffersCount)
@@ -40,7 +42,7 @@ BEGIN
             Equipment.Id AS EquipmentId,
 		    Equipment.Number,
 		    Equipment.Agreement_Number,
-		    IIF (Equipment.Barcode is null, '', Equipment.Barcode),
+		    IIF (Equipment.Barcode is null, '', Equipment.Barcode) As Barcode,
 		    Equipment.Serial_Number,
 		    Equipment.Refrigerant_Volume,
 		    Equipment.AvailableForRental,

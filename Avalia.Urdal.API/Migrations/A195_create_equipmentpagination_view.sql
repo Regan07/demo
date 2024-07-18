@@ -80,9 +80,9 @@ LastSmsSent datetime,
 LastMailSent datetime,
 --
 NextInspectionDate datetime,	
-LastInspectionDate datetime
+LastInspectionDate datetime,
 --
-OffersCount int,
+OffersCount int
 PRIMARY KEY CLUSTERED 
 (
 	[EquipmentId] ASC
