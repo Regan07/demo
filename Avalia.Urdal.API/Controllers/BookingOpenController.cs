@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get")]
         public async Task<ActionResult<BookingOpenResponse>> GetBooking(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ITenantProvider tenantProvider,
             BookingOpenModel model
@@ -51,46 +52,52 @@ namespace Avalia.Urdal.API.Controllers
             var equipmentType = new EquipmentType();
             IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
 
-            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
-            if (tenant == null) return Unauthorized();
-
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
-
-            if (!string.IsNullOrEmpty(model.UUID) && model.CustomerBookingId > 0)
-            {
-                IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
-
-                if (customerBooking != null)
+            if (!string.IsNullOrEmpty(model.UUID)) {
+                var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.UUID);
+                if (openbookinglink != null)
                 {
-                    booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
+                    var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
+                    if (tenant == null) return Unauthorized();
 
-                    if (booking != null)
+                    IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+
+                    if (openbookinglink.CustomerBookingId > 0)
                     {
-                        customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
-                        equipment = customerBooking.EquipmentId != null ? await equipmentRepository.GetById((int)customerBooking.EquipmentId) : null;
+                        IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
-                        equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
-                        equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
+                        customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
-                        result.Booking = booking;
-                        result.CustomerBooking = customerBooking;
-                        result.Equipment = equipment;
-                        result.EquipmentFabricate = equipmentFabricate;
-                        result.EquipmentModel = equipmentModel;
-                        result.EquipmentType = equipmentType;
-                        result.Logo = systemConfig != null ? systemConfig.Logo : "";
-                        result.IsOpen = _bookingServices.IsBookingOpen(booking);
-                        result.CanRespond = _bookingServices.CanRespond(customerBooking);
-                        result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                        if (customerBooking != null)
+                        {
+                            booking = await bookingRepository.GetSingle(x => x.Id == customerBooking.MainBookingId);
+
+                            if (booking != null)
+                            {
+                                customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
+                                equipment = customerBooking.EquipmentId != null ? await equipmentRepository.GetById((int)customerBooking.EquipmentId) : null;
+
+                                equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
+                                equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
+                                equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
+
+                                result.Booking = booking;
+                                result.CustomerBooking = customerBooking;
+                                result.Equipment = equipment;
+                                result.EquipmentFabricate = equipmentFabricate;
+                                result.EquipmentModel = equipmentModel;
+                                result.EquipmentType = equipmentType;
+                                result.Logo = systemConfig != null ? systemConfig.Logo : "";
+                                result.IsOpen = _bookingServices.IsBookingOpen(booking);
+                                result.CanRespond = _bookingServices.CanRespond(customerBooking);
+                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                            }
+                        }
                     }
                 }
             }
@@ -123,11 +130,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("respond")]
         public async Task<ActionResult<BookingAppointmentResponse>> Respond(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
             [FromServices] IConfiguration configuration,
             BookingBookAppointmentModel model)
         {
-            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
-            if (tenant == null) return Unauthorized();
+            var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.UUID);
+            if (openbookinglink != null)
+            {
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
+                if (tenant == null) return Unauthorized();
 
             IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
@@ -138,33 +149,42 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository);
-            return result;
+                model.CustomerBookingId = openbookinglink.CustomerBookingId;
+                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository);
+                return result;
+            }
+
+            return null;
         }
 
         [HttpPost]
         [Route("viewed")]
         public async Task<ActionResult<CustomerBooking>> UpdateBookingLingViewed(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
             [FromServices] IConfiguration configuration,
             BookingLinkViewModel model)
         {
-            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
-            if (tenant == null) return Unauthorized();
+            var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.UUID);
+            if (openbookinglink != null)
+            {
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
+                if (tenant == null) return Unauthorized();
 
             IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
             IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var customerBooking = await customerBookingRepository.GetById(model.CustomerBookingId);
+            var customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
-            if (customerBooking != null)
-            {
-                if (customerBooking.BookingLinkViewed == null)
+                if (customerBooking != null)
                 {
-                    customerBooking.BookingLinkViewed = DateTime.Now;
+                    if (customerBooking.BookingLinkViewed == null)
+                    {
+                        customerBooking.BookingLinkViewed = DateTime.Now;
+                    }
+                    return await customerBookingRepository.Update(customerBooking);
                 }
-                return await customerBookingRepository.Update(customerBooking);
             }
 
             return null;

@@ -55,9 +55,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class BookingOpenModel
     {
-        public string Domain { get; set; }
         public string UUID { get; set; }
-        public int CustomerBookingId { get; set; }
     }
 
     public class BookingOpenResponse
@@ -76,7 +74,6 @@ namespace Avalia.Urdal.BLL.Models
 
     public class BookingBookAppointmentModel
     {
-        public string Domain { get; set; }
         public string UUID { get; set; }
         public int CustomerBookingId { get; set; }
         public bool Accepted { get; set; }
@@ -107,8 +104,6 @@ namespace Avalia.Urdal.BLL.Models
 
     public class BookingLinkViewModel
     {
-        public string Domain { get; set; }
         public string UUID { get; set; }
-        public int CustomerBookingId { get; set; }
     }
 }
