@@ -150,6 +150,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
+        public bool? HasNoDefaultChecklistOnly { get; set; }
         public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }

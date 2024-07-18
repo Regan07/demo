@@ -12,6 +12,7 @@
     @buildingid int,
     @plannedfilter int,
     @serviceagreement bit,
+     @hasnodefaultchecklistonly bit,
     @zipfrom int,
     @zipto int,
     @followupFrom varchar(50),
@@ -280,6 +281,7 @@ BEGIN
                     (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
                     (@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) <= @zipto))
             AND (@serviceagreement = 0 OR (@serviceagreement = 1 AND IsServiceAgreement = 1))
+            AND (@hasnodefaultchecklistonly = 0 OR (@hasnodefaultchecklistonly = 1 AND (Records.Checklist_Id is null Or Records.Checklist_Id = 0)))
             AND (@districtSearchTerm = ''  OR Customer_District_Address LIKE '%'+@districtSearchTerm+'%')
             AND (
                 Id LIKE '%'+@search+'%'
