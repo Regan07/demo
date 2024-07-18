@@ -13,7 +13,7 @@ BEGIN
 
     -- Insert relevant changes from ChangeLog into the temporary table
     INSERT INTO @Changes
-    SELECT ChangeID, TableName, OperationType, PrimaryKeyValue, ChangeTimestamp
+    SELECT ChangeID,TableName, OperationType, PrimaryKeyValue, ChangeTimestamp
     FROM ChangeLog
     WHERE Processed = 0 AND Purpose = 'equipment_pagination' AND
 		( TableName = 'Customer' 
@@ -29,9 +29,9 @@ BEGIN
 		);
 
 	 -- Mark processed changes
-    UPDATE ChangeLog
-    SET Processed = 1
-    WHERE ChangeLog.ChangeID IN (Select [@Changes].ChangeID from @Changes)
+     UPDATE ChangeLog
+	SET Processed = 1
+	WHERE ChangeLog.ChangeID IN (Select [@Changes].ChangeID from @Changes)
 
 	-- Declare temporary tables to hold changes to be processed
 
@@ -372,7 +372,7 @@ BEGIN
 			LastSmsSent, LastMailSent, OffersCount
 		)
 		VALUES (
-			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.Barcode, 
+			Source.EquipmentId, Source.Number, Source.Agreement_Number, IIF(Source.Barcode is null, '', Source.Barcode), 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
 			Source.CategoryId, Source.Checklist_Id, 
@@ -418,11 +418,12 @@ BEGIN
         WHERE cl.TableName = 'EquipmentFabricate'
     ) AS source
     ON target.Fabricate_Id = source.EquipmentFabricateId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Fabricate_Name = source.Fabricate_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+    WHEN MATCHED 
+		THEN UPDATE SET 
+			target.Fabricate_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Fabricate_Name
+                               END;
 
 	-- Update the materialized view based on the changes in 'EquipmentModel'
     MERGE EquipmentPaginationView AS target
@@ -435,11 +436,12 @@ BEGIN
         WHERE cl.TableName = 'EquipmentModel'
     ) AS source
     ON target.Model_Id = source.EquipmentModelId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+    WHEN MATCHED
         THEN UPDATE SET 
-            target.Model_Name = source.Model_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+			target.Model_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Model_Name
+                               END;
 
 	-- Update the materialized view based on the changes in 'EquipmentCategory'
     MERGE EquipmentPaginationView AS target
@@ -452,11 +454,12 @@ BEGIN
         WHERE cl.TableName = 'EquipmentCategory'
     ) AS source
     ON target.CategoryId = source.EquipmentCategoryId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+    WHEN MATCHED
         THEN UPDATE SET 
-            target.Category_Name = source.Category_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+			target.Category_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Category_Name
+                               END;
 
 	-- Update the materialized view based on the changes in 'EquipmentOwnStatusList'
     MERGE EquipmentPaginationView AS target
@@ -469,11 +472,11 @@ BEGIN
         WHERE cl.TableName = 'EquipmentOwnStatusList'
     ) AS source
     ON target.Status_Id = source.EquipmentOwnStatusListId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Status_Name = source.Status_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+    WHEN MATCHED THEN UPDATE SET 
+			target.Status_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Status_Name
+                               END;
 
 	-- Update the materialized view based on the changes in 'EquipmentType'
     MERGE EquipmentPaginationView AS target
@@ -486,11 +489,11 @@ BEGIN
         WHERE cl.TableName = 'EquipmentType'
     ) AS source
     ON target.Type_Id = source.EquipmentTypeId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Type_Name = source.Type_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+    WHEN MATCHED THEN UPDATE SET 
+			target.Type_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Type_Name
+                               END;
 
 
 	-- Update the materialized view based on the changes in 'Customer'
@@ -509,38 +512,57 @@ BEGIN
         WHERE cl.TableName = 'Customer'
     ) AS source
     ON target.Customer_Id = source.CustomerId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Customer_Name = source.Customer_Name,
-            target.Customer_Custom_Number = source.Customer_Custom_Number,
-            target.Customer_Phone = source.Customer_Phone,
-            target.Customer_Email = source.Customer_Email,
-            target.Customer_Zip = source.Customer_PostCode
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+    WHEN MATCHED THEN UPDATE SET 
+        target.Customer_Name = CASE 
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Customer_Name
+                               END,
+        target.Customer_Custom_Number = CASE 
+                                            WHEN source.OperationType = 'D' THEN ''
+                                            ELSE source.Customer_Custom_Number
+                                        END,
+        target.Customer_Phone = CASE 
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Customer_Phone
+                               END,
+        target.Customer_Email = CASE 
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Customer_Email
+                               END,
+        target.Customer_Zip = CASE 
+                                  WHEN source.OperationType = 'D' THEN ''
+                                  ELSE source.Customer_PostCode
+                              END;
 
 
 	-- Update the materialized view based on the changes in 'Building'
     MERGE EquipmentPaginationView AS target
-    USING (
-        SELECT b.Id as BuildingId,
+USING (
+    SELECT b.Id as BuildingId,
            b.Zip As Building_Zip,
            b.City As Building_City,
            b.Short_Name As Building_Short_Name,
            b.Address As Building_Address,
-		   cl.OperationType
-        FROM Building b
-        JOIN @Changes cl ON b.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'Building'
-    ) AS source
-    ON target.Building_Id = source.BuildingId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Building_Zip = source.Building_Zip,
-            target.Building_City = source.Building_City,
-            target.Building_Name = IIF(source.Building_Short_Name IS NOT NULL AND source.Building_Short_Name != '', CONCAT(source.Building_Short_Name, ', ', source.Building_Address), source.Building_Address)
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+           cl.OperationType
+    FROM Building b
+    JOIN @Changes cl ON b.Id = cl.PrimaryKeyValue
+    WHERE cl.TableName = 'Building'
+) AS source
+ON target.Building_Id = source.BuildingId 
+WHEN MATCHED
+    THEN UPDATE SET 
+        target.Building_Zip = CASE 
+                                WHEN source.OperationType = 'D' THEN ''
+                                ELSE source.Building_Zip
+                              END,
+        target.Building_City = CASE 
+                                 WHEN source.OperationType = 'D' THEN ''
+                                 ELSE source.Building_City
+                               END,
+        target.Building_Name = CASE 
+                                 WHEN source.OperationType = 'D' THEN ''
+                                 ELSE IIF(source.Building_Short_Name IS NOT NULL AND source.Building_Short_Name != '', CONCAT(source.Building_Short_Name, ', ', source.Building_Address), source.Building_Address)
+                               END;
 
 		 
 	-- Update the materialized view based on the changes in 'CustomerAddress'
@@ -558,11 +580,12 @@ BEGIN
         
     ) AS source
     ON target.Customer_Id = source.Customer_Id 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+    WHEN MATCHED
         THEN UPDATE SET 
-            target.Customer_District_Address = source.CustomerAddress_Address1
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Customer_District_Address = CASE 
+                                WHEN source.OperationType = 'D' THEN ''
+                                ELSE source.CustomerAddress_Address1
+                              END;
 
 	-- Update the materialized view based on the changes in 'EquipmentRefrigerantDetail'
     MERGE EquipmentPaginationView AS target

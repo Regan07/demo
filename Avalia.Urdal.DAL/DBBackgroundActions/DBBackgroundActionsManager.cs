@@ -180,7 +180,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             switch (typeof(T).Name)
             {
                 case nameof(Equipment):
-                case nameof(SalesAccount):
+                case nameof(EquipmentDetail):
+                case nameof(EquipmentModel):
+                case nameof(EquipmentOwnStatusList):
+                case nameof(EquipmentType):
+                case nameof(EquipmentFabricate):
+                case nameof(Customer):
+                case nameof(EquipmentCategory):
+                case nameof(Building):
+                case nameof(EquipmentRefrigerantDetail):
                     {
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
