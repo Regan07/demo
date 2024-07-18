@@ -182,7 +182,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(Equipment):
                 case nameof(SalesAccount):
                     {
-                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Product.Id));
+                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));

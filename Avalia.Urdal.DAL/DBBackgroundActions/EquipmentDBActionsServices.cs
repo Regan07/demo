@@ -127,7 +127,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 await _con.ExecuteAsync(insertQuery, changeLog);
 
                 //trigger the procedure to update view table
-                await _con.QueryAsync($"P_UpdateProductPaginationView", commandType: CommandType.StoredProcedure);
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
     }

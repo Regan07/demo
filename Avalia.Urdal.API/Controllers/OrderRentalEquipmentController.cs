@@ -529,7 +529,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.PriceMonthly ?? 0, 2, MidpointRounding.AwayFromZero);
+                        var value = Math.Round(item.PricePerRental ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
@@ -564,8 +564,8 @@ namespace Avalia.Urdal.API.Controllers
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
-
-                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PriceMonthly ?? 0);
+                
+                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PricePerRental ?? 0);
                 worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
 
                 worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.PriceOneTime ?? 0);

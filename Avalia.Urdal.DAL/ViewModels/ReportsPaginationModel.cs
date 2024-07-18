@@ -48,6 +48,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? ReportEndDate { get; set; }
         
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? PricePerRental { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RentalDays { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

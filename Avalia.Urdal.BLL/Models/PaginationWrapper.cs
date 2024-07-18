@@ -150,6 +150,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
+        public bool? HasNoDefaultChecklistOnly { get; set; }
         public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
@@ -161,7 +162,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
     }
+
+    public class EquipmentDetailFilter
+    {
+        public int? EquipmentDetailId { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValueFrom { get; set; }
+        public decimal? EquipmentDetailNumericValueTill { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+    }
+
     public class ToDoPaginationRequest : PaginationRequest
     {
 

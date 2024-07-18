@@ -26,7 +26,7 @@ BEGIN
 	 -- Mark processed changes
     UPDATE ChangeLog
     SET Processed = 1
-    WHERE ChangeLog.ChangeID IN (Select [@Changes].ChangeID from @Changes);
+    WHERE ChangeLog.ChangeID IN (Select [@Changes].ChangeID from @Changes)
 
 	-- Declare temporary tables to hold changes to be processed
 
