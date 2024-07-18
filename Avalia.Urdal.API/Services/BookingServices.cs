@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -24,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmsServices _smsServices;
@@ -40,6 +42,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Order> orderRepository,
+            IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
             ISmsServices smsServices,
@@ -56,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _equipmentRepository = equipmentRepository;
             _orderRepository = orderRepository;
+            _openBookingLinkRepository = openBookingLinkRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
             _smsServices = smsServices;
@@ -495,8 +499,18 @@ namespace Avalia.Urdal.API.Services
 
             if (customerBooking != null)
             {
-                customerBooking.BookingLink = $"book/{domain}/{customerBooking.Id}/{bookingObj.UniqueId}"; ;
-                customerBooking = await _customerBookingRepository.Update(customerBooking);
+                var newBookingLinkObj = new OpenBookingLink()
+                {
+                    Domain = _authServices.GetDomain(),
+                    CustomerBookingId = customerBooking.Id,
+                    ShortenUrl = Guid.NewGuid().ToString()
+                };
+                newBookingLinkObj = await _openBookingLinkRepository.Add(newBookingLinkObj);
+
+                if (newBookingLinkObj != null) {
+                    customerBooking.BookingLink = $"book/{newBookingLinkObj.ShortenUrl}"; ;
+                    customerBooking = await _customerBookingRepository.Update(customerBooking);
+                }
 
                 return customerBooking;
             }
