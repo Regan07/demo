@@ -610,8 +610,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("order_equipments_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<EquipmentViewWithChecklists>>> PaginateAndFilter(
+            [FromBody] EquipmentPaginationRequest paginationRequest,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            EquipmentPaginationRequest paginationRequest,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
@@ -1914,6 +1914,7 @@ namespace Avalia.Urdal.API.Controllers
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+            parameters.Add("@hasnodefaultchecklistonly", (paginationRequest.HasNoDefaultChecklistOnly != null && paginationRequest.HasNoDefaultChecklistOnly == true)); // for now it added only for paginate equipments alone
             parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
 
             parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
