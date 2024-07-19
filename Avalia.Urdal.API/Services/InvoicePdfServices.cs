@@ -469,7 +469,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
-                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER, Constants.INVOICE_PDF_TEMPLATE_ANDHEIM }; /* Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, as of this case #21180, for df rental don't include discount column if no row have discount value*/
+                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER, Constants.INVOICE_PDF_TEMPLATE_ANDHEIM, Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN }; /* Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, as of this case #21180, for df rental don't include discount column if no row have discount value*/
                     if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType)) // Discount and Vat columns should be always shown in the above 3 templates, even if all rows are having value "0"
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
@@ -556,7 +556,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM) // or 4 condition since Template 4 created from 3
+                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN) // or 4 condition since Template 4 created from 3
                 {
                     var columnsToHideForPrivateCustomerTemplate = new string[] { "Vat", "ProductUnitName" }; // For Private Customer Invoice template we need to hide Vat and Product unit name
                     string[] hideColumns = invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ? columnsToHideForPrivateCustomerTemplate : priceAndUnitList; // For DF Rental and Trucktech invoice template we need to hide Price(Incl.vat) and Product unit name. but show Vat
@@ -677,7 +677,7 @@ namespace Avalia.Urdal.API.Services
             string htmlContent = content;
             PdfConvert pdfConvert = new PdfConvert();
             string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
-            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
             }
@@ -729,7 +729,7 @@ namespace Avalia.Urdal.API.Services
 
             string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
             string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
-            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
             }
@@ -799,7 +799,7 @@ namespace Avalia.Urdal.API.Services
             if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
 
-            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM) //3-trucktech template, 4- Df Rental template from trucktech
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN) //3-trucktech template, 4- Df Rental template from trucktech
             {
                 footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
                 footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
