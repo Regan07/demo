@@ -1543,7 +1543,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             else if (obj.CustomerId != null && obj.CustomerId > 0)
                             {
-                                var customerObj = await _customerRepository.GetById(obj.LeadId ?? 0);
+                                var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
                                 if (customerObj != null)
                                 {
                                     leadOrCustomerUrl = $"{webUrl}customers/{customerObj.Id}/detail";
