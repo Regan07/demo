@@ -70,7 +70,32 @@ namespace Avalia.Urdal.API.Services
             _bookingHangfireService = bookingHangfireService;
         }
 
-        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, string action)
+        public async Task<bool> DeleteBooking (Booking obj)
+        {
+            if (obj != null)
+            {
+                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == obj.Id);
+
+                foreach (var customerBooking in customerBookings)
+                {
+                    if (customerBooking.HangfireJobId != null)
+                    {
+                        await CancelBookingHangfireJob((int)customerBooking.HangfireJobId);
+                    }
+                    await _customerBookingRepository.Delete(customerBooking);
+                }
+
+                if (obj.HangfireJobId != null)
+                {
+                    await CancelBookingHangfireJob((int)obj.HangfireJobId);
+                }
+                return await _bookingRepository.Delete(obj);
+            }
+
+            return true;
+        }
+
+        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked, string action)
         {
             List<BookingNotificationView> views = new List<BookingNotificationView>();
             if (booking.NotificationTime != null)
@@ -105,34 +130,40 @@ namespace Avalia.Urdal.API.Services
                     foreach (var equipment in equipments)
                     {
                         CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
-                        if (customerBooking != null && await CanReceiveNotification(booking, customerBooking))
+                        if (customerBooking != null)
                         {
-                            equipmentCount++;
-
-                            BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
-                            notificationView.CustomerId = customer.Id;
-                            notificationView.CustomerBookingId = customerBooking.Id;
-                            notificationView.EquipmentId = equipment.Id;
-
-                            if (booking.NotifyByEmail == true)
+                            if (await CanReceiveNotification(booking, customerBooking) || includeAlreadyBooked)
                             {
-                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
-                                notificationView.CustomerEmail = emailViewObj.CustomerEmail;
-                                notificationView.Subject = emailViewObj.Subject;
-                                notificationView.Body = emailViewObj.Body;
-                                notificationEmailCount++;
-                                // await SendMail(notificationView);
-                            }
+                                equipmentCount++;
 
-                            if (booking.NotifyBySMS == true)
+                                BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
+                                notificationView.CustomerId = customer.Id;
+                                notificationView.CustomerBookingId = customerBooking.Id;
+                                notificationView.EquipmentId = equipment.Id;
+
+                                if (booking.NotifyByEmail == true)
+                                {
+                                    var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
+                                    notificationView.CustomerEmail = emailViewObj.CustomerEmail;
+                                    notificationView.Subject = emailViewObj.Subject;
+                                    notificationView.Body = emailViewObj.Body;
+                                    notificationEmailCount++;
+                                    // await SendMail(notificationView);
+                                }
+
+                                if (booking.NotifyBySMS == true)
+                                {
+                                    var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
+                                    notificationView.SmsSendModels = smsViewObj.SmsSendModels;
+                                    notificationSMSCount++;
+                                    // await SendSms(notificationView);
+                                }
+
+                                views.Add(notificationView);
+                            } else
                             {
-                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
-                                notificationView.SmsSendModels = smsViewObj.SmsSendModels;
-                                notificationSMSCount++;
-                                // await SendSms(notificationView);
+                                await _customerBookingRepository.Delete(customerBooking);
                             }
-
-                            views.Add(notificationView);
                         }
                     }
                 }
