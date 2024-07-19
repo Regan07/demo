@@ -1,5 +1,4 @@
 ﻿[
-  { "title": "CustomerName", "name": "CustomerName" },
   { "title": "Number", "name": "Number" },
   { "title": "Name", "name": "Name" },
   { "title": "Start date", "name": "StartDate" },
@@ -8,5 +7,11 @@
   { "title": "Duration", "name": "Duration" },
   { "title": "Status", "name": "Status" },
   { "title": "Description", "name": "Description" },
-  { "title": "Appointment type", "name": "AppointmentType" }
+  { "title": "Appointment type", "name": "AppointmentType" },
+  { "title": "Order customer name", "name": "CustomerName" },
+  { "title": "Customer or lead name", "name": "CustomerOrLeadName" },
+  { "title": "Customer or lead email", "name": "CustomerOrLeadEmail" },
+  { "title": "Customer or lead phone", "name": "CustomerOrLeadPhone" },
+  { "title": "Customer or lead responsible", "name": "CustomerOrLeadResponsible" },
+  { "title": "Customer or lead link", "name": "CustomerOrLeadLink" }
 ]
