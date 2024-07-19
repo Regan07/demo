@@ -78,23 +78,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 // Send sms
-                foreach (var model in view.SmsSendModels)
+                if (view.SmsSendModels != null && view.SmsSendModels.Count > 0)
                 {
-                    List<SmsSendModel> toPhone = new List<SmsSendModel>();
-                    var phoneNumber = model.PhoneNumbers;
-
-                    var smsSendModel = new SmsSendModel
+                    foreach (var model in view.SmsSendModels)
                     {
-                        PhoneNumbers = phoneNumber,
-                        RecordId = model.RecordId,
-                        ModuleId = (int)ModuleIdConstants.BOOKING,
-                        SmsContent = model.SmsContent
-                    };
+                        List<SmsSendModel> toPhone = new List<SmsSendModel>();
+                        var phoneNumber = model.PhoneNumbers;
 
-                    toPhone.Add(smsSendModel);
-                    if (bookingObj.NotifyBySMS == true)
-                    {
-                        await _smsServices.SendMessage(toPhone);
+                        var smsSendModel = new SmsSendModel
+                        {
+                            PhoneNumbers = phoneNumber,
+                            RecordId = model.RecordId,
+                            ModuleId = (int)ModuleIdConstants.BOOKING,
+                            SmsContent = model.SmsContent
+                        };
+
+                        toPhone.Add(smsSendModel);
+                        if (bookingObj.NotifyBySMS == true)
+                        {
+                            await _smsServices.SendMessage(toPhone);
+                        }
                     }
                 }
 
