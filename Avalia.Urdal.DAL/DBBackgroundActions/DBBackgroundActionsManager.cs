@@ -43,7 +43,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
-           // DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
         }
 
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
