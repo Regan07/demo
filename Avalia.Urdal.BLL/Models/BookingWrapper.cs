@@ -3,6 +3,11 @@ using Microsoft.Graph;
 
 namespace Avalia.Urdal.BLL.Models
 {
+    public class BookingWithCustomer : Booking
+    {
+        public int? CustomersAcceptedCount { get; set; }
+    }
+
     public class BookingCustomerEquipmentModel
     {
         public int Id {  get; set; }

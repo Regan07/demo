@@ -20,6 +20,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.API.Services;
+using Dapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
             IAdminDBRepository<Tenant> adminRepository,
@@ -83,6 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderHistoriesRepository = orderHistoriesRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
             _adminRepository = adminRepository;
@@ -97,10 +101,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<Booking>> Get()
+        public async Task<IEnumerable<BookingWithCustomer>> Get()
         {
-            var result = await _dBRepository.GetAll();
-            return result;
+            var query = @"select [Booking].*, [AcceptedCustomerBooking].CustomersAcceptedCount
+                            from [Booking]
+                            left join (
+	                            select [CustomerBooking].MainBookingId, count([CustomerBooking].Id) as CustomersAcceptedCount
+	                            from [CustomerBooking]
+                                where [CustomerBooking].Accepted = 1
+	                            group by [CustomerBooking].MainBookingId
+                            ) as [AcceptedCustomerBooking] on [AcceptedCustomerBooking].MainBookingId = [Booking].Id";
+
+            DynamicParameters parameters = new DynamicParameters();
+            List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
+            return bookings;
         }
 
         [HttpGet("{id}")]
