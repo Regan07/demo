@@ -406,6 +406,19 @@ BEGIN
 
 			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
 		);
+
+    -- Process deletions
+	MERGE EquipmentPaginationView AS Target
+	USING (
+		SELECT 
+			cl.PrimaryKeyValue AS EquipmentId
+		FROM @DeleteChanges cl
+		WHERE cl.TableName = 'Equipment'
+			AND cl.OperationType = 'D' -- Ensure only deletion operations are considered
+	) AS Source
+	ON Target.EquipmentId = Source.EquipmentId
+	WHEN MATCHED
+		THEN DELETE;
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
     MERGE EquipmentPaginationView AS target
@@ -696,5 +709,3 @@ WHEN MATCHED
 	-- Clean up processed changes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
 END;
-
-GO
