@@ -8,6 +8,11 @@ namespace Avalia.Urdal.BLL.Models
         public int? CustomersAcceptedCount { get; set; }
     }
 
+    public class BookingForm : Booking
+    {
+        public bool IncludeAlreadyBooked { get; set; }
+    }
+
     public class BookingCustomerEquipmentModel
     {
         public int Id {  get; set; }

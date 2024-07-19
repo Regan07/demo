@@ -262,7 +262,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Booking>> Post(Booking obj)
+        public async Task<ActionResult<Booking>> Post(BookingForm obj)
         {
             Guid guid = Guid.NewGuid();
             var uniqueId = guid.ToString();
@@ -272,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (newObj.NotificationTime != null)
             {
-                newObj = await AddBookingHangfireJob(newObj);
+                newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
             }
 
             return newObj;
@@ -306,8 +306,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                await _bookingServices.CancelBookingHangfireJob(obj.Id);
-                return await _dBRepository.Delete(obj);
+                return await _bookingServices.DeleteBooking(obj);
             }
             else
             {
@@ -323,10 +322,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ids.ids.ForEach(async (id) =>
                 {
-                    await _bookingServices.CancelBookingHangfireJob(id);
+                    var obj = await _dBRepository.GetById(id);
+                    if (obj != null)
+                    {
+                        await _bookingServices.DeleteBooking(obj);
+                    }
                 });
-
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return true;
             }
             else
             {
@@ -334,7 +336,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<Booking> AddBookingHangfireJob(Booking newObj)
+        private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)
         {
             var domain = _authServices.GetDomain();
 
@@ -346,7 +348,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
+                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked, Constants.BOOKING_SEND_NOTIFICATION);
                     foreach (var noticationView in noticationViews)
                     {
                         if (noticationView != null)
@@ -385,7 +387,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, Constants.BOOKING_SEND_NOTIFICATION);
+                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false, Constants.BOOKING_SEND_NOTIFICATION);
                         foreach (var noticationView in noticationViews)
                         {
                             if (noticationView != null)
