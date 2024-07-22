@@ -60,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         Notification existNotification = await _notificationRepository.GetSingle(x => x.ForUserId == userid && x.ModuleId == (int)ModuleIdConstants.CHANGELOG && x.IsRead == false);
 
-                        if (existNotification == null)
+                        if (existNotification == null && currentuser.ReceiveSystemNotification == true)
                         {
                             Notification notification = new Notification();
                             notification.ModuleId = (int)ModuleIdConstants.CHANGELOG;
