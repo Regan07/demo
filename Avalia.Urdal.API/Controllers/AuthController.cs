@@ -40,6 +40,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.CustomerPortalModels;
+using Microsoft.IdentityModel.Protocols.WsTrust;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -79,6 +80,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+
+                var token = new JwtSecurityToken
+               (
+                   issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
+                    : _configuration["Audience"],
+                   expires: DateTime.UtcNow.AddDays(6),
+                   notBefore: DateTime.UtcNow,
+                   signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                           SecurityAlgorithms.HmacSha256)
+               );
+
                 string content = " ";
                 if(!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
                 {

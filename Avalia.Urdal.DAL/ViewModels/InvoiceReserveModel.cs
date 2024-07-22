@@ -13,6 +13,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Customer { get; set; }
         public string Order_Name { get; set; }
         public string Order_Status { get; set; }
+        public string Order_Type { get; set; }
         public string CurrentStatus { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
