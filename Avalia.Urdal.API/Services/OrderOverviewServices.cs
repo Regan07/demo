@@ -3041,6 +3041,8 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON
                                                    || x.Entry_Type == 0)
                                                    && (x.Created_On != null && x.Created_On.Value <= createdDate));
 
