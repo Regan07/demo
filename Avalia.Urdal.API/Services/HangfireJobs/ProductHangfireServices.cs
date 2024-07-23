@@ -844,6 +844,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public async Task ImportProductsInBackground(Tenant tenant, int userId, string filePath)
         {
             IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -851,6 +854,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             backgroundJob.CreatedOn = DateTime.Now;
             backgroundJob.CreatedBy = userId;
             backgroundJob = await commonBackgroundjobRepository.Add(backgroundJob);
+
+            //add the notification
+            await notificationSaverServices.AddNotification($"Product import started with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+
             try
             {
                 var products = await ExtractDataFromXlsx(tenant, filePath);
@@ -859,13 +866,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
                 await commonBackgroundjobRepository.Update(backgroundJob);
+
+                await notificationSaverServices.AddNotification($"Product import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
                 backgroundJob.Description = ex.ToString();
                 await commonBackgroundjobRepository.Update(backgroundJob);
+
+                //add the notification
+                await notificationSaverServices.AddNotification("Product import failed with error!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.ToString());
             }
         }
 

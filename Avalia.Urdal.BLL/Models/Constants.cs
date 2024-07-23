@@ -453,5 +453,12 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        //notification status
+        public const int NOTIFICATION_STATUS_INFO = 1;
+        public const int NOTIFICATION_STATUS_DOWNLOAD_READY = 2;
+        public const int NOTIFICATION_STATUS_ERROR = 3;
+        public const int NOTIFICATION_STATUS_SUCCESS = 4;
+
     }
 }
