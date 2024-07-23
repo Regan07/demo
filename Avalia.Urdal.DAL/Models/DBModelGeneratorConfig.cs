@@ -951,6 +951,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? EndDate { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual string ExternalAttendees { get; set; }
+        public virtual string ContactIds { get; set; }
+        public virtual bool? AddContactAsAttendee { get; set; }
     }
 
     /// <summary>

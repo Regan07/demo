@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.IdentityModel.Protocols.WsTrust;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -22,6 +23,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<SharePointCredential> _adminSharepointCredsRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<LeadContact> _leadContactRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IAuthServices _authServices;
 
@@ -33,6 +36,8 @@ namespace Avalia.Urdal.API.Services
             IAdminDBRepository<SharePointCredential> adminSharepointCredsRepository,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<LeadContact> leadContactRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Lead> leadRepository)
         {
             _smsServices = smsServices;
@@ -44,6 +49,8 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
+            _contactRepository = contactRepository;
+            _leadContactRepository = leadContactRepository;
         }
 
         public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
@@ -148,6 +155,50 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (appointment.AddContactAsAttendee == true)
+            {
+                try
+                {
+
+                    var contactIds = JsonConvert.DeserializeObject<List<int>>(appointment.ContactIds);
+                    if (contactIds != null && contactIds.Any())
+                    {
+                        if (appointment.CustomerId != null && appointment.CustomerId > 0)
+                        {
+                            var contacts = await _contactRepository.GetMultiple(x => contactIds.Contains(x.Id));
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.Email))
+                                    {
+                                        attendees.Add(contact.Email);
+                                    }
+                                }
+                            }
+                        }
+                        else if (appointment.LeadId != null && appointment.LeadId > 0)
+                        {
+                            var contacts = await _leadContactRepository.GetMultiple(x => contactIds.Contains(x.Id));
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.Email))
+                                    {
+                                        attendees.Add(contact.Email);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                } catch
+                {
+
+                }
+            }
+
             if (!string.IsNullOrEmpty(appointment.Responsible))
             {
                 try
@@ -219,6 +270,55 @@ namespace Avalia.Urdal.API.Services
 
                         attendees.Add($"{dialCode}{leadObj.Phone}");
                     }
+                }
+            }
+
+
+            if (appointment.AddContactAsAttendee == true)
+            {
+                try
+                {
+                    var contactIds = JsonConvert.DeserializeObject<List<int>>(appointment.ContactIds);
+                    if (contactIds != null && contactIds.Any())
+                    {
+                        if (appointment.CustomerId != null && appointment.CustomerId > 0)
+                        {
+                            var contacts = await _contactRepository.GetMultiple(x => contactIds.Contains(x.Id));
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                    {
+                                        var dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+
+                                        attendees.Add($"{dialCode}{contact.MobilePhone}");
+                                    }
+                                }
+                            }
+                        }
+                        else if (appointment.LeadId != null && appointment.LeadId > 0)
+                        {
+                            var contacts = await _leadContactRepository.GetMultiple(x => contactIds.Contains(x.Id));
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.Email))
+                                    {
+                                        var dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+
+                                        attendees.Add($"{dialCode}{contact.MobilePhone}");
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                }
+                catch
+                {
+
                 }
             }
 
