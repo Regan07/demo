@@ -169,7 +169,7 @@ BEGIN
 	SET @SqlQuery = N'
 			Select 
 			OrderRecords_4.*,
-			(Total_DB * 100) / CASE WHEN Total_Ex_Vat = 0 THEN 1 ELSE Total_Ex_Vat END AS Total_DG
+			((Total_DB * 100) / CASE WHEN Total_Ex_Vat = 0 THEN 1 ELSE Total_Ex_Vat END) AS Total_DG
 			from
 			(
 			Select 
@@ -297,7 +297,7 @@ BEGIN
 						AND [ToDo].[DueDate] >= CAST(GETDATE() AS DATE)
 					Order By [ToDo].[DueDate] ASC
 			)
-			ORDER BY RowNum) As OrderRecords_4
+			) As OrderRecords_4 ORDER BY RowNum
 			'
 
 	EXEC sp_executesql @SqlQuery, 
