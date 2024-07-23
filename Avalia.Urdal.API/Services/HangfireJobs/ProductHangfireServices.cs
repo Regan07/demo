@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var products = await getProductsForExport(tenant, isPackage, groupId, mainSupplierId, specificProductIds);
 
                 var filePath = await ConstructXlsx(tenant, products.ToList());
-
+                string domain = tenant.Domain;
                 //copy the file into temp storage
                 string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
                 var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //copy the file to temppath
                 File.Copy(filePath, tempFilePath, true);
 
-                string downloadUrl = _configuration["WebAPIUrl"] + tempFolderBasePath + Path.GetFileName(filePath);
+                string downloadUrl = _configuration["WebAPIUrl"] + $"files/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
 
                 //AttachmentModel attachmentModel = new AttachmentModel();
                 //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
