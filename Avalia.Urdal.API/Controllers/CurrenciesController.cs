@@ -16,6 +16,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using GoApi.Party;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -104,21 +106,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Currency>> Post(Currency obj, bool update_all_prices = false)
+        public async Task<ActionResult<Currency>> Post(
+            [FromServices] IProductHangfireServices productHangfireServices,
+            [FromServices] IAuthServices authServices,
+            Currency obj, bool update_all_prices = false)
         {
             obj.CreatedAt = DateTime.Now;
             var newObj = await _commonManipulations.Add(obj);
 
             if (update_all_prices)
             {
-                await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
             }
 
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters, bool update_all_prices = false)
+        public async Task<ActionResult<Currency>> Put(
+            [FromServices] IProductHangfireServices productHangfireServices,
+            [FromServices] IAuthServices authServices,
+            int id, [FromBody] Dictionary<string, object> parameters, bool update_all_prices = false)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -131,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
                     if ((oldObj.ValidFrom != newObj.ValidFrom)
                         || (oldObj.ExchangeRate != newObj.ExchangeRate))
                     {
-                        await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                        Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
                     }
                 }
 
