@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //copy the file to temppath
                 File.Copy(filePath, tempFilePath, true);
 
-                string downloadUrl = _configuration["WebAPIUrl"] + $"files/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+                string downloadUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
 
                 //AttachmentModel attachmentModel = new AttachmentModel();
                 //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
