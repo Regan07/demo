@@ -627,7 +627,7 @@ namespace Avalia.Urdal.API.Controllers
                                     hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
                                     hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
                                     hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
-                                    hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.To_Invoice ?? 0);
+                                    hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
                                     result.Add(hourReportsByEmployeeForTripletexExport);
                                 }
                             }

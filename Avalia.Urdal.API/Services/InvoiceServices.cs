@@ -2519,6 +2519,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.productionOrder.orderStatus", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2590,11 +2594,21 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
 
                     columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Status;
 
                     columnIndex += 1;
-                    var statusObj = await _orderStatusListRepository.GetSingle(x => x.Id == Convert.ToInt32(item.CurrentStatus));
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusObj.Name ?? "";
+                    if (!string.IsNullOrEmpty(item.CurrentStatus))
+                    {
+                        var statusObj = await _orderStatusListRepository.GetById(Convert.ToInt32(item.CurrentStatus));
+                        if (statusObj != null)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusObj.Name ?? "";
+                        }
+                    }
+
 
                     columnIndex += 1;
                     {
