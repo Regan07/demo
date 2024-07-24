@@ -7630,4 +7630,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatesBy { get; set; }
+    }
 }

@@ -1748,3 +1748,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unableToDeleteOrder', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Kan ikke slette ordre. Produkter/timer må fjernes fra ordre.', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Cannot delete the order. It contains products and/or hours, please remove them first')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'additionalPrices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'additionalPrices', N'Additional prices', N'Additional prices', N'Additional prices', N'Additional prices')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'pricesInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'pricesInfo', N'Prices in other currencies. Important! If set, the prices will be used on the offers/orders with corresponding currency.', N'Prices in other currencies. Important! If set, the prices will be used on the offers/orders with corresponding currency.', N'Prices in other currencies. Important! If set, the prices will be used on the offers/orders with corresponding currency.', N'Prices in other currencies. Important! If set, the prices will be used on the offers/orders with corresponding currency.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'noCurrencyRateSet')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'noCurrencyRateSet', N'Currency rate is not set in settings.', N'Currency rate is not set in settings.', N'Currency rate is not set in settings.', N'Currency rate is not set in settings.')
+END;
