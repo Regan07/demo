@@ -145,7 +145,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
                 //attachmentModel.PhysicalPath = filePath;
 
-                string downloadUrl = $"{_configuration["WebAPIUrl"]}api/file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+                string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+                string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
 
                 string body = constructMailBodyForFileShare(downloadUrl);
