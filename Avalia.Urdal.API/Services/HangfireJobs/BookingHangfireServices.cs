@@ -16,6 +16,12 @@ using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using NuGet.Packaging.Signing;
+using Avalia.Urdal.API.Interfaces;
+using Humanizer;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using RtfPipe.Tokens;
+using Spire.Doc;
+using System.Reflection;
 using ProcessDrive.Libs.PDOData;
 using Avalia.Urdal.DAL.AdminModels;
 
@@ -75,6 +81,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var tenantObj = await getTenantByDbName(dbName);
 
             IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<MailSentHistory> mailSentHistoryRepository = new DBRepository<MailSentHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<CustomerHistory> customerHistoryRepository = new DBRepository<CustomerHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var bookingObj = await bookingRepository.GetById(view.Booking.Id);
             if (bookingObj != null && bookingObj.BookingStatus == Constants.BOOKING_STATUS_OPEN)
@@ -88,7 +97,40 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (bookingObj.NotifyByEmail == true)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, toEmail, null, null, view.Subject, view.Body, null);
+                    var mailId = MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, toEmail, null, null, view.Subject, view.Body, null);
+
+                    string equipmentName = string.Empty;
+                    var equipmentObj = await equipmentRepository.GetById(view.EquipmentId);
+                    if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Machine))
+                    {
+                        equipmentName += " for " + equipmentObj.Machine;
+                    }
+
+                    MailSentHistory mailSentHistory = new MailSentHistory();
+                    mailSentHistory.SentOn = DateTime.Now;
+                    mailSentHistory.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                    mailSentHistory.RecordId = view.CustomerId;
+                    mailSentHistory.FromAddress = _smtpConfiguration.From;
+                    mailSentHistory.To = JsonConvert.SerializeObject(toEmail);
+                    mailSentHistory.Cc = JsonConvert.SerializeObject(new List<string>());
+                    mailSentHistory.Bcc = JsonConvert.SerializeObject(new List<string>());
+                    mailSentHistory.Subject = view.Subject;
+                    mailSentHistory.Body = view.Body;
+                    mailSentHistory.MailId = mailId;
+                    mailSentHistory.SentBy = 1;
+                    mailSentHistory.ScheduledAt = null;
+                    mailSentHistory.TemplateId = (int)view.Booking.NotificationTemplateEmailId;
+                    MailSentHistory newMailSentHistory = await mailSentHistoryRepository.Add(mailSentHistory);
+
+                    CustomerHistory cstomerHistory = new CustomerHistory();
+                    cstomerHistory.CustomerId = view.CustomerId;
+                    cstomerHistory.Comments = "Booking notification sent " + equipmentName;
+                    cstomerHistory.Content = null;
+                    cstomerHistory.Type = "MAIL";
+                    cstomerHistory.MailSentId = newMailSentHistory != null ? newMailSentHistory.Id : 0;
+                    cstomerHistory.CreatedOn = DateTime.Now;
+                    cstomerHistory.CreatedBy = 1;
+                    await customerHistoryRepository.Add(cstomerHistory);
                 }
 
                 // Send sms
