@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
                 //attachmentModel.PhysicalPath = filePath;
                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null,
-                    "Generert vareliste", $"Download the file here {downloadUrl}", null);
+                    "Generert vareliste", $"<p>Download the file <a href='{downloadUrl}'>here</a></p>", null);
 
                 //add notification
                 await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, downloadUrl);
