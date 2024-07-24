@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     mailSentHistory.MailId = mailId;
                     mailSentHistory.SentBy = 1;
                     mailSentHistory.ScheduledAt = null;
-                    mailSentHistory.TemplateId = (int)view.Booking.NotificationTemplateEmailId;
+                    mailSentHistory.TemplateId = view.Booking.NotificationTemplateEmailId ?? 0;
                     MailSentHistory newMailSentHistory = await mailSentHistoryRepository.Add(mailSentHistory);
 
                     CustomerHistory cstomerHistory = new CustomerHistory();
