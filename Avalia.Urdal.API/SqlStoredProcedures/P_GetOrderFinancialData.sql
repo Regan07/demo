@@ -20,6 +20,7 @@ BEGIN
       C.Name AS Customer,
       ISNULL(Final_raw_data.Name, '') AS Order_Name,
       OS.Name AS Order_Status,
+	  OT.Name AS Order_Type,
       Final_raw_data.CurrentStatus,
       Final_raw_data.Cost_Hours AS Cost_Hours,
       Final_raw_data.Cost_Materials AS Cost_Materials,
@@ -36,7 +37,7 @@ BEGIN
       PODC.Name AS PODepartment
       --CL.Name AS Currency
     FROM (
-     SELECT [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId, --CurrencyId, 
+     SELECT [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.[Type_Id], O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId, --CurrencyId, 
        SUM(Cost_Hours) AS Cost_Hours, SUM(Cost_Materials) AS Cost_Materials, SUM(Cost_Total) AS Cost_Total, 
        SUM(Invoice_w_margin) AS Invoice_reserve_w_margin, SUM(Invoice_sales_ex_vat) AS Invoice_total_ex_vat, 
        -- SUM(Invoiced_ex_vat) AS Invoiced_ex_vat, 
@@ -113,7 +114,7 @@ BEGIN
         -- and Is_Akonto = 1
      ) raw_data
      LEFT JOIN (
-      SELECT O1.Id, O1.Number, O1.Name, O1.CustomerId, OH.Status, O1.Status AS CurrentStatus, O1.DepartmentId, O1.ProjectLead_Id, O1.PowerOfficeDepartmentCodeId
+      SELECT O1.Id, O1.Number, O1.Name, O1.CustomerId, OH.Status, O1.[Type_Id], O1.Status AS CurrentStatus, O1.DepartmentId, O1.ProjectLead_Id, O1.PowerOfficeDepartmentCodeId
       FROM [Order] O1
       LEFT JOIN (
        SELECT [OrderId],OH.[Status]
@@ -123,11 +124,14 @@ BEGIN
       ON OH.OrderId = O1.Id
        ) O
      ON O.id = raw_data.Order_Id
-     GROUP BY [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId--, CurrencyId
+     GROUP BY [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.[Type_Id], O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId--, CurrencyId
      ) AS Final_raw_data
     LEFT JOIN
      (SELECT Id, [Name] FROM OrderStatusList) AS OS
      ON OS.Id = Final_raw_data.Status
+	LEFT JOIN
+     (SELECT Id, [Name] FROM OrderType) AS OT
+     ON OT.Id = Final_raw_data.[Type_Id]
     LEFT JOIN
      (SELECT Id, [Name] FROM Customer) AS C
      ON C.Id = Final_raw_data.CustomerId
