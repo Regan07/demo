@@ -21,5 +21,6 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
         public virtual string Smtp2GoMessage { get; set; }
+        public virtual DateTime? MailStatusUpdatedAt { get; set; }
     }
 }
