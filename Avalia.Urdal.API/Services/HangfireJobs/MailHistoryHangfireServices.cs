@@ -65,7 +65,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             if (mailSentHistory != null)
                             {
                                 mailSentHistory.MailStatus = mailResult.Event;
-                                if(!string.IsNullOrEmpty(mailResult.message))
+                                mailSentHistory.MailStatusUpdatedAt = mailResult.sendtime;
+                                if (!string.IsNullOrEmpty(mailResult.message))
                                 {
                                     if(mailResult.message.Length > 3000)
                                     {
