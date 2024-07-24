@@ -140,13 +140,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //copy the file to temppath
                 File.Copy(filePath, tempFilePath, true);
 
-                string downloadUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
 
                 //AttachmentModel attachmentModel = new AttachmentModel();
                 //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
                 //attachmentModel.PhysicalPath = filePath;
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null,
-                    "Generert vareliste", $"<p>Download the file <a href='{downloadUrl}'>here</a></p>", null);
+
+                string downloadUrl = $"{_configuration["WebAPIUrl"]}api/file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+
+
+                string body = constructMailBodyForFileShare(downloadUrl);
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null, "Generert vareliste", body, null);
 
                 //add notification
                 await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, downloadUrl);
@@ -156,9 +159,64 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //add notification
                 await notificationSaverServices.AddNotification("Product export failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
             }
-
         }
 
+
+        private string constructMailBodyForFileShare(string downloadUrl)
+        {
+
+
+            string content = @"<!DOCTYPE html>
+                                <html>
+                                <head>
+                                    <meta charset='UTF-8'>
+                                    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+                                    <title>Download Your File</title>
+                                    <style>
+                                        body {
+                                            font-family: Arial, sans-serif;
+                                            margin: 0;
+                                            padding: 0;
+                                            background-color: #f4f4f4;
+                                        }
+                                        .email-container {
+                                            max-width: 600px;
+                                            margin: 20px auto;
+                                            background-color: #ffffff;
+                                            border-radius: 8px;
+                                            overflow: hidden;
+                                            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+                                        }
+                                        .content {
+                                            padding: 20px;
+                                            line-height: 1.6;
+                                        }
+                                        .button {
+                                            display: inline-block;
+                                            background-color: #007bff;
+                                            color: #ffffff;
+                                            text-decoration: none;
+                                            padding: 10px 20px;
+                                            border-radius: 4px;
+                                            margin-top: 20px;
+                                        }
+                                    </style>
+                                </head>
+                                <body>
+                                    <div class='email-container'>
+                                        <div class='content'>
+                                            <p>Hi,</p>
+                                            <p>Click the button below to download your file.</p>
+                                            <a href='{download_link}' class='button'>Download File</a>
+                                        </div>
+                                    </div>
+                                </body>
+                                </html>";
+
+            content = content.Replace("{download_link}", downloadUrl);
+
+            return content;
+        }
 
         private async Task<string> ConstructXlsx(Tenant tenant, List<Product> products)
         {
