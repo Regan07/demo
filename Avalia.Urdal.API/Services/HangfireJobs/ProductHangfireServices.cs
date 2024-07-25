@@ -2244,19 +2244,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
 
-                            if (canDoThePricesUpdateNow)
-                            {
-                                // have to make sure this was the recent date
-                                var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
-                                if (productHistories.Any())
-                                {
-                                    var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
-                                    if (currency.ValidFrom.Date < recentPriceValidFromDate)
-                                    {
-                                        canDoThePricesUpdateNow = false;
-                                    }
-                                }
-                            }
+                            //if (canDoThePricesUpdateNow)
+                            //{
+                            //    // have to make sure this was the recent date
+                            //    var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
+                            //    if (productHistories.Any())
+                            //    {
+                            //        var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
+                            //        if (currency.ValidFrom.Date < recentPriceValidFromDate)
+                            //        {
+                            //            canDoThePricesUpdateNow = false;
+                            //        }
+                            //    }
+                            //}
 
                             if (canDoThePricesUpdateNow)
                             {
