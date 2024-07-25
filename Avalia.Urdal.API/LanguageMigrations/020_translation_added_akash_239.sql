@@ -2863,3 +2863,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unInvoicedRowExistsWarningMsg', N'Uninvoiced amounts!', N'Ufakturerte beløp!', N'Uninvoiced amounts!', N'Uninvoiced amounts!')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'productNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'productNr', N'Product Nr.', N'Produktnr.', N'Product Nr.', N'Product Nr.')
+END;
