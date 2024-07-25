@@ -850,6 +850,7 @@ namespace Avalia.Urdal.API.Services
 
                             // Customer data
                             string customerName = string.Empty;
+                            string customerNumber = string.Empty;
                             string customerPhone = string.Empty;
                             string customerEmail = string.Empty;
 
@@ -872,6 +873,8 @@ namespace Avalia.Urdal.API.Services
                                     customerCity = customerObj.City;
                                     customerPostCode = customerObj.PostCode;
 
+                                    customerNumber = customerObj.Custom_Number != null && customerObj.Custom_Number > 0 ? customerObj.Custom_Number.ToString() : string.Empty;
+
                                     var customerContacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                                     if (customerContacts != null && customerContacts.Any()) 
                                     {
@@ -889,6 +892,7 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["customer_name"] = customerName;
                             moduleFieldValues["customer_phone"] = customerPhone;
                             moduleFieldValues["customer_email"] = customerEmail;
+                            moduleFieldValues["customer_number"] = customerNumber;
 
                             moduleFieldValues["customer_address"] = customerAddress;
                             moduleFieldValues["customer_city"] = customerCity;
