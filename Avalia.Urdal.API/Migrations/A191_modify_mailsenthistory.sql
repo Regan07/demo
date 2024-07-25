@@ -1,0 +1,2 @@
+﻿Alter table MailSentHistory
+Add MailStatusUpdatedAt datetime
