@@ -2531,6 +2531,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VersionDocumentNumber { get; set; }
         public virtual string VersionNumber { get; set; }
         public virtual string CertificateNumber { get; set; }
+        public virtual bool? AllowFlexibleHeaderAndFooter { get; set; }
+        public virtual int? HeaderId { get; set; }
+        public virtual int? FooterId { get; set; }
+
     }
 
     /// <summary>
@@ -5061,6 +5065,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? CategoryId { get; set; }
+        public virtual bool? HasParts { get; set; }
     }
 
     /// <summary>
@@ -5077,6 +5082,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? InternalCategoryId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RelatedEquipmentType table.
+    /// </summary>
+    [Table("RelatedEquipmentType", Schema = "dbo")]
+    public partial class RelatedEquipmentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string EquipmentType { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string? Columns { get; set; }
     }
 
     /// <summary>
@@ -7629,5 +7650,32 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? DiscountedNok { get; set; }
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RelatedEquipmentParts table.
+    /// </summary>
+    [Table("RelatedEquipmentParts", Schema = "dbo")]
+    public partial class RelatedEquipmentParts
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int RelatedEquipmentTypeId { get; set; }
+        public virtual string? ColumnValues { get; set; }
+    }
+    /// <summary>
+    /// A class which represents the ChecklistHeaderAndFooter table.
+    /// </summary>
+    [Table("ChecklistHeaderAndFooter", Schema = "dbo")]
+    public partial class ChecklistHeaderAndFooter
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string? Content { get; set; }
+        public virtual bool? IsHeader { get; set; }
     }
 }
