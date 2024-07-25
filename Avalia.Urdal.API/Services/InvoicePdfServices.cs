@@ -602,7 +602,17 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 break;
                             case "Base_Price":
-                                var translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
+
+                                DAL.Models.Translation translatedKey = null;
+                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
+                                {
+                                    translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "product" && x.Key == "unitPrice");
+                                } else
+                                {
+                                    translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
+                                }
+
+                                    
                                 if (translatedKey != null)
                                 {
                                     string langText = $"{locale}_Value";
@@ -2349,7 +2359,15 @@ namespace Avalia.Urdal.API.Services
                                 propVal = decimal.ToDouble((decimal)propertyValue);
                             }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            var tdValue = CommonHelper.FormatNumberToNorwegianFormat(propVal, true);
+
+                            string flexStyle = string.Empty;
+                            if (head.Value == "Qty")
+                            {
+                                tdValue = $"<div class='row'><div class='col-xs-8 text-right'>{tdValue}</div><div class='col-xs-4'>{item.ProductUnitName ?? string.Empty}</div></div>";
+                            }
+
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
