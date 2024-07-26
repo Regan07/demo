@@ -7688,6 +7688,9 @@ namespace Avalia.Urdal.DAL.Models
     [Table("ChecklistLeakageOrRepair", Schema = "dbo")]
     public partial class ChecklistLeakageOrRepair
     {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
         public virtual string Data { get; set; }
         public virtual bool IsLeakage { get; set; }
