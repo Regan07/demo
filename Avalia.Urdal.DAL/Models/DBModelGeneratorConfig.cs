@@ -7630,4 +7630,18 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("Placeholder", Schema = "dbo")]
+    public partial class Placeholder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Module { get; set; }
+        public virtual string PlaceholderName { get; set; }
+        public virtual string DataSource { get; set; }
+    }
 }
