@@ -7682,4 +7682,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
     }
+
+    /// A class which represents the ChecklistLeakageOrRepair table.
+    /// </summary>
+    [Table("ChecklistLeakageOrRepair", Schema = "dbo")]
+    public partial class ChecklistLeakageOrRepair
+    {
+        public virtual int ChecklistId { get; set; }
+        public virtual string Data { get; set; }
+        public virtual bool IsLeakage { get; set; }
+        public virtual bool IsRepair { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
 }
