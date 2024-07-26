@@ -7653,6 +7653,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Placeholder table.
+    /// </summary>
+    [Table("Placeholder", Schema = "dbo")]
+    public partial class Placeholder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Module { get; set; }
+        public virtual string PlaceholderName { get; set; }
+        public virtual string DataSource { get; set; }
+    }
+  
+    /// <summary>
     /// A class which represents the RelatedEquipmentParts table.
     /// </summary>
     [Table("RelatedEquipmentParts", Schema = "dbo")]
@@ -7665,6 +7679,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int RelatedEquipmentTypeId { get; set; }
         public virtual string? ColumnValues { get; set; }
     }
+  
     /// <summary>
     /// A class which represents the ChecklistHeaderAndFooter table.
     /// </summary>
