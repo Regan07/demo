@@ -2869,6 +2869,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         row++;
 
+                        worksheet.Cells[$"G{row}"].Value = "Total";
+                        worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                         var sumUVat = invoices.Sum(x => x.Total_Sum);
                         var sumWVat = invoices.Sum(x => x.Grand_Total);
                         worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumUVat);
