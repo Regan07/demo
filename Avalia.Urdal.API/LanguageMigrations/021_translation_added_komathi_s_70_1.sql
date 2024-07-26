@@ -603,7 +603,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'previousControlDate', N'Previous control date', N'Previous control date',  N'Previous control date', N'Previous control date')
 END
 
-
  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'nextControlDate')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'nextControlDate', N'Next control date', N'Next control date',  N'Next control date', N'Next control date')
