@@ -159,6 +159,11 @@ namespace Avalia.Urdal.API.Services
 
             inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
 
+            var nextInspectionYear = inspection.NextInspection.Value.Year;
+            var nextInspectionMonth = inspection.NextInspection.Value.Month;
+
+            inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+
             var userId = _authServices.GetUserId();
 
             inspection.CreatedBy = userId;
