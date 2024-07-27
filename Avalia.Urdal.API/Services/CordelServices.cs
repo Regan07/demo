@@ -12,6 +12,13 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using AutoMapper;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL;
+using ProcessDrive.Libs.PDOData;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -20,37 +27,80 @@ namespace Avalia.Urdal.API.Services
 
     public class CordelServices : ICordelServices
     {
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly ILoggerManager _logger;
+
         private readonly IDBRepository<CordelConfiguration> _cordelConfigRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Hour> _hourRepository;
+
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+
         private readonly IDBRepository<OrderOverview> _orderOverViewRepository;
-        private readonly ILoggerManager _logger;
         private readonly string _cordelDateFormat = "yyyy-MM-ddTHH:mm";
 
         public CordelServices(
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger,
+
             IDBRepository<CordelConfiguration> cordelConfigRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Hour> hourRepository,
+            
             IDBRepository<Product> productRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<Order> orderRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<OrderOverview> orderOverViewRepository,
-            ILoggerManager logger)
+            IDBRepository<OrderOverview> orderOverViewRepository)
         {
+            _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _logger = logger;
+
             _cordelConfigRepository = cordelConfigRepository;
             _workTypesRepository = workTypesRepository;
             _customerRepository = customerRepository;
             _hourRepository = hourRepository;
+            
             _productRepository = productRepository;
+            _orderRepository = orderRepository;
             _userRepository = userRepository;
             _orderOverViewRepository = orderOverViewRepository;
             _customerAddressRepository = customerAddressRepository;
+        }
+
+        public CordelServices(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger,
+            Tenant tenant)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+
+            _cordelConfigRepository = new DBRepository<CordelConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _workTypesRepository = new DBRepository<WorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _hourRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _userRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderOverViewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
         }
 
         #region Customer
@@ -103,10 +153,11 @@ namespace Avalia.Urdal.API.Services
         #endregion Customer
 
         #region Order
-        public async Task<CordelOrder> SyncOrder(Order order)
+
+        public async Task<CordelOrder> SyncOrder(Order order, DateTime? syncTillDate = null)
         {
             var uniqueId = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            var payload = await mapCordelOrder(order, uniqueId);
+            var payload = await mapCordelOrder(order, uniqueId, syncTillDate);
             _logger.LogInfo($"Cordel payload: {JsonConvert.SerializeObject(payload)}");
             var response = await MakeAPIRequest("POST", "Orders", payload);
             _logger.LogInfo($"Cordel response: {response}");
@@ -163,7 +214,7 @@ namespace Avalia.Urdal.API.Services
             return cordelOrder;
         }
 
-        private async Task<CordelOrderCreate> mapCordelOrder(Order order, string uniqueId)
+        private async Task<CordelOrderCreate> mapCordelOrder(Order order, string uniqueId, DateTime? syncTillDate = null)
         {
             CordelOrderCreate cordelOrder = new CordelOrderCreate();
             if (order.Cordel_Id != null && order.Cordel_Id > 0)
@@ -203,7 +254,14 @@ namespace Avalia.Urdal.API.Services
             cordelOrder.WorkingHours = new List<CordelWorkingHour>();
             cordelOrder.Materials = new List<CordelMaterial>();
 
-            var lockedLines = await _orderOverViewRepository.GetMultiple(x => x.Order_Id == order.Id && x.Is_Locked == true && string.IsNullOrEmpty(x.Cordel_Id));
+            // && x.Is_Locked == true
+            var lockedLines = await _orderOverViewRepository.GetMultiple(x => x.Order_Id == order.Id && string.IsNullOrEmpty(x.Cordel_Id));
+            if ((lockedLines != null && lockedLines.Any()) && syncTillDate != null)
+            {
+                lockedLines = lockedLines.Where(x => x.Created_On != null && x.Created_On <= syncTillDate.Value.Date).ToList();
+            }
+
+
             if (lockedLines != null && lockedLines.Any())
             {
                 // save hours

@@ -6245,6 +6245,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastSyncedAt { get; set; }
         public virtual DateTime? AuthTokenExpiresAt { get; set; }
         public virtual DateTime? RefreshTokenExpiresAt { get; set; }
+        public virtual DateTime? ManualOrderSyncedTillDate { get; set; }
     }
 
     /// <summary>
