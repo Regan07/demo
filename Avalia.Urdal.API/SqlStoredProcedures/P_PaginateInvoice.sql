@@ -72,6 +72,7 @@ BEGIN
 	  Select 
 		CustomersWithRowNumbers_3.*,
 		MailSentHistory.Smtp2GoMessage As Smtp2GoMessage,
+		MailSentHistory.MailStatusUpdatedAt As MailStatusUpdatedAt,
 		MailSentHistory.MailStatus As MailStatus
 		from
 	(
