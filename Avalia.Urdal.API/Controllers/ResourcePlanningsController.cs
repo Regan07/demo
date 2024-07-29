@@ -619,6 +619,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (orderStatus != null)
                         {
                             viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
+                            viewModel.OrderStatusColor = orderStatus.Color;
                         }
                         resultModels.Add(viewModel);
                     }
@@ -729,6 +730,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (orderStatus != null)
                         {
                             viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
+                            viewModel.OrderStatusColor = orderStatus.Color;
                         }
                         resourcePlanningViewModels.Add(viewModel);
                     }
@@ -844,6 +846,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (orderStatus != null)
                     {
                         viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
+                        viewModel.OrderStatusColor = orderStatus.Color;
                     }
                     resourcePlanningViewModels.Add(viewModel);
                 }
