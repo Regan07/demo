@@ -2407,6 +2407,10 @@ namespace Avalia.Urdal.API.Services
                 orderObj.Description = projectObj.Description;
                 orderObj.DepartmentId = projectObj.DepartmentId;
 
+                orderObj.OrderDate = DateTime.Now;
+                orderObj.Created_On = DateTime.Now;
+                orderObj.Created_By = _authServices.GetUserId();
+
                 orderObj.Responsible_Id = projectObj.Responsible_Id;
                 orderObj.Responsible_Status = projectObj.Responsible_Status;
                 orderObj.Participant_Status = projectObj.Participant_Status;
@@ -3449,6 +3453,7 @@ namespace Avalia.Urdal.API.Services
                     obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
+                    obj.OrderDate = DateTime.Now;
                     obj.EndDate = obj.StartDate;
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
