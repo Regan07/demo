@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Services
             var lockedLines = await _orderOverViewRepository.GetMultiple(x => x.Order_Id == order.Id && string.IsNullOrEmpty(x.Cordel_Id));
             if ((lockedLines != null && lockedLines.Any()) && syncTillDate != null)
             {
-                lockedLines = lockedLines.Where(x => x.Created_On != null && x.Created_On <= syncTillDate.Value.Date).ToList();
+                lockedLines = lockedLines.Where(x => x.Created_On != null && x.Created_On.Value.Date <= syncTillDate.Value.Date).ToList();
             }
 
 

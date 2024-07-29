@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
                 //add notification
-                await notificationSaverServices.AddNotification($"Orders will be synced to Cordel until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                await notificationSaverServices.AddNotification($"Cordel syncing untill {syncTillDate.ToString("dd.MM.yyyy")} has started.", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 bool syncFailed = false;
                 try
                 {
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IDBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         ICordelServices cordelServices = new CordelServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
 
-                        var allOrderOverviews = await _orderOverViewRepository.GetMultiple(x => x.Created_On <= syncTillDate && string.IsNullOrEmpty(x.Cordel_Id));
+                        var allOrderOverviews = await _orderOverViewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModel>(x => x.Created_On != null && x.Created_On.Value.Date <= syncTillDate.Date && string.IsNullOrEmpty(x.Cordel_Id));
                         if (allOrderOverviews != null && allOrderOverviews.Any())
                         {
                             var orderIds = allOrderOverviews.Select(x => x.Order_Id).Distinct().ToList();
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (!syncFailed)
                 {
                     //add notification
-                    await notificationSaverServices.AddNotification($"Orders syncing to Cordel has been completed until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                    await notificationSaverServices.AddNotification($"Orders syncing to Cordel has been completed until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
                 }
             }
         }
