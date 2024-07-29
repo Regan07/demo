@@ -73,6 +73,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Projectlead_Id { get; set; }
         public int Status { get; set; }
         public bool? IsNotPlanned { get; set; }
+        public string OrderStatusColor { get; set; }
     }
 
     public class ResourcePlaningSaveResult
