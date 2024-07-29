@@ -1,0 +1,2 @@
+﻿Alter table CordelConfiguration
+Add ManualOrderSyncedTillDate datetime

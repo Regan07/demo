@@ -28,7 +28,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -748,6 +747,21 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return false;
+        }
+
+        [HttpPost]
+        [Route("sync_all_orders_to_cordel")]
+        public bool SyncAllOrdersIntoCordel(
+            [FromServices] ICordelHangfireServices cordelHangfireServices,
+            [FromBody] CordelOrderSyncDate model
+        )
+        {
+            var domain = _authServices.GetDomain();
+            var userId = _authServices.GetUserId();
+
+            Hangfire.BackgroundJob.Schedule(() => cordelHangfireServices.SyncAllOrdersTillDate(domain, model.CordelOrderSyncTillDate, userId), TimeSpan.FromSeconds(10));
+
+            return true;
         }
 
         private bool isProductionPackage(int? productId, List<Product> products)

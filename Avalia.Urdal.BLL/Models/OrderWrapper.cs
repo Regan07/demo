@@ -68,6 +68,11 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? Db { get; set; }
     }
 
+    public class CordelOrderSyncDate
+    {
+        public DateTime CordelOrderSyncTillDate { get; set; }
+    }
+
     public class ProductionOrderProductRequest
     {
         public List<int> Products { get; set; }
