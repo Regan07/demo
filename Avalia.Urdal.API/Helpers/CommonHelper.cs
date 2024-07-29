@@ -21,6 +21,28 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+        public static string RgbaToHex(string rgba)
+        {
+            // Remove "rgba(" and ")" from the input string
+            string trimmed = rgba.Replace("rgba(", "").Replace(")", "");
+
+            // Split the string by comma
+            string[] parts = trimmed.Split(',');
+
+            // Parse the RGBA values
+            int red = int.Parse(parts[0].Trim());
+            int green = int.Parse(parts[1].Trim());
+            int blue = int.Parse(parts[2].Trim());
+            double alpha = double.Parse(parts[3].Trim());
+
+            // Convert RGBA to Hex
+            int alphaHex = (int)Math.Round(alpha * 255);
+
+            // Convert RGBA to Hex
+            string hex = $"#{red:X2}{green:X2}{blue:X2}{alphaHex:X2}";
+
+            return hex;
+        }
 
         public static string ToHashHmac(string key, string message)
         {
