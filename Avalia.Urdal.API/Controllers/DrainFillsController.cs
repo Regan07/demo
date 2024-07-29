@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _refrigerantRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
+            IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingRepository = commonSettingRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _refrigerantRepository = refrigerantRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -71,6 +74,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             //return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
             return await _dBRepository.GetMultiple(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+        }
+
+        [HttpGet]
+        [Route("get_no_of_circles/{equipmentId}")]
+        public async Task<int> GetNoOfCircles(int equipmentId)
+        {
+            var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentId);
+            return refrigerants.Count();
         }
 
         [HttpGet]
