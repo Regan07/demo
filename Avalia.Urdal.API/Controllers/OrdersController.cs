@@ -885,6 +885,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
+                    obj.OrderDate = DateTime.Now;
                     obj.EndDate = null;
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
