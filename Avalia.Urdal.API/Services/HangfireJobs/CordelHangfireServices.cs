@@ -41,41 +41,62 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task SyncAllOrdersTillDate(string domain, DateTime syncTillDate)
+        public async Task SyncAllOrdersTillDate(string domain, DateTime syncTillDate, int userId)
         {
             var tenant = await _adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
             if (tenant != null)
             {
-                IDBRepository<CordelConfiguration> _cordelConfigurationRepository = new DBRepository<CordelConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
-                var cordelObj = await _cordelConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (cordelObj != null) 
+                //add notification
+                await notificationSaverServices.AddNotification($"Orders will be synced to Cordel until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                bool syncFailed = false;
+                try
                 {
-                    IDBRepository<OrderOverview> _orderOverViewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    IDBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    ICordelServices cordelServices = new CordelServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                    IDBRepository<CordelConfiguration> _cordelConfigurationRepository = new DBRepository<CordelConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                    var allOrderOverviews = await _orderOverViewRepository.GetMultiple(x => x.Created_On <= syncTillDate && string.IsNullOrEmpty(x.Cordel_Id));
-                    if (allOrderOverviews != null && allOrderOverviews.Any())
+                    var cordelObj = await _cordelConfigurationRepository.GetSingle(x => x.Id != 0);
+                    if (cordelObj != null) 
                     {
-                        var orderIds = allOrderOverviews.Select(x => x.Order_Id).Distinct().ToList();
-                        var orders = await _orderRepository.GetMultiple(x => orderIds.Contains(x.Id));
-                        if (orders != null && orders.Any())
+                        IDBRepository<OrderOverview> _orderOverViewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        ICordelServices cordelServices = new CordelServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                        var allOrderOverviews = await _orderOverViewRepository.GetMultiple(x => x.Created_On <= syncTillDate && string.IsNullOrEmpty(x.Cordel_Id));
+                        if (allOrderOverviews != null && allOrderOverviews.Any())
                         {
-                            foreach (var order in orders)
+                            var orderIds = allOrderOverviews.Select(x => x.Order_Id).Distinct().ToList();
+                            var orders = await _orderRepository.GetMultiple(x => orderIds.Contains(x.Id));
+                            if (orders != null && orders.Any())
                             {
-                                var orderOverviews = allOrderOverviews.Where(x => x.Order_Id == order.Id);
-                                if (orderOverviews != null && orderOverviews.Any())
+                                foreach (var order in orders)
                                 {
-                                    await cordelServices.SyncOrder(order, syncTillDate);
+                                
+                                    var orderOverviews = allOrderOverviews.Where(x => x.Order_Id == order.Id);
+                                    if (orderOverviews != null && orderOverviews.Any())
+                                    {
+                                        await cordelServices.SyncOrder(order, syncTillDate);
+                                    }
                                 }
                             }
                         }
+
+                        cordelObj.ManualOrderSyncedTillDate = syncTillDate;
+                        await _cordelConfigurationRepository.Update(cordelObj);
+                
                     }
 
-                    cordelObj.ManualOrderSyncedTillDate = syncTillDate;
-                    await _cordelConfigurationRepository.Update(cordelObj);
+                } catch (Exception ex) 
+                {
+                    //add notification
+                    syncFailed = true;
+                    await notificationSaverServices.AddNotification($"Syncing orders to Cordel has failed until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, $"Message: {ex.Message}, Error: {ex.ToString()}");
+                }
 
+                if (!syncFailed)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification($"Orders syncing to Cordel has been completed until the date {syncTillDate.ToString("dd.MM.yyyy")}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 }
             }
         }

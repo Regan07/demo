@@ -6,6 +6,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
     public interface ICordelHangfireServices
     {
-        Task SyncAllOrdersTillDate(string domain, DateTime syncTillDate);
+        Task SyncAllOrdersTillDate(string domain, DateTime syncTillDate, int userId);
     }
 }

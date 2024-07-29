@@ -757,7 +757,9 @@ namespace Avalia.Urdal.API.Controllers
         )
         {
             var domain = _authServices.GetDomain();
-            Hangfire.BackgroundJob.Schedule(() => cordelHangfireServices.SyncAllOrdersTillDate(domain, model.CordelOrderSyncTillDate), TimeSpan.FromSeconds(10));
+            var userId = _authServices.GetUserId();
+
+            Hangfire.BackgroundJob.Schedule(() => cordelHangfireServices.SyncAllOrdersTillDate(domain, model.CordelOrderSyncTillDate, userId), TimeSpan.FromSeconds(10));
 
             return true;
         }
