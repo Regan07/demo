@@ -46,6 +46,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<InvoicePaginationModel>> PaginateInvoices(DynamicParameters parameters);
         Task<int> GetPaginateInvoicesCount(DynamicParameters parameters);
         Task<IEnumerable<InvoiceReserveModel>> GetOrderFinancialData(DynamicParameters parameters);
+        Task<IEnumerable<FGasReportModel>> GetFGasReportModel(DynamicParameters parameters);
         Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
         Task<IEnumerable<PagianteUserExpertiseResult>> PaginateExpertiseMatrixView(DynamicParameters parameters);
         Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters);
