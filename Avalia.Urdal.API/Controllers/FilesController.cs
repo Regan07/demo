@@ -13,6 +13,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Web;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -56,6 +57,32 @@ namespace Avalia.Urdal.API.Controllers
             string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
             return File(memory, mimeType, Path.GetFileName(filePath));
         }
+
+        [HttpGet]
+        [Route("download_from_tempstore")]
+        public async Task<IActionResult> DownloadFromTempStore(string domain, string fileName)//file name
+        {
+            //copy the file into temp storage
+            string tempFolderBasePath = $"TempStore/{domain}/";
+            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+            string filePath = Path.Combine(tempFolderPath, fileName);
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                return Content("File not exists!");
+            }
+
+            var memory = new MemoryStream();
+            using (var stream = new FileStream(filePath, FileMode.Open))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            return File(memory, mimeType, Path.GetFileName(filePath));
+        }
+
 
         [HttpPost]
         [Route("generate_pdf")]
