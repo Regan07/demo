@@ -4583,25 +4583,26 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (item.PackageId == fixedPriceRowId)
                         {
-                            type = "Inkludert "; // Included
-                        } else
+                            type = "Inkludert"; // Included
+                        }
+                        else
                         {
                             var packaageRow = items.FirstOrDefault(x => x.Id == item.PackageId);
                             if (packaageRow != null)
                             {
                                 if (packaageRow.PackageId != null && packaageRow.PackageId > 0)
                                 {
-                                    // it must be added in fixed price
-                                    type = "Inkludert "; // Included
+                                    type = "Inkludert"; // Included
 
-                                } else
+                                }
+                                else
                                 {
-                                    type = "Del av tillegg "; // Included in addon
+                                    type = "Del av tillegg"; // Included in addon
                                 }
                             }
                         }
-
-                    } else
+                    }
+                    else
                     {
                         type = "Tillegg"; // Addon
                     }
@@ -4610,9 +4611,9 @@ namespace Avalia.Urdal.API.Services
             {
                 if (item.PackageId != null && item.PackageId > 0)
                 {
-                    // child row
                     type = "Pakkeinnhold"; // Package content
-                } else
+                }
+                else
                 {
                     type = "Pakke"; // Package
                 }
