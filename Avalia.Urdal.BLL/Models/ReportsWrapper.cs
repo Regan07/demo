@@ -47,6 +47,10 @@ namespace Avalia.Urdal.BLL.Models
         public int? CustomerId { get; set; }
         public int? DrainFillType { get; set; }
     }
+    public class FGasReportsRequest
+    {
+        public List<int> CustomerIds { get; set; }
+    }
     public class CallsHistoryReportsRequest
     {
         public DateTime? FromDate { get; set; }
