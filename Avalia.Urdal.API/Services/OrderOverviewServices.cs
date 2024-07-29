@@ -4383,18 +4383,11 @@ namespace Avalia.Urdal.API.Services
 
             bool isFixedPriceOrder = order.IsFixedPriceOrder == true;
 
-            if (isFixedPriceOrder == true)
-            {
-
-            } else
-            {
-                items = items
-                                .OrderBy(item => item.Order_Index)
-                                .ThenBy(item => item.IsPackage)
-                                .ThenBy(item => item.PackageId)
-                                .ToList();
-            }
-
+            items = items
+                            .OrderBy(item => item.Order_Index)
+                            .ThenBy(item => item.IsPackage)
+                            .ThenBy(item => item.PackageId)
+                            .ToList();
 
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -4494,7 +4487,7 @@ namespace Avalia.Urdal.API.Services
 
 
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = getOrderItemTypeText(isFixedPriceOrder, item); // 
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = getOrderItemTypeText(isFixedPriceOrder, item, items); // 
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
@@ -4574,12 +4567,45 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        private string getOrderItemTypeText(bool isFixedPriceOrder, OrderOverview item)
+        private string getOrderItemTypeText(bool isFixedPriceOrder, OrderOverview item, IEnumerable<OrderOverview> items)
         {
             var type = string.Empty;
             if (isFixedPriceOrder)
             {
-                //
+                var fixedPriceRowId = items.FirstOrDefault(x => x.IsFixedPriceRow == true)?.Id ?? 0;
+                if (item.IsFixedPriceRow == true)
+                {
+                    type = "Fastpris"; // Fixed price
+                }
+                else
+                {
+                    if (item.PackageId != null && item.PackageId > 0)
+                    {
+                        if (item.PackageId == fixedPriceRowId)
+                        {
+                            type = "Inkludert "; // Included
+                        } else
+                        {
+                            var packaageRow = items.FirstOrDefault(x => x.Id == item.PackageId);
+                            if (packaageRow != null)
+                            {
+                                if (packaageRow.PackageId != null && packaageRow.PackageId > 0)
+                                {
+                                    // it must be added in fixed price
+                                    type = "Inkludert "; // Included
+
+                                } else
+                                {
+                                    type = "Del av tillegg "; // Included in addon
+                                }
+                            }
+                        }
+
+                    } else
+                    {
+                        type = "Tillegg"; // Addon
+                    }
+                }
             } else
             {
                 if (item.PackageId != null && item.PackageId > 0)
