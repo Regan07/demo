@@ -749,7 +749,7 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("sync_all_orders_to_cordel")]
         public bool SyncAllOrdersIntoCordel(
             [FromServices] ICordelHangfireServices cordelHangfireServices,
