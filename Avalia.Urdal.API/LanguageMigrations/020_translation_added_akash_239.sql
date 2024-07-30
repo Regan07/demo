@@ -2868,4 +2868,11 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'productNr')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'productNr', N'Product Nr.', N'Produktnr.', N'Product Nr.', N'Product Nr.')
+END
+-------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'saveAndCreateFacilityAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'saveAndCreateFacilityAddress', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address')
 END;
