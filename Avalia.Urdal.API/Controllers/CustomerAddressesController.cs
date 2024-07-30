@@ -92,8 +92,8 @@ namespace Avalia.Urdal.API.Controllers
                             where (@from IS NOT NULL and @from != '' and Try_Cast([CustomerAddress].PostCode As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([CustomerAddress].PostCode As int) <= @to)"
             ;
-            parameters.Add("@from", obj.From);
-            parameters.Add("@to", obj.To);
+            parameters.Add("@from", obj.From.ToString());
+            parameters.Add("@to", obj.To.ToString());
 
             List<CustomerAddress> addresses = (List<CustomerAddress>) await _dbProcedureRepository.ExecuteCustomScript<CustomerAddress>(query, parameters);
             return addresses;
