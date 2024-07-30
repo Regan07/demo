@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ToDo>> Put([FromServices] INotificationHangfireServices notificationHangfireServices,
+        public async Task<ActionResult<ToDo>> Put([FromServices] IDBRepository<Order> _ordersRepository, [FromServices] INotificationHangfireServices notificationHangfireServices,
                                                   [FromBody] ToDo obj, int id)
         {
             var _exitData = await _toDoList.GetById(id);
@@ -260,10 +260,14 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                
+
+                // if order id set then set customer id also
+                var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
+                if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
+
                 string oldTitle = obj.Title;
                 if (!isUpdated) newObj = await _toDoList.Update(obj);
-                
+
                 if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
                 {
                     //add notification
