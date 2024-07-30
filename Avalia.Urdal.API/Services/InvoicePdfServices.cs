@@ -2364,7 +2364,7 @@ namespace Avalia.Urdal.API.Services
                             string flexStyle = string.Empty;
                             if (head.Value == "Qty")
                             {
-                                tdValue = $"<div class='row'><div class='col-xs-8 text-right'>{tdValue}</div><div class='col-xs-4'>{item.ProductUnitName ?? string.Empty}</div></div>";
+                                tdValue = $"<div class='row'><div class='col-xs-10 text-right'>{tdValue}</div><div class='col-xs-2'>{item.ProductUnitName ?? string.Empty}</div></div>";
                             }
 
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
@@ -2637,7 +2637,7 @@ namespace Avalia.Urdal.API.Services
                           </div>
                           <div class='row'>
                               <div class='col-xs-12 ps-5'>
-                                " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                                " + (systemInfo.HideEquipmentDetailsOnInvoice == true ? "" : "<div class='row'><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top word-wrapper'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                               </div>
                           </div>
                           <div class='row'>
