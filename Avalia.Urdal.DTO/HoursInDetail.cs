@@ -48,6 +48,7 @@ namespace Avalia.Urdal.DTO
         public string Employee_Department_Name { get; set; }
         public string Employee_Department_Number { get; set; }
         public string AbsenceTypeName { get; set; }
+        public string AbsenceType_Ext_Salary_Code { get; set; }
         public string State_Name { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

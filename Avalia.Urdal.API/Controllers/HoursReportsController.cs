@@ -337,6 +337,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (orderObj != null)
                             {
                                 hourRecord.WorkTypeName = orderObj.AbsenceTypeName;
+                                hourRecord.WorkType_Ext_Salary_Code = orderObj.AbsenceType_Ext_Salary_Code;
                                 if (orderObj.Order_Id != null)
                                 {
                                     hourRecord.OrderId = orderObj.Order_Id ?? 0;
@@ -418,7 +419,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
                             resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
 
-                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
+                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.Amount ?? 0);
                         }
                         report.Add(resultPerEmployeeDepartment);
                     }
@@ -445,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Month = groupedByEmployee.Key.Month;
 
                             resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName;
+                            resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.AbsenceType_Ext_Salary_Code;
 
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
@@ -455,7 +457,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Order_Department_Number = firstRecord.Order_Department_Number;
                             resultPerEmployeeDepartment.Order_Department_Name = firstRecord.Order_Department_Name;
 
-                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.To_Invoice ?? 0);
+                            resultPerEmployeeDepartment.Amount = groupedByEmployee.Sum(x => x.Amount ?? 0);
                         }
                         report.Add(resultPerEmployeeDepartment);
                     }
@@ -527,7 +529,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
                                 hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
-                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.To_Invoice ?? 0);
+                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.Amount ?? 0);
 
                                 resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);  
                             }
@@ -562,7 +564,8 @@ namespace Avalia.Urdal.API.Controllers
                         var firstRecord = groupedByEmployee.FirstOrDefault();
                         if (firstRecord != null)
                         {
-                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName;
+                            resultPerEmployeeDepartment.WorkTypeName = firstRecord.AbsenceTypeName; 
+                            resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.AbsenceType_Ext_Salary_Code;
 
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
@@ -574,7 +577,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
                                 hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
-                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.To_Invoice ?? 0);
+                                hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.Amount ?? 0);
 
                                 resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);
                             }
@@ -625,6 +628,8 @@ namespace Avalia.Urdal.API.Controllers
                                     hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
                                     hourReportsByEmployeeForTripletexExport.EmployeeName = hourRecordsPerEmplyee.EmployeeName;
                                     hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
+                                    hourReportsByEmployeeForTripletexExport.WorkType_Name = hourRecordPerWorkType.WorkTypeName;
+                                    hourReportsByEmployeeForTripletexExport.Comments = hourRecordPerWorkType.WorkTypeName;//as asked by Vitali on #22988
                                     hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
                                     hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
                                     hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);

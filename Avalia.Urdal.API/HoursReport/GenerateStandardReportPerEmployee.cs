@@ -329,7 +329,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     worksheet.Cells[$"D{row}"].Value = item.WorkType_Ext_Salary_Code;
                     worksheet.Cells[$"D{row}"].AutoFitColumns();
 
-                    worksheet.Cells[$"E{row}"].Value = item.Comments;
+                    worksheet.Cells[$"E{row}"].Value = item.WorkType_Name;
                     worksheet.Cells[$"E{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"F{row}"].Value = item.Amount;
