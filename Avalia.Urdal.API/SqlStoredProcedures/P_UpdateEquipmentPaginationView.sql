@@ -632,7 +632,7 @@ WHEN MATCHED
     USING (
 		Select 
 			Count(Id) As NumberOfOffers,
-			OfferEquipment.Equipment_Id As EquipmentId
+			OfferEquipment.Equipment_Id As OfferEquipment_EquipmentId
 		from 
 			OfferEquipment 
 		Where 
@@ -643,7 +643,7 @@ WHEN MATCHED
 		GROUP BY 
 			OfferEquipment.Equipment_Id 
     ) AS source
-    ON target.EquipmentId = source.EquipmentId 
+    ON target.EquipmentId = source.OfferEquipment_EquipmentId 
     WHEN MATCHED
         THEN UPDATE SET 
             target.OffersCount = source.NumberOfOffers;
