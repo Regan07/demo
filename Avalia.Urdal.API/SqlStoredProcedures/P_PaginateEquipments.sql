@@ -156,7 +156,8 @@ BEGIN
 		EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit,
 		InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate,
-		EquipmentPaginationView.OffersCount As OffersCount
+		EquipmentPaginationView.OffersCount As OffersCount,
+		EquipmentPaginationView.LastSmsSent As LastSmsSent
 
     FROM EquipmentPaginationView
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = EquipmentPaginationView.EquipmentId) END)
@@ -289,6 +290,7 @@ BEGIN
         EquipmentInspectionStatus,
         ScheduledDate,
         OffersCount,
+        LastSmsSent,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
@@ -304,7 +306,7 @@ BEGIN
 
      SELECT 
      EquipmentResultRecords2.*,
-     smsSentTrack.DateOn As LastSmsSent,
+     -- smsSentTrack.DateOn As LastSmsSent,
 	 MailSentHistory.SentOn As LastMailSent,
 	 -- OE.NumberOfOffers AS OffersCount,
 	(
@@ -393,7 +395,8 @@ BEGIN
                 AvailableForRental,
                 IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
 				ScheduledDate,
-                OffersCount
+                OffersCount,
+                LastSmsSent
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -451,13 +454,13 @@ BEGIN
 		--	GROUP BY [Equipment_Id]
 		--) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
     
-      LEFT JOIN (
-		SELECT RecordId, MAX(Id) AS MaxId
-		FROM smsSentTrack
-		WHERE ModuleId = 3
-		GROUP BY RecordId
-    ) AS LastSmsSentActivity ON EquipmentResultRecords2.EquipmentId = LastSmsSentActivity.RecordId
-    LEFT JOIN smsSentTrack ON LastSmsSentActivity.MaxId = smsSentTrack.Id
+  --    LEFT JOIN (
+		--SELECT RecordId, MAX(Id) AS MaxId
+		--FROM smsSentTrack
+		--WHERE ModuleId = 3
+		--GROUP BY RecordId
+  --  ) AS LastSmsSentActivity ON EquipmentResultRecords2.EquipmentId = LastSmsSentActivity.RecordId
+  --  LEFT JOIN smsSentTrack ON LastSmsSentActivity.MaxId = smsSentTrack.Id
 
     LEFT JOIN (
 		    SELECT RecordId, MAX(Id) AS MaxId

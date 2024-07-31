@@ -189,6 +189,8 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(EquipmentCategory):
                 case nameof(Building):
                 case nameof(OfferEquipment):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
                 case nameof(EquipmentRefrigerantDetail):
                     {
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));

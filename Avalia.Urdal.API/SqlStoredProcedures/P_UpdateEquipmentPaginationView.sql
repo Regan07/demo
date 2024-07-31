@@ -21,6 +21,8 @@ BEGIN
 		OR TableName = 'EquipmentFabricate' 
 		OR TableName = 'EquipmentModel' 
 		OR TableName = 'OfferEquipment' 
+		OR TableName = 'SmsSentTrack' 
+		OR TableName = 'MailSentHistory' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
 		OR TableName = 'Equipment' 
@@ -647,6 +649,32 @@ WHEN MATCHED
     WHEN MATCHED
         THEN UPDATE SET 
             target.OffersCount = source.NumberOfOffers;
+
+	-- Update the materialized view based on the changes in 'SmsSentTrack'
+    MERGE EquipmentPaginationView AS target
+    USING (
+
+		Select
+			SmsSentTrack.RecordId As EquipmentId,
+			SmsSentTrack.DateOn As LastSmsSent
+		from SmsSentTrack Where Id = (
+			Select 
+				MAX(Id) AS MaxId
+			from 
+				SmsSentTrack 
+			Where 
+				ModuleId = 3 
+				AND Equipment_Id = (SELECT RecordId 
+													FROM SmsSentTrack oe
+													JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+													WHERE cl.TableName = 'SmsSentTrack')
+			GROUP BY 
+				SmsSentTrack.RecordId)
+    ) AS source
+    ON target.EquipmentId = source.OfferEquipment_EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.LastSmsSent = source.LastSmsSent;
 
 
 	-- Update the materialized view based on the changes in 'Inspection'
