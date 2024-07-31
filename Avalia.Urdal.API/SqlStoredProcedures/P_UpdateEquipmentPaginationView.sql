@@ -626,6 +626,27 @@ WHEN MATCHED
                                 ELSE source.Refrigerant_Name
                               END;
 
+	-- Update the materialized view based on the changes in 'CustomerAddress'
+    MERGE EquipmentPaginationView AS target
+    USING (
+		Select 
+			Count(Id) As NumberOfOffers,
+			OfferEquipment.Equipment_Id As EquipmentId
+		from 
+			OfferEquipment 
+		Where 
+			Equipment_Id = (SELECT Equipment_Id 
+												FROM OfferEquipment oe
+												JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+												WHERE cl.TableName = 'OfferEquipment')
+		GROUP BY 
+			OfferEquipment.Equipment_Id 
+    ) AS source
+    ON target.EquipmentId = source.EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.OffersCount = source.NumberOfOffers;
+
 
 	-- Update the materialized view based on the changes in 'Inspection'
     MERGE EquipmentPaginationView AS target

@@ -155,7 +155,8 @@ BEGIN
 		-- Next Visit
 		EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit,
 		InspectionForStatus.Status As EquipmentInspectionStatus,
-		NextInspection.[Date] As ScheduledDate
+		NextInspection.[Date] As ScheduledDate,
+		EquipmentPaginationView.OffersCount As OffersCount
 
     FROM EquipmentPaginationView
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = EquipmentPaginationView.EquipmentId) END)
@@ -304,7 +305,7 @@ BEGIN
      EquipmentResultRecords2.*,
      smsSentTrack.DateOn As LastSmsSent,
 	 MailSentHistory.SentOn As LastMailSent,
-	 OE.NumberOfOffers AS OffersCount,
+	 -- OE.NumberOfOffers AS OffersCount,
 	(
 		SELECT 
 			ed.Id AS EquipmentDetailId,
@@ -442,11 +443,11 @@ BEGIN
 			AND (@inspectionStatuses = '''' OR (Records.EquipmentInspectionStatus IN (SELECT value FROM OPENJSON(@inspectionStatuses)))) -- inspection status filter
             ) AS EquipmentResultRecords 
      ) AS EquipmentResultRecords2 
-	 LEFT JOIN (
-			SELECT [Equipment_Id], COUNT([Offer_Id]) AS NumberOfOffers
-			FROM [OfferEquipment]
-			GROUP BY [Equipment_Id]
-		) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
+	 --LEFT JOIN (
+		--	SELECT [Equipment_Id], COUNT([Offer_Id]) AS NumberOfOffers
+		--	FROM [OfferEquipment]
+		--	GROUP BY [Equipment_Id]
+		--) OE ON EquipmentResultRecords2.[Id] = OE.[Equipment_Id]
     
       LEFT JOIN (
 		SELECT RecordId, MAX(Id) AS MaxId
