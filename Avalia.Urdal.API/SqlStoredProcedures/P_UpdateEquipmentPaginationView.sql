@@ -621,9 +621,10 @@ WHEN MATCHED
     ON target.EquipmentId = source.EquipmentId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
-            target.Refrigerant_Name = source.Refrigerant_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Refrigerant_Name = CASE 
+                                WHEN source.OperationType = 'D' THEN ''
+                                ELSE source.Refrigerant_Name
+                              END;
 
 
 	-- Update the materialized view based on the changes in 'Inspection'

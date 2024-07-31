@@ -164,9 +164,9 @@ BEGIN
     -- LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
     -- LEFT JOIN Building ON Equipment.Building_Id = Building.Id
     -- LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
-    LEFT JOIN Refrigerant ON Refrigerant.Id = (
-		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
-			EquipmentRefrigerantDetail.EquipmentId = EquipmentPaginationView.EquipmentId)
+  --  LEFT JOIN Refrigerant ON Refrigerant.Id = (
+		--Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
+		--	EquipmentRefrigerantDetail.EquipmentId = EquipmentPaginationView.EquipmentId)
     -- LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
     -- LEFT JOIN EquipmentOwnStatusList ON EquipmentOwnStatusList.Id = Equipment.Status_Id
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
