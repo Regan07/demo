@@ -20,6 +20,7 @@ BEGIN
 		OR TableName = 'Order' 
 		OR TableName = 'EquipmentFabricate' 
 		OR TableName = 'EquipmentModel' 
+		OR TableName = 'OfferEquipment' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
 		OR TableName = 'Equipment' 
