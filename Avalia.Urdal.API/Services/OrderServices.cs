@@ -2416,6 +2416,9 @@ namespace Avalia.Urdal.API.Services
                 orderObj.Participant_Status = projectObj.Participant_Status;
 
                 orderObj.Project_Id = projectObj.Id;
+                orderObj.Created_By = _authServices.GetUserId();
+                orderObj.Created_On = DateTime.Now;
+                orderObj.OrderDate = DateTime.Now;
 
 
                 if (orderObj.CustomerId > 0)
@@ -2445,7 +2448,13 @@ namespace Avalia.Urdal.API.Services
                         orderObj.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
 
                         orderObj.PaymentMethod = customerObj.PaymentMethod;
+                        orderObj.Payment_Term = customerObj.PaymentTerm;
                         orderObj.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
+
+                        if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
+                        {
+                            orderObj.InvoiceTo = customerObj.Company_Id ?? 0;
+                        }
                     }
                 }
 
@@ -2464,6 +2473,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderObj.Standard_Id = defaultStandard.Id;
                 }
+
+                // setting a defualt order type
+                var orderType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                if (orderType != null)
+                {
+                    orderObj.Type_Id = orderType.Id;
+                }
+
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+                orderObj.InvoiceCurrencyId = nokCurrency.Id;
 
                 orderObj.Category_Id = projectObj.Category_Id;
 
