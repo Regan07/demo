@@ -522,13 +522,13 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
 
-                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Id);
+                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Department_Name);
 
                             resultPerEmployeeDepartment.OrderDepartmentPivots = new List<HourReportByEmployeeDepartmentPerPivot>();
                             foreach (var groupedByOrder in groupedByOrderList)
                             {
                                 HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
-                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
+                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name ?? "(Not Set)";
                                 hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.Amount ?? 0);
 
                                 resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);  
@@ -570,13 +570,13 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
 
-                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Id);
+                            var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Department_Name);
 
                             resultPerEmployeeDepartment.OrderDepartmentPivots = new List<HourReportByEmployeeDepartmentPerPivot>();
                             foreach (var groupedByOrder in groupedByOrderList)
                             {
                                 HourReportByEmployeeDepartmentPerPivot hourReportByEmployeeDepartmentPerPivot = new HourReportByEmployeeDepartmentPerPivot();
-                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name;
+                                hourReportByEmployeeDepartmentPerPivot.DepartmentName = groupedByOrder.FirstOrDefault().Order_Department_Name ?? "(Not Set)";
                                 hourReportByEmployeeDepartmentPerPivot.Amount = groupedByOrder.Sum(x => x.Amount ?? 0);
 
                                 resultPerEmployeeDepartment.OrderDepartmentPivots.Add(hourReportByEmployeeDepartmentPerPivot);
