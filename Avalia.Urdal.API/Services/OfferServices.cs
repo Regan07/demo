@@ -195,22 +195,25 @@ namespace Avalia.Urdal.API.Services
             order.Number = nextOrderNumber;
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             order.Name = offerObj.Name;
+            order.CustomerId = offerObj.Customer_Id ?? 0;
+
             if (offerObj.Customer_Id != null)
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
+                order.InvoiceCurrencyId = nokCurrency.Id;
 
 
-                order.CustomerId = offerObj.Customer_Id ?? 0;
                 if (order.CustomerId > 0)
                 {
                     // if address is selected in offer, copy it to order. Or else, set the order address by the customer default address
                     if (offerObj.DeliveryAddress != null)
                     {
                         order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
-                    } else
+                    }
+                    else
                     {
                         // setting a customer default address
                         var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
@@ -225,31 +228,46 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
-                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+
+                    var customerObj = await _customersRepository.GetById(order.CustomerId);
+                    if (customerObj != null)
                     {
-                        order.InvoiceCurrencyId = customerObj.CurrencyId;
+                        if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                        {
+                            order.InvoiceCurrencyId = customerObj.CurrencyId;
+                        }
+
+                        if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
+                        {
+
+                            order.InvoiceTo = customerObj.Company_Id ?? 0;
+
+                            //var companyObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+                            //if (companyObj != null && companyObj.PaymentTerm != null && companyObj.PaymentTerm > 0)
+                            //{
+                            //    order.Payment_Term = companyObj.PaymentTerm;
+                            //}
+                        }
+
+                        order.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
+                        //
+                        order.CustomerEmail = customerObj.Email;
+                        order.CustomerPhone = customerObj.Phone;
+                        order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
+                        order.PaymentMethod = customerObj.PaymentMethod;
                     }
-                    else
-                    {
-                        order.InvoiceCurrencyId = nokCurrency.Id;
-                    }
-                }
-                else
-                {
-                    order.InvoiceCurrencyId = nokCurrency.Id;
                 }
             }
-            if (offerObj.Contact_Id != null)
-            {
-                order.Contact_Id = offerObj.Contact_Id ?? 0;
-                var customerContact = await _customerContactsRepository.GetSingle(x => x.Id == offerObj.Contact_Id);
-                if (customerContact != null)
-                {
-                    order.CustomerPhone = customerContact.MobilePhone;
-                    order.CustomerEmail = customerContact.Email;
-                }
-            }
+            order.Contact_Id = offerObj.Contact_Id ?? 0;
+            //if (offerObj.Contact_Id != null)
+            //{
+            //    var customerContact = await _customerContactsRepository.GetSingle(x => x.Id == offerObj.Contact_Id);
+            //    if (customerContact != null)
+            //    {
+            //        order.CustomerPhone = customerContact.MobilePhone;
+            //        order.CustomerEmail = customerContact.Email;
+            //    }
+            //}
 
             var userId = _authServices.GetUserId();
 
