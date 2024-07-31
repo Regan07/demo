@@ -664,17 +664,43 @@ WHEN MATCHED
 				SmsSentTrack 
 			Where 
 				ModuleId = 3 
-				AND Equipment_Id = (SELECT RecordId 
+				AND RecordId = (SELECT RecordId 
 													FROM SmsSentTrack oe
 													JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
 													WHERE cl.TableName = 'SmsSentTrack')
 			GROUP BY 
 				SmsSentTrack.RecordId)
     ) AS source
-    ON target.EquipmentId = source.OfferEquipment_EquipmentId 
+    ON target.EquipmentId = source.EquipmentId 
     WHEN MATCHED
         THEN UPDATE SET 
             target.LastSmsSent = source.LastSmsSent;
+
+	-- Update the materialized view based on the changes in 'SmsSentTrack'
+    MERGE EquipmentPaginationView AS target
+    USING (
+
+		Select
+			MailSentHistory.RecordId As EquipmentId,
+			MailSentHistory.SentOn As LastMailSent
+		from MailSentHistory Where Id = (
+			Select 
+				MAX(Id) AS MaxId
+			from 
+				MailSentHistory 
+			Where 
+				ModuleId = 3 
+				AND RecordId = (SELECT RecordId 
+													FROM MailSentHistory oe
+													JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+													WHERE cl.TableName = 'MailSentHistory')
+			GROUP BY 
+				MailSentHistory.RecordId)
+    ) AS source
+    ON target.EquipmentId = source.EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.LastMailSent = source.LastMailSent;
 
 
 	-- Update the materialized view based on the changes in 'Inspection'

@@ -157,6 +157,7 @@ BEGIN
 		InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate,
 		EquipmentPaginationView.OffersCount As OffersCount,
+		EquipmentPaginationView.LastMailSent As LastMailSent,
 		EquipmentPaginationView.LastSmsSent As LastSmsSent
 
     FROM EquipmentPaginationView
@@ -290,6 +291,7 @@ BEGIN
         EquipmentInspectionStatus,
         ScheduledDate,
         OffersCount,
+        LastMailSent,
         LastSmsSent,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
@@ -307,7 +309,7 @@ BEGIN
      SELECT 
      EquipmentResultRecords2.*,
      -- smsSentTrack.DateOn As LastSmsSent,
-	 MailSentHistory.SentOn As LastMailSent,
+	 -- MailSentHistory.SentOn As LastMailSent,
 	 -- OE.NumberOfOffers AS OffersCount,
 	(
 		SELECT 
@@ -396,6 +398,7 @@ BEGIN
                 IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
 				ScheduledDate,
                 OffersCount,
+                LastMailSent,
                 LastSmsSent
             FROM Records
             WHERE
@@ -462,13 +465,13 @@ BEGIN
   --  ) AS LastSmsSentActivity ON EquipmentResultRecords2.EquipmentId = LastSmsSentActivity.RecordId
   --  LEFT JOIN smsSentTrack ON LastSmsSentActivity.MaxId = smsSentTrack.Id
 
-    LEFT JOIN (
-		    SELECT RecordId, MAX(Id) AS MaxId
-		    FROM MailSentHistory
-		    WHERE ModuleId = 3
-		    GROUP BY RecordId
-    ) AS LastMailSentActivity ON EquipmentResultRecords2.EquipmentId = LastMailSentActivity.RecordId
-    LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
+    --LEFT JOIN (
+		  --  SELECT RecordId, MAX(Id) AS MaxId
+		  --  FROM MailSentHistory
+		  --  WHERE ModuleId = 3
+		  --  GROUP BY RecordId
+    --) AS LastMailSentActivity ON EquipmentResultRecords2.EquipmentId = LastMailSentActivity.RecordId
+    --LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
 
 	 WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 	 '
