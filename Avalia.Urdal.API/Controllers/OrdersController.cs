@@ -1712,15 +1712,23 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copySubModuleRecordsSelect);
 
             await _syncForIntegrations.On_OrderUpdate(newObj);
-            
+
+            // send order status to project leader
+            await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
+
             //auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
 
+            await Task.Run(() => _orderServices.SendOrderNotificationFromSmsSetting(newObj));
+
             // sync order in outlook calendar
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
+
+            var dbName = _authServices.GetDbName();
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             return newObj;
         }
