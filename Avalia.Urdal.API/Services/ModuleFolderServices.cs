@@ -1464,7 +1464,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                             // CustomerName
-                            string customerName = string.Empty;
+                            string orderCustomerName = string.Empty;
                             if (obj.OrderId != null && obj.OrderId > 0)
                             {
                                 var orderObj = await _ordersRepository.GetSingle(x => x.Id == obj.OrderId);
@@ -1473,11 +1473,11 @@ namespace Avalia.Urdal.API.Services
                                     var customerObj = await _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {
-                                        customerName = customerObj.Name;
+                                        orderCustomerName = customerObj.Name;
                                     }
                                 }
                             }
-                            moduleFieldValues["CustomerName"] = customerName;
+                            moduleFieldValues["CustomerName"] = orderCustomerName;
 
                             // Number
                             string orderNumber = string.Empty;
@@ -1515,7 +1515,66 @@ namespace Avalia.Urdal.API.Services
                                 moduleFieldValues["StartDate"] = obj.StartDate.Value.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                                 
                             }
-                                
+                            string webUrl = _configuration["WebUrl"];
+
+                            var leadOrCustomerName = string.Empty;
+                            var leadOrCustomerPhone = string.Empty;
+                            var leadOrCustomerEmail = string.Empty;
+                            var leadOrCustomerResponsibleName = string.Empty;
+                            string leadOrCustomerUrl = string.Empty;
+
+                            if (obj.LeadId != null && obj.LeadId > 0) 
+                            {
+                                var leadObj = await _leadRepository.GetById(obj.LeadId ?? 0);
+                                if (leadObj != null)
+                                {
+
+                                    leadOrCustomerUrl = $"{webUrl}leads/{leadObj.Id}/detail";
+
+                                    leadOrCustomerName = leadObj.Name ?? string.Empty;
+                                    leadOrCustomerPhone = leadObj.Phone ?? string.Empty;
+                                    leadOrCustomerEmail = leadObj.Email ?? string.Empty;
+
+                                    if (leadObj.Responsible != null && leadObj.Responsible > 0)
+                                    {
+                                        var responsibleObj = await _usersRepo.GetById(leadObj.Responsible ?? 0);
+                                        if (responsibleObj != null)
+                                        {
+                                            leadOrCustomerResponsibleName = responsibleObj.Name ?? string.Empty;
+                                        }
+                                    }
+                                }
+                            }
+                            else if (obj.CustomerId != null && obj.CustomerId > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
+                                if (customerObj != null)
+                                {
+                                    leadOrCustomerUrl = $"{webUrl}customers/{customerObj.Id}/detail";
+
+
+                                    leadOrCustomerName = customerObj.Name ?? string.Empty;
+                                    leadOrCustomerPhone = customerObj.Phone ?? string.Empty;
+                                    leadOrCustomerEmail = customerObj.Email ?? string.Empty;
+
+                                    if (customerObj.ResponsibleId != null && customerObj.ResponsibleId > 0)
+                                    {
+                                        var responsibleObj = await _usersRepo.GetById(customerObj.ResponsibleId ?? 0);
+                                        if (responsibleObj != null)
+                                        {
+                                            leadOrCustomerResponsibleName = responsibleObj.Name ?? string.Empty;
+                                        }
+                                    }
+                                }
+                            }
+
+                            moduleFieldValues["CustomerOrLeadName"] = leadOrCustomerName;
+                            moduleFieldValues["CustomerOrLeadEmail"] = leadOrCustomerEmail;
+                            moduleFieldValues["CustomerOrLeadPhone"] = leadOrCustomerPhone;
+                            moduleFieldValues["CustomerOrLeadResponsible"] = leadOrCustomerResponsibleName;
+                            moduleFieldValues["CustomerOrLeadLink"] = leadOrCustomerUrl;
+
+
                             // Duration
                             string appointStartsAt = string.IsNullOrEmpty(obj.StartAt) ? "00:00" : obj.StartAt;
                             string appointEndsAt = string.IsNullOrEmpty(obj.EndAt) ? "23:00" : obj.EndAt;
