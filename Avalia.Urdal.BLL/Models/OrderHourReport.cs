@@ -46,6 +46,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Employee_Number { get; set; }
         public int Year { get; set; }
         public int Month { get; set; }
+        public string WorkType_Name { get; set; }
         public string WorkType_Ext_Salary_Code { get; set; }
         public string Comments { get; set; }
         public decimal Amount { get; set; }

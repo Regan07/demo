@@ -17,9 +17,15 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public async Task<string> GenerateForPerDepartmentPivot(List<HourReportsByEmployeeDepartmentPivot> records, string fileName, string reportLogoUrl, IEnumerable<Department> allDepartments)
+        public async Task<string> GenerateForPerDepartmentPivot(List<HourReportsByEmployeeDepartmentPivot> records, string fileName, string reportLogoUrl, IEnumerable<Department> allDepartmentsEnum)
         {
-            allDepartments = allDepartments.Where(x => x.IsActive != null && (bool)x.IsActive).OrderBy(x => x.Name);
+            var allDepartments = allDepartmentsEnum.Where(x => x.IsActive != null && (bool)x.IsActive).OrderBy(x => x.Name).ToList();
+
+            if(allDepartments != null)
+            {
+                allDepartments.Add(new Department { Name = "(Not Set)" });
+                allDepartments = allDepartments.OrderBy(x => x.Name).ToList();
+            }
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -329,7 +335,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     worksheet.Cells[$"D{row}"].Value = item.WorkType_Ext_Salary_Code;
                     worksheet.Cells[$"D{row}"].AutoFitColumns();
 
-                    worksheet.Cells[$"E{row}"].Value = item.Comments;
+                    worksheet.Cells[$"E{row}"].Value = item.WorkType_Name;
                     worksheet.Cells[$"E{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"F{row}"].Value = item.Amount;
