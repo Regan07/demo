@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs;
+using Dapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -211,14 +212,18 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<List<Customer>> GetCustomers(Booking obj)
         {
-            var customers = await _customerRepository.GetMultiple(
-                x => !string.IsNullOrEmpty(x.Email)
-                && !string.IsNullOrEmpty(x.PostCode)
-                && Convert.ToInt32(x.PostCode) >= Convert.ToInt32(obj.ZipStart)
-                && Convert.ToInt32(x.PostCode) <= Convert.ToInt32(obj.ZipEnd)
-            );
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Customer].*
+                            from [Customer]
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", obj.ZipStart);
+            parameters.Add("@to", obj.ZipEnd);
 
-            return customers.ToList();
+            List<Customer> customers = (List<Customer>)await _dbProcedureRepository.ExecuteCustomScript<Customer>(query, parameters);
+            return customers;
         }
 
         private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
