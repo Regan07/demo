@@ -23,7 +23,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBookingServices _bookingServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
-        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices)
+        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices, IConnectionStringProvider connectionStringProvider)
         {
             _backgroundActionsManager = backgroundActionsManager;
             _bookingServices = bookingServices;
@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
                     var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
                     if (tenant == null) return Unauthorized();
 
-                    IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, tenant.DBName);
+                    IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
                     if (openbookinglink.CustomerBookingId > 0)
