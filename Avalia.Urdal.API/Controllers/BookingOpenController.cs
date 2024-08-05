@@ -25,7 +25,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBookingServices _bookingServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
-
         public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices, IConnectionStringProvider connectionStringProvider)
         {
             _backgroundActionsManager = backgroundActionsManager;
@@ -140,14 +139,14 @@ namespace Avalia.Urdal.API.Controllers
                 var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
                 if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
-            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 model.CustomerBookingId = openbookinglink.CustomerBookingId;
                 var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository);
@@ -171,11 +170,11 @@ namespace Avalia.Urdal.API.Controllers
                 var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
                 if (tenant == null) return Unauthorized();
 
-            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
-            IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
+                IDBRepository<CustomerBooking> customerBookingRepository = new DBRepository<CustomerBooking>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
                 if (customerBooking != null)
                 {
