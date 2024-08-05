@@ -4797,20 +4797,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
     }
 
-    /// <summary>
-    /// A class which represents the OrderStatusNotification table.
-    /// </summary>
-    [Table("OrderStatusNotification", Schema = "dbo")]
-    public partial class OrderStatusNotification
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual bool CanSendNotification { get; set; }
-        public virtual int? DefaultId { get; set; }
-        public virtual string NotificationTemplate { get; set; }
-        public virtual string Name { get; set; }
-    }
+    ///// <summary>
+    ///// A class which represents the OrderStatusNotification table.
+    ///// </summary>
+    //[Table("OrderStatusNotification", Schema = "dbo")]
+    //public partial class OrderStatusNotification
+    //{
+    //    [Key]
+    //    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    //    public virtual int Id { get; set; }
+    //    public virtual bool CanSendNotification { get; set; }
+    //    public virtual int? DefaultId { get; set; }
+    //    public virtual string NotificationTemplate { get; set; }
+    //    public virtual string Name { get; set; }
+    //}
 
     /// <summary>
     /// A class which represents the ExpertiseType table.
@@ -6275,6 +6275,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsNotPlanned { get; set; }
         public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
+        public virtual bool? CanSendNotification { get; set; }
+        public virtual string MailTemplate { get; set; }
 
     }
 
