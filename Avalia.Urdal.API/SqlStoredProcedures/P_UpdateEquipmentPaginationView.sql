@@ -20,6 +20,9 @@ BEGIN
 		OR TableName = 'Order' 
 		OR TableName = 'EquipmentFabricate' 
 		OR TableName = 'EquipmentModel' 
+		OR TableName = 'OfferEquipment' 
+		OR TableName = 'SmsSentTrack' 
+		OR TableName = 'MailSentHistory' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
 		OR TableName = 'Equipment' 
@@ -621,9 +624,83 @@ WHEN MATCHED
     ON target.EquipmentId = source.EquipmentId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
-            target.Refrigerant_Name = source.Refrigerant_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Refrigerant_Name = CASE 
+                                WHEN source.OperationType = 'D' THEN ''
+                                ELSE source.Refrigerant_Name
+                              END;
+
+	-- Update the materialized view based on the changes in 'CustomerAddress'
+    MERGE EquipmentPaginationView AS target
+    USING (
+		Select 
+			Count(Id) As NumberOfOffers,
+			OfferEquipment.Equipment_Id As OfferEquipment_EquipmentId
+		from 
+			OfferEquipment 
+		Where 
+			Equipment_Id = (SELECT Equipment_Id 
+												FROM OfferEquipment oe
+												JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+												WHERE cl.TableName = 'OfferEquipment')
+		GROUP BY 
+			OfferEquipment.Equipment_Id 
+    ) AS source
+    ON target.EquipmentId = source.OfferEquipment_EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.OffersCount = source.NumberOfOffers;
+
+	-- Update the materialized view based on the changes in 'SmsSentTrack'
+    MERGE EquipmentPaginationView AS target
+    USING (
+
+		Select
+			SmsSentTrack.RecordId As EquipmentId,
+			SmsSentTrack.DateOn As LastSmsSent
+		from SmsSentTrack Where Id = (
+			Select 
+				MAX(Id) AS MaxId
+			from 
+				SmsSentTrack 
+			Where 
+				ModuleId = 3 
+				AND RecordId = (SELECT RecordId 
+													FROM SmsSentTrack oe
+													JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+													WHERE cl.TableName = 'SmsSentTrack')
+			GROUP BY 
+				SmsSentTrack.RecordId)
+    ) AS source
+    ON target.EquipmentId = source.EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.LastSmsSent = source.LastSmsSent;
+
+	-- Update the materialized view based on the changes in 'SmsSentTrack'
+    MERGE EquipmentPaginationView AS target
+    USING (
+
+		Select
+			MailSentHistory.RecordId As EquipmentId,
+			MailSentHistory.SentOn As LastMailSent
+		from MailSentHistory Where Id = (
+			Select 
+				MAX(Id) AS MaxId
+			from 
+				MailSentHistory 
+			Where 
+				ModuleId = 3 
+				AND RecordId = (SELECT RecordId 
+													FROM MailSentHistory oe
+													JOIN @Changes cl ON oe.Id = cl.PrimaryKeyValue
+													WHERE cl.TableName = 'MailSentHistory')
+			GROUP BY 
+				MailSentHistory.RecordId)
+    ) AS source
+    ON target.EquipmentId = source.EquipmentId 
+    WHEN MATCHED
+        THEN UPDATE SET 
+            target.LastMailSent = source.LastMailSent;
 
 
 	-- Update the materialized view based on the changes in 'Inspection'

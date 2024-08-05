@@ -46,9 +46,9 @@ BEGIN
                 f.EquipmentDetailId = epd.EquipmentDetailId 
                 AND ((ed.InputType = 'text' And  (epd.Text Like '%'+ f.EquipmentDetailText +'%'))
 						OR (ed.InputType = 'number' And 
-								((EquipmentDetailNumericValueFrom > 0 AND EquipmentDetailNumericValueTill > 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom AND epd.NumericValue <= EquipmentDetailNumericValueTill))
-									OR (EquipmentDetailNumericValueFrom >= 0 AND EquipmentDetailNumericValueTill = 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom))
-									OR (EquipmentDetailNumericValueFrom = 0 AND EquipmentDetailNumericValueTill >= 0 AND (epd.NumericValue <= EquipmentDetailNumericValueTill))
+								((EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom AND epd.NumericValue <= EquipmentDetailNumericValueTill))
+									OR (EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill = 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom))
+									OR (EquipmentDetailNumericValueFrom = 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue <= EquipmentDetailNumericValueTill))
 									)
 								
 								)
@@ -58,18 +58,5 @@ BEGIN
 				, 1, 0) As IsFilterSucceed
     FROM EquipmentDetailType epd
     left JOIN  EquipmentDetail ed ON epd.EquipmentDetailId = ed.Id
-    --WHERE 
-    --    EXISTS (
-    --        SELECT 1
-    --        FROM #TempFilter f
-    --        WHERE 
-    --            f.EquipmentDetailId = epd.EquipmentDetailId 
-    --            AND ((ed.InputType = 'text' And  (epd.Text Like '%'+ f.EquipmentDetailText +'%'))
-				--		OR (ed.InputType = 'number' And (epd.NumericValue >= EquipmentDetailNumericValueFrom AND epd.NumericValue <= EquipmentDetailNumericValueTill))
-				--		 or (ed.InputType = 'select' And (f.EquipmentDetailOptionValue = epd.OptionValue))
-				--		)
-    --    )
-
-    -- Drop the temporary table
     DROP TABLE #TempFilter;
 END;
