@@ -6313,6 +6313,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
         public virtual bool? CanSendNotification { get; set; }
         public virtual string MailTemplate { get; set; }
+        public virtual bool? SetProjectStatus { get; set; }
+        public virtual int? ProjectStatusId { get; set; }
 
     }
 

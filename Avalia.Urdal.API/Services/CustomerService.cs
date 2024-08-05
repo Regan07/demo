@@ -394,6 +394,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;
+                    existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
                     existingObj.Company_Id = item.Company_Id;
                     existingObj.PaymentMethod = item.PaymentMethod;
