@@ -6273,6 +6273,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsNotPlanned { get; set; }
         public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
+        public virtual bool? SetProjectStatus { get; set; }
+        public virtual int? ProjectStatusId { get; set; }
 
     }
 
