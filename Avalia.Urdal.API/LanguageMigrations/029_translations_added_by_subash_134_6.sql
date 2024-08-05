@@ -1745,14 +1745,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'repair', N'Repair', N'Repair', N'Repair', N'Repair')
 END;
 
-<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_135.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'disposal')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'disposal', N'Disposal', N'Disposal', N'Disposal', N'Disposal')
 END;
-========
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'selectStatus')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'selectStatus', N'Select status', N'Select status', N'Select status', N'Select status')
 END;
->>>>>>>> feature/21881_project_status:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_134_6.sql
