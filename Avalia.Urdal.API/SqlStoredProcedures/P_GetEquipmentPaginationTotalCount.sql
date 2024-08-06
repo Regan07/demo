@@ -35,7 +35,8 @@
     @availableForRental bit,
 	@inspectionStatuses NVARCHAR(max),
 	@status int,
-	@ownStatusIds varchar(max)
+	@ownStatusIds varchar(max),
+    @responsibleIds varchar(max)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -101,6 +102,8 @@ BEGIN
 		EquipmentPaginationView.Category_Name, -- EquipmentCategory.Name AS Category_Name,
 		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
 		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
+		EquipmentPaginationView.Responsible_Id,
+		EquipmentPaginationView.Responsible_Name,
 		
 		-- EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		EquipmentPaginationView.Customer_District_Address,
@@ -169,6 +172,7 @@ BEGIN
     WHERE 
     (@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 	AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
+    AND (@responsibleIds = '' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
     AND (@customer_ids_for_cp = '' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 	AND (@status = -1 OR (@status = 1 AND EquipmentPaginationView.IsActive = 1) OR (@status = 0 AND (EquipmentPaginationView.IsActive = 0 OR EquipmentPaginationView.IsActive IS NULL)))
 	AND (@typeId = 0 OR @typeId = EquipmentPaginationView.Type_Id) -- type filter
@@ -227,6 +231,8 @@ BEGIN
         Type_Id,
         Type_Name,
 		Status_Name,
+        Responsible_Id,
+        Responsible_Name,
         FollowUp,
         Customer_District_Address,
         EquipmentInspectionStatus,
@@ -287,6 +293,8 @@ BEGIN
                 Year,
                 Type_Name,
 				Status_Name,
+                Responsible_Id,
+                Responsible_Name,
                 Customer_District_Address,
                 Building_City,
                 FollowUp,
@@ -323,6 +331,7 @@ BEGIN
                 OR Fabricate_Name LIKE '%'+@search+'%'
                 OR Category_Name LIKE '%'+@search+'%'
                 OR Status_Name LIKE '%'+@search+'%'
+                OR Responsible_Name LIKE '%'+@search+'%'
                 OR Model_Name LIKE '%'+@search+'%'
                 OR Comment LIKE '%'+@search+'%'
                 OR Info LIKE '%'+@search+'%'

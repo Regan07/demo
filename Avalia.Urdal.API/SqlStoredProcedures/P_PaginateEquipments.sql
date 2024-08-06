@@ -35,7 +35,8 @@
     @availableForRental bit,
 	@inspectionStatuses NVARCHAR(max),
 	@status int,
-	@ownStatusIds varchar(max)
+	@ownStatusIds varchar(max),
+    @responsibleIds varchar(max)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -132,6 +133,9 @@ BEGIN
 		EquipmentPaginationView.Category_Name, -- EquipmentCategory.Name AS Category_Name,
 		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
 		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
+
+		EquipmentPaginationView.Responsible_Id,
+		EquipmentPaginationView.Responsible_Name,
 		
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		EquipmentPaginationView.Customer_District_Address,
@@ -208,6 +212,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
+		AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '''' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 		AND (@status = -1 OR (@status = 1 AND EquipmentPaginationView.IsActive = 1) OR (@status = 0 AND (EquipmentPaginationView.IsActive = 0 OR EquipmentPaginationView.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = EquipmentPaginationView.Type_Id) -- type filter
@@ -285,6 +290,8 @@ BEGIN
         Type_Id,
         Type_Name,
 		Status_Name,
+        Responsible_Id,
+        Responsible_Name,
         FollowUp,
 		LastNoteAddedAt,
         Customer_District_Address,
@@ -390,6 +397,8 @@ BEGIN
                 Year,
                 Type_Name,
 				Status_Name,
+                Responsible_Id,
+                Responsible_Name,
                 Customer_District_Address,
                 Building_City,
                 FollowUp,
@@ -432,6 +441,7 @@ BEGIN
                 OR Fabricate_Name LIKE ''%''+@search+''%''
                 OR Category_Name LIKE ''%''+@search+''%''
                 OR Status_Name LIKE ''%''+@search+''%''
+                OR Responsible_Name LIKE ''%''+@search+''%''
                 OR Model_Name LIKE ''%''+@search+''%''
                 OR Comment LIKE ''%''+@search+''%''
                 OR Machine LIKE ''%''+@search+''%''
@@ -480,11 +490,11 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @responsibleIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @responsibleIds;
 
 EXEC sp_recompile P_PaginateEquipments
 

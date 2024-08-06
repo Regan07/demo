@@ -24,6 +24,7 @@ BEGIN
 		OR TableName = 'SmsSentTrack' 
 		OR TableName = 'MailSentHistory' 
 		OR TableName = 'EquipmentCategory' 
+		OR TableName = 'User' 
 		OR TableName = 'Building' 
 		OR TableName = 'Equipment' 
 		OR TableName = 'EquipmentType' 
@@ -115,6 +116,9 @@ BEGIN
 			Equipment.CalculatedLastVisitDate,
 			Equipment.CalculatedNextVisitDate,
 
+			Equipment.Responsible_Id,
+			Responsible.Name As Responsible_Name,
+
             Refrigerant.Name as Refrigerant_Name,
 
 		    -- IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
@@ -172,6 +176,7 @@ BEGIN
 		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
 		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
+		LEFT JOIN [User] as Responsible ON Responsible.Id = Equipment.Responsible_Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
 		LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
 		LEFT JOIN Refrigerant ON Refrigerant.Id = (
@@ -296,6 +301,9 @@ BEGIN
 			Target.CalculatedLastVisitDate = Source.CalculatedLastVisitDate,
 			Target.CalculatedNextVisitDate = Source.CalculatedNextVisitDate,
 
+			Target.Responsible_Id = Source.Responsible_Id,
+			Target.Responsible_Name = Source.Responsible_Name,
+
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
 			-- Target.RentedOut = Source.RentedOut,
 			-- Target.RentedOrderId = Source.RentedOrderId,
@@ -355,6 +363,8 @@ BEGIN
 			Model_Id, Fabricate_Id, Status_Id, 
 
 			CalculatedLastVisitDate, CalculatedNextVisitDate,
+
+			Responsible_Id, Responsible_Name,
 			
 			Refrigerant_Name,
 			-- RentedOut, RentedOrderId, 
@@ -390,7 +400,8 @@ BEGIN
 			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
 
 			Source.CalculatedLastVisitDate, Source.CalculatedNextVisitDate,
-			
+			Source.Responsible_Id, Source.Responsible_Name,
+
 			Source.Refrigerant_Name, 
 			-- Source.RentedOut, Source.RentedOrderId, 
 			-- Source.RentedOrderNumber, Source.RentedOrderName, Source.RentedOrderYourReference, 
@@ -511,6 +522,25 @@ BEGIN
                                    ELSE source.Type_Name
                                END;
 
+	MERGE EquipmentPaginationView AS target
+    USING (
+        SELECT res.Id as Responsible_Id,
+           res.Name As Responsible_Name,
+		   cl.OperationType
+        FROM [User] res
+        JOIN @Changes cl ON res.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'User'
+    ) AS source
+    ON target.Responsible_Id = source.Responsible_Id 
+    WHEN MATCHED THEN UPDATE SET 
+			target.Responsible_Name = CASE
+                                   WHEN source.OperationType = 'D' THEN ''
+                                   ELSE source.Responsible_Name
+                               END,
+			target.Responsible_Id = CASE 
+                                        WHEN source.OperationType = 'D' THEN null
+                                        ELSE source.Responsible_Id
+                                    END;
 
 	-- Update the materialized view based on the changes in 'Customer'
     MERGE EquipmentPaginationView AS target
