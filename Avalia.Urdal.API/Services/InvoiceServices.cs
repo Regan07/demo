@@ -2822,8 +2822,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"I{row}"].Value = "DG%";
                         worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"J{row}"].Value = "Status";
+                        worksheet.Cells[$"J{row}"].Value = "DB";
                         worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"K{row}"].Value = "Status";
+                        worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -2841,8 +2843,10 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
-                            worksheet.Cells[$"I{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Total_Sum;
+                            worksheet.Cells[$"I{row}"].Value = invoice.DG_Percentage == null ? string.Empty : invoice.DG_Percentage;
+                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Sum == null ? string.Empty : invoice.DG_Sum;
+
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -2860,10 +2864,10 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"J{row}"].Value = completionType;
+                            worksheet.Cells[$"K{row}"].Value = completionType;
                         }
 
-                        for (int i = 1; i <= 9; i++)
+                        for (int i = 1; i <= 10; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }
