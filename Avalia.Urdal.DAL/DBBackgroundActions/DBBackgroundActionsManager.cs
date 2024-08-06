@@ -189,6 +189,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(EquipmentCategory):
                 case nameof(Building):
                 case nameof(OfferEquipment):
+                case nameof(User):
                 case nameof(SmsSentTrack):
                 case nameof(MailSentHistory):
                 case nameof(EquipmentRefrigerantDetail):

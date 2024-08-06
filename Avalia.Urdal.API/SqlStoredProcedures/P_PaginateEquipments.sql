@@ -132,6 +132,9 @@ BEGIN
 		EquipmentPaginationView.Category_Name, -- EquipmentCategory.Name AS Category_Name,
 		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
 		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
+
+		EquipmentPaginationView.Responsible_Id,
+		EquipmentPaginationView.Responsible_Name,
 		
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		EquipmentPaginationView.Customer_District_Address,
@@ -285,6 +288,8 @@ BEGIN
         Type_Id,
         Type_Name,
 		Status_Name,
+        Responsible_Id,
+        Responsible_Name,
         FollowUp,
 		LastNoteAddedAt,
         Customer_District_Address,
@@ -390,6 +395,8 @@ BEGIN
                 Year,
                 Type_Name,
 				Status_Name,
+                Responsible_Id,
+                Responsible_Name,
                 Customer_District_Address,
                 Building_City,
                 FollowUp,
@@ -432,6 +439,7 @@ BEGIN
                 OR Fabricate_Name LIKE ''%''+@search+''%''
                 OR Category_Name LIKE ''%''+@search+''%''
                 OR Status_Name LIKE ''%''+@search+''%''
+                OR Responsible_Name LIKE ''%''+@search+''%''
                 OR Model_Name LIKE ''%''+@search+''%''
                 OR Comment LIKE ''%''+@search+''%''
                 OR Machine LIKE ''%''+@search+''%''

@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentDetail { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public string Responsible_Name { get; set; }
         //
         // public int Total { get; set; }
     }
