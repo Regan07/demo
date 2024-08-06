@@ -26,11 +26,11 @@ BEGIN
         [SmsSentTrack].[Status],
         [SmsSentTrack].[DateSent],
         [SmsSentTrack].[MessageId],
-        [SmsSentTrack].[ScheduledAt],
-		count([SmsSentTrack].Id) over() as Total
+        [SmsSentTrack].[ScheduledAt]
         FROM [SmsSentTrack])
 	
-	SELECT  *  
+	SELECT  * ,
+		count(Id) over() as Total
 		From 
 		Records
 	WHERE
@@ -40,8 +40,8 @@ BEGIN
 		ORDER BY  
 		CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN DateSent END ASC,  
 		CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN DateSent END DESC,  
-		CASE WHEN @sortcolumn = 'senton' AND @order = 0 THEN DateSent END ASC,  
-		CASE WHEN @sortcolumn = 'senton' AND @order = 1 THEN DateSent END DESC
+		CASE WHEN @sortcolumn = 'datesent' AND @order = 0 THEN DateSent END ASC,  
+		CASE WHEN @sortcolumn = 'datesent' AND @order = 1 THEN DateSent END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 END
