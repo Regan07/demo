@@ -2683,7 +2683,7 @@ namespace Avalia.Urdal.API.Services
                                 decimal costPrice = orderOverview.Net_Price ?? 0;
                                 decimal salePrice = orderOverview.Base_Price ?? 0;
 
-                                if (exchangeRate != 1)
+                                if (exchangeRate != 1 && exchangeRate != 0)
                                 {
                                     costPrice /= exchangeRate;
                                     salePrice /= exchangeRate;
