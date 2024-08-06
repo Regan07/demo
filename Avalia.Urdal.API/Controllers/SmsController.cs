@@ -11,6 +11,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO.Projections;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Dapper;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -265,6 +269,47 @@ namespace Avalia.Urdal.API.Controllers
             await _smsServices.SendMessage(new List<SmsSendModel>() { model });
             
             return Ok(true);
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<PaginationResponse<SmsSentTrackPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            SmsSentTrackPaginationRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            parameters.Add("@senton_from", paginationRequest.SentOnFrom);
+            parameters.Add("@senton_to", paginationRequest.SentOnTo);
+
+            string moduleIds = string.Empty;
+            if (paginationRequest.ModuleIds != null && paginationRequest.ModuleIds.Any())
+            {
+                moduleIds = JsonConvert.SerializeObject(paginationRequest.ModuleIds);
+            }
+            parameters.Add("@moduleIds", moduleIds);
+
+            PaginationResponse<SmsSentTrackPaginationModel> paginationResult = new PaginationResponse<SmsSentTrackPaginationModel>();
+            paginationResult.items = await dBProcedureRepository.PaginateSmsSentTrack(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Count() > 0 ? (int)paginationResult.items.FirstOrDefault().Total : 0;
+            return paginationResult;
         }
     }
 }

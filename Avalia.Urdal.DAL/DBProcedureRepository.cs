@@ -375,6 +375,24 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<MailSentHistoryPaginationModel>> PaginateMailSentHistory(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<MailSentHistoryPaginationModel>("P_PaginateMailSentHistory", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<SmsSentTrackPaginationModel>("P_PaginateSmsSentTrack", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
