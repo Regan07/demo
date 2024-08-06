@@ -2847,8 +2847,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"J{row}"].Value = "DG%";
                         worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"K{row}"].Value = "Status";
+                        worksheet.Cells[$"K{row}"].Value = "DB";
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"L{row}"].Value = "Status";
+                        worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -2866,11 +2868,14 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
+                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Total_Sum;
                             worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
+                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Grand_Total;
                             worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : invoice.DG_Percentage;
+                            worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : invoice.DG_Sum;
+                            worksheet.Cells[$"K{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -2888,7 +2893,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"K{row}"].Value = completionType;
+                            worksheet.Cells[$"L{row}"].Value = completionType;
                         }
                         row++;
 
@@ -2901,7 +2906,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 10; i++)
+                        for (int i = 1; i <= 12; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }
