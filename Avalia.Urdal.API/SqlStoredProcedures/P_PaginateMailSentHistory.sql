@@ -32,11 +32,11 @@ BEGIN
         [MailSentHistory].[ScheduledAt],
         [MailSentHistory].[MailSent],
         [MailSentHistory].[Smtp2GoMessage],
-        [MailSentHistory].[MailStatusUpdatedAt],
-		count([MailSentHistory].Id) over() as Total
+        [MailSentHistory].[MailStatusUpdatedAt]
         FROM [MailSentHistory])
 	
-	SELECT  *  
+	SELECT  *,
+		count(Id) over() as Total
 		From 
 		Records
 	WHERE
