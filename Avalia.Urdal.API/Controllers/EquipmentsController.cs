@@ -1861,6 +1861,14 @@ namespace Avalia.Urdal.API.Controllers
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
             parameters.Add("@modelIds", modelIds);
+            
+            // 
+            string responsibleIds = string.Empty;
+            if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.Responsible_Ids);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
 
             if (paginationRequest.Ids == null)
             {
@@ -1916,7 +1924,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
-            
+
             parameters.Add("@ids", ids);
 
             return parameters;
