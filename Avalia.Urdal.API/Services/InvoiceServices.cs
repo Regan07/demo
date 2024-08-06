@@ -2901,9 +2901,9 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                         var sumUVat = invoices.Sum(x => x.Total_Sum);
                         var sumWVat = invoices.Sum(x => x.Grand_Total);
-                        worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumUVat);
+                        worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : sumUVat;
                         worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                        worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
+                        worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : sumWVat;
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
                         for (int i = 1; i <= 12; i++)
