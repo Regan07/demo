@@ -1,0 +1,11 @@
+﻿CREATE TABLE [dbo].[RelatedEquipmentParts](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[EquipmentId] int NOT NULL,
+	[RelatedEquipmentTypeId] int NOT NULL,
+	[ColumnValues] [varchar](MAX) NULL,
+ CONSTRAINT [PK_RelatedEquipmentParts] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
