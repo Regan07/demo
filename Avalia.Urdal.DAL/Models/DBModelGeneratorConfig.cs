@@ -1120,6 +1120,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetSalePriceFromCostPrice { get; set; }
         public virtual int? VatCode { get; set; }
         public virtual int? SalesAccountId { get; set; }
+        public virtual int? SaleAccountIdForHours { get; set; }
     }
 
     /// <summary>
