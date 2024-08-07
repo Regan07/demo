@@ -396,6 +396,7 @@ namespace Avalia.Urdal.API.Services
                     //add overview
                     var orderOverview = _mapper.Map<OrderOverview>(offerOverviewObj);
                     orderOverview.Id = 0;
+                    orderOverview.CreatedFromOfferOverviewId = offerOverviewObj.Id;//set the reference of respective offeroverview record's id for tracking
 
                     if (offerOverviewObj.Entry_Id != 0)
                     {
@@ -558,6 +559,7 @@ namespace Avalia.Urdal.API.Services
         {
             var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
             newOrderlineObj.Id = 0;
+            newOrderlineObj.CreatedFromOfferOverviewId = ownOrderOverview.Id;
             newOrderlineObj = clearOrderRowData(newOrderlineObj, targetOrderId);
             newOrderlineObj = setWarehouseIdAndLocationId(newOrderlineObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
             if (defaultSaleAccount != null)
@@ -590,6 +592,8 @@ namespace Avalia.Urdal.API.Services
                 {   
                     var childItemObj = _mapper.Map<OrderOverview>(childItem);
                     childItemObj.Id = 0;
+                    childItemObj.CreatedFromOfferOverviewId = childItem.Id;
+
                     childItemObj = clearOrderRowData(childItemObj, targetOrderId);
                     childItemObj.PackageId = addedRow.Id;
                     childItemObj = setWarehouseIdAndLocationId(childItemObj, allProductWarehouseLocations, allWarehouses, allWarehouseLocations);
@@ -797,8 +801,9 @@ namespace Avalia.Urdal.API.Services
                 foreach (var orderOverviewObj in orderOverviews)
                 {
                     //add overview
-                    var orderOverview = _mapper.Map<OfferOrderOverview>(orderOverviewObj);
-                    orderOverview.Id = 0;
+                    var offerOverview = _mapper.Map<OfferOrderOverview>(orderOverviewObj);
+                    offerOverview.Id = 0;
+                    offerOverview.CreatedFromOrderOverviewId = orderOverviewObj.Id;//set the reference of respective orderoverview record's id
 
                     if (orderOverviewObj.Entry_Id != 0)
                     {
@@ -810,29 +815,29 @@ namespace Avalia.Urdal.API.Services
                             offerProduct.OrderId = offer.Id;
 
                             offerProduct = await _offerProductsRepository.Add(offerProduct);
-                            orderOverview.Entry_Id = offerProduct.Id;
+                            offerOverview.Entry_Id = offerProduct.Id;
                         }
                     }
 
-                    orderOverview.Offer_Id = offer.Id;
-                    orderOverview.Tripletex_Id = null;
-                    orderOverview.Tripletex_Url = null;
-                    orderOverview.Created_On = DateTime.Now;
-                    orderOverview.Created_By = userId;
-                    orderOverview.Modified_By = userId;
-                    orderOverview.Modified_On = DateTime.Now;
-                    orderOverview.Invoice_Id = null;
-                    orderOverview.Invoice_Item_Id = null;
-                    orderOverview.Is_Excluded = null;
+                    offerOverview.Offer_Id = offer.Id;
+                    offerOverview.Tripletex_Id = null;
+                    offerOverview.Tripletex_Url = null;
+                    offerOverview.Created_On = DateTime.Now;
+                    offerOverview.Created_By = userId;
+                    offerOverview.Modified_By = userId;
+                    offerOverview.Modified_On = DateTime.Now;
+                    offerOverview.Invoice_Id = null;
+                    offerOverview.Invoice_Item_Id = null;
+                    offerOverview.Is_Excluded = null;
                     
-                    if (orderOverview.IsPackage == true)
+                    if (offerOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
                         await copyNestedItemFromOrder(overviewPackageContents, orderOverviewObj, 0, offer.Id, userId);
                     }
                     else
                     {
-                        orderOverview = await _offerOverviewRepository.Add(orderOverview);
+                        offerOverview = await _offerOverviewRepository.Add(offerOverview);
                     }
                 }
 
@@ -928,6 +933,8 @@ namespace Avalia.Urdal.API.Services
         {
             var newOrderlineObj = _mapper.Map<OfferOrderOverview>(ownOrderOverview);
             newOrderlineObj.Id = 0;
+            newOrderlineObj.CreatedFromOrderOverviewId = ownOrderOverview.Id;
+
             newOrderlineObj = clearOrderRowDataForOffer(newOrderlineObj, targetOrderId);
 
             var addedRow = await _offerOverviewRepository.Add(newOrderlineObj);
@@ -950,6 +957,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var childItemObj = _mapper.Map<OfferOrderOverview>(childItem);
                     childItemObj.Id = 0;
+                    childItemObj.CreatedFromOrderOverviewId = childItem.Id;
                     childItemObj = clearOrderRowDataForOffer(childItemObj, targetOrderId);
                     childItemObj.PackageId = addedRow.Id;
                     await _offerOverviewRepository.Add(childItemObj);
