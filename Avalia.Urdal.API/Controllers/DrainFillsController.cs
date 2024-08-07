@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
 
             List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
             var expertiseTypesForProtocol = await expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
-            if(expertiseTypesForProtocol != null)
+            if (expertiseTypesForProtocol != null)
             {
                 var expertisesEnum = await expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
                 expertises = expertisesEnum.ToList();
@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.UserInitial = userObj.Initial;
 
                             var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
-                            if(expertiseObj != null)
+                            if (expertiseObj != null)
                             {
                                 viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
                             }
@@ -250,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-           
+
             return listOfDrainFills;
         }
 
@@ -330,6 +330,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_f_gas_report")]
+        public async Task<List<FGasReportResultModel>> GetFGasReports(FGasReportsRequest request)
+        {
+            return await GetFGasReportView(request);
+        }
+
+        [HttpPost]
         [Route("generate_excel_report")]
         public async Task<ActionResult<string>> GenerateXlsxReport(DrainFillReportsRequest filter)
         {
@@ -366,7 +373,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
@@ -410,6 +417,39 @@ namespace Avalia.Urdal.API.Controllers
             var results = await _dBProcedureRepository.GetDrainFillReport(parameters);
 
             return results;
+        }
+        private async Task<List<FGasReportResultModel>> GetFGasReportView(FGasReportsRequest request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            var productIds = string.Empty;
+            if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+            {
+                productIds = JsonConvert.SerializeObject(request.CustomerIds);
+            }
+            parameters.Add("@customerIds", productIds);
+
+            var results = await _dBProcedureRepository.GetFGasReportModel(parameters);
+
+            var groupedResults = results.GroupBy(x => new { x.Customer_Id, x.CustomerName});
+
+            List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
+            foreach (var grouping in groupedResults)
+            {
+                FGasReportResultModel fGasReport = new FGasReportResultModel();
+
+                fGasReport.Customer_Id = grouping.Key.Customer_Id;
+                fGasReport.Customer_Name = grouping.Key.CustomerName;
+                fGasReport.Results = new List<FGasReportModel>();
+                foreach (var item in grouping)
+                {
+                    fGasReport.Results.Add(item);
+                }
+
+                fGasReportResults.Add(fGasReport);  
+            }
+
+            return fGasReportResults;
         }
 
         private async Task<string> GenerateReportExcel(IEnumerable<DrainFillReportsResult> records)
