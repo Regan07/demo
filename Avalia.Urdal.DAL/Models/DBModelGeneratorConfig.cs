@@ -1607,6 +1607,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowEquipmentForNewCustomer { get; set; }
         public virtual int? EquipmentSectionForCustomerType { get; set; }
         public virtual bool? SetOrderEndDate_Next30thDay { get; set; }
+        public virtual bool? ShowEmployeeKickback { get; set; }
     }
 
     /// <summary>
@@ -2273,6 +2274,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? AkontoExclVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EmployeeKickback { get; set; }
 
     }
 
@@ -6699,6 +6703,14 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? CostAccountId { get; set; }
         public virtual int? CostAccount2Id { get; set; }
+
+        public virtual string ProvisionRateBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProvisionValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProvisionRate { get; set; }
     }
 
     /// <summary>
