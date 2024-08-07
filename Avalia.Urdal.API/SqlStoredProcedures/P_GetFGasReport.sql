@@ -38,5 +38,3 @@ BEGIN
 EXEC sp_recompile P_GetFGasReport
 
 END
-
-GO
