@@ -170,8 +170,8 @@ namespace Avalia.Urdal.API.Services
 
         public OrderOverviewServices(IConfiguration configuration,
                                     IConnectionStringProvider connectionStringProvider,
-                                    IDBBackgroundActionsManager backgroundActionsManager, 
-                                    ILoggerManager logger, 
+                                    IDBBackgroundActionsManager backgroundActionsManager,
+                                    ILoggerManager logger,
                                     Tenant tenant)
         {
             _configuration = configuration;
@@ -389,7 +389,7 @@ namespace Avalia.Urdal.API.Services
                 if (allOrderOverviews.Any())
                 {
                     allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
-                    OrderIndexReference count = new OrderIndexReference() { order_index = 1};
+                    OrderIndexReference count = new OrderIndexReference() { order_index = 1 };
                     List<int> alreadySetIds = new List<int>();
                     foreach (var item in allOrderOverviews)
                     {
@@ -404,7 +404,8 @@ namespace Avalia.Urdal.API.Services
                                 if (item.IsPackage == true)
                                 {
                                     item.MainPackageId = fixedPriceRow.Id;
-                                } else
+                                }
+                                else
                                 {
                                     item.PackageId = fixedPriceRow.Id;
                                 }
@@ -427,7 +428,8 @@ namespace Avalia.Urdal.API.Services
                                     if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
                                     {
                                         item.Order_Index = count.order_index;
-                                    } else
+                                    }
+                                    else
                                     {
                                         var getParentPackage = allOrderOverviews.Find(x => x.Id == item.PackageId && x.AddToFixedPriceRow == true);
                                         if (getParentPackage != null)
@@ -793,7 +795,7 @@ namespace Avalia.Urdal.API.Services
         {
             OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
-            
+
             if (skipOrderProduct || orderOverview == null)
             {
                 orderOverview = new OrderOverview();
@@ -898,7 +900,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.SaleAccountId = defaultSaleAccount.Id;
                 }
-                if(defaultCostAccount != null)
+                if (defaultCostAccount != null)
                 {
                     orderOverview.CostAccountId = defaultCostAccount.Id;
                 }
@@ -912,6 +914,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Vat = orderProduct.Vat ?? 25;
                 }
+            }
+
+            //#22825 set sale account from customer sale type if set
+            if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+            {
+                orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
             }
 
             if (fromVismaLakksSync == true)
@@ -942,7 +950,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Discount = 0;
                     orderOverview.CostEarning_Percentage = 0;
 
-                    orderProduct.Discount =  0;
+                    orderProduct.Discount = 0;
                     orderProduct.CostEarning_Percentage = 0;
                     await _orderProductsRepository.Update(orderProduct);
                 }
@@ -1015,7 +1023,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.BatchNumber = orderProduct.BatchNumber;
             orderOverview.WarehouseId = orderProduct.WarehouseId;
             orderOverview.LocationId = orderProduct.LocationId;
-            
+
             // set the default warehouse and location, if not set from web
             if ((orderOverview.WarehouseId == null || orderOverview.WarehouseId == 0)
                     && (orderOverview.LocationId == null || orderOverview.LocationId == 0))
@@ -1029,7 +1037,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             // #21078 preventing invalid warehouse & location combination saved on order overview
-            if ((orderOverview.LocationId != null && orderOverview.LocationId > 0) 
+            if ((orderOverview.LocationId != null && orderOverview.LocationId > 0)
                     && (orderOverview.WarehouseId != null && orderOverview.WarehouseId > 0))
             {
                 var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == orderOverview.LocationId);
@@ -1330,6 +1338,13 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.ProductGroupId = taxProductObj.Group_Id;
                 orderOverview.Product_Id = taxProductObj.Id;
                 orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+
+                //#22825 set sale account from customer sale type if set
+                if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+                {
+                    orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
+                }
+
                 orderOverview.CostAccountId = taxProductObj.CostAccountId;
                 orderOverview.Is_Rate = taxProductObj.Is_Rate;
                 orderOverview.Number = taxProductObj.Number;
@@ -1558,7 +1573,7 @@ namespace Avalia.Urdal.API.Services
                     userDepartments.Add(userObj.Employee_DepartmentId ?? 0);
 
                     var mainDepartmentWarehouse = allWarehouses.FirstOrDefault(x => x.DepartmentId != null && x.DepartmentId == userObj.Employee_DepartmentId);
-                    if(mainDepartmentWarehouse != null)
+                    if (mainDepartmentWarehouse != null)
                     {
                         userMainWarehouseId = mainDepartmentWarehouse.Id;
                     }
@@ -1574,10 +1589,10 @@ namespace Avalia.Urdal.API.Services
             if (productId > 0)
             {
                 //if the user's main department's warehouse is available among product's warehouses, then consider it first
-                if(userMainWarehouseId != 0 && allProductWarehouseLocations.Any(x => x.WarehouseId == userMainWarehouseId))
+                if (userMainWarehouseId != 0 && allProductWarehouseLocations.Any(x => x.WarehouseId == userMainWarehouseId))
                 {
                     var productWarehouseLocationByDefaultUserWarehouse = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == userMainWarehouseId);
-                    if(productWarehouseLocationByDefaultUserWarehouse != null)
+                    if (productWarehouseLocationByDefaultUserWarehouse != null)
                     {
                         result = new ProductWarehouseLocation
                         {
@@ -2211,8 +2226,8 @@ namespace Avalia.Urdal.API.Services
             var allStocks = allStocksEnum.ToList();
             foreach (var orderOverview in orderOverviews)
             {
-                if ((orderOverview.Product_Id != null && orderOverview.Product_Id != 0) 
-                        && (orderOverview.WarehouseId != null && orderOverview.WarehouseId != 0) 
+                if ((orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
+                        && (orderOverview.WarehouseId != null && orderOverview.WarehouseId != 0)
                         && (orderOverview.LocationId != null && orderOverview.LocationId != 0))
                 {
                     var stockObj = allStocks.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id && x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
@@ -2608,31 +2623,37 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Is_Hour_Or_UsedProduct = true;
 
                                 decimal vat = 25;
+                                SalesAccount saleAccountObj = null;
                                 if (!string.IsNullOrEmpty(workTypeObj.Ext_Account_No))
                                 {
                                     int ext_account_no = CommonHelper.ParseStringToInt(workTypeObj.Ext_Account_No);
-                                    var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
-                                    if (saleAccountObj != null)
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
+                                }
+
+                                //#22825 set sale account from customer sale type if set
+                                if (customerSaleTypeObj != null && customerSaleTypeObj.SaleAccountIdForHours != null && customerSaleTypeObj.SaleAccountIdForHours != 0)
+                                {
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == customerSaleTypeObj.SaleAccountIdForHours);
+                                }
+                                if (saleAccountObj != null)
+                                {
+                                    orderOverview.SaleAccountId = saleAccountObj.Id;
+
+                                    ProductTax defaultVat = null;
+                                    if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
                                     {
-                                        orderOverview.SaleAccountId = saleAccountObj.Id;
-
-
-                                        ProductTax defaultVat = null;
-                                        if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
+                                        defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
+                                        if (defaultVat != null)
                                         {
-                                            defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
-                                            if (defaultVat != null)
-                                            {
-                                                vat = (decimal)defaultVat.Percentage;
-                                            }
+                                            vat = (decimal)defaultVat.Percentage;
                                         }
                                     }
                                 }
-                                if(!string.IsNullOrEmpty(workTypeObj.CostAccountNumber))
+                                if (!string.IsNullOrEmpty(workTypeObj.CostAccountNumber))
                                 {
                                     int costAccountNo = CommonHelper.ParseStringToInt(workTypeObj.CostAccountNumber);
                                     var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == costAccountNo);
-                                    if(costAccountObj != null)
+                                    if (costAccountObj != null)
                                     {
                                         orderOverview.CostAccountId = costAccountObj.Id;
                                     }
@@ -2649,7 +2670,7 @@ namespace Avalia.Urdal.API.Services
                                 //}
 
                                 var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
-                                if(hourCostMartix != null)
+                                if (hourCostMartix != null)
                                 {
                                     orderOverview.Net_Price = hourCostMartix.CostPrice;
                                 }
@@ -3439,7 +3460,7 @@ namespace Avalia.Urdal.API.Services
                 if (fixedPriceRow != null)
                 {
                     orderOverview.PackageId = fixedPriceRow.Id;
-                    if(fixedPriceRow.Invoice_Id != null && fixedPriceRow.Invoice_Id > 0)//as per #22935 if the fixed price row is already invoiced, the set all its children as well as invoiced.
+                    if (fixedPriceRow.Invoice_Id != null && fixedPriceRow.Invoice_Id > 0)//as per #22935 if the fixed price row is already invoiced, the set all its children as well as invoiced.
                     {
                         orderOverview.Invoice_Id = fixedPriceRow.Invoice_Id;
                     }
@@ -3535,7 +3556,7 @@ namespace Avalia.Urdal.API.Services
 
                                 var childrenIds = childRecords.Select(x => x.Id).Distinct().ToList();
                                 contentIds = childrenIds;
-                                
+
                                 // Setting it's children as well packed!
                                 if (childrenIds != null && childrenIds.Count() > 0)
                                 {
@@ -4961,7 +4982,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountName", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -4996,10 +5017,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     columnIndex = 0;
-                    
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountName;
                     columnIndex++;
-                    
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
                     columnIndex++;
 
