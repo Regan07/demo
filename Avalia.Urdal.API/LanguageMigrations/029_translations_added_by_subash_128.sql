@@ -1601,32 +1601,63 @@ BEGIN
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'selectDepartment')
-    BEGIN
-        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'selectDepartment', N'Select department', N'Select department', N'Select department', N'Select department')
-    END
-ELSE 
-    BEGIN
-        UPDATE [dbo].[Translation] Set [No_Value] = 'Velg avdeling' where [SectionKey] = 'report' AND [Key] = 'selectDepartment'
-    END;
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'selectDepartment', N'Select department', N'Select department', N'Select department', N'Select department')
+END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'fixedPriceOffer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'fixedPriceOffer', N'Fixed price offer', N'Fixed price offer', N'Fixed price offer', N'Fixed price offer')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'priceIncVat')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packProducts')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'priceIncVat', N'Price inc vat', N'Price inc vat', N'Price inc vat', N'Price inc vat')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packProducts', N'Pack products', N'Pack products', N'Pack products', N'Pack products')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'sumIncVat')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'reversePacking')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'sumIncVat', N'Sum inc vat', N'Sum inc vat', N'Sum inc vat', N'Sum inc vat')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'reversePacking', N'Reverse packing', N'Reverse packing', N'Reverse packing', N'Reverse packing')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'offerTemplateShowIncVat')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'sureToPutBackStock')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'offerTemplateShowIncVat', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'sureToPutBackStock', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packingReversed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packingReversed', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'productsCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'productsCount', N'Products count', N'Products count', N'Products count', N'Products count')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stocks' AND [Key] = 'backOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stocks', N'backOrder', N'Backorder', N'Backorder', N'Backorder', N'Backorder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'saleOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'saleOrder', N'Sale Order', N'Sale Order', N'Sale Order', N'Sale Order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'soldQty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'soldQty', N'Sold qty', N'Sold qty', N'Sold qty', N'Sold qty')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'createBackOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'createBackOrder', N'Create back order', N'Create back order', N'Create back order', N'Create back order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'warehouseReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'warehouseReport', N'Warehouse report', N'Warehouse report', N'Warehouse report', N'Warehouse report')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistForm' AND [Key] = 'commentsOnYes')
@@ -1669,82 +1700,17 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'noLabel', N'No translation', N'No translation', N'No translation', N'No translation')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderInformation')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'priceIncVat')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderInformation', N'Order information', N'Order information', N'Order information', N'Order information')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'priceIncVat', N'Price inc vat', N'Price inc vat', N'Price inc vat', N'Price inc vat')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderName')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'sumIncVat')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderName', N'Order name', N'Order name', N'Order name', N'Order name')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'sumIncVat', N'Sum inc vat', N'Sum inc vat', N'Sum inc vat', N'Sum inc vat')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stocks' AND [Key] = 'backOrder')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'offerTemplateShowIncVat')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stocks', N'backOrder', N'Backorder', N'Backorder', N'Backorder', N'Backorder')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'saleOrder')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'saleOrder', N'Sale Order', N'Sale Order', N'Sale Order', N'Sale Order')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'soldQty')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'soldQty', N'Sold qty', N'Sold qty', N'Sold qty', N'Sold qty')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'createBackOrder')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'createBackOrder', N'Create back order', N'Create back order', N'Create back order', N'Create back order')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backOrder' AND [Key] = 'warehouseReport')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backOrder', N'warehouseReport', N'Warehouse report', N'Warehouse report', N'Warehouse report', N'Warehouse report')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packProducts')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packProducts', N'Pack products', N'Pack products', N'Pack products', N'Pack products')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'reversePacking')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'reversePacking', N'Reverse packing', N'Reverse packing', N'Reverse packing', N'Reverse packing')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'sureToPutBackStock')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'sureToPutBackStock', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?', N'Are you sure you want to put product back to stock?')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packingReversed')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packingReversed', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!', N'Packing reversed!')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'productsCount')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'productsCount', N'Products count', N'Products count', N'Products count', N'Products count')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'missingWarehouseLocAndBatchOnMaterials')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'missingWarehouseLocAndBatchOnMaterials', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderMaterials' AND [Key] = 'materialsWithoutBatchExists')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderMaterials', N'materialsWithoutBatchExists', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!', N'Orderline(s) found without warehouse/location/batch selected!')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'unlock')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'unlock', N'Unlock', N'Unlock', N'Unlock', N'Unlock')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unableToDeleteOrder')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unableToDeleteOrder', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Kan ikke slette ordre. Produkter/timer må fjernes fra ordre.', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Cannot delete the order. It contains products and/or hours, please remove them first')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'offerTemplateShowIncVat', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT')
 END;

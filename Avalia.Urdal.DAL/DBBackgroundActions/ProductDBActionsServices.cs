@@ -1,0 +1,59 @@
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Hangfire;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DAL.DBBackgroundActions
+{
+    public class ProductDBActionsServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public ProductDBActionsServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            ChangeLog changeLog = new ChangeLog();
+            changeLog.PrimaryKeyValue = recordId;
+            changeLog.TableName = tableName;
+            changeLog.OperationType = dbOperationType;
+            changeLog.ChangeTimestamp = DateTime.Now;
+            changeLog.Processed = false;
+            changeLog.Purpose = DBChangeLogPurpose.PRODUCT_PAGINATION;
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                //insert the ChangeLog
+                string insertQuery = @"
+                INSERT INTO ChangeLog(TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                VALUES(@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose); ";
+
+                await _con.ExecuteAsync(insertQuery, changeLog);
+
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateProductPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
+    }
+}

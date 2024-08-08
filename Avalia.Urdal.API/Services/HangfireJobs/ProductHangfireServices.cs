@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null, "Generert vareliste", body, null);
 
                 //add notification
-                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, downloadUrl);
+                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
             }
             catch (Exception ex)
             {
@@ -2204,5 +2204,139 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return suppliers;
         }
 
+        [AutomaticRetry(Attempts = 0)]
+        public async Task UpdateAllProductsOnCurrencyUpdate(int currencyId, int userId, string dbName)
+        {
+            var tenant = await getTenantByDbName(dbName);
+
+            DBRepository<Currency> _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+            try
+            {
+                var currency = await _currencyRepository.GetById(currencyId);
+                if (currency != null && currency.ExchangeRate != 0)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Currency update on products initiated", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+
+                    DBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    DBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    DBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    ProductPriceHistoryServices _productPriceServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                    var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
+
+                    var productIds = allProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+                    if (productIds == null) productIds = new List<int>();
+
+                    var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                    var todaysDate = DateTime.Now.Date;
+                    var allProductHistories = await _productPriceHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId)
+                                                                                                    && x.PriceValidFrom <= todaysDate); // can add isUpdated check to improve performance
+
+                    foreach (var item in allProductSuppliers)
+                    {
+                        if (item.RealCost != null)
+                        {
+                            bool canDoThePricesUpdateNow = currency.ValidFrom.Date <= todaysDate;
+
+                            bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
+
+                            //if (canDoThePricesUpdateNow)
+                            //{
+                            //    // have to make sure this was the recent date
+                            //    var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
+                            //    if (productHistories.Any())
+                            //    {
+                            //        var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
+                            //        if (currency.ValidFrom.Date < recentPriceValidFromDate)
+                            //        {
+                            //            canDoThePricesUpdateNow = false;
+                            //        }
+                            //    }
+                            //}
+
+                            if (canDoThePricesUpdateNow)
+                            {
+                                // update supplier cost
+                                item.RealCostNOK = item.RealCost * currency.ExchangeRate;
+                                await _productSupplierRepository.Update(item);
+                            }
+
+                            if (item.IsMain)
+                            {
+                                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                                if (product != null)
+                                {
+                                    if (canDoThePricesUpdateNow)
+                                    {
+                                        product.CostPrice = item.RealCostNOK;
+                                        decimal salesPrice = product.CostPrice ?? 0;
+
+                                        // these logic copied from productsupplier controller
+                                        //if (product.Group_Id != null && product.Group_Id > 0)
+                                        //{
+                                        //    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == product.Group_Id && x.Supplier_Id == item.SupplierId);
+                                        //    if (grossMarginObj != null)
+                                        //    {
+                                        //        product.GrosMargin = grossMarginObj.Gross_Margin;
+                                        //    }
+                                        //}
+
+                                        if (product.GrosMargin != null && product.GrosMargin > 0)
+                                        {
+                                            salesPrice = ((product.CostPrice ?? 0) * ((product.GrosMargin ?? 0) / 100)) + (product.CostPrice ?? 0);
+                                            // salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                        }
+
+                                        var vatValue = product.VATId;
+                                        product.SalesPrice = salesPrice;
+                                        product.SalesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                        var newObj = await _productRepository.Update(product);
+
+                                        // add the logics to update package as well
+                                        await _productPriceServices.UpdatePackagePrices(newObj);
+                                    }
+
+                                    //add the price history
+                                    ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                                    productPriceHistory.ProductId = product.Id;
+                                    productPriceHistory.PriceValidFrom = currency.ValidFrom;
+                                    productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                                    productPriceHistory.CostPrice = product.CostPrice;
+                                    productPriceHistory.GrosMargin = product.GrosMargin;
+                                    productPriceHistory.SalePrice = product.SalesPrice;
+                                    productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+
+                                    productPriceHistory.SupplierId = item.SupplierId;
+                                    productPriceHistory.SupplierPrice = item.SupplierPrice;
+                                    productPriceHistory.Discounted = item.Discounted;
+                                    productPriceHistory.RealCost = item.RealCost;
+                                    productPriceHistory.RealCostNOK = item.RealCostNOK;
+
+                                    //add product price history
+                                    productPriceHistory.IsUpdated = currencyDateInPastOrTodaysDate;
+                                    productPriceHistory.UpdatedBy = userId;
+                                    productPriceHistory.CreatedAt = DateTime.Now;
+                                    await _productPriceHistoryRepository.Add(productPriceHistory);
+                                }
+                            }
+                        }
+                    }
+
+                    //add notification
+                    await notificationSaverServices.AddNotification("Currency update on products completed", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+                }
+            }
+            catch(Exception ex)
+            {
+                //add notification
+                await notificationSaverServices.AddNotification("Currency update on products failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
+            }
+            
+        }
     }
 }

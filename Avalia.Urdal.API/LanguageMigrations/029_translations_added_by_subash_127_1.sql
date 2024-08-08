@@ -1625,7 +1625,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'offerTemplateShowIncVat', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT', N'Offer template showing inc VAT')
 END;
 
-<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_127_1.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistForm' AND [Key] = 'commentsOnYes')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'commentsOnYes', N'Comments on yes', N'Comments on yes', N'Comments on yes', N'Comments on yes')
@@ -1689,9 +1688,14 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'productsCount')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'productsCount', N'Products count', N'Products count', N'Products count', N'Products count')
-========
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'supplierInvoices')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'supplierInvoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices')
->>>>>>>> 22026_supplier_invoice_more_price_info:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_124_2.sql
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'supplierInvoices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'supplierInvoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices')
 END;

@@ -1,0 +1,81 @@
+﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Charts;
+using Dapper;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using NLog.Filters;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+
+namespace Avalia.Urdal.DAL.DBBackgroundActions
+{
+    public class OrderDBActionsServices : IOrderDBActionsServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public OrderDBActionsServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task UpdateProjectStatusWhenOrderStatusIsUpdated(string dbName, string connectionStringId, int orderId)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                string queryToSelectOrderMeta = @"SELECT 
+                                                    [Order].Project_Id, 
+                                                    [Order].Status, 
+                                                    OSL.SetProjectStatus, 
+                                                    OSL.ProjectStatusId 
+                                                FROM 
+                                                    [Order] 
+                                                LEFT JOIN 
+                                                    [OrderStatusList] OSL 
+                                                ON 
+                                                    OSL.Id = [Order].Status 
+                                                WHERE 
+                                                    [Order].Id = @orderId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+
+                var orderInfo = await _con.QueryAsync<OrderMetaModel>(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
+
+                var orderMeta = orderInfo.FirstOrDefault();
+
+                // Perform update to this Project status!
+                if (orderMeta != null && orderMeta.Project_Id != 0 && orderMeta.SetProjectStatus == true)
+                {
+                    DynamicParameters parameters1 = new DynamicParameters();
+                    parameters1.Add("@projectId", orderMeta.Project_Id);
+                    parameters1.Add("@statusId", orderMeta.ProjectStatusId);
+                    string queryToUpdate = @"UPDATE [Project] SET [Status] = @statusId WHERE Id = @projectId";
+                    await _con.ExecuteAsync(queryToUpdate, parameters1, commandType: CommandType.Text);
+                }
+            }
+        }
+
+        public class OrderMetaModel
+        {
+            public int Project_Id { get; set; }
+            public int? Status { get; set; }
+            public bool? SetProjectStatus { get; set; }
+            public int? ProjectStatusId { get; set; }
+        }
+    }
+}

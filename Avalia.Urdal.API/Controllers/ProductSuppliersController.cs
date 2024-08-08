@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         salesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
                     }
-                    
+
                     
                     var vatValue = getProduct.VATId;
                     getProduct.SalesPrice = salesPrice;

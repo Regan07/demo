@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DTO
         public int Id { get; set; }
         public string Number { get; set; }
         public string Name { get; set; }
+        public string Barcode { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string SupplierArticleName { get; set; }
         public string AlternativeProductNumber_1 { get; set; }

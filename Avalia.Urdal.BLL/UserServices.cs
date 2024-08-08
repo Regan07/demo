@@ -63,13 +63,11 @@ namespace Avalia.Urdal.BLL
                             Tenant tenant)
         {
             _mapper = mapper;
-            
-            _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
-            _tenantRepository = new AdminDBRepository<Tenant>(configuration);
-
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
+            _tenantRepository = new AdminDBRepository<Tenant>(configuration);
             _cacheServices = new CacheServices<User>(tenant.Domain, configuration, redisConnectionManager);
             _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(tenant.Domain, configuration, redisConnectionManager);
         }

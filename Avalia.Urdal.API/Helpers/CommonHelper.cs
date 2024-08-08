@@ -21,6 +21,30 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+        public static string RgbaToHex(string rgba)
+        {
+            // Remove "rgba(" and ")" from the input string
+            string trimmed = rgba.Replace("rgba(", "").Replace(")", "");
+
+            // Split the string by comma
+            string[] parts = trimmed.Split(',');
+
+            // Parse the RGBA values
+            int red = int.Parse(parts[0].Trim());
+            int green = int.Parse(parts[1].Trim());
+            int blue = int.Parse(parts[2].Trim());
+            double alpha = double.Parse(parts[3].Trim());
+
+            // Convert RGBA to Hex
+            // Convert RGBA to Hex
+            // Floor the alpha value after multiplication to ensure rounding down
+            int alphaHex = (int)Math.Floor(alpha * 255);
+
+            // Create hex string with proper formatting
+            string hex = $"#{red:X2}{green:X2}{blue:X2}";
+
+            return hex.ToLower(); // Convert to lowercase to match expected result
+        }
 
         public static string ToHashHmac(string key, string message)
         {
@@ -55,6 +79,10 @@ namespace Avalia.Urdal.API.Helpers
             return unixTime;
         }
 
+        public static DateTime TrimMilliseconds(DateTime dt)
+        {
+            return new DateTime(dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second, 0, dt.Kind);
+        }
 
         public static int GetIso8601WeekOfYear(DateTime time)
         {
@@ -578,7 +606,7 @@ namespace Avalia.Urdal.API.Helpers
             
         }
 
-        public static string GenerateCode()
+        public static string GenerateCode(int length = 7)
         {
             string alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             string small_alphabets = "abcdefghijklmnopqrstuvwxyz";
@@ -586,7 +614,6 @@ namespace Avalia.Urdal.API.Helpers
 
             string characters = numbers;
             characters += alphabets + small_alphabets + numbers;
-            int length = 7;
             string otp = string.Empty;
             for (int i = 0; i < length; i++)
             {

@@ -1783,6 +1783,7 @@ namespace Avalia.Urdal.API.Services
                                                         (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) && 
                                                         x.Product_Id.HasValue && x.Product_Id > 0 &&
                                                         x.SupplierId.HasValue && x.SupplierId > 0 &&
+                                                        x.WarehouseId != null && x.WarehouseId > 0 &&
                                                         x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                     );
 
@@ -1790,6 +1791,11 @@ namespace Avalia.Urdal.API.Services
             if (filter.SaleOrderIds != null && filter.SaleOrderIds.Count() > 0)
             {
                 orderOverviewItems = orderOverviewItems.Where(x => filter.SaleOrderIds.Contains(x.Order_Id));
+            }
+
+            if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                orderOverviewItems = orderOverviewItems.Where(x => x.WarehouseId != null && x.WarehouseId > 0 && filter.WarehouseIds.Contains(x.WarehouseId ?? 0));
             }
 
             var involvedWarhouseItems = orderOverviewItems.Select(x => x.SupplierOrderItemIdRef).ToList();
@@ -1821,8 +1827,8 @@ namespace Avalia.Urdal.API.Services
             var involvedSaleOrders = orderOverviewItems.Select(x => x.Order_Id).Distinct().ToList();
             if (involvedSaleOrders == null) involvedSaleOrders = new List<int>();
 
-            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => involvedSaleOrders.Contains(x.Id));
-            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModel>();
+            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>(x => involvedSaleOrders.Contains(x.Id));
+            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
 
             var involvedCustomerIds = saleOrders.Select(x => x.CustomerId).Distinct().ToList();
             if (involvedCustomerIds == null) involvedCustomerIds = new List<int>();
@@ -1892,6 +1898,8 @@ namespace Avalia.Urdal.API.Services
 
             if (toBePickedList != null)
             {
+                var allWarehouses = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
+
                 var finalReportList = toBePickedList.GroupBy(x => x.Order_Id);
                 foreach (var saleOrder in finalReportList)
                 {
@@ -1901,6 +1909,11 @@ namespace Avalia.Urdal.API.Services
                     if (saleOrderObj != null)
                     {
                         pickReport.SaleOrderNumber = saleOrderObj.Number ?? 0;
+                        pickReport.SaleOrderLeadId = saleOrderObj.ProjectLead_Id ?? 0;
+                        pickReport.SaleOrderParticipant = saleOrderObj.Participant;
+                        pickReport.SaleOrderResponsible = saleOrderObj.Responsible_Id ?? 0;
+                        pickReport.SaleOrderSharepointId = saleOrderObj.SharePoint_Id;
+                        pickReport.SaleOrderStatus = saleOrderObj.Status ?? 0;
 
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
@@ -1918,6 +1931,17 @@ namespace Avalia.Urdal.API.Services
                         stockPickReport.OrderItemId = orderItem.Id;
                         stockPickReport.ProductNumber = orderItem.Number;
                         stockPickReport.ProductName = orderItem.Description;
+                        stockPickReport.WarehouseId = orderItem.WarehouseId;
+
+                        if (allWarehouses != null && allWarehouses.Any())
+                        {
+                            var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == stockPickReport.WarehouseId);
+                            if (warehouseObj != null)
+                            {
+                                stockPickReport.WarehouseName = warehouseObj.Name;
+                            }
+                        }
+
                         pickReport.Products.Add(stockPickReport);
                     }
                     stockPickReports.Add(pickReport);

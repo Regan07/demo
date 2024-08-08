@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<OrderImage> _orderImageRepo;
-        private readonly IDBRepository<OrderStatusNotification> _orderStatusNotificationRepository;
+        // private readonly IDBRepository<OrderStatusNotification> _orderStatusNotificationRepository;
         private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
-            IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
+            // IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<Translation> translationRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
-            _orderStatusNotificationRepository = orderStatusNotificationRepository;
+            // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
 
             _orderStandardRepository = orderStandardRepository;
@@ -2405,12 +2405,20 @@ namespace Avalia.Urdal.API.Services
                 orderObj.StartDate = projectObj.StartDate;
                 orderObj.EndDate = projectObj.EndDate;
                 orderObj.Description = projectObj.Description;
+                orderObj.DepartmentId = projectObj.DepartmentId;
+
+                orderObj.OrderDate = DateTime.Now;
+                orderObj.Created_On = DateTime.Now;
+                orderObj.Created_By = _authServices.GetUserId();
 
                 orderObj.Responsible_Id = projectObj.Responsible_Id;
                 orderObj.Responsible_Status = projectObj.Responsible_Status;
                 orderObj.Participant_Status = projectObj.Participant_Status;
 
                 orderObj.Project_Id = projectObj.Id;
+                orderObj.Created_By = _authServices.GetUserId();
+                orderObj.Created_On = DateTime.Now;
+                orderObj.OrderDate = DateTime.Now;
 
 
                 if (orderObj.CustomerId > 0)
@@ -2440,7 +2448,13 @@ namespace Avalia.Urdal.API.Services
                         orderObj.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
 
                         orderObj.PaymentMethod = customerObj.PaymentMethod;
+                        orderObj.Payment_Term = customerObj.PaymentTerm;
                         orderObj.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
+
+                        if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
+                        {
+                            orderObj.InvoiceTo = customerObj.Company_Id ?? 0;
+                        }
                     }
                 }
 
@@ -2459,6 +2473,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderObj.Standard_Id = defaultStandard.Id;
                 }
+
+                // setting a defualt order type
+                var orderType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
+                if (orderType != null)
+                {
+                    orderObj.Type_Id = orderType.Id;
+                }
+
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+                orderObj.InvoiceCurrencyId = nokCurrency.Id;
 
                 orderObj.Category_Id = projectObj.Category_Id;
 
@@ -3448,6 +3475,7 @@ namespace Avalia.Urdal.API.Services
                     obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
+                    obj.OrderDate = DateTime.Now;
                     obj.EndDate = obj.StartDate;
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
@@ -3879,8 +3907,8 @@ namespace Avalia.Urdal.API.Services
                        : (newOrderObj.Status != oldOrderObj.Status ? true : false);
                 if (sendClosedNotification)
                 {
-                    var orderStatusObj = await _orderStatusNotificationRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
-                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
+                    var orderStatusObj = await _orderStatusRepo.GetSingle(x => x.Status == newOrderObj.Status);
+                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.MailTemplate))
                     {
                         // send mail to project leader
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -3890,7 +3918,7 @@ namespace Avalia.Urdal.API.Services
                             var subject = $"Order status updated";
                             string webUrl = _configuration["WebUrl"];
                             string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
-                            string body = orderStatusObj.NotificationTemplate;
+                            string body = orderStatusObj.MailTemplate;
 
                             var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
                             body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);

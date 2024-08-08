@@ -10,6 +10,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -37,6 +38,47 @@ namespace Avalia.Urdal.API.Controllers
             var result = await _dbRepository.GetAllWithProjection<DTO_MailSentHistorySimplifiedModel>();
             result = result.OrderByDescending(x => x.SentOn);
             return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<PaginationResponse<MailSentHistoryPaginationModel>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MailSentHistoryPaginationRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            parameters.Add("@senton_from", paginationRequest.SentOnFrom);
+            parameters.Add("@senton_to", paginationRequest.SentOnTo);
+            
+            string moduleIds = string.Empty;
+            if (paginationRequest.ModuleIds != null && paginationRequest.ModuleIds.Any())
+            {
+                moduleIds = JsonConvert.SerializeObject(paginationRequest.ModuleIds);
+            }
+            parameters.Add("@moduleIds", moduleIds);
+
+            PaginationResponse<MailSentHistoryPaginationModel> paginationResult = new PaginationResponse<MailSentHistoryPaginationModel>();
+            paginationResult.items = await dBProcedureRepository.PaginateMailSentHistory(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Count() > 0 ? (int)paginationResult.items.FirstOrDefault().Total : 0;
+            return paginationResult;
         }
 
         [HttpGet("{id}")]
