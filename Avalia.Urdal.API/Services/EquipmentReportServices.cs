@@ -701,7 +701,7 @@ namespace Avalia.Urdal.API.Services
                             var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             if (!string.IsNullOrEmpty(customerName))
                             {
-                                var customerObj = allCustomers.FirstOrDefault(x => x.Name.ToLower() == customerName.ToLower());
+                                var customerObj = allCustomers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == customerName.ToLower());
                                 model.Customer_Id = customerObj?.Id;
                             }
                         }
@@ -747,7 +747,7 @@ namespace Avalia.Urdal.API.Services
                         var typeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(typeName))
                         {
-                            var typeObj = allEquipmentTypes.FirstOrDefault(x => x.Name.ToLower() == typeName.ToLower());
+                            var typeObj = allEquipmentTypes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == typeName.ToLower());
                             model.Type_Id = typeObj?.Id;
                         }
                         columnIndex++;
@@ -759,7 +759,7 @@ namespace Avalia.Urdal.API.Services
                         var fabricateName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(fabricateName))
                         {
-                            var fabricateObj = allEquipmentFabricatesList.FirstOrDefault(x => x.Name.ToLower().Trim() == fabricateName.ToLower().Trim());
+                            var fabricateObj = allEquipmentFabricatesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Trim() == fabricateName.ToLower().Trim());
                             if(fabricateObj == null)
                             {
                                 fabricateObj = new EquipmentFabricate() { 
@@ -783,7 +783,7 @@ namespace Avalia.Urdal.API.Services
                         var modelName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(modelName))
                         {
-                            var modelObj = allEquipmentModelsList.FirstOrDefault(x => x.Name.ToLower().Trim() == modelName.ToLower().Trim());
+                            var modelObj = allEquipmentModelsList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Trim() == modelName.ToLower().Trim());
                             if (modelObj == null)
                             {
                                 modelObj = new EquipmentModel()
@@ -828,7 +828,7 @@ namespace Avalia.Urdal.API.Services
                         var statusName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(statusName))
                         {
-                            var statusObj = allStatus.FirstOrDefault(x => x.Name.ToLower() == statusName.ToLower());
+                            var statusObj = allStatus.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == statusName.ToLower());
                             model.Status_Id = statusObj?.Id;
                         }
                         columnIndex++;
@@ -874,7 +874,7 @@ namespace Avalia.Urdal.API.Services
                             var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             if (!string.IsNullOrEmpty(categoryName))
                             {
-                                var categoryObj = allEquipmentCategories.FirstOrDefault(x => x.Name.ToLower() == categoryName.ToLower());
+                                var categoryObj = allEquipmentCategories.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == categoryName.ToLower());
                                 model.CategoryId = categoryObj?.Id;
                             }
                             columnIndex++;
@@ -913,7 +913,7 @@ namespace Avalia.Urdal.API.Services
                             var refrigerantName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             if (!string.IsNullOrEmpty(refrigerantName))
                             {
-                                var refrigerantObj = allRefrigerants.FirstOrDefault(x => x.Name.ToLower() == refrigerantName.ToLower());
+                                var refrigerantObj = allRefrigerants.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == refrigerantName.ToLower());
                                 model.Refrigerant_Id = refrigerantObj?.Id;
                             }
                             columnIndex++;

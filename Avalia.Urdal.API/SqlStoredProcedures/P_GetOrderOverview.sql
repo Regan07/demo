@@ -119,6 +119,8 @@ BEGIN
 	OrderOverview.AkontoInclVat,
 	OrderOverview.AkontoExclVat,
 	OrderOverview.StockNotAdjustedDuringCredit,
+	OrderOverview.CreatedFromOfferOverviewId,
+	OrderOverview.EmployeeKickback,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

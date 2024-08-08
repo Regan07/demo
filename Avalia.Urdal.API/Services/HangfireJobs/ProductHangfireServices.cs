@@ -71,7 +71,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds));
+                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds, userId));
                 }
                 else
                 {
@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            if(specificProductIds != null && specificProductIds.Count > 0)
+            if (specificProductIds != null && specificProductIds.Count > 0)
             {
                 return await _productRepository.GetMultiple(x => specificProductIds.Contains(x.Id));
             }
@@ -114,18 +114,110 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return products;
         }
 
-        public async Task ConstructExportFileAndSendInMail(Tenant tenant, bool? isPackage, int? groupId, int? mainSupplierId, string userEmailAddress, List<int> specificProductIds)
+        public async Task ConstructExportFileAndSendInMail(Tenant tenant, bool? isPackage, int? groupId, int? mainSupplierId, string userEmailAddress, List<int> specificProductIds, int userId)
         {
-            var products = await getProductsForExport(tenant, isPackage, groupId, mainSupplierId, specificProductIds);
+            NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            try
+            {
+                //add notification
+                await notificationSaverServices.AddNotification("Product export request is initiated!", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
-            var filePath = await ConstructXlsx(tenant, products.ToList());
-            AttachmentModel attachmentModel = new AttachmentModel();
-            attachmentModel.OriginalFileName = Path.GetFileName(filePath);
-            attachmentModel.PhysicalPath = filePath;
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null,
-                "Generert vareliste", "", new List<AttachmentModel> { attachmentModel });
+                var products = await getProductsForExport(tenant, isPackage, groupId, mainSupplierId, specificProductIds);
+
+                var filePath = await ConstructXlsx(tenant, products.ToList());
+                string domain = tenant.Domain;
+                //copy the file into temp storage
+                string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
+                var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+                if (!Directory.Exists(tempFolderPath))
+                {
+                    Directory.CreateDirectory(tempFolderPath);
+                }
+
+                string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
+
+                //copy the file to temppath
+                File.Copy(filePath, tempFilePath, true);
+
+
+                //AttachmentModel attachmentModel = new AttachmentModel();
+                //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
+                //attachmentModel.PhysicalPath = filePath;
+
+                string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+                string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
+
+
+                string body = constructMailBodyForFileShare(downloadUrl);
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null, "Generert vareliste", body, null);
+
+                //add notification
+                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+            }
+            catch (Exception ex)
+            {
+                //add notification
+                await notificationSaverServices.AddNotification("Product export failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
+            }
         }
 
+
+        private string constructMailBodyForFileShare(string downloadUrl)
+        {
+
+
+            string content = @"<!DOCTYPE html>
+                                <html>
+                                <head>
+                                    <meta charset='UTF-8'>
+                                    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+                                    <title>Download Your File</title>
+                                    <style>
+                                        body {
+                                            font-family: Arial, sans-serif;
+                                            margin: 0;
+                                            padding: 0;
+                                            background-color: #f4f4f4;
+                                        }
+                                        .email-container {
+                                            max-width: 600px;
+                                            margin: 20px auto;
+                                            background-color: #ffffff;
+                                            border-radius: 8px;
+                                            overflow: hidden;
+                                            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+                                        }
+                                        .content {
+                                            padding: 20px;
+                                            line-height: 1.6;
+                                        }
+                                        .button {
+                                            display: inline-block;
+                                            background-color: #007bff;
+                                            color: #ffffff;
+                                            text-decoration: none;
+                                            padding: 10px 20px;
+                                            border-radius: 4px;
+                                            margin-top: 20px;
+                                        }
+                                    </style>
+                                </head>
+                                <body>
+                                    <div class='email-container'>
+                                        <div class='content'>
+                                            <p>Hi,</p>
+                                            <p>Click the button below to download your file.</p>
+                                            <a href='{download_link}' class='button'>Download File</a>
+                                        </div>
+                                    </div>
+                                </body>
+                                </html>";
+
+            content = content.Replace("{download_link}", downloadUrl);
+
+            return content;
+        }
 
         private async Task<string> ConstructXlsx(Tenant tenant, List<Product> products)
         {
@@ -187,7 +279,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            
+
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -366,7 +458,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OpenStructure);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                
+
                 // Supplier alt partnumber 1 and partnumber  2
                 // AO
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 1";
@@ -491,7 +583,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     row++;
                     columnIndex = 0;
-                    
+
                     // A
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Id;
                     columnIndex++;
@@ -590,7 +682,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     // Main Supplier
                     ProductSupplier productSupplier = new ProductSupplier();
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
-                    
+
                     int? supplierNumber = null;
                     string alternativeProductNumber_1 = string.Empty;
                     string alternativeProductNumber_2 = string.Empty;
@@ -620,7 +712,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         productSupplier_Discounted = productSupplier.Discounted;
                         productSupplier_ShipmentAddon = productSupplier.ShipmentAddon;
                         productSupplier_Other = productSupplier.Other;
-                       
+
                         var getList = getCurrencyList.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                         var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                         if (getRate != null)
@@ -844,6 +936,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public async Task ImportProductsInBackground(Tenant tenant, int userId, string filePath)
         {
             IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
             CommonBackgroundJob backgroundJob = new CommonBackgroundJob();
             backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_OPEN;
             backgroundJob.ModuleId = (int)ModuleIdConstants.PRODUCT;
@@ -851,6 +946,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             backgroundJob.CreatedOn = DateTime.Now;
             backgroundJob.CreatedBy = userId;
             backgroundJob = await commonBackgroundjobRepository.Add(backgroundJob);
+
+            //add the notification
+            await notificationSaverServices.AddNotification($"Product import started with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+
             try
             {
                 var products = await ExtractDataFromXlsx(tenant, filePath);
@@ -859,13 +958,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
                 await commonBackgroundjobRepository.Update(backgroundJob);
+
+                await notificationSaverServices.AddNotification($"Product import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
                 backgroundJob.Description = ex.ToString();
                 await commonBackgroundjobRepository.Update(backgroundJob);
+
+                //add the notification
+                await notificationSaverServices.AddNotification("Product import failed with error!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.ToString());
             }
         }
 
@@ -1028,7 +1133,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.ProdDisplayWorkColumn = product.ProdDisplayWorkColumn;
                     existingObj.Operation_Type = product.Operation_Type;
                     existingObj.SyncToOpencart = product.SyncToOpencart;
-                    existingObj.SyncToShopbox= product.SyncToShopbox;
+                    existingObj.SyncToShopbox = product.SyncToShopbox;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1259,11 +1364,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            
+
             IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<CostAccount> _costAccountRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            
+
             IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1454,7 +1559,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 supplier.SupplierId = (allCustomers.FirstOrDefault(x => x.Custom_Number == supplierNumber)?.Id) ?? 0;
                             }
                         }
-                        
+
                         // V
                         supplier.ArticleNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
@@ -1646,7 +1751,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                         }
 
-                        { 
+                        {
                             // BJ
                             //ProductEarningGroupId
                             var productEarningGroupName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -2099,5 +2204,139 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return suppliers;
         }
 
+        [AutomaticRetry(Attempts = 0)]
+        public async Task UpdateAllProductsOnCurrencyUpdate(int currencyId, int userId, string dbName)
+        {
+            var tenant = await getTenantByDbName(dbName);
+
+            DBRepository<Currency> _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+            try
+            {
+                var currency = await _currencyRepository.GetById(currencyId);
+                if (currency != null && currency.ExchangeRate != 0)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Currency update on products initiated", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+
+                    DBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    DBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    DBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    ProductPriceHistoryServices _productPriceServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                    var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
+
+                    var productIds = allProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+                    if (productIds == null) productIds = new List<int>();
+
+                    var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                    var todaysDate = DateTime.Now.Date;
+                    var allProductHistories = await _productPriceHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId)
+                                                                                                    && x.PriceValidFrom <= todaysDate); // can add isUpdated check to improve performance
+
+                    foreach (var item in allProductSuppliers)
+                    {
+                        if (item.RealCost != null)
+                        {
+                            bool canDoThePricesUpdateNow = currency.ValidFrom.Date <= todaysDate;
+
+                            bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
+
+                            //if (canDoThePricesUpdateNow)
+                            //{
+                            //    // have to make sure this was the recent date
+                            //    var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
+                            //    if (productHistories.Any())
+                            //    {
+                            //        var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
+                            //        if (currency.ValidFrom.Date < recentPriceValidFromDate)
+                            //        {
+                            //            canDoThePricesUpdateNow = false;
+                            //        }
+                            //    }
+                            //}
+
+                            if (canDoThePricesUpdateNow)
+                            {
+                                // update supplier cost
+                                item.RealCostNOK = item.RealCost * currency.ExchangeRate;
+                                await _productSupplierRepository.Update(item);
+                            }
+
+                            if (item.IsMain)
+                            {
+                                var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                                if (product != null)
+                                {
+                                    if (canDoThePricesUpdateNow)
+                                    {
+                                        product.CostPrice = item.RealCostNOK;
+                                        decimal salesPrice = product.CostPrice ?? 0;
+
+                                        // these logic copied from productsupplier controller
+                                        //if (product.Group_Id != null && product.Group_Id > 0)
+                                        //{
+                                        //    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == product.Group_Id && x.Supplier_Id == item.SupplierId);
+                                        //    if (grossMarginObj != null)
+                                        //    {
+                                        //        product.GrosMargin = grossMarginObj.Gross_Margin;
+                                        //    }
+                                        //}
+
+                                        if (product.GrosMargin != null && product.GrosMargin > 0)
+                                        {
+                                            salesPrice = ((product.CostPrice ?? 0) * ((product.GrosMargin ?? 0) / 100)) + (product.CostPrice ?? 0);
+                                            // salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
+                                        }
+
+                                        var vatValue = product.VATId;
+                                        product.SalesPrice = salesPrice;
+                                        product.SalesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                        var newObj = await _productRepository.Update(product);
+
+                                        // add the logics to update package as well
+                                        await _productPriceServices.UpdatePackagePrices(newObj);
+                                    }
+
+                                    //add the price history
+                                    ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                                    productPriceHistory.ProductId = product.Id;
+                                    productPriceHistory.PriceValidFrom = currency.ValidFrom;
+                                    productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
+                                    productPriceHistory.CostPrice = product.CostPrice;
+                                    productPriceHistory.GrosMargin = product.GrosMargin;
+                                    productPriceHistory.SalePrice = product.SalesPrice;
+                                    productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+
+                                    productPriceHistory.SupplierId = item.SupplierId;
+                                    productPriceHistory.SupplierPrice = item.SupplierPrice;
+                                    productPriceHistory.Discounted = item.Discounted;
+                                    productPriceHistory.RealCost = item.RealCost;
+                                    productPriceHistory.RealCostNOK = item.RealCostNOK;
+
+                                    //add product price history
+                                    productPriceHistory.IsUpdated = currencyDateInPastOrTodaysDate;
+                                    productPriceHistory.UpdatedBy = userId;
+                                    productPriceHistory.CreatedAt = DateTime.Now;
+                                    await _productPriceHistoryRepository.Add(productPriceHistory);
+                                }
+                            }
+                        }
+                    }
+
+                    //add notification
+                    await notificationSaverServices.AddNotification("Currency update on products completed", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+                }
+            }
+            catch(Exception ex)
+            {
+                //add notification
+                await notificationSaverServices.AddNotification("Currency update on products failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
+            }
+            
+        }
     }
 }

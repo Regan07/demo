@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +38,30 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _notificationsQueueEmail.GetAll();
         }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Notification>> Get(int id)
+        {
+            var record = await _notificationRepository.GetById(id);
+            if(record != null)
+            {
+                return record;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_unread_notifications_count")]
+        public async Task<ActionResult<int>> GetUnreadNotificationCount()
+        {
+            var userId = _authServices.GetUserId();
+            var recordsCount = await _notificationRepository.GetTotalCount(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
+            return recordsCount;
+        }
+
         [HttpGet]
         [Route("clear_all_notifications")]
         public async Task<ActionResult<bool>> DeleteMultiple()
@@ -51,19 +76,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_for_current_user")]
-        public async Task<IEnumerable<Notification>> GetForCurrentUser()
+        public async Task<IEnumerable<DTO_NotificationSimplifiedModel>> GetForCurrentUser()
         {
             var userId = _authServices.GetUserId();
-            var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
+            var records = await _notificationRepository.GetMultipleWithProjection<DTO_NotificationSimplifiedModel>(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
             return records.OrderByDescending(x => x.DateAt);
         }
 
         [HttpGet]
         [Route("get_all_for_current_user")]
-        public async Task<IEnumerable<Notification>> GetAllForCurrentUser()
+        public async Task<IEnumerable<DTO_NotificationSimplifiedModel>> GetAllForCurrentUser()
         {
             var userId = _authServices.GetUserId();
-            var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId);
+            var records = await _notificationRepository.GetMultipleWithProjection<DTO_NotificationSimplifiedModel>(x => x.ForUserId != null && x.ForUserId == userId);
             return records.OrderByDescending(x => x.DateAt);
         }
 

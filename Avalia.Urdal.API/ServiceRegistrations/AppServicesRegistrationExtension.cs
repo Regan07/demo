@@ -177,7 +177,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICostAccountServices, CostAccountServices>();
             
             services.AddScoped<IBookingServices, BookingServices>();
-            services.AddScoped<IBookingOpenServices, BookingOpenServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
 
             //Hangfire services
@@ -190,6 +189,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
             services.AddScoped<ICustomerHangfireServices, CustomerHangfireServices>();
             services.AddScoped<IBookingHangfireServices, BookingHangfireServices>();
+            services.AddScoped<ICordelHangfireServices, CordelHangfireServices>();
         }
     }
 }

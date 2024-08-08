@@ -28,7 +28,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -750,6 +749,21 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpPost]
+        [Route("sync_all_orders_to_cordel")]
+        public bool SyncAllOrdersIntoCordel(
+            [FromServices] ICordelHangfireServices cordelHangfireServices,
+            [FromBody] CordelOrderSyncDate model
+        )
+        {
+            var domain = _authServices.GetDomain();
+            var userId = _authServices.GetUserId();
+
+            Hangfire.BackgroundJob.Schedule(() => cordelHangfireServices.SyncAllOrdersTillDate(domain, model.CordelOrderSyncTillDate, userId), TimeSpan.FromSeconds(10));
+
+            return true;
+        }
+
         private bool isProductionPackage(int? productId, List<Product> products)
         {
             if (productId == null) return false;
@@ -871,6 +885,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Name = String.Empty;
 
                     obj.StartDate = DateTime.Now;
+                    obj.OrderDate = DateTime.Now;
                     obj.EndDate = null;
                     obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     obj.ProjectLead_Id = _authServices.GetUserId();
@@ -1698,15 +1713,23 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copySubModuleRecordsSelect);
 
             await _syncForIntegrations.On_OrderUpdate(newObj);
-            
+
+            // send order status to project leader
+            await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
+
             //auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
 
+            await Task.Run(() => _orderServices.SendOrderNotificationFromSmsSetting(newObj));
+
             // sync order in outlook calendar
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
+
+            var dbName = _authServices.GetDbName();
+            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             return newObj;
         }

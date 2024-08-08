@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Hangfire;
@@ -96,6 +97,37 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@EquipmentId", equipmentId);
                 await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            ChangeLog changeLog = new ChangeLog();
+            changeLog.PrimaryKeyValue = recordId;
+            changeLog.TableName = tableName;
+            changeLog.OperationType = dbOperationType;
+            changeLog.ChangeTimestamp = DateTime.Now;
+            changeLog.Processed = false;
+            changeLog.Purpose = DBChangeLogPurpose.EQUIPMENT_PAGINATION;
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                //insert the ChangeLog
+                string insertQuery = @"
+                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
+
+                await _con.ExecuteAsync(insertQuery, changeLog);
+
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
     }

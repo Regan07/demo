@@ -29,18 +29,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<Currency> _currencyRepository;
         public OfferOrderOverviewController(IOfferOrderOverviewService offerOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,
             IDBRepository<Offer> offersRepository,
             IAuthServices authServices,
-            IDBRepository<Currency> currencyRepository)
+            IDBRepository<Currency> currencyRepository,
+            ILoggerManager loggerManager)
         {
             _offerOverviewServices = offerOverviewServices;
             _offerOrderRepository = offerOrderRepository;
             _authServices = authServices;
             _offersRepository = offersRepository;
             _currencyRepository = currencyRepository;
+            _loggerManager = loggerManager;
         }
 
         [HttpPost]
@@ -95,6 +98,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OfferOrderOverview>> Post(OfferOrderOverview obj)
         {
+            var offerObj = await _offersRepository.GetById(obj.Offer_Id);
+
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
@@ -103,13 +108,21 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = await _offerOrderRepository.Add(obj);
 
+            if (offerObj != null && offerObj.IsFixedPriceOffer == true)
+            {
+                var result = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == obj.Offer_Id);
+
+                await _offerOverviewServices.AddAllRowsToFixedPriceRow(result.ToList());
+            }
+
             return newObj;
         }
 
         [HttpPost]
         [Route("bulk_save/{order_id}")]
         public async Task<ActionResult<List<OfferOrderOverview>>> BulkSave(int order_id,
-            [FromBody] List<OfferOrderOverview> items)
+            [FromBody] List<OfferOrderOverview> items,
+            bool fromPWA = false)
         {
             int userId = _authServices.GetUserId();
             List<OfferOrderOverview> result = new List<OfferOrderOverview>();
@@ -120,10 +133,30 @@ namespace Avalia.Urdal.API.Controllers
                 int orderIndex = 0;
                 foreach (var orderviewItem in items)
                 {
+                    //validate for already updated
+                    var existingMaterialsForValidation = existingItems;
+                    foreach (var offerMaterialObj in items)
+                    {
+                        if (offerMaterialObj.Id != 0)
+                        {
+                            var existingObj = existingMaterialsForValidation.FirstOrDefault(x => x.Id == offerMaterialObj.Id);
+                            if (existingObj != null && existingObj.Modified_On != null && offerMaterialObj.Modified_On != null
+                                && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(offerMaterialObj.Modified_On.Value))
+                            {
+                                _loggerManager.LogError("From UI Date => " + offerMaterialObj.Modified_On.Value);
+                                _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                                throw new Exception("Cannot update! Found latest data in DB.");
+                            }
+                        }
+                    }
+
                     var item = CommonHelper.Clone(orderviewItem);
 
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
+                    if (!fromPWA)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
 
                     item.Offer_Id = order_id;
                     if (item.Id == 0)
@@ -136,7 +169,6 @@ namespace Avalia.Urdal.API.Controllers
                         item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
 
                         var newObj = await _offerOrderRepository.Add(item);
-                        result.Add(newObj);
                     }
                     else
                     {
@@ -154,9 +186,23 @@ namespace Avalia.Urdal.API.Controllers
                         item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
 
                         var newObj = await _offerOrderRepository.Update(item);
-                        result.Add(newObj);
+
+                        if (fromPWA)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await _offerOverviewServices.UpdateDataOnChildrenAndNestedChildren(offerObj, item);
+                            }
+                            else
+                            {
+                                await _offerOverviewServices.UpdateCalculationOnRelatedParentData(offerObj, item);
+                            }
+                        }
+
                     }
                 }
+                var updatedItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == order_id);
+                result = updatedItems.ToList();
                 if (offerObj != null && offerObj.IsFixedPriceOffer == true)
                 {
                     await _offerOverviewServices.AddAllRowsToFixedPriceRow(result);

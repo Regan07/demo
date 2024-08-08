@@ -22,6 +22,7 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
 using AutoMapper;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,9 +44,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseReceivedOrder> _warehouseReceivedOrderRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
+        private readonly ILoggerManager _loggerManager;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -58,9 +62,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<CommonSetting> commonSettingRepo,
+            IDBRepository<Translation> translationRepo,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
-            IStockServices stockServices)
+            IStockServices stockServices,
+            ILoggerManager loggerManager)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -75,8 +82,11 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseReceivedOrderRepository = warehouseReceivedOrderRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
+            _commonSettingRepo = commonSettingRepo;
+            _translationRepo = translationRepo;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _loggerManager = loggerManager;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -161,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
 
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
             var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
             return resultFileName;
         }
@@ -192,6 +202,13 @@ namespace Avalia.Urdal.API.Controllers
             await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
             await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                var result = await _dBRepository.GetMultiple(x => x.Order_Id == obj.Order_Id);
+
+                await _orderOverviewServices.AddAllRowsToFixedPriceRow(result.ToList());
+            }
 
             return newObj;
         }
@@ -609,7 +626,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(
             int order_id,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
-            [FromBody] List<OrderOverview> items)
+            [FromBody] List<OrderOverview> items,
+            bool fromPWA = false)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
@@ -617,14 +635,34 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Any())
             {
+                //validate for already updated
+                var existingMaterialsForValidation = existingItems;
+                foreach (var item in items)
+                {
+                    if (item.Id != 0)
+                    {
+                        var existingObj = existingMaterialsForValidation.FirstOrDefault(x => x.Id == item.Id);
+                        if (existingObj != null && existingObj.Modified_On != null && item.Modified_On != null
+                            && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(item.Modified_On.Value))
+                        {
+                            _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
+                            _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                            throw new Exception("Cannot update! Found latest data in DB.");
+                        }
+                    }
+                }
+
                 var allWarehouseLocations = await warehouseLocationRepo.GetAll();
 
                 int orderIndex = 0;
                 foreach (var orderviewItem in items)
                 {
                     var item = CommonHelper.Clone(orderviewItem);
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
+                    if (!fromPWA)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
 
                     item.Order_Id = order_id;
 
@@ -655,8 +693,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
-                        var newObj = await _dBRepository.Add(item);
-                        result.Add(newObj);
+                        await _dBRepository.Add(item);
                     }
                     else
                     {
@@ -678,11 +715,34 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        await _dBRepository.Update(item);
+
+                        if (fromPWA)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                            }
+                            else
+                            {
+                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
+                            }
+                        }
+                        // if (item.IsPackage == true)
+                        // {
+                        //     var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                        //     // update order index for rest of the rows!
+                        //     await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        // }
+
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
                 }
             }
+
+            var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            result = updatedItems.ToList();
 
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
@@ -1508,7 +1568,6 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-
         private DynamicParameters constructProcedureParamsForSaleAccountReport(OrderOverviewSaleReportShareModel request)
         {
             DynamicParameters parameters = new DynamicParameters();
@@ -1532,6 +1591,114 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@groupByDepartment", request.GroupByDepartment == true ? 1 : 0);
             parameters.Add("@splitByInvoice", request.SplitByInvoice == true ? 1 : 0);
+
+            return parameters;
+        }
+
+        [HttpPost]
+        [Route("generate_provision_report")]
+        public async Task<IEnumerable<OrderOverviewProvisionReportResult>> GetProvisionReport(OrderOverviewProvisionRequestModel request,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var parameters = constructProcedureParamsForProvisionReport(request);
+            var list = await dBProcedureRepository.GetProvisionReport(parameters);
+            return list;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_provision_report")]
+        public async Task<ActionResult<string>> GenerateProvisionXlsxReport(OrderOverviewProvisionRequestModel request,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var translations = await _translationRepo.GetAll();
+            var lang = _authServices.GetSystemLang();
+            var reportLogoUrl = string.Empty;
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            var parameters = constructProcedureParamsForProvisionReport(request);
+            var list = await dBProcedureRepository.GetProvisionReport(parameters);
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.ProvisionExportAsXlsx(request, list, reportLogoUrl, translations, lang));
+            return resultFileName;
+        }
+
+        [HttpPost]
+        [Route("share_provision_report")]
+        public async Task<ActionResult<bool>> ShareProvisionReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            OrderOverviewProvisionReportShareModel shareReportModel,
+            [FromServices] IConfiguration _configuration)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            var translations = await _translationRepo.GetAll();
+            var lang = _authServices.GetSystemLang();
+            var reportLogoUrl = string.Empty;
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            var fileName = "Provision_Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
+            {
+                var parameters = constructProcedureParamsForProvisionReport(shareReportModel);
+                var list = await dBProcedureRepository.GetProvisionReport(parameters);
+                string xlsxFile = await _orderOverviewServices.ProvisionExportAsXlsx(shareReportModel, list, reportLogoUrl, translations, lang);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Provision rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        private DynamicParameters constructProcedureParamsForProvisionReport(OrderOverviewProvisionRequestModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@dateFrom", request.DateFrom);
+            parameters.Add("@dateTill", request.DateTill);
+
+            var orderIds = string.Empty;
+            if (request.OrderIds != null && request.OrderIds.Any())
+            {
+                orderIds = request.OrderIds;
+            }
+            parameters.Add("@orderIds", orderIds);
+
+            var departmentIds = string.Empty;
+            if (request.DepartmentIds != null && request.DepartmentIds.Any())
+            {
+                departmentIds = request.DepartmentIds;
+            }
+            parameters.Add("@departmentIds", departmentIds);
+
+            var employeeIds = string.Empty;
+            if (request.EmployeeIds != null && request.EmployeeIds.Any())
+            {
+                employeeIds = request.EmployeeIds;
+            }
+            parameters.Add("@employeeIds", employeeIds);
 
             return parameters;
         }
