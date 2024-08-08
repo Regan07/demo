@@ -86,8 +86,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
+                var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
+                CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
                 CustomerAddress projectAddress = getInvoice.InvoiceEHF.ProjectAddressData != null ? JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData) : null;
 
@@ -290,16 +291,16 @@ namespace Avalia.Urdal.API.Services
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier) : null
+                            !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Payment_Identifier) : null
                         )
                     ),
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier_International) : null,
+                            !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Payment_Identifier_International) : null,
                             new XElement(cacXmlns + "FinancialInstitutionBranch",
-                                !string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Institution_Branch) : null
+                                !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Institution_Branch) : null
                             )
                         )
                     ),

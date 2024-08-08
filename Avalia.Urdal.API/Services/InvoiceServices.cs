@@ -547,8 +547,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+                throw new Exception("Customer not found");
             }
 
             if (order.Project_Id != null)
@@ -1861,6 +1860,28 @@ namespace Avalia.Urdal.API.Services
                     await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
                 }
             }
+
+            //validate invoice common setting details
+            var order = await _orderRepository.GetById(order_id);
+            if(order == null)
+            {
+                throw new Exception("Order not found!");
+            }
+            string locale = "no";
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                }
+                if (customerObj != null)
+                {
+                    locale = customerObj.Language;
+                }
+            }
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
