@@ -114,7 +114,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPost]
-        public async Task<ActionResult<CustomerAddress>> Post(CustomerAddress obj)
+        public async Task<ActionResult<CustomerAddress>> Post(
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            CustomerAddress obj, bool createBuilding)
         {
             var newObj = await _dBRepository.Add(obj);
 
@@ -130,6 +133,22 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _customersRepository.Update(customerObj);
                 }
+            }
+
+            if (createBuilding)
+            {
+                Building building = new Building();
+                building.Address = newObj.Address1;
+                building.City = newObj.City;
+                building.Zip = newObj.PostCode;
+
+                building = await buildingRepo.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = newObj.Customer_Id;
+                customerBuilding.Building_Id = building.Id;
+
+                customerBuilding = await customerBuildingRepo.Add(customerBuilding);
             }
 
             await UpdateDefaultListItem(newObj);
