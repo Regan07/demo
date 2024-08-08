@@ -2835,3 +2835,124 @@ BEGIN
 END;
 
 -----------------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inputType' AND [Key] = 'text')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inputType', N'text', N'Text', N'Text', N'Text', N'Text')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inputType' AND [Key] = 'number')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inputType', N'number', N'Number', N'Number', N'Number', N'Number')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inputType' AND [Key] = 'select')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inputType', N'select', N'Select', N'Select', N'Select', N'Select')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inputType' AND [Key] = 'inputType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inputType', N'inputType', N'Input type', N'Input type', N'Input type', N'Input type')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'min')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'min', N'Min', N'Min', N'Min', N'Min')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'max')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'max', N'Max', N'Max', N'Max', N'Max')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isVisibleInPWA')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isVisibleInPWA', N'Is visible in PWA', N'Is visible in PWA', N'Is visible in PWA', N'Is visible in PWA')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'panels')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'panels', N'Panel(s)', N'Panel(s)', N'Panel(s)', N'Panel(s)')
+END;
+--------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'unAssigned')
+BEGIN
+	INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'unAssigned', N'Un assigned', N'Un assigned', N'Un assigned', N'Un assigned')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'all')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'all', N'All', N'All', N'All', N'All')
+END;
+
+-----------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'missingDefaultChecklistInEquipmentWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'missingDefaultChecklistInEquipmentWarning', N'of the selected equipment do not have default checklist set. Inspections will not be created for those. Would you like to continue?', N'av valgte anlegg/utstyr mangler standard sjekkliste. Inspeksjoner vil ikke bli opprettet for disse. Vil du fortsette?', N'of the selected equipment do not have default checklist set. Inspections will not be created for those. Would you like to continue?', N'of the selected equipment do not have default checklist set. Inspections will not be created for those. Would you like to continue?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'ordersAndInspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'ordersAndInspections', N'Orders and inspections', N'Ordre og inspeksjoner', N'Orders and inspections', N'Orders and inspections')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'missingDefaultChecklist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'missingDefaultChecklist', N'Missing default checklist', N'Std. sjekkliste ikke valgt', N'Missing default checklist', N'Missing default checklist')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'sameEquipmentDetailExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'sameEquipmentDetailExists', N'Same equipment detail already exists!', N'Same equipment detail already exists!', N'Same equipment detail already exists!', N'Same equipment detail already exists!')
+END;
+
+---------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'syncToCordel')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'syncToCordel', N'Sync to cordel', N'Sync to cordel', N'Sync to cordel', N'Sync to cordel')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'syncUntill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'syncUntill', N'Sync untill', N'Sync untill', N'Sync untill', N'Sync untill')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'syncStartedWillInformThroughNotification')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'syncStartedWillInformThroughNotification', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.')
+END;
+
+---------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'productPrices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'productPrices', N'Product prices', N'Product prices', N'Product prices', N'Product prices')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'canSeeCostPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'canSeeCostPrice', N'Can see cost/db/dg', N'Kan se kostnader', N'Can see cost/db/dg', N'Can see cost/db/dg')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'canSeeSalePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'canSeeSalePrice', N'Can see sales prices', N'Kan se salgspriser', N'Can see sales prices', N'Can see sales prices')
+END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'valueMustBeInRange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'valueMustBeInRange', N'Value must be between {min} and {max}', N'Verdien må være mellom {min} og {max}', N'Value must be between {min} and {max}', N'Value must be between {min} and {max}')
+END;

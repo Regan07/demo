@@ -1739,3 +1739,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stock
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stock', N'availableStock', N'Available stock', N'Ordre for plukk', N'Available stock', N'Available stock')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'repair')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'repair', N'Repair', N'Repair', N'Repair', N'Repair')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'disposal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'disposal', N'Disposal', N'Disposal', N'Disposal', N'Disposal')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'selectStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'selectStatus', N'Select status', N'Select status', N'Select status', N'Select status')
+END;

@@ -106,5 +106,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? Deadline_Date { get; set; }
         public string Category_Name { get; set; }
         public string Period_Name { get; set; }
+        public bool? AllowFlexibleHeaderAndFooter  { get; set; }
+        public int? HeaderId { get; set; }
+        public int? FooterId { get; set; }
+
+
     }
 }

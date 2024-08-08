@@ -2727,6 +2727,12 @@ END;
 
 ----------------------------
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'showAllMyOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'calendar', N'showAllMyOrders', N'Show all my orders', N'Show all my orders', N'Daily inspections', N'Daily inspections')
+END;
+
+---------------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'airVolumeSupply')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'airVolumeSupply', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft', N'Luftmengde tilluft')
@@ -5644,3 +5650,46 @@ ELSE
     BEGIN
         Update [dbo].[Translation] SET [En_Value] = 'Private customer', [No_Value] = 'Privat kunde', [Po_Value] = 'Private customer', [Sw_Value] = 'Private customer' where [SectionKey] = 'customer' AND [Key] = 'isPrivateCustomer'
     END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'employeeDepartment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'employeeDepartment', N'Employee Department', N'Employee Department', N'Employee Department', N'Employee Department')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'employeeNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'employeeNumber', N'Employee No', N'Employee No', N'Employee No', N'Employee No')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'departmentNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'departmentNumber', N'Department No', N'Department No', N'Department No', N'Department No')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'departmentName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'departmentName', N'Department Name', N'Department Name', N'Department Name', N'Department Name')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'perDepartment')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'perDepartment', N'Per Department', N'Per Department', N'Per Department', N'Per Department')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Per avdeling' where  [SectionKey] = 'reports' AND [Key] = 'perDepartment'
+    END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'departmentPivot')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'departmentPivot', N'Department pivot', N'Department pivot', N'Department pivot', N'Department pivot')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Avdelingsfordeling' where  [SectionKey] = 'reports' AND [Key] = 'perDepartment'
+    END;
+
+---------------------------------

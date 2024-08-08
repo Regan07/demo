@@ -119,6 +119,8 @@ BEGIN
 	OrderOverview.AkontoInclVat,
 	OrderOverview.AkontoExclVat,
 	OrderOverview.StockNotAdjustedDuringCredit,
+	OrderOverview.CreatedFromOfferOverviewId,
+	OrderOverview.EmployeeKickback,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -156,7 +158,7 @@ BEGIN
                                 ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
                                     OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
 								)
-								AND StockNotAdjustedDuringCredit is null
+								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
                                 AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved
 
  

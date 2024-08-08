@@ -34,9 +34,17 @@ BEGIN
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'POCreateTwoRecordMessage')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'customer', N'POCreateTwoRecordMessage', N'You have PowerOffice integration enabled, so this record will be creating 2 records, 1 for supplier and 1 for customer.', N'You have PowerOffice integration enabled, so this record will be creating 2 records, 1 for supplier and 1 for customer.')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [PO_Value], [Sw_Value]) VALUES (N'customer', N'POCreateTwoRecordMessage',
+                                                                                N'The contact is marked as both customer and supplier. 2 objects will be created in PowerOffice. Do you want to continue?',
+                                                                                N'The contact is marked as both customer and supplier. 2 objects will be created in PowerOffice. Do you want to continue?',
+                                                                                N'The contact is marked as both customer and supplier. 2 objects will be created in PowerOffice. Do you want to continue?',
+                                                                                N'The contact is marked as both customer and supplier. 2 objects will be created in PowerOffice. Do you want to continue?')
+    END
+ELSE 
+    BEGIN
+        UPDATE [dbo].[Translation] SET [No_Value] = 'Kontakten er merket både som kunde og leverandør. Det vil bli opprettet 2 objekter i PowerOffice. Vil du fortsette?' where [SectionKey] = 'customer' AND [Key] = 'POCreateTwoRecordMessage'
+    END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'okproceed')
 BEGIN

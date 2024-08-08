@@ -1,5 +1,4 @@
-﻿
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'defaultCustomerType')
+﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'defaultCustomerType')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'customer', N'defaultCustomerType', N'Default customer type', N'Default customer type')
 END;
@@ -1602,9 +1601,13 @@ BEGIN
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'report' AND [Key] = 'selectDepartment')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'selectDepartment', N'Select department', N'Select department', N'Select department', N'Select department')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'report', N'selectDepartment', N'Select department', N'Select department', N'Select department', N'Select department')
+    END
+ELSE 
+    BEGIN
+        UPDATE [dbo].[Translation] Set [No_Value] = 'Velg avdeling' where [SectionKey] = 'report' AND [Key] = 'selectDepartment'
+    END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'fixedPriceOffer')
 BEGIN
@@ -1666,11 +1669,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistForm', N'noLabel', N'No translation', N'No translation', N'No translation', N'No translation')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'missingWarehouseLocAndBatchOnMaterials')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'missingWarehouseLocAndBatchOnMaterials', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!', N'Orderline(s) found with {fields} not set!')
-END;
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'orderInformation')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderInformation', N'Order information', N'Order information', N'Order information', N'Order information')
@@ -1681,7 +1679,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'orderName', N'Order name', N'Order name', N'Order name', N'Order name')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderMaterials' AND [Key] = 'materialsWithoutBatchExists')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stocks' AND [Key] = 'backOrder')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stocks', N'backOrder', N'Backorder', N'Backorder', N'Backorder', N'Backorder')
 END;
@@ -1749,4 +1747,69 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unableToDeleteOrder')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unableToDeleteOrder', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Kan ikke slette ordre. Produkter/timer må fjernes fra ordre.', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Cannot delete the order. It contains products and/or hours, please remove them first')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'reportHeader')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'reportHeader', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anlegg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anlegg', N'Anleggseier', N'Anleggseier', N'Anleggseier', N'Anleggseier')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'oppstillingssted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'oppstillingssted', N'Oppstillingssted', N'Oppstillingssted', N'Oppstillingssted', N'Oppstillingssted')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'adresse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'adresse', N'Adresse', N'Adresse', N'Adresse', N'Adresse')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'utfyllende')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'utfyllende', N'Utfyllende opplysninger', N'Utfyllende opplysninger', N'Utfyllende opplysninger', N'Utfyllende opplysninger')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anleggsnummer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anleggsnummer', N'Anleggsnummer', N'Anleggsnummer', N'Anleggsnummer', N'Anleggsnummer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'funksjon')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'funksjon', N'Funksjon', N'Funksjon', N'Funksjon', N'Funksjon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anleggsoversikt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'kuldemedium')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'kuldemedium', N'Kuldemedium', N'Kuldemedium', N'Kuldemedium', N'Kuldemedium')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'mengdekg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'mengdekg', N'Mengde (kg)', N'Mengde (kg)', N'Mengde (kg)', N'Mengde (kg)')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'tCO2eq')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'tCO2eq', N'tCO2eq', N'tCO2eq', N'tCO2eq', N'tCO2eq')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'lds')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'lds', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'hls')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'hls', N'HLS', N'HLS', N'HLS', N'HLS')
 END;

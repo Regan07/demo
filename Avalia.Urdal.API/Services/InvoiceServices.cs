@@ -547,8 +547,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+                throw new Exception("Customer not found");
             }
 
             if (order.Project_Id != null)
@@ -1387,7 +1386,7 @@ namespace Avalia.Urdal.API.Services
 
                     var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
 
-                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
                         bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
@@ -1861,6 +1860,28 @@ namespace Avalia.Urdal.API.Services
                     await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
                 }
             }
+
+            //validate invoice common setting details
+            var order = await _orderRepository.GetById(order_id);
+            if(order == null)
+            {
+                throw new Exception("Order not found!");
+            }
+            string locale = "no";
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                }
+                if (customerObj != null)
+                {
+                    locale = customerObj.Language;
+                }
+            }
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
@@ -2542,6 +2563,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.productionOrder.orderStatus", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2613,11 +2638,21 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
 
                     columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Status;
 
                     columnIndex += 1;
-                    var statusObj = await _orderStatusListRepository.GetSingle(x => x.Id == Convert.ToInt32(item.CurrentStatus));
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusObj.Name ?? "";
+                    if (!string.IsNullOrEmpty(item.CurrentStatus))
+                    {
+                        var statusObj = await _orderStatusListRepository.GetById(Convert.ToInt32(item.CurrentStatus));
+                        if (statusObj != null)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusObj.Name ?? "";
+                        }
+                    }
+
 
                     columnIndex += 1;
                     {
@@ -2829,10 +2864,14 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"H{row}"].Value = "Sum u/MVA";
                         worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"I{row}"].Value = "DG%";
+                        worksheet.Cells[$"I{row}"].Value = "Sum w/MVA";
                         worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"J{row}"].Value = "Status";
+                        worksheet.Cells[$"J{row}"].Value = "DG%";
                         worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"K{row}"].Value = "DB";
+                        worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"L{row}"].Value = "Status";
+                        worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -2850,8 +2889,14 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
-                            worksheet.Cells[$"I{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Total_Sum;
+                            worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Grand_Total;
+                            worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : invoice.DG_Percentage;
+                            worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : invoice.DG_Sum;
+                            worksheet.Cells[$"K{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -2869,10 +2914,20 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"J{row}"].Value = completionType;
+                            worksheet.Cells[$"L{row}"].Value = completionType;
                         }
+                        row++;
 
-                        for (int i = 1; i <= 9; i++)
+                        worksheet.Cells[$"G{row}"].Value = "Total";
+                        worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                        var sumUVat = invoices.Sum(x => x.Total_Sum);
+                        var sumWVat = invoices.Sum(x => x.Grand_Total);
+                        worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : sumUVat;
+                        worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                        worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : sumWVat;
+                        worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                        for (int i = 1; i <= 12; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }

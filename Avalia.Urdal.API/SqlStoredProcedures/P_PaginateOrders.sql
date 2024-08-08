@@ -167,14 +167,21 @@ BEGIN
 							'
 
 	SET @SqlQuery = N'
-			Select  
+			Select 
+			OrderRecords_4.*,
+			((Total_DB * 100) / CASE WHEN Total_Ex_Vat = 0 THEN 1 ELSE Total_Ex_Vat END) AS Total_DG
+			from
+			(
+			Select 
 			OrderRecords_3.*, 
 			UpcomoingTask.Id as UpcomoingTaskId,
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
 			SmsSentTrack.DateOn As LastSmsSent,
 			MailSentHistory.SentOn As LastMailSent,
-			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)) AS Total_Ex_Vat,
-			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)) AS Total_Incl_Vat,
+			(SELECT COUNT(*) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)) AS Total_UninvoicedRows_Count,
+			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Ex_Vat,
+			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_DB,
+			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Incl_Vat,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
 			) AS Buildings
@@ -291,7 +298,7 @@ BEGIN
 						AND [ToDo].[DueDate] >= CAST(GETDATE() AS DATE)
 					Order By [ToDo].[DueDate] ASC
 			)
-			ORDER BY RowNum
+			) As OrderRecords_4 ORDER BY RowNum
 			'
 
 	EXEC sp_executesql @SqlQuery, 

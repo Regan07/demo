@@ -181,6 +181,10 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Icon";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex++;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Path";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
@@ -217,6 +221,13 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 }
 
+                if (_defaultLanguages.Contains("sw"))
+                {
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sw";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                }
+
                 foreach (var menus in menuListGroupedByPWA)
                 {
                     bool isMobilePage = false;
@@ -229,6 +240,9 @@ namespace Avalia.Urdal.API.Controllers
                         row++;
                         columnIndex = 0;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Id;
+
+                        columnIndex++;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Icon;
 
                         columnIndex++;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Path;
@@ -326,26 +340,21 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     if (model.Id > 0)
                     {
-                        {
-                            // Path
-                            columnIndex++;
-                            model.Path = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        }
-                        {
-                            // Is_Mobile_Page
-                            columnIndex++;
-                            model.Is_Mobile_Page = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        }
-                        {
-                            // IsEnabled
-                            columnIndex++;
-                            model.IsEnabled = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        }
-                        {
-                            //Order_No
-                            columnIndex++;
-                            model.Order_No = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        }
+                        columnIndex++;
+                        model.Icon = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        
+                        columnIndex++;
+                        model.Path = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        
+                        columnIndex++;
+                        model.Is_Mobile_Page = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        
+                        columnIndex++;
+                        model.IsEnabled = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        
+                        columnIndex++;
+                        model.Order_No = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        
                         if (_defaultLanguages.Contains("en"))
                         {
                             columnIndex++;

@@ -184,7 +184,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = constructProductPaginationParams(paginationRequest);
 
             paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+          //  paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
-           
+
             return newObj;
         }
 
@@ -891,11 +891,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath); // Products import
                         }
                         else if (type == 2)
                         {
-                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {

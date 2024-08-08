@@ -26,6 +26,10 @@ using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using PdfSharp.Charting;
+using System.Collections;
+using OfficeOpenXml.Drawing;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using System.Text.Json;
 
 namespace Avalia.Urdal.API.Services
@@ -237,15 +241,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
-                // Get currency exchange rate & apply the calculation!
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                decimal exchangeRate = 1;
-                if (currencyExchangeRateObj != null)
-                {
-                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
-                }
+                decimal exchangeRate = await getExchangeRate(orderObj);
 
                 var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
@@ -302,7 +298,7 @@ namespace Avalia.Urdal.API.Services
 
                                 var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                                 // update order index for rest of the rows!
-                                await updateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
+                                await UpdateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
                             }
                         }
                         else
@@ -347,7 +343,7 @@ namespace Avalia.Urdal.API.Services
 
                             var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                             // update order index for rest of the rows!
-                            await updateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
+                            await UpdateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
                         }
                         else
                         {
@@ -368,6 +364,20 @@ namespace Avalia.Urdal.API.Services
             await MakeSureTheProductExistsInStock(results);
 
             return results;
+        }
+
+        private async Task<decimal> getExchangeRate(Order orderObj)
+        {
+            // Get currency exchange rate & apply the calculation!
+            var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            decimal exchangeRate = 1;
+            if (currencyExchangeRateObj != null)
+            {
+                exchangeRate = currencyExchangeRateObj.ExchangeRate;
+            }
+            return exchangeRate;
         }
 
         public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
@@ -473,11 +483,12 @@ namespace Avalia.Urdal.API.Services
             var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
             if (fixedRowObj != null)
             {
-                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && x.PackageId == fixedRowId).Sum(x => (x.Qty * x.Net_Price));
+                decimal? totalCost = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => (x.Qty * x.Net_Price));
                 if (totalCost != null)
                 {
                     fixedRowObj.Net_Price = totalCost;
                     fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
                     await _orderOverviewRepository.Update(fixedRowObj);
                 }
             }
@@ -507,7 +518,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task updateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews)
+        public async Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews)
         {
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
             allChildrenForParent(orderOverviews.ToList(), parentRow, getChildRecords);
@@ -746,6 +757,7 @@ namespace Avalia.Urdal.API.Services
                 parentPackage.Base_Price = salesPrice;
 
                 parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
+                parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
             }
             return parentPackage;
         }
@@ -870,6 +882,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.AkontoExclVat = productObj.AkontoValue ?? 0;
                 }
 
+                orderOverview.EmployeeKickback = productObj.ProvisionRate;
             }
             else
             {
@@ -972,9 +985,6 @@ namespace Avalia.Urdal.API.Services
                 await _orderProductsRepository.Update(orderProduct);
             }
 
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
             ////if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
             //{
@@ -993,6 +1003,10 @@ namespace Avalia.Urdal.API.Services
             //    orderOverview.Discount = 0;
             //}
             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+            //calculate the cost earning if it is missing
+            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
             orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
             orderOverview.Modified_On = DateTime.Now;
@@ -1242,10 +1256,10 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Discount = 0;
                     }
 
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
                     //calculate the cost earning if it is missing
                     orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
                     orderOverview.Created_On = orderProduct.DateOn;
                     orderOverview.Created_By = orderProduct.UserId;
@@ -2125,19 +2139,19 @@ namespace Avalia.Urdal.API.Services
             // Currency logic should work only when we add Product
             if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
             {
-                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
-                if (previousCurrencyExchangeRate != 0)
-                {
-                    costPrice *= previousCurrencyExchangeRate;
-                    salePrice *= previousCurrencyExchangeRate;
-                }
-                costPrice /= activeCurrencyExchangeRate;
-                salePrice /= activeCurrencyExchangeRate;
+                    // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                    if (previousCurrencyExchangeRate != 0)
+                    {
+                        costPrice *= previousCurrencyExchangeRate;
+                        salePrice *= previousCurrencyExchangeRate;
+                    }
+                    costPrice /= activeCurrencyExchangeRate;
+                    salePrice /= activeCurrencyExchangeRate;
 
-                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
-                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
-                orderOverview.Net_Price = costPrice;
-                orderOverview.Base_Price = salePrice;
+                    costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                    salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                    orderOverview.Net_Price = costPrice;
+                    orderOverview.Base_Price = salePrice;
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
@@ -2178,9 +2192,12 @@ namespace Avalia.Urdal.API.Services
             {
                 if (sumExVat == 0)
                 {
-                    sumExVat = 1;
+                    orderOverview.DG = 0;
                 }
-                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                else
+                {
+                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                }
             }
 
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
@@ -2702,7 +2719,7 @@ namespace Avalia.Urdal.API.Services
                                 decimal costPrice = orderOverview.Net_Price ?? 0;
                                 decimal salePrice = orderOverview.Base_Price ?? 0;
 
-                                if (exchangeRate != 1)
+                                if (exchangeRate != 1 && exchangeRate != 0)
                                 {
                                     costPrice /= exchangeRate;
                                     salePrice /= exchangeRate;
@@ -3029,6 +3046,8 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON
                                                    || x.Entry_Type == 0)
                                                    && (x.Created_On != null && x.Created_On.Value <= createdDate));
 
@@ -3420,6 +3439,10 @@ namespace Avalia.Urdal.API.Services
                 if (fixedPriceRow != null)
                 {
                     orderOverview.PackageId = fixedPriceRow.Id;
+                    if(fixedPriceRow.Invoice_Id != null && fixedPriceRow.Invoice_Id > 0)//as per #22935 if the fixed price row is already invoiced, the set all its children as well as invoiced.
+                    {
+                        orderOverview.Invoice_Id = fixedPriceRow.Invoice_Id;
+                    }
                 }
             }
             return orderOverview;
@@ -3501,7 +3524,7 @@ namespace Avalia.Urdal.API.Services
 
                             }
                             orderLine.To_Invoice = orderLine.Qty;
-                            orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
+                            orderLine = DoAllSummingForOrderOverview(orderLine);
                             orderLine.IsPacked = true;
                             orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -3549,7 +3572,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Created_On = DateTime.Now.Date;
                                 newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                                 newOrderOverview.Modified_On = DateTime.Now;
-                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, exchangeRate);
+                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
                                 newOrderOverview.Invoice_Id = null;
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
@@ -3824,6 +3847,126 @@ namespace Avalia.Urdal.API.Services
             }
             return true;
         }
+
+        #region OrderPackageContentCalculation
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
+        {
+            // when child is directly edited!
+            if (orderOverview != null)
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                var orderOverviews = orderOverviewsList.ToList();
+
+                int? packageId = orderOverview.PackageId != null && orderOverview.PackageId != 0 ? orderOverview.PackageId : 0;
+                int? mainPackageId = orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0 ? orderOverview.MainPackageId : 0;
+
+                int contentId = packageId != 0 ? packageId ?? 0: mainPackageId ?? 0;
+                if (contentId > 0)
+                {
+                    var parentModel = orderOverviews.Find(x => x.Id == contentId);
+                    if (parentModel != null)
+                    {
+                        var productObj = await _productsRepository.GetSingle(x => x.Id == parentModel.Product_Id);
+                        if (productObj == null) productObj = new Product();
+
+                        if (productObj.OpenStructure == true || parentModel.IsFixedPriceRow == true) // If only it is open structure/fixedpricerow then we have to do the parent calculation!
+                        {
+                            var exchangeRate = await getExchangeRate(orderObj);
+                            var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
+
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview); // update current children!
+                        
+                            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                            if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                            {
+                                var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
+                                if (parentPackage != null)
+                                {
+                                    parentPackage = await _orderOverviewRepository.Update(parentPackage);
+                                }
+                            }
+
+                            if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
+                            {
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
+        {
+            if (orderOverview != null)
+            {
+                var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                var exchangeRate = await getExchangeRate(orderObj);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                decimal parentQty = orderOverview.Qty ?? 0;
+
+                List<OrderOverview> directChildrenList = new List<OrderOverview>();
+
+                // Update the calculation on the direct contents!
+                var directContents = orderOverviewsList.Where(x => x.PackageId ==  orderOverview.Id).ToList();
+                if (directContents != null && directContents.Count > 0)
+                {
+                    foreach (var item in directContents)
+                    {
+                        var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
+                        var updatedQty = item.OriginalQty * parentQty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
+
+                        await _orderOverviewRepository.Update(orderItem);
+                    }
+                }
+
+                // Update the calculation on the direct nested packages and its contents!
+                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate);
+                
+                // to update the price details from current to upwards!
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
+            }
+        }
+
+        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
+        {
+            var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+            var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
+            if (mainParents != null && mainParents.Count() > 0)
+            {
+                var parentMaterial = orderOverviewsList.FirstOrDefault(x => x.Id == orderOverview.Id);
+                if (parentMaterial != null)
+                {
+                    foreach (var item in mainParents)
+                    {
+                        var orderItem = item;
+                        if (item.OriginalQty == null || item.OriginalQty == 0) item.OriginalQty = item.Qty;
+                        var updatedQty = item.OriginalQty * parentMaterial.Qty;
+                        orderItem.Qty = updatedQty;
+                        orderItem.To_Invoice = updatedQty;
+
+                        orderItem = DoAllSummingForOrderOverview(orderItem);
+
+                        orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
+
+                        await _orderOverviewRepository.Update(orderItem);
+
+                        await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                    }
+                }
+            }
+        }
+        #endregion
 
         #region Warehouse
 
@@ -4399,6 +4542,14 @@ namespace Avalia.Urdal.API.Services
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
 
+            bool isFixedPriceOrder = order.IsFixedPriceOrder == true;
+
+            items = items
+                            .OrderBy(item => item.Order_Index)
+                            .ThenBy(item => item.IsPackage)
+                            .ThenBy(item => item.PackageId)
+                            .ToList();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -4411,6 +4562,10 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 var columnIndex = 0;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Type";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 columnIndex += 1;
@@ -4490,43 +4645,75 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     columnIndex = 0;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Number;
+
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = getOrderItemTypeText(isFixedPriceOrder, item, items); // 
+
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description;
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Qty ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.To_Invoice ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.To_Invoice ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Net_Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Net_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Base_Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Base_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Discount ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Discount ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Sum_Ex_Vat ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Sum_Ex_Vat ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Vat ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Vat ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Price ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.Cost ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.DG ?? 0), 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.DG ?? 0), 2, MidpointRounding.AwayFromZero);
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (item.Invoice_Id != null && item.Invoice_Id > 0);
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoiced;
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Is_Excluded;
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedByName;
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy") : string.Empty;
 
+
+                    if (!string.IsNullOrEmpty(item.Color))
+                    {
+                        var hexaColor = CommonHelper.RgbaToHex(item.Color);
+                        var excelRow = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
+                        Color colFromHex = System.Drawing.ColorTranslator.FromHtml(hexaColor);
+                        excelRow.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        excelRow.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        excelRow.Style.Font.Color.SetColor(Color.Black);
+                    }
                 }
 
 
@@ -4539,6 +4726,61 @@ namespace Avalia.Urdal.API.Services
                 package.Save(); //Save the workbook.
             }
             return filePath;
+        }
+
+        private string getOrderItemTypeText(bool isFixedPriceOrder, OrderOverview item, IEnumerable<OrderOverview> items)
+        {
+            var type = string.Empty;
+            if (isFixedPriceOrder)
+            {
+                var fixedPriceRowId = items.FirstOrDefault(x => x.IsFixedPriceRow == true)?.Id ?? 0;
+                if (item.IsFixedPriceRow == true)
+                {
+                    type = "Fastpris"; // Fixed price
+                }
+                else
+                {
+                    if (item.PackageId != null && item.PackageId > 0)
+                    {
+                        if (item.PackageId == fixedPriceRowId)
+                        {
+                            type = "Inkludert"; // Included
+                        }
+                        else
+                        {
+                            var packaageRow = items.FirstOrDefault(x => x.Id == item.PackageId);
+                            if (packaageRow != null)
+                            {
+                                if (packaageRow.PackageId != null && packaageRow.PackageId > 0)
+                                {
+                                    type = "Inkludert"; // Included
+
+                                }
+                                else
+                                {
+                                    type = "Del av tillegg"; // Included in addon
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        type = "Tillegg"; // Addon
+                    }
+                }
+            } else
+            {
+                if (item.PackageId != null && item.PackageId > 0)
+                {
+                    type = "Pakkeinnhold"; // Package content
+                }
+                else
+                {
+                    type = "Pakke"; // Package
+                }
+            }
+
+            return type;
         }
 
         // Get Product FIFO CostPrice
@@ -4825,6 +5067,317 @@ namespace Avalia.Urdal.API.Services
 
                 package.Save(); //Save the workbook.
             }
+            return filePath;
+        }
+
+        public async Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<DAL.Models.Translation> translations, string lang)
+        {
+            List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+            List<string> columns = new List<string>() { "ordernumber", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
+
+            string fileName = "Provision_Rapport_";
+            fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                var employeeText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
+                var orderNumberText = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                var orderDeptText = TranslationHelper.GetTextByTranslationKey("message.invoice.orderDepartment", lang, translations);
+                var createdOnText = TranslationHelper.GetTextByTranslationKey("message.document.datecreated", lang, translations);
+                var weekText = TranslationHelper.GetTextByTranslationKey("message.calendar.week", lang, translations);
+                var employeeNameText = TranslationHelper.GetTextByTranslationKey("'message.timer.employee", lang, translations);
+                var employeeDeptText = TranslationHelper.GetTextByTranslationKey("message.reports.employeeDepartment", lang, translations);
+                var productNameText = TranslationHelper.GetTextByTranslationKey("message.layout.product", lang, translations);
+                var quantityText = TranslationHelper.GetTextByTranslationKey("message.products.qty", lang, translations);
+                var priceExVatText = TranslationHelper.GetTextByTranslationKey("message.product.salePriceExVat", lang, translations);
+                var employeeKickbackText = TranslationHelper.GetTextByTranslationKey("message.product.kickbackValue", lang, translations);
+                var totalText = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+
+                var employeeIds = records.Select(x => x.EmployeeId).Distinct().ToList();
+                foreach (var employeeId in employeeIds)
+                {
+                    int excelColumnIndex = 0;
+
+                    decimal employeePriceSum = 0;
+                    decimal employeeKickbackSum = 0;
+
+                    //customer row
+                    string employeeName = records.First(x => x.EmployeeId == employeeId).EmployeeName?.ToString();
+                    row++;
+                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    projectCell.Merge = true;
+                    projectCell.Value = $"{employeeText}: {employeeName}";
+                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    projectCell.Style.Font.Color.SetColor(textColFromHex);
+                    projectCell.Style.Font.Bold = true;
+
+                    // order rows
+                    var orderIds = records.Where(x => x.EmployeeId == employeeId).Select(x => x.OrderId).Distinct().ToList();
+                    foreach (var orderId in orderIds)
+                    {
+                        decimal? orderPriceSum = 0;
+                        decimal? orderKickbackSum = 0;
+
+                        row++;
+                        // order headers
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            string title = string.Empty;
+                            switch (columns[i])
+                            {
+                                case "ordernumber":
+                                    title = orderNumberText;
+                                    break;
+                                case "orderdepartment":
+                                    title = orderDeptText;
+                                    break;
+                                case "created_on":
+                                    title = createdOnText;
+                                    break;
+                                case "week":
+                                    title = weekText;
+                                    break;
+                                case "employeename":
+                                    title = employeeNameText;
+                                    break;
+                                case "employeedepartment":
+                                    title = employeeDeptText;
+                                    break;
+                                case "productname":
+                                    title = productNameText;
+                                    break;
+                                case "qty":
+                                    title = quantityText;
+                                    break;
+                                case "net_price":
+                                    title = priceExVatText;
+                                    break;
+                                case "employeekickback":
+                                    title = employeeKickbackText;
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                            excelColumnIndex++;
+                        }
+
+                        // order items
+                        var orderItems = records.Where(x => x.EmployeeId == employeeId && x.OrderId == orderId).ToList();
+                        foreach (var item in orderItems)
+                        {
+                            orderPriceSum += item.Net_Price ?? 0;
+                            orderKickbackSum += (item.EmployeeKickback ?? 0) * item.Qty;
+
+                            row++;
+                            excelColumnIndex = 0;
+
+                            for (int i = 0; i < columns.Count; i++)
+                            {
+                                object value = string.Empty;
+                                switch (columns[i])
+                                {
+                                    case "ordernumber":
+                                        value = string.IsNullOrEmpty(item.OrderNumber) ? string.Empty : item.OrderNumber;
+                                        break;
+                                    case "orderdepartment":
+                                        value = string.IsNullOrEmpty(item.OrderDepartment) ? string.Empty : item.OrderDepartment;
+                                        break;
+                                    case "created_on":
+                                        value = item.Created_On != null ? Convert.ToDateTime(item.Created_On).ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        break;
+                                    case "week":
+                                        value = item.Created_On != null ? CommonHelper.GetIso8601WeekOfYear(item.Created_On) : string.Empty;
+                                        break;
+                                    case "employeename":
+                                        value = string.IsNullOrEmpty(item.EmployeeName) ? string.Empty : item.EmployeeName;
+                                        break;
+                                    case "employeedepartment":
+                                        value = string.IsNullOrEmpty(item.EmployeeDepartment) ? string.Empty : item.EmployeeDepartment;
+                                        break;
+                                    case "productname":
+                                        value = string.IsNullOrEmpty(item.ProductNumber) ? string.Empty : item.ProductNumber + " " + item.ProductName;
+                                        break;
+                                    case "qty":
+                                        value = item.Qty;
+                                        break;
+                                    case "net_price":
+                                        {
+                                            var net_amount = Math.Round(item.Net_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            value = 0;
+                                            if (net_amount != 0)
+                                            {
+                                                value = net_amount;
+                                            }
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        }
+                                        break;
+                                    case "employeekickback":
+                                        {
+                                            var kickback_amount = Math.Round((item.EmployeeKickback * item.Qty) ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            value = 0;
+                                            if (kickback_amount != 0)
+                                            {
+                                                value = kickback_amount;
+                                            }
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        }
+                                        break;
+                                }
+
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                                excelColumnIndex++;
+                            }
+                        }
+
+                        employeePriceSum += orderPriceSum ?? 0;
+                        employeeKickbackSum += orderKickbackSum ?? 0;
+
+                        // order sum
+                        row++;
+                        var sumCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                        Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                        sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            object value = string.Empty;
+
+                            if (i == 0)
+                            {
+                                value = totalText + ":";
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                            }
+
+                            switch (columns[i])
+                            {
+                                case "net_price":
+                                    {
+                                        var orderPriceTotal = Math.Round(orderPriceSum ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        value = 0;
+                                        if (orderPriceTotal != 0)
+                                        {
+                                            value = orderPriceTotal;
+                                        }
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                    }
+                                    break;
+                                case "employeekickback":
+                                    {
+                                        var orderKickbackTotal = Math.Round(orderKickbackSum ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        value = 0;
+                                        if (orderKickbackTotal != 0)
+                                        {
+                                            value = orderKickbackTotal;
+                                        }
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                    }
+                                    break;
+                            }
+
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+                    }
+
+                    // employee total
+                    row++;
+                    var sumTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    Color colTotalFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#40e0d0");
+                    sumTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    sumTotalCell.Style.Fill.BackgroundColor.SetColor(colTotalFromHexForSum);
+
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < columns.Count; i++)
+                    {
+                        object value = string.Empty;
+
+                        if (i == 0)
+                        {
+                            value = totalText + ":";
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        }
+
+                        switch (columns[i])
+                        {
+                            case "net_price":
+                                {
+                                    var employeePriceTotal = Math.Round(employeePriceSum, 2, MidpointRounding.AwayFromZero);
+                                    if (employeePriceTotal != 0)
+                                    {
+                                        value = employeePriceTotal;
+                                    }
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                }
+                                break;
+                            case "employeekickback":
+                                {
+                                    var employeeKickbackTotal = Math.Round(employeeKickbackSum, 2, MidpointRounding.AwayFromZero);
+                                    if (employeeKickbackTotal != 0)
+                                    {
+                                        value = employeeKickbackTotal;
+                                    }
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                }
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                        excelColumnIndex++;
+                    }
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
+                package.Save(); //Save the workbook.*/
+            }
+
             return filePath;
         }
     }

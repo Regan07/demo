@@ -342,6 +342,16 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerService customerServices,
             Customer obj)
         {
+
+            if (obj.IsPrivateCustomer != null && obj.IsPrivateCustomer == true)
+            {
+                //set those hidden fields to empty, so to avoid issues
+                obj.Invoice_Email = null;
+                obj.OrganizationNumber = null;
+                obj.Agreement_Number = null;
+                obj.Website = null;
+            }
+
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             if(enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
             {
@@ -355,7 +365,6 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
-            Console.WriteLine("Creating customer record");
 
             var customerObj = await customerServices.CreateAsync(obj);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
@@ -424,6 +433,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
+
+                if(newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
+                {
+                    //set those hidden fields to empty, so to avoid issues
+                    newObj.Invoice_Email = null;
+                    newObj.OrganizationNumber = null;
+                    newObj.Agreement_Number = null;
+                    newObj.Website = null;
+                }
 
                 newObj = await _dBRepository.Update(newObj);
 

@@ -95,8 +95,8 @@ namespace Avalia.Urdal.API.Controllers
                             where (@from IS NOT NULL and @from != '' and Try_Cast([CustomerAddress].PostCode As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([CustomerAddress].PostCode As int) <= @to)"
             ;
-            parameters.Add("@from", obj.From);
-            parameters.Add("@to", obj.To);
+            parameters.Add("@from", obj.From.ToString());
+            parameters.Add("@to", obj.To.ToString());
 
             List<CustomerAddress> addresses = (List<CustomerAddress>) await _dbProcedureRepository.ExecuteCustomScript<CustomerAddress>(query, parameters);
             return addresses;
@@ -114,7 +114,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPost]
-        public async Task<ActionResult<CustomerAddress>> Post(CustomerAddress obj)
+        public async Task<ActionResult<CustomerAddress>> Post(
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            CustomerAddress obj, bool createBuilding)
         {
             var newObj = await _dBRepository.Add(obj);
 
@@ -130,6 +133,22 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _customersRepository.Update(customerObj);
                 }
+            }
+
+            if (createBuilding)
+            {
+                Building building = new Building();
+                building.Address = newObj.Address1;
+                building.City = newObj.City;
+                building.Zip = newObj.PostCode;
+
+                building = await buildingRepo.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = newObj.Customer_Id;
+                customerBuilding.Building_Id = building.Id;
+
+                customerBuilding = await customerBuildingRepo.Add(customerBuilding);
             }
 
             await UpdateDefaultListItem(newObj);

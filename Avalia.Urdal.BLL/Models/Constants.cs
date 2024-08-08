@@ -153,7 +153,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
         public const string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
 
-        // sms settings
+        // equipmentDetailType settings
+        public const string EQUIPMENT_DETAIL_INPUT_TYPE_TEXT = "text";
+        public const string EQUIPMENT_DETAIL_INPUT_TYPE_NUMBER = "number";
+        public const string EQUIPMENT_DETAIL_INPUT_TYPE_SELECT = "select";
+
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
         public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";
@@ -396,6 +400,8 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE = 6;
         public const int INVOICE_PDF_TEMPLATE_ANDHEIM = 7;
         public const int INVOICE_PDF_TEMPLATE_TERMOTEAM = 8;
+        public const int INVOICE_PDF_TEMPLATE_ALPHAMASKIN = 9;
+        public const int INVOICE_PDF_TEMPLATE_JAKOBSEN = 10;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -453,5 +459,12 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        //notification status
+        public const int NOTIFICATION_STATUS_INFO = 1;
+        public const int NOTIFICATION_STATUS_DOWNLOAD_READY = 2;
+        public const int NOTIFICATION_STATUS_ERROR = 3;
+        public const int NOTIFICATION_STATUS_SUCCESS = 4;
+
     }
 }

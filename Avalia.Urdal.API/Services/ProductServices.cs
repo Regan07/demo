@@ -155,16 +155,18 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach(var defaultWarehouse in productWarehouseLocations) 
                     {
+
+                        var viewModelClone = CommonHelper.Clone(viewModel);
                         var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
                         if (warehouseObj != null)
                         {
-                            viewModel.WarehouseName = warehouseObj.Name;
+                            viewModelClone.WarehouseName = warehouseObj.Name;
                         }
 
                         var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
                         if (locationObj != null)
                         {
-                            viewModel.LocationName = locationObj.Name;
+                            viewModelClone.LocationName = locationObj.Name;
                         }
 
                         if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
@@ -172,14 +174,14 @@ namespace Avalia.Urdal.API.Services
                             var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
                             if (unitObj != null)
                             {
-                                viewModel.UnitName = unitObj.Name;
+                                viewModelClone.UnitName = unitObj.Name;
                             }
                         }
 
-                        viewModel.MinQty = defaultWarehouse.MinQty;
-                        viewModel.OrderQty = defaultWarehouse.OrderQty;
+                        viewModelClone.MinQty = defaultWarehouse.MinQty;
+                        viewModelClone.OrderQty = defaultWarehouse.OrderQty;
 
-                        productsViewModels.Add(viewModel);
+                        productsViewModels.Add(viewModelClone);
                     }
                 }
 
@@ -553,115 +555,6 @@ namespace Avalia.Urdal.API.Services
             return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, newObject, wayOfUpdate, userId);
         }
 
-        public async Task UpdateAllProductsOnCurrencyUpdate(Currency currency)
-        {
-            if (currency.ExchangeRate != 0)
-            {
-                var userId = _authServices.GetUserId();
-
-                var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
-
-                var productIds = allProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
-                if (productIds == null) productIds = new List<int>();
-
-                var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
-
-                var todaysDate = DateTime.Now.Date;
-                var allProductHistories = await _productPriceHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId) 
-                                                                                                && x.PriceValidFrom <= todaysDate); // can add isUpdated check to improve performance
-
-                foreach (var item in allProductSuppliers)
-                {
-                    if (item.RealCost != null)
-                    {
-                        bool canDoThePricesUpdateNow = currency.ValidFrom.Date <= todaysDate;
-
-                        bool currencyDateInPastOrTodaysDate = canDoThePricesUpdateNow;
-
-                        if (canDoThePricesUpdateNow)
-                        {
-                            // have to make sure this was the recent date
-                            var productHistories = allProductHistories.Where(x => x.ProductId == item.ProductId);
-                            if (productHistories.Any())
-                            {
-                                var recentPriceValidFromDate = productHistories.Max(x => x.PriceValidFrom);
-                                if (currency.ValidFrom.Date < recentPriceValidFromDate)
-                                {
-                                    canDoThePricesUpdateNow = false;
-                                }
-                            }
-                        }
-
-                        if (canDoThePricesUpdateNow)
-                        {
-                            // update supplier cost
-                            item.RealCostNOK = item.RealCost * currency.ExchangeRate;
-                            await _productSupplierRepository.Update(item);
-                        }
-
-                        if (item.IsMain)
-                        {
-                            var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                            if (product != null)
-                            {
-                                if (canDoThePricesUpdateNow)
-                                {
-                                    product.CostPrice = item.RealCostNOK;
-                                    decimal salesPrice = product.CostPrice ?? 0;
-
-                                    // these logic copied from productsupplier controller
-                                    //if (product.Group_Id != null && product.Group_Id > 0)
-                                    //{
-                                    //    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == product.Group_Id && x.Supplier_Id == item.SupplierId);
-                                    //    if (grossMarginObj != null)
-                                    //    {
-                                    //        product.GrosMargin = grossMarginObj.Gross_Margin;
-                                    //    }
-                                    //}
-
-                                    if (product.GrosMargin != null && product.GrosMargin > 0)
-                                    {
-                                        salesPrice = ((product.CostPrice ?? 0) * ((product.GrosMargin ?? 0) / 100)) + (product.CostPrice ?? 0);
-                                        // salesPrice = ((product.CostPrice * (100 + product.GrosMargin)) / 100) ?? 0;
-                                    }
-
-                                    var vatValue = product.VATId;
-                                    product.SalesPrice = salesPrice;
-                                    product.SalesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
-                                    var newObj = await _productRepository.Update(product);
-
-                                    // add the logics to update package as well
-                                    await _productPriceServices.UpdatePackagePrices(newObj);
-                                }
-
-                                //add the price history
-                                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
-                                productPriceHistory.ProductId = product.Id;
-                                productPriceHistory.PriceValidFrom = currency.ValidFrom;
-                                productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
-                                productPriceHistory.CostPrice = product.CostPrice;
-                                productPriceHistory.GrosMargin = product.GrosMargin;
-                                productPriceHistory.SalePrice = product.SalesPrice;
-                                productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
-
-                                productPriceHistory.SupplierId = item.SupplierId;
-                                productPriceHistory.SupplierPrice = item.SupplierPrice;
-                                productPriceHistory.Discounted = item.Discounted;
-                                productPriceHistory.RealCost = item.RealCost;
-                                productPriceHistory.RealCostNOK = item.RealCostNOK;
-
-                                //add product price history
-                                productPriceHistory.IsUpdated = currencyDateInPastOrTodaysDate;
-                                productPriceHistory.UpdatedBy = userId;
-                                productPriceHistory.CreatedAt = DateTime.Now;
-                                await _productPriceHistoryRepository.Add(productPriceHistory);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         private List<ProductDefaultWarehouseLocationReportViewModel> ExtractDataFromXlsxForProductDefaultWarehouseLocations(string filePath)
         {
             var productsViewModels = new List<ProductDefaultWarehouseLocationReportViewModel>();
@@ -850,14 +743,7 @@ namespace Avalia.Urdal.API.Services
                     if (productWarehouseLocationsFromExcel != null && productWarehouseLocationsFromExcel.Any())
                     {
                         // delete the existing records
-                        var productDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
-                        if (productDefaultWarehouseLocations != null && productDefaultWarehouseLocations.Any())
-                        {
-                            var productDefaultWarehouseLocationIds = productDefaultWarehouseLocations.Select(x => x.Id).ToList();
-
-                            await _productWarehouseLocationRepository.DeleteMultiple(x => productDefaultWarehouseLocationIds.Contains(x.Id));
-                        }
-
+                        var exitingDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
                         var newDefaultWarehouseLoctions = new List<ProductWarehouseLocation>();
 
                         foreach (var productWarehouseLocation in productWarehouseLocationsFromExcel)
@@ -866,7 +752,7 @@ namespace Avalia.Urdal.API.Services
                             var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == warehouseName);
                             if (warehouseObj != null)
                             {
-                                var locationName = productWarehouseLocation.WarehouseName?.Trim().ToLower();
+                                var locationName = productWarehouseLocation.LocationName?.Trim().ToLower();
                                 var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == locationName);
                                 if (locationObj != null)
                                 {
@@ -904,6 +790,14 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+                        }
+
+                        // cleanup the existing records
+                        if (exitingDefaultWarehouseLocations != null && exitingDefaultWarehouseLocations.Any())
+                        {
+                            var exitingDefaultWarehouseLocationIds = exitingDefaultWarehouseLocations.Select(x => x.Id).ToList();
+
+                            await _productWarehouseLocationRepository.DeleteMultiple(x => exitingDefaultWarehouseLocationIds.Contains(x.Id));
                         }
                     }
                 }
