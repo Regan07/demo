@@ -606,7 +606,7 @@ namespace Avalia.Urdal.API.Helpers
             
         }
 
-        public static string GenerateCode()
+        public static string GenerateCode(int length = 7)
         {
             string alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             string small_alphabets = "abcdefghijklmnopqrstuvwxyz";
@@ -614,7 +614,6 @@ namespace Avalia.Urdal.API.Helpers
 
             string characters = numbers;
             characters += alphabets + small_alphabets + numbers;
-            int length = 7;
             string otp = string.Empty;
             for (int i = 0; i < length; i++)
             {

@@ -534,12 +534,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     Domain = _authServices.GetDomain(),
                     CustomerBookingId = customerBooking.Id,
-                    ShortenUrl = Guid.NewGuid().ToString()
+                    ShortenUrl = CommonHelper.GenerateCode(9)
                 };
                 newBookingLinkObj = await _openBookingLinkRepository.Add(newBookingLinkObj);
 
                 if (newBookingLinkObj != null) {
-                    customerBooking.BookingLink = $"book/{newBookingLinkObj.ShortenUrl}"; ;
+                    customerBooking.BookingLink = $"b/{newBookingLinkObj.ShortenUrl}"; ;
                     customerBooking = await _customerBookingRepository.Update(customerBooking);
                 }
 
