@@ -214,6 +214,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string WAREHOUSE = "warehouse";
         public const string CUSTOMER = "customer";
+        public const string CCSHEET = "ccsheet";
 
         //CCSheet elements
         public const string CCSHEET_STATE_ON_GOING = "ongoing";
