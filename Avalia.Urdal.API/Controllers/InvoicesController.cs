@@ -879,6 +879,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return NotFound();
                 }
+                if(!string.IsNullOrEmpty(invoiceObj.CustomerData))
+                {
+                    var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                    if(customerData != null)
+                    {
+                        share.Locale = customerData.Language;
+                    }
+                }
                 string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, share.Locale, is_reminder);
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string filePath = tempDir + attachmentFileName;
@@ -908,15 +916,39 @@ namespace Avalia.Urdal.API.Controllers
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 string fromAddress = _smtpConfiguration.From;
                 var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
-                if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+                if (settingObj != null)
                 {
-                    if (!string.IsNullOrEmpty(settingObj.Sender_Name))
+                    string senderName = null;
+                    if (string.IsNullOrEmpty(share.Locale))
                     {
-                        fromAddress = $"{settingObj.Sender_Name} <{settingObj.From_Email}>";
+                        share.Locale = "No";
+                    }
+                    if(share.Locale.ToLower() == "no")
+                    {
+                        fromAddress = settingObj.From_Email;
+                        senderName = settingObj.Sender_Name;
+                        if(string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                        {
+                            throw new Exception("Sender Email address is missing in 'Nowergian' invoice settings!");
+                        }
                     }
                     else
                     {
-                        fromAddress = settingObj.From_Email;
+                        fromAddress = settingObj.From_Email_English;
+                        senderName = settingObj.Sender_Name_English;
+                        if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                        {
+                            throw new Exception("Sender Email address is missing in 'English' invoice settings!");
+                        }
+                    }
+
+                    if(string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing! Please configure it in invoice settings.");
+                    }
+                    if (!string.IsNullOrEmpty(senderName) && !string.IsNullOrWhiteSpace(senderName))
+                    {
+                        fromAddress = $"{senderName} <{fromAddress}>";
                     }
                 }
                 // var invoiceObj = await _dBRepository.GetById(invoice_id);
@@ -1428,6 +1460,14 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
+            if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (customerData != null)
+                {
+                    locale = customerData.Language;
+                }
+            }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
