@@ -1468,6 +1468,10 @@ namespace Avalia.Urdal.API.Controllers
                     locale = customerData.Language;
                 }
             }
+            if(string.IsNullOrEmpty(locale) || string.IsNullOrWhiteSpace(locale))
+            {
+                locale = "no";
+            }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
