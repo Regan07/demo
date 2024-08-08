@@ -44,6 +44,60 @@ namespace Avalia.Urdal.API.Helpers
             return commonSettingDataForInvoiceDetails;
         }
 
+        public static void ValidateCommonSettingDataForInvoiceDetails(CommonSetting commonSetting, string locale)
+        {
+            if (string.IsNullOrEmpty(locale))
+            {
+                locale = "No";
+            }
+            if (commonSetting != null)
+            {
+                if(locale.ToLower() == "no")
+                {
+                    if(string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch) || string.IsNullOrWhiteSpace(commonSetting.Financial_Institution_Branch))
+                    {
+                        throw new Exception("Branch is missing in the 'Norwegian' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier))
+                    {
+                        throw new Exception("Account number is missing in the 'Norwegian' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_International))
+                    {
+                        throw new Exception("IBAN/BBAN is missing in the 'Norwegian' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Swift) || string.IsNullOrWhiteSpace(commonSetting.Swift))
+                    {
+                        throw new Exception("Swift is missing in the 'Norwegian' invoice setting");
+                    }
+                }
+                else
+                {
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch_English) || string.IsNullOrWhiteSpace(commonSetting.Financial_Institution_Branch_English))
+                    {
+                        throw new Exception("Branch is missing in the 'English' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_English) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_English))
+                    {
+                        throw new Exception("Account number is missing in the 'English' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International_English) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_International_English))
+                    {
+                        throw new Exception("IBAN/BBAN is missing in the 'English' invoice setting");
+                    }
+                    if (string.IsNullOrEmpty(commonSetting.Swift_English) || string.IsNullOrWhiteSpace(commonSetting.Swift_English))
+                    {
+                        throw new Exception("Swift is missing in the 'English' invoice setting");
+                    }
+
+                }
+            }
+            else
+            {
+                throw new Exception("CommonSetting is missing.");
+            }
+        }
+
         public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
