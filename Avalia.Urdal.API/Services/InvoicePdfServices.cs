@@ -2438,7 +2438,8 @@ namespace Avalia.Urdal.API.Services
 
                 if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
                 if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
-                if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
+                if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
+                if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
 
                 decimal sumExVat = payload.TotalValues.Sum;
@@ -2628,7 +2629,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
-                                    <td class='text-right'>" + payload.CommonSettingObjData.Financial_Payment_Identifier + @"</td>
+                                    <td class='text-right'>" + payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
