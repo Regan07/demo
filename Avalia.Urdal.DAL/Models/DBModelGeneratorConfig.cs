@@ -877,6 +877,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Employee_DepartmentId { get; set; }
         public virtual bool? IsNotDigitoolUser { get; set; }
         public virtual string ChangelogMD5 { get; set; }
+        public virtual bool? ReceiveSystemNotification { get; set; }
     }
 
     /// <summary>
