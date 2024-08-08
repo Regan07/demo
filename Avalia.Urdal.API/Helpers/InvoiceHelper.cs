@@ -7,6 +7,43 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
+
+        public static CommonSettingDataForInvoiceDetails GetCommonSettingDataForInvoiceDetails(CommonSetting commonSetting, string locale)
+        {
+            if(string.IsNullOrEmpty(locale))
+            {
+                locale = "No";
+            }
+            CommonSettingDataForInvoiceDetails commonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
+            if(commonSetting != null)
+            {
+                commonSettingDataForInvoiceDetails.Financial_Institution_Branch = commonSetting.Financial_Institution_Branch;
+                commonSettingDataForInvoiceDetails.Financial_Payment_Identifier = commonSetting.Financial_Payment_Identifier;
+                commonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International = commonSetting.Financial_Payment_Identifier_International;
+                commonSettingDataForInvoiceDetails.Swift = commonSetting.Swift;
+                if(locale.ToLower() != "no")
+                {
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Institution_Branch_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Institution_Branch = commonSetting.Financial_Institution_Branch_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Payment_Identifier = commonSetting.Financial_Payment_Identifier_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_International_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International = commonSetting.Financial_Payment_Identifier_International_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Swift_English) && !string.IsNullOrWhiteSpace(commonSetting.Swift_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Swift = commonSetting.Swift_English;
+                    }
+                }
+            }
+            return commonSettingDataForInvoiceDetails;
+        }
+
         public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
