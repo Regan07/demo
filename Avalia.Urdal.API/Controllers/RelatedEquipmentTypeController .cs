@@ -23,37 +23,23 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<RelatedEquipmentType> _dBRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+
 
         public RelatedEquipmentTypeController(IDBRepository<RelatedEquipmentType> dBRepository,
+            IDBRepository<Equipment> equipmentRepository,
             ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
+            _equipmentRepository = equipmentRepository;
+
         }
 
-        [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<RelatedEquipmentType>> Get()
         {
             return await _dBRepository.GetAll();
         }
-
-        //[PublicEndpoint]
-        //[HttpGet]
-        //[Route("get_first_or_default/{lead_id}")]
-        //public async Task<ActionResult<LeadAddress>> GetFirstOrDefault(int lead_id)
-        //{
-        //    //read the postal address
-        //    var address = await _dBRepository.GetSingle(x => x.Lead_Id == lead_id && x.IsDefault != null && (bool)x.IsDefault);
-        //    if (address == null)
-        //    {
-        //        address = await _dBRepository.GetSingle(x => x.Type == 1 && x.Lead_Id == lead_id);
-        //    }
-        //    if (address == null)
-        //    {
-        //        address = await _dBRepository.GetSingle(x => x.Lead_Id == lead_id);
-        //    }
-        //    return address;
-        //}
 
         [HttpGet("{id}")]
         public async Task<ActionResult<RelatedEquipmentType>> Get(int id)
@@ -88,9 +74,8 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
         
-        [PublicEndpoint]
-        [HttpGet("getrelatedequipmenttypes/{equipmentid}")]
-        public async Task<ActionResult<IEnumerable<RelatedEquipmentType>>> GetRelatedEquipmentTypes(int equipmentid)
+        [HttpGet("getrelatedequipmenttypes/{equipmenttypeid}")]
+        public async Task<ActionResult<IEnumerable<RelatedEquipmentType>>> GetRelatedEquipmentTypes(int equipmenttypeid)
         {
             var allObjects = await _dBRepository.GetAll();
             var relatedTypes = allObjects.Where(record => record.EquipmentType != null &&
@@ -98,8 +83,45 @@ namespace Avalia.Urdal.API.Controllers
                                            .Split(',')
                                            .Select(s => s.Trim())
                                            .Select(int.Parse)
-                                           .Contains(equipmentid));
+                                           .Contains(equipmenttypeid));
             return relatedTypes.ToList();
+        }
+        [HttpGet("getrelatedequipmenttypesforequipment/{equipmentid}")]
+        public async Task<ActionResult<IEnumerable<RelatedEquipmentType>>> GetRelatedEquipmentTypeByEquipment(int equipmentid)
+        {
+            var equipmentObject = await _equipmentRepository.GetById(equipmentid);
+
+            if (equipmentObject == null)
+            {
+                return NotFound();
+            }
+
+            if (equipmentObject.Type_Id != 0 && equipmentObject.Type_Id != null)
+            {
+                var allObjects = await _dBRepository.GetAll();
+                var relatedTypes = allObjects.Where(record =>
+                {
+                    if (record.EquipmentType == null)
+                        return false;
+
+                    var equipmentTypeIds = record.EquipmentType
+                        .Trim('[', ']')
+                        .Split(',')
+                        .Select(s => int.TryParse(s.Trim(), out var id) ? id : (int?)null)
+                        .Where(id => id.HasValue)
+                        .Select(id => id.Value)
+                        .ToList();
+
+                    return equipmentTypeIds.Contains((int)equipmentObject.Type_Id);
+                });
+
+                return Ok(relatedTypes.ToList());
+            }
+            else
+            {
+                // Return an empty list if Type_Id is 0
+                return Ok(new List<RelatedEquipmentType>());
+            }
         }
 
         [HttpPut("{id}")]
