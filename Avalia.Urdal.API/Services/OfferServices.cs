@@ -306,7 +306,8 @@ namespace Avalia.Urdal.API.Services
             order.Contact_Id = offerObj.Contact_Id;
             order.Payment_Term = offerObj.Payment_Term;
             order.StartDate = DateTime.Now;
-            
+            order.OrderDate = DateTime.Now;
+
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;
 
