@@ -4582,6 +4582,62 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
+        private string getOrderItemTypeText(bool isFixedPriceOrder, OrderOverview item, IEnumerable<OrderOverview> items)
+        {
+            var type = string.Empty;
+            if (isFixedPriceOrder)
+            {
+                var fixedPriceRowId = items.FirstOrDefault(x => x.IsFixedPriceRow == true)?.Id ?? 0;
+                if (item.IsFixedPriceRow == true)
+                {
+                    type = "Fastpris"; // Fixed price
+                }
+                else
+                {
+                    if (item.PackageId != null && item.PackageId > 0)
+                    {
+                        if (item.PackageId == fixedPriceRowId)
+                        {
+                            type = "Inkludert"; // Included
+                        }
+                        else
+                        {
+                            var packaageRow = items.FirstOrDefault(x => x.Id == item.PackageId);
+                            if (packaageRow != null)
+                            {
+                                if (packaageRow.PackageId != null && packaageRow.PackageId > 0)
+                                {
+                                    type = "Inkludert"; // Included
+
+                                }
+                                else
+                                {
+                                    type = "Del av tillegg"; // Included in addon
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        type = "Tillegg"; // Addon
+                    }
+                }
+            }
+            else
+            {
+                if (item.PackageId != null && item.PackageId > 0)
+                {
+                    type = "Pakkeinnhold"; // Package content
+                }
+                else
+                {
+                    type = "Pakke"; // Package
+                }
+            }
+
+            return type;
+        }
+
         // Get Product FIFO CostPrice
         public async Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel)
         {
