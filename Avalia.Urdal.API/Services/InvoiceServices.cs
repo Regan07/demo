@@ -2353,6 +2353,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2391,20 +2395,43 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.Total_Sum != null)
+                        {
+                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                           worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Percentage != null)
+                        {
+                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.DG_Sum != null)
+                        {
+                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
