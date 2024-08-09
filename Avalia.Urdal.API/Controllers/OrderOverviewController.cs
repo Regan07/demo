@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
 
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
             var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
             return resultFileName;
         }
@@ -677,6 +677,13 @@ namespace Avalia.Urdal.API.Controllers
                         //}
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                        if (item.IsPackage == true)
+                        {
+                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                            // update order index for rest of the rows!
+                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        }
 
                         var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
