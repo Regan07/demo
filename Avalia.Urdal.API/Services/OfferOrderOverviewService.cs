@@ -179,7 +179,12 @@ namespace Avalia.Urdal.API.Services
                                     var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                     if (parentPackage != null)
                                     {
-                                        await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                        if (index != -1)
+                                        {
+                                            orderOverviews[index] = updateItem;
+                                        }
                                     }
                                 }
 
@@ -222,7 +227,12 @@ namespace Avalia.Urdal.API.Services
                                 var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
-                                    await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                    if (index != -1)
+                                    {
+                                        orderOverviews[index] = updateItem;
+                                    }
                                 }
                             }
 
@@ -398,7 +408,7 @@ namespace Avalia.Urdal.API.Services
             if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
             {
                 var fixedPriceRow = await _offerOrderOverviewRepository.GetSingle(x => x.Offer_Id == offerObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
-                if (fixedPriceRow != null)
+                if (fixedPriceRow != null && orderOverview.PackageId == null)
                 {
                     orderOverview.PackageId = fixedPriceRow.Id;
                 }
