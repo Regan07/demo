@@ -1824,9 +1824,9 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'tonCO', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'hermetisk')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'hermetiskUp')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'hermetisk', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget', N'Tonn CO2-ekvivalenter for dette anlegget')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'hermetiskUp', N'Hermetisk lukket', N'Hermetisk lukket', N'Hermetisk lukket', 'Hermetisk lukket')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'datetid')
