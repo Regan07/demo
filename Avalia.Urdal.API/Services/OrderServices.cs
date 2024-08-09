@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<OrderImage> _orderImageRepo;
-        private readonly IDBRepository<OrderStatusNotification> _orderStatusNotificationRepository;
+        // private readonly IDBRepository<OrderStatusNotification> _orderStatusNotificationRepository;
         private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
-            IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
+            // IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<Translation> translationRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
-            _orderStatusNotificationRepository = orderStatusNotificationRepository;
+            // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
 
             _orderStandardRepository = orderStandardRepository;
@@ -3906,8 +3906,8 @@ namespace Avalia.Urdal.API.Services
                        : (newOrderObj.Status != oldOrderObj.Status ? true : false);
                 if (sendClosedNotification)
                 {
-                    var orderStatusObj = await _orderStatusNotificationRepository.GetSingle(x => x.DefaultId == newOrderObj.Status);
-                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.NotificationTemplate))
+                    var orderStatusObj = await _orderStatusRepo.GetSingle(x => x.Status == newOrderObj.Status);
+                    if (orderStatusObj != null && orderStatusObj.CanSendNotification == true && !string.IsNullOrEmpty(orderStatusObj.MailTemplate))
                     {
                         // send mail to project leader
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -3917,7 +3917,7 @@ namespace Avalia.Urdal.API.Services
                             var subject = $"Order status updated";
                             string webUrl = _configuration["WebUrl"];
                             string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
-                            string body = orderStatusObj.NotificationTemplate;
+                            string body = orderStatusObj.MailTemplate;
 
                             var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
                             body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
