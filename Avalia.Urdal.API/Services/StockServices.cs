@@ -1288,10 +1288,11 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
 
+
+                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                     //calculate the cost earning since new net price was set
                                     orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
 
-                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                 }
                                 else if (orderOverviewObj.Invoice_Id == null || orderOverviewObj.Invoice_Id == 0)
@@ -1492,10 +1493,11 @@ namespace Avalia.Urdal.API.Services
                                             }
 
 
+                                            orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
+
                                             //calculate the cost earning since new net price was set
                                             orderOverViewWithLocation.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverViewWithLocation);
 
-                                            orderOverViewWithLocation = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverViewWithLocation);
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
                                             //check for any extra row if all qties are received
@@ -1519,10 +1521,11 @@ namespace Avalia.Urdal.API.Services
                                                     // orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
                                                     //orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
 
+
+                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     //calculate the cost earning since new net price was set
                                                     orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
 
-                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
                                                 }
                                             }
@@ -1578,10 +1581,11 @@ namespace Avalia.Urdal.API.Services
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
 
-                                                    //calculate the cost earning since new net price was set
-                                                    orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
 
                                                     orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, exchangeRate);
+
+                                                    //calculate the cost earning since new net price was set
+                                                    orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
                                                     var remainingQty = originalQty - receivedOrder.ReceivedQty;
@@ -1594,11 +1598,11 @@ namespace Avalia.Urdal.API.Services
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
 
+                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, exchangeRate);
 
                                                         //calculate the cost earning since new net price was set
                                                         newOrderlineObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(newOrderlineObj);
 
-                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, exchangeRate);
                                                         newOrderlineObj = await _orderMaterialManipulations.Add(newOrderlineObj);
                                                         await _orderOverviewServices.SetOrderIndexForNewRows(newOrderlineObj);
                                                     }
@@ -1742,10 +1746,11 @@ namespace Avalia.Urdal.API.Services
                             var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == orderOverviewObj.Order_Id);
                             orderOverviewObj.Net_Price = await GetCurrencyConvertedCostPrice(saleOrderObj, newCostPriceNok);
 
+                            orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+
                             //calculate the cost earning since new net price was set
                             orderOverviewObj.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverviewObj);
 
-                            orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
                             await _orderMaterialManipulations.Update(orderOverviewObj);
                         }
                     }
