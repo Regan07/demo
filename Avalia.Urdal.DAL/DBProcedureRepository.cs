@@ -1641,7 +1641,10 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 foreach (var placeholder in placeholders)
                 {
                     var command = new SqlCommand(placeholder.DataSource, connection);
-                    command.Parameters.AddWithValue(paramName, paramIdValue);
+                    if(!string.IsNullOrEmpty(paramName))
+                    {
+                        command.Parameters.AddWithValue(paramName, paramIdValue);
+                    }
 
                     var value = (await command.ExecuteScalarAsync())?.ToString();
                     values.Add(placeholder.PlaceholderName, value);
