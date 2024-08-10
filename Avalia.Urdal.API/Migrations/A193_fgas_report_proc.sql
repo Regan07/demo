@@ -1,6 +1,7 @@
 ﻿INSERT INTO [dbo].[ProcedureMigrations]
            ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetFGasReport.sql' ,0);
-
+IF NOT EXISTS (select [Path] from [dbo].[WebPage] where [Path] = '/f_gas_reports')
+BEGIN
 INSERT INTO [dbo].[WebPage]
            ([Name_EN]
            ,[Name_NO]
@@ -29,7 +30,6 @@ INSERT INTO [dbo].[WebPage]
            ,0
            ,16
            ,0);
-
-
+End
 
 Update WebPage Set Parent_Id = (Select WebPage.Parent_Id FROM WebPage WHERE Path = '/standardreports') where Path = '/f_gas_reports'
