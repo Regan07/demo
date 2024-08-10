@@ -1,6 +1,5 @@
 ﻿INSERT INTO [dbo].[ProcedureMigrations]
-           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetFGasReport.sql' ,0)
-GO
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetFGasReport.sql' ,0);
 
 INSERT INTO [dbo].[WebPage]
            ([Name_EN]
