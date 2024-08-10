@@ -679,6 +679,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                         await _dBRepository.Add(item);
                     }
                     else
@@ -700,6 +703,9 @@ namespace Avalia.Urdal.API.Controllers
                         //}
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
 
                         await _dBRepository.Update(item);
 
@@ -819,6 +825,10 @@ namespace Avalia.Urdal.API.Controllers
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
                 item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                //calculate the cost earning 
+                item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                 var newObj = await _dBRepository.Update(item);
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -1423,6 +1433,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var orderOverview = CommonHelper.Clone(overview);
                     orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+
+                    //calculate the cost earning 
+                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
+
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _dBRepository.Update(orderOverview);

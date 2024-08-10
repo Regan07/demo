@@ -1390,10 +1390,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.CostEarning_Percentage = 0;
                     orderOverview.Discount = 0;
                 }
-
-                //calculate the cost earning if it is missing
-                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                 ////if it is not a rate then set discount #8869
                 //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                 //{
@@ -1412,6 +1408,10 @@ namespace Avalia.Urdal.API.Services
                 //    orderOverview.Discount = 0;
                 //}
                 orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
                 orderOverview.Created_On = parentOrderOverview.Created_On == null ? DateTime.Now.Date : parentOrderOverview.Created_On;
                 orderOverview.Created_By = parentOrderOverview.Created_By;
                 orderOverview.Modified_On = DateTime.Now;
@@ -1857,10 +1857,11 @@ namespace Avalia.Urdal.API.Services
 
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+
                     //calculate the cost earning if it is missing
                     orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
                     orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
                     await _orderOverviewRepository.Update(orderOverview);
@@ -2681,9 +2682,6 @@ namespace Avalia.Urdal.API.Services
                                     orderOverview.Discount = 0;
                                 }
 
-                                //set the cost margin
-                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                                 // get earning and discount from orderEarningAndDiscounts
                                 //20.2.2024 //THIS IS NO LONGER ALIVE, IS OBSELETE
                                 if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
@@ -2738,6 +2736,10 @@ namespace Avalia.Urdal.API.Services
                                     }
                                     orderOverview.DG = orderOverview.DB * 100 / sumExVat;
                                 }
+
+                                //set the cost margin
+                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
                                 orderOverview.Created_On = hour.Start_Date;
                                 orderOverview.Created_By = hour.User_Id;
                                 orderOverview.Modified_On = DateTime.Now;
@@ -3494,7 +3496,7 @@ namespace Avalia.Urdal.API.Services
 
                             }
                             orderLine.To_Invoice = orderLine.Qty;
-                            orderLine = DoAllSummingForOrderOverview(orderLine);
+                            orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
                             orderLine.IsPacked = true;
                             orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -3542,7 +3544,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Created_On = DateTime.Now.Date;
                                 newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                                 newOrderOverview.Modified_On = DateTime.Now;
-                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
+                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, exchangeRate);
                                 newOrderOverview.Invoice_Id = null;
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
@@ -3844,7 +3846,7 @@ namespace Avalia.Urdal.API.Services
                             var exchangeRate = await getExchangeRate(orderObj);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
 
-                            orderOverview = DoAllSummingForOrderOverview(orderOverview); // update current children!
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
                         
                             orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
@@ -3874,7 +3876,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
                 var exchangeRate = await getExchangeRate(orderObj);
-                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
                 orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 decimal parentQty = orderOverview.Qty ?? 0;
@@ -3893,7 +3895,7 @@ namespace Avalia.Urdal.API.Services
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
                         await _orderOverviewRepository.Update(orderItem);
@@ -3925,7 +3927,7 @@ namespace Avalia.Urdal.API.Services
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
 
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
