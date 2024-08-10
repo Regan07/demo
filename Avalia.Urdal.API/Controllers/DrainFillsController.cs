@@ -337,6 +337,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_f_gas_excel_report")]
+        public async Task<ActionResult<string>> GetFGasReportsExcel(FGasReportsRequest request)
+        {
+            var results = await GetFGasReportView(request);
+            var lang = _authServices.GetSystemLang();
+            return Path.GetFileName(await GenerateFGasReportExcel(results));
+        }
+
+        [HttpPost]
         [Route("generate_excel_report")]
         public async Task<ActionResult<string>> GenerateXlsxReport(DrainFillReportsRequest filter)
         {
@@ -423,23 +432,42 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
 
             var productIds = string.Empty;
+            var buildingIds = string.Empty;
+
             if (request.CustomerIds != null && request.CustomerIds.Count > 0)
             {
                 productIds = JsonConvert.SerializeObject(request.CustomerIds);
             }
+
+            if (request.BuildingIds != null && request.BuildingIds.Count > 0)
+            {
+                buildingIds = JsonConvert.SerializeObject(request.BuildingIds);
+            }
+
             parameters.Add("@customerIds", productIds);
+            parameters.Add("@buildingIds", buildingIds);
 
             var results = await _dBProcedureRepository.GetFGasReportModel(parameters);
 
-            var groupedResults = results.GroupBy(x => new { x.Customer_Id, x.CustomerName});
+            var groupedResults = (request.CustomerIds != null && request.CustomerIds.Count > 0)
+                  ? results.GroupBy(x => (dynamic)new { x.Customer_Id, x.CustomerName })
+                  : results.GroupBy(x => (dynamic)new { x.Building_Id, x.BuildingFullAddress });
+
 
             List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
             foreach (var grouping in groupedResults)
             {
                 FGasReportResultModel fGasReport = new FGasReportResultModel();
-
-                fGasReport.Customer_Id = grouping.Key.Customer_Id;
-                fGasReport.Customer_Name = grouping.Key.CustomerName;
+                if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+                {
+                    fGasReport.Customer_Id = grouping.Key.Customer_Id;
+                    fGasReport.Customer_Name = grouping.Key.CustomerName;
+                } 
+                else
+                {
+                    fGasReport.Building_Id = grouping.Key.Building_Id;
+                    fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
+                }
                 fGasReport.Results = new List<FGasReportModel>();
                 foreach (var item in grouping)
                 {
@@ -608,6 +636,198 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private async Task<string> GenerateFGasReportExcel(IEnumerable<FGasReportResultModel> records)
+        {
+            string reportName = "Rapport_Customer_Equipment" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+                foreach (var record in records)
+                {
+                    var columnIndex = 0;
+                    row++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.reportHeader", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anlegg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anlegg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Customer_Name;
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.oppstillingssted", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.adresse", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (record?.Results != null && record.Results.Count > 0) ? record.Results[0].CustomerFullAddress ?? "" : "";
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anleggsoversikt", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anleggsnummer", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.funksjon", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.kuldemedium", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.mengdekg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "GWP";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.tCO2eq", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.lds", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.hls", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    foreach (var item in record.Results)
+                    {
+                        row++;
+                        columnIndex = 0;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Serial_Number;
+
+                        //columnIndex = columnIndex + 1;
+                        //{
+                        //    var value = Math.Round(item.DrainQty, 2, MidpointRounding.AwayFromZero);
+                        //    if (value != 0)
+                        //    {
+                        //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        //    }
+                        //}
+
+                        columnIndex = columnIndex + 1;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Info;
+
+                        columnIndex = columnIndex + 1;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Refrigerant_Name;
+
+                        columnIndex = columnIndex + 1;
+                        {
+                            var refrigerantVolume = item.Refrigerant_Volume ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                            var value = Math.Round(refrigerantVolume, 2, MidpointRounding.AwayFromZero);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+                        }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var gwp = item.GWP ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(gwp, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var co2Value = item.CO2 ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(co2Value, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var lds = item.LDS ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(lds, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var hls = item.HLS ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(hls, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+
+                        }
+                        row++;
+                        for (int i = 1; i <= columnIndex + 1; i++)
+                        {
+                            worksheet.Column(i).AutoFit();
+                        }
+                    }
                 package.Save();
             }
             return filePath;

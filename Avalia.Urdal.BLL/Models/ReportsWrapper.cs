@@ -50,6 +50,7 @@ namespace Avalia.Urdal.BLL.Models
     public class FGasReportsRequest
     {
         public List<int> CustomerIds { get; set; }
+        public List<int> BuildingIds { get; set; }
     }
     public class CallsHistoryReportsRequest
     {
