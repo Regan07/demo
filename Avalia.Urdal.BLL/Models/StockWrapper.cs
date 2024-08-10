@@ -44,6 +44,21 @@ namespace Avalia.Urdal.BLL.Models
         public List<StockPerLocation> StocksPerLocation { get; set; }
     }
 
+    public class WarehouseReceivedOrderWrapper
+    {
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public int OrderItemId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal DiscountedNOK { get; set; }
+    }
+
     public class StockPerLocation
     {
         public int WarehouseId { get; set; }
