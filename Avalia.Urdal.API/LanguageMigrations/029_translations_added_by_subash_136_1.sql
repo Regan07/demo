@@ -1748,3 +1748,68 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unableToDeleteOrder', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Kan ikke slette ordre. Produkter/timer må fjernes fra ordre.', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Cannot delete the order. It contains products and/or hours, please remove them first')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'reportHeader')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'reportHeader', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014', N'Anleggsoversikt i henhold til F-gass forodning EU 517/2014')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anlegg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anlegg', N'Anleggseier', N'Anleggseier', N'Anleggseier', N'Anleggseier')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'oppstillingssted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'oppstillingssted', N'Oppstillingssted', N'Oppstillingssted', N'Oppstillingssted', N'Oppstillingssted')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'adresse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'adresse', N'Adresse', N'Adresse', N'Adresse', N'Adresse')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'utfyllende')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'utfyllende', N'Utfyllende opplysninger', N'Utfyllende opplysninger', N'Utfyllende opplysninger', N'Utfyllende opplysninger')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anleggsnummer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anleggsnummer', N'Anleggsnummer', N'Anleggsnummer', N'Anleggsnummer', N'Anleggsnummer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'funksjon')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'funksjon', N'Funksjon', N'Funksjon', N'Funksjon', N'Funksjon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'anleggsoversikt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt', N'Anleggsoversikt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'kuldemedium')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'kuldemedium', N'Kuldemedium', N'Kuldemedium', N'Kuldemedium', N'Kuldemedium')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'mengdekg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'mengdekg', N'Mengde (kg)', N'Mengde (kg)', N'Mengde (kg)', N'Mengde (kg)')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'tCO2eq')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'tCO2eq', N'tCO2eq', N'tCO2eq', N'tCO2eq', N'tCO2eq')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'lds')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'lds', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem', N'Lekkasjedeteksjonssystem')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'hls')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'hls', N'HLS', N'HLS', N'HLS', N'HLS')
+END;

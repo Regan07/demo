@@ -27,6 +27,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Cost { get; set; }
     }
 
+    public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity
+    {
+        public virtual DateTime? Modified_On { get; set; }
+    }
+
     public class DTO_OrderOverviewSimplifiedModelForStockListPage : DTO_IdEntity
     {
         public virtual int Order_Id { get; set; }
@@ -36,7 +41,8 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Product_Id { get; set; }
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
-        public virtual string? BatchNumber { get; set; }
+        public virtual string BatchNumber { get; set; }
+        public virtual int? SupplierOrderItemIdRef { get; set; }
     }
 
     //public class DTO_OrderOverviewSimplifiedModelWithNecessaryFields : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat

@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
-           
+
             return newObj;
         }
 

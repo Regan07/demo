@@ -271,6 +271,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
         [HttpPost]
         [Route("set_as_main_customer/{building_Id}/{id}")]
         public async Task<ActionResult<ResultBase>> SetAsMainCustomer(int building_Id, int id)//Building id
@@ -278,16 +279,18 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 var existingRecords = await _dBRepository.GetMultiple(x => x.Building_Id == building_Id);
+                
+
                 foreach (var item in existingRecords)
                 {
                     if (item.Id == id)
                     {
                         item.IsMainContact = true;
-                    }
-                    else
+                    } else
                     {
                         item.IsMainContact = false;
                     }
+                    
                     await _dBRepository.Update(item);
                 }
                 return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
@@ -297,6 +300,39 @@ namespace Avalia.Urdal.API.Controllers
                 return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
             }
         }
+
+
+        [HttpPost]
+        [Route("set_as_main_building/{customer_id}/{building_id}")]
+        public async Task<ActionResult<ResultBase>> SetAsMainBuilding(int customer_id, int building_id)//Building id
+        {
+            try
+            {
+                var existingRecords = await _dBRepository.GetMultiple(x => x.Customer_Id == customer_id);
+
+                var updatedRecord = existingRecords.FirstOrDefault(x => x.Building_Id == building_id);
+
+                foreach (var item in existingRecords)
+                {
+                    if (item.Building_Id == building_id)
+                    {
+                        item.IsMainBuilding = updatedRecord != null ? (updatedRecord.IsMainBuilding == true ? false : true) : true;
+                    }
+                    else
+                    {
+                        item.IsMainBuilding = false;
+                    }
+
+                    await _dBRepository.Update(item);
+                }
+                return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
+            }
+            catch (Exception ex)
+            {
+                return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
+            }
+        }
+
         private async Task addBuildingHistory(int buildingId, IEnumerable<CustomerBuilding> buildings)
         {
             var existingObjsEnumList = await _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);

@@ -57,7 +57,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ReportResultOffer>($"P_GetOffersWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -75,7 +75,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
@@ -85,7 +85,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string procedure = forPWa ? "P_PaginateOrdersForPWA" : "P_PaginateOrders";
                 return await _con.QueryAsync<OrderPaginationModel>(procedure, parameters, commandType: CommandType.StoredProcedure);
             }
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string procedure = forPWa ? "P_GetOrderPaginationTotalCountForPWA" : "P_GetOrderPaginationTotalCount";
                 var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -126,7 +126,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string procedure = "P_GetOfferPaginationTotalCount";
                 var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OfferPaginationModel>("P_PaginateOffers", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ExpensePaginationModel>("P_PaginateExpenses", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>("P_GetProjectPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ChecklistPaginationModel>("P_PaginateChecklist", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -175,7 +175,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -184,7 +184,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -192,7 +192,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -202,7 +202,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -211,7 +211,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ProductUsageLocationWithNoStockResult>("P_GetLocationsWithNoStockForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -220,7 +220,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -229,7 +229,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<decimal>("P_GetTotalHoursBetweenDates", parameters, commandType: CommandType.StoredProcedure);
                 var value = result?.FirstOrDefault();
                 if (value == null)
@@ -244,7 +244,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure);
             }
         }
@@ -252,7 +252,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var results = await _con.QueryAsync<EventPaginationModel>("P_PaginateEvents", parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
@@ -262,7 +262,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEventPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -271,7 +271,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"SELECT ISNULL(MAX(Custom_Number), 0) FROM Customer";
@@ -285,7 +285,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var results = await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
@@ -295,7 +295,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetCustomerPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -305,7 +305,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var results = await _con.QueryAsync<InvoicePaginationModel>("P_PaginateInvoice", parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
@@ -315,7 +315,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetInvoicePaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -325,7 +325,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ExpertisePaginationModel>("P_PaginateExpertise", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<PagianteUserExpertiseResult>("P_PaginateExpertiseMatrixView", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -343,7 +343,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<DeviationMeasurePaginationModel>("P_PaginateDeviationMeasure", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -352,7 +352,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ChemicalListPaginationModel>("P_PaginateChemicalList", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -361,8 +361,26 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ContactPaginationModel>("P_PaginateContacts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<MailSentHistoryPaginationModel>> PaginateMailSentHistory(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<MailSentHistoryPaginationModel>("P_PaginateMailSentHistory", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<SmsSentTrackPaginationModel>("P_PaginateSmsSentTrack", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -370,7 +388,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -379,7 +397,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -389,7 +407,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -399,7 +417,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -408,7 +426,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<DrainFillReportsResult>("P_GetDrainFillReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -416,7 +434,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -425,7 +443,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentKickbackResult>("P_GetEquipmentKickbackReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -433,7 +451,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderOverviewSaleReportResult>("P_GetOrderOverviewSaleReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -442,7 +460,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderRentalEquipmentReportResult>("P_GetOrderRentalEquipmentReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -451,7 +469,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryMultipleAsync($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure);
                 var invoiceEHF = await result.ReadAsync<InvoiceEHF>();
                 var invoiceItemEHF = await result.ReadAsync<InvoiceItemEHF>();
@@ -470,7 +488,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryMultipleAsync($"P_GetDashboardDataForPcKasse", parameters, commandType: CommandType.StoredProcedure);
                 var salesByEmployees = await result.ReadAsync<PcKasseSalesDashboard>();
                 var salesByProducts = await result.ReadAsync<PcKasseSalesDashboard>();
@@ -488,7 +506,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>("P_GetBuildingPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -498,7 +516,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<BuildingPaginationModel>("P_PaginateBuildings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -507,7 +525,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -516,7 +534,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -524,7 +542,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -533,7 +551,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -542,7 +560,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -552,7 +570,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<InspectionDetailViewModel>("P_GetInspectionDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -562,7 +580,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var result = await _con.QueryAsync<EquipmentDetailViewModel>("P_GetEquipmentDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
@@ -572,7 +590,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
 
                 if (!include_package_content)
@@ -589,7 +607,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 var records = await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
                 if (!include_package_content)
                 {
@@ -604,7 +622,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -613,7 +631,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -622,7 +640,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 try
                 {
                     var result = await _con.QueryAsync<int?>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
@@ -648,7 +666,7 @@ namespace Avalia.Urdal.DAL
             {
                 string currentDate = DateTime.Now.ToString("yyyyMMdd");
                 int nextNumber = 1;
-                _con.Open();
+               await _con.OpenAsync();
                 try
                 {
                     string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
@@ -681,7 +699,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OpencartSaleOrderPaginationModel>("P_PaginateOpencart", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -689,7 +707,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ShopboxBasketsPaginationModel>("P_PaginateShopboxBaskets", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -698,7 +716,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<InvoiceItemsForERPSync>("P_GetInvoiceItemsForERPSync", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -707,7 +725,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@productId", productId);
                 return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
@@ -718,8 +736,17 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<InvoiceReserveModel>("P_GetOrderFinancialData", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<FGasReportModel>> GetFGasReportModel(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<FGasReportModel>("P_GetFGasReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -728,7 +755,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
@@ -763,7 +790,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"select ordImage.*,usr.Name  from EquipmentImage(nolock) as ordImage
@@ -798,7 +825,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"select ordImage.*,usr.Name  from OfferImage(nolock) as ordImage
@@ -839,7 +866,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE Tripletex_Id = @tripletexid) 
@@ -856,7 +883,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Product WHERE Tripletex_Id = @tripletexid) 
@@ -878,7 +905,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM CustomerAddress WHERE Tripletex_Id = @tripletexid) 
@@ -905,7 +932,7 @@ namespace Avalia.Urdal.DAL
             }
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference 
@@ -946,7 +973,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE ICalUId = @iCalUid) 
@@ -978,7 +1005,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
                 var result = await _con.QueryAsync<int>("P_SetNotificationsInQueueEmail", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
@@ -988,7 +1015,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
                 DynamicParameters parameters = new DynamicParameters();
                 return await _con.QueryAsync<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text);
@@ -1001,7 +1028,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
         //    using (var _con = new SqlConnection(_connString))
         //    {
-        //        _con.Open();
+        //       await _con.OpenAsync();
         //        var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
         //        IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
         //        int _totalRecord = results.Read<int>().FirstOrDefault();
@@ -1017,7 +1044,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<ToDoPaginationModel>("P_PaginateTasks", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1026,7 +1053,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<InspectionPaginationModel>("P_PaginateInspections", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1035,7 +1062,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 return await _con.QueryAsync<OrderEquipmentRental>("P_PaginateOrderRentalEquipment", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1046,7 +1073,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
 
                 string query = @"Declare @MinYear int
@@ -1083,7 +1110,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 if (userId == 0)
                 {
                     return null;
@@ -1124,7 +1151,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string query = @"
                     select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
                     inner join
@@ -1142,7 +1169,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 ProjectsBudgetDashboardOverviewModel projectsBudgetDashboardOverviewModel = new ProjectsBudgetDashboardOverviewModel();
                 var result = await _con.QueryMultipleAsync($"P_GetProjectsBudgetDashboardOverview", parameters, commandType: CommandType.StoredProcedure);
                 var budgetResult = await result.ReadAsync<ProjectsBudgetDashboardOverviewModel>();
@@ -1166,7 +1193,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string query = @"
                     Select CustomerCallHistory.Id
 	                    ,CustomerCallHistory.UserId
@@ -1214,7 +1241,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+               await _con.OpenAsync();
                 string query = @"
                     Select MailSentHistory.*
 	                    ,MailTemplate.Title as MailTemplateName
@@ -1248,7 +1275,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<WarehouseOrderPaginationModel>("P_PaginateWarehouseOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1257,7 +1284,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetWarehouseOrdersPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -1269,7 +1296,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<SupplierOrderModel>($"P_GetSupplierOrdersWithQty", parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
@@ -1279,7 +1306,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>($"P_GetSupplierOrdersWithQtyCount", null, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -1289,7 +1316,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>($"P_GetTransferOrdersCountForPWA", null, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -1299,7 +1326,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<AdjustmentOrderModel>($"P_GetAdjustmentOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1308,7 +1335,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>($"P_GetAdjustmentOrdersCountForPWA", null, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -1318,7 +1345,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<TransferOrderModel>($"P_GetTransferOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1327,7 +1354,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductByOrder>($"P_GetProductByOrdersWithQty", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1336,7 +1363,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1345,7 +1372,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetStocksPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -1355,7 +1382,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1364,7 +1391,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductWithSupplierModel>("P_SearchProductWithSupplier", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1373,7 +1400,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductBySupplier", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1382,7 +1409,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryMultipleAsync($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);
                 var productInfo = await result.ReadAsync<ProductStockInfo>();
                 var customerOrders = await result.ReadAsync<ProductCustomerOrder>();
@@ -1399,7 +1426,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<CCSheetItemPaginationModel>("P_PaginateCCSheetItems", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1408,7 +1435,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<CCSheetPaginationModel>("P_PaginateCCSheetList", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1418,7 +1445,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<CCSheetAddNewSearchResult>($"P_SearchNewCCSheetProduct", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1427,7 +1454,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>("P_GetBatchHistoryPaginationCount", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -1437,7 +1464,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductBatchHistoryPaginationModel>("P_PaginateProductBatchHistories", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1446,7 +1473,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<SupplierProductPackage>("P_GetSupplierProductAndPackages", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1457,7 +1484,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"SELECT 
@@ -1475,7 +1502,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"SELECT 
@@ -1495,7 +1522,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"Select 
@@ -1521,7 +1548,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetLeadPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -1531,7 +1558,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<LeadPaginationModel>("P_PaginateLeads", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1540,7 +1567,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<LeadNotePaginationModel>("P_PaginateNotes", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1552,7 +1579,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductStockModel>("P_GetRawMaterialStocksWithWarehouseAndLocation", null, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1561,7 +1588,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var list = await _con.QueryAsync<string>("P_SearchForWINNumbers", parameters, commandType: CommandType.StoredProcedure);
                 return list.ToList();
             }
@@ -1570,7 +1597,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<PackageProductWinNumberModel>("P_GetPackageWinNumbersFromProduct", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
@@ -1580,7 +1607,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<ProductionWorkList>("P_PaginateProductionWorkList", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
@@ -1590,7 +1617,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<BackgroundJobPaginationModel>("P_PaginateBackgroundJobs", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
@@ -1600,7 +1627,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<AppointmentPaginationModel>("P_PaginateAppointments", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
@@ -1610,7 +1637,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<AllModuleChecklistPagiantionModel>("P_PaginateModuleChecklists", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
@@ -1622,11 +1649,37 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
 
                 var result = await _con.QueryAsync<T>(_query, parameters, commandType: CommandType.Text);
                 return result;
             }
         }
+
+
+        #region PlaceHolder
+
+        public async Task<Dictionary<string, string>> GetPlaceHolders(IEnumerable<Placeholder> placeholders, string paramName, int paramIdValue)
+        {
+            var values = new Dictionary<string, string>();
+            using (var connection = new SqlConnection(_connString))
+            {
+                await connection.OpenAsync();
+                foreach (var placeholder in placeholders)
+                {
+                    var command = new SqlCommand(placeholder.DataSource, connection);
+                    if(!string.IsNullOrEmpty(paramName))
+                    {
+                        command.Parameters.AddWithValue(paramName, paramIdValue);
+                    }
+
+                    var value = (await command.ExecuteScalarAsync())?.ToString();
+                    values.Add(placeholder.PlaceholderName, value);
+                }
+            }
+            return values;
+        }
+
+        #endregion
     }
 }
