@@ -33,6 +33,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+            IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order)://Order table
@@ -62,6 +63,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));//update next visit
                                     await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
                                 }
+                            }
+
+                            {
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
                             }
                         }
                     }

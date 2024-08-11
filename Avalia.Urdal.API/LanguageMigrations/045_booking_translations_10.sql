@@ -282,3 +282,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'booki
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'booking', N'linkExpired', N'Link expired', N'Link er utløpt')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'booking' AND [Key] = 'book')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'booking', N'book', N'Book', N'Book')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'booking' AND [Key] = 'includeAlreadyBooked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'booking', N'includeAlreadyBooked', N'Include already booked equipments', N'Include already booked equipments')
+END;

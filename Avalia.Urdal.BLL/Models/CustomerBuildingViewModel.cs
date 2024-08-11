@@ -9,4 +9,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<Contact> Contacts_List { get; set; }
     }
 
+    public class CustomerBuildingsListRepsonseModel
+    {
+        public List<Building> Buildings { get; set; }
+        public CustomerBuilding DefaultCustomerBuilding { get; set; }
+    }
 }

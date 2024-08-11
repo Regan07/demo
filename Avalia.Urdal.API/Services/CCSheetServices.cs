@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IDBRepository<ProductStockHistory> _stockHistoryManipulations;
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
             IDBRepository<CCSheetItem> cCSheetItemManipulations,
             IDBRepository<Stock> stockManipulations,
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> workFlowManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepo,
+            IDBRepository<ProductStockHistory> stockHistoryManipulations,
             IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -65,6 +67,7 @@ namespace Avalia.Urdal.API.Services
             _productWarehouseLocationRepo = productWarehouseLocationRepo;
             _authServices = authServices;
             _warehouseServices = warehouseServices;
+            _stockHistoryManipulations = stockHistoryManipulations;
         }
 
         public async Task<CCSheet> CreateCCSheet(CCSheet sheet)
@@ -664,6 +667,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     sheetObj.EditCount = 2;
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
+
+                    await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                 }
                 else
                 {
@@ -674,6 +679,8 @@ namespace Avalia.Urdal.API.Services
                     else if (sheetObj.EditCount == 2)
                     {
                         sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
+
+                        await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                     }
                 }
 
@@ -1221,6 +1228,97 @@ namespace Avalia.Urdal.API.Services
             //    }
             //}
         }
+
+        // Add a logic to update the CostPrices!
+        private async Task updateGlobalCostPriceWhenStockMatchesWithCount(CCSheet sheet, List<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts)
+        {
+            var allExistingItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id && x.OnStock == x.Counted); // Only equal records so that we can update the cost price on global cost price!
+            if (allExistingItems != null && allExistingItems.Any())
+            {
+                foreach (var sheetItem in allExistingItems)
+                {
+                    IEnumerable<WarehouseReceivedOrder> getExistingItems = null;
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == sheetItem.ProductId);
+                    if (productObj != null && productObj.BatchRequired)
+                    {
+                        getExistingItems = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && x.ProductId == sheetItem.ProductId
+                                                                        && x.LocationId == sheetItem.LocationId && !string.IsNullOrEmpty(x.BatchNumber)
+                                                                        && x.BatchNumber == sheetItem.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                    }
+                    else
+                    {
+                        getExistingItems = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && x.ProductId == sheetItem.ProductId
+                                                                        && x.LocationId == sheetItem.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                    }
+
+                    bool isUpdated = false;
+                    // update the global cost price!
+                    foreach (var item in getExistingItems)
+                    {
+                        if (item.DiscountedNOK != sheetItem.CostPrice)
+                        {
+                            // Update all the price details on WarehouseReceivedOrder table!
+                            decimal? costPriceVal = sheetItem.CostPrice;
+                            item.CostPrice = costPriceVal;
+                            item.CostPriceNOK = costPriceVal;
+                            item.Discounted = costPriceVal;
+                            item.DiscountedNOK = costPriceVal;
+                            item.Discount = 0;
+
+                            await _receivedOrdersManipulations.Update(item);
+
+                            if (!isUpdated)
+                            {
+                                await AddAdjustProductStockHistory(sheet, item, allProducts);
+                            }
+                            isUpdated = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        private async Task AddAdjustProductStockHistory(CCSheet ccsheetObj, WarehouseReceivedOrder item, List<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts)
+        {
+            if (item != null)
+            {
+                ProductStockHistory stock = new ProductStockHistory();
+                stock.OrderId = ccsheetObj.Id;
+                stock.ProductId = item.ProductId;
+                stock.WarehouseId = ccsheetObj.WarehouseId;
+                stock.LocationId = item.LocationId;
+                stock.BatchNumber = item.BatchNumber;
+                stock.Qty = 0;
+                stock.Date = DateTime.Now;
+                stock.Type = Constants.CCSHEET;
+                stock.OrderItemId = item.Id;
+
+                var locationObj = await _warehouseLocationManipulations.GetById(stock.LocationId);
+                if (locationObj != null)
+                {
+                    stock.LocationName = locationObj.Name;
+                }
+
+                var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+
+                if (item.CostPrice != null && item.CostPrice != 0)
+                {
+                    stock.CostPrice = item.CostPrice;
+                    stock.CostPriceNOK = item.CostPriceNOK;
+                    stock.Discounted = item.Discounted;
+                    stock.DiscountedNOK = item.DiscountedNOK;
+                }
+                else if (productObj != null)
+                {
+                    stock.CostPrice = productObj.CostPrice;
+                    stock.CostPriceNOK = productObj.CostPrice;
+                    stock.Discounted = productObj.CostPrice;
+                    stock.DiscountedNOK = productObj.CostPrice;
+                }
+                await _stockHistoryManipulations.Add(stock);
+            }
+        }
+
         #endregion
     }
 }
