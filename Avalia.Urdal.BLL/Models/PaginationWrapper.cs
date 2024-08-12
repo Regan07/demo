@@ -150,6 +150,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
         public List<int> FabricateIds { get; set; }
+        public List<int> Responsible_Ids { get; set; }
         public int? ModelId { get; set; }
         public List<int> ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
@@ -176,7 +177,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
     }
+
+    public class EquipmentDetailFilter
+    {
+        public int? EquipmentDetailId { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValueFrom { get; set; }
+        public decimal? EquipmentDetailNumericValueTill { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+    }
+
     public class ToDoPaginationRequest : PaginationRequest
     {
 

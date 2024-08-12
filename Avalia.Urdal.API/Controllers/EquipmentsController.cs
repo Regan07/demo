@@ -855,14 +855,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<EquipmentPaginationModel>>> PaginateAndFilter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
             var parameters = getpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
-            productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
+            productsPaginationResult.items = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             productsPaginationResult.total = 0; // productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 
             var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
@@ -881,12 +880,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
             var parameters = getpaginateParameters(paginationRequest);
 
-            return await dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
+            return await _dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
         }
 
         [HttpPost]
@@ -1666,13 +1664,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> ExportEquipments(
-                                                            [FromServices] IDBProcedureRepository dBProcedureRepository,
                                                             [FromServices] IEquipmentReportServices equipmentReportServices,
                                                             EquipmentPaginationRequest paginationRequest)
         {
             paginationRequest.rowsPerPage = 0; // to get all the records
             var parameters = getpaginateParameters(paginationRequest);
-            var list = await dBProcedureRepository.PaginateEquipments(parameters);
+            var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             var lang = _authServices.GetSystemLang();
 
@@ -1857,7 +1854,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
-            
+
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
@@ -1897,7 +1894,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
 
             string customerIdsForCP = string.Empty;
-            if(paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
             {
                 paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
                 customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
@@ -1923,12 +1920,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
 
-            string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
-            {
-                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-            }
-            parameters.Add("@ids", ids);
+
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
@@ -1937,7 +1929,7 @@ namespace Avalia.Urdal.API.Controllers
                 InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
             }
             parameters.Add("@inspectionStatuses", InspectionStatuses);
-            
+
             // OwnStatusIds
             string ownStatusIds = string.Empty;
             if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
@@ -1969,6 +1961,73 @@ namespace Avalia.Urdal.API.Controllers
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
             parameters.Add("@modelIds", modelIds);
+
+            // 
+            string responsibleIds = string.Empty;
+            if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.Responsible_Ids);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
+            if (paginationRequest.Ids == null)
+            {
+                paginationRequest.Ids = new List<int>();
+            }
+
+            var detailFilterApplied = false;
+
+            string ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+
+            if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
+            {
+                DynamicParameters parameters1 = new DynamicParameters();
+                var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
+
+                var equipmentDetailIds = paginationRequest.DetailFilters.Select(x => x.EquipmentDetailId).Distinct().ToList();
+
+                parameters1.Add("@JsonFilter", detailsFiltersJson);
+
+                var equipmentDetails = _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1).Result;
+
+
+                if (equipmentDetails != null && equipmentDetails.Any())
+                {
+                    equipmentDetails = equipmentDetails.Where(x => equipmentDetailIds.Contains(x.EquipmentDetailId)).ToList();
+
+                    var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
+
+                    foreach (var group in gropuedByEquipmentId)
+                    {
+                        var allDetailSucceeded = group.ToList().All(x => x.IsFilterSucceed);
+
+                        if (allDetailSucceeded)
+                        {
+                            paginationRequest.Ids.Add(group.Key);
+                        }
+                    }
+                }
+
+                detailFilterApplied = true;
+
+                if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+                {
+                    ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+                }
+                else
+                {
+                    ids = JsonConvert.SerializeObject(new List<int>());
+                }
+            }
+
+            parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
+
+            parameters.Add("@ids", ids);
+
             return parameters;
         }
 
