@@ -3472,6 +3472,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool IsDefault { get; set; }
+        public virtual string InputType { get; set; }
+        public virtual decimal? MinNumericValue { get; set; }
+        public virtual decimal? MaxNumericValue { get; set; }
+        public virtual string Options { get; set; }
     }
 
     /// <summary>
@@ -3718,6 +3722,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentDetailId { get; set; }
         public virtual string Text { get; set; }
         public virtual string SerialNo { get; set; }
+        public virtual decimal? NumericValue { get; set; }
+        public virtual string OptionValue { get; set; }
     }
 
     /// <summary>
@@ -7396,6 +7402,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderIndex { get; set; }
         public virtual bool IsVisible { get; set; }
         public virtual bool? IsRequired { get; set; }
+        public virtual bool? IsVisibleInPwa { get; set; }
+        public virtual string Type { get; set; }
 
     }
 
