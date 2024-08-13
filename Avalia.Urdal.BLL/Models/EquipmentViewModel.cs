@@ -71,8 +71,16 @@ namespace Avalia.Urdal.BLL.Models
 
 
 
-    public class EquipmentViewForRental : Equipment
+    public class EquipmentViewForRental
     {
+        public virtual int Id { get; set; }
+        public virtual int? Fabricate_Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Model_Id { get; set; }
+        public virtual string Serial_Number { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual int? Pnr { get; set; }
+        public virtual string Location { get; set; }
         public string Title { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

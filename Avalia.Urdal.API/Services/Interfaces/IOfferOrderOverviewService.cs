@@ -19,5 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId);
         OfferOrderOverview DoAllSummingForOrderOverview(OfferOrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
         Task AddAllRowsToFixedPriceRow(List<OfferOrderOverview> allOfferOverviews);
+        Task UpdateCalculationOnRelatedParentData(Offer offerObj, OfferOrderOverview offerOrderOverview);
+        Task UpdateDataOnChildrenAndNestedChildren(Offer offerObj, OfferOrderOverview offerOrderOverview);
     }
 }
