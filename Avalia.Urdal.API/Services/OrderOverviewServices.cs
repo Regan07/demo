@@ -533,19 +533,22 @@ namespace Avalia.Urdal.API.Services
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
             allChildrenForParent(orderOverviews, parentRow, getChildRecords);
 
-            int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
-            if (packageMaxIndex != -1)
+            if(getChildRecords != null && getChildRecords.Count > 0)
             {
-                var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
-                if (packageItemIds != null)
+                int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+                if (packageMaxIndex != -1)
                 {
-                    packageItemIds.Add(parentRow.Id);
-                    var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
-                    foreach (var item in listToBeUpdated)
+                    var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
+                    if (packageItemIds != null)
                     {
-                        packageMaxIndex++;
-                        item.Order_Index = packageMaxIndex;
-                        await _orderOverviewRepository.Update(item);
+                        packageItemIds.Add(parentRow.Id);
+                        var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
+                        foreach (var item in listToBeUpdated)
+                        {
+                            packageMaxIndex++;
+                            item.Order_Index = packageMaxIndex;
+                            await _orderOverviewRepository.Update(item);
+                        }
                     }
                 }
             }
