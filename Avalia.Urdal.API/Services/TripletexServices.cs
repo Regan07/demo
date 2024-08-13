@@ -3049,6 +3049,10 @@ namespace Avalia.Urdal.API.Services
                                     return msg.message;
                                 }
                                 errorMsg = errorMsg + $" {msg.message}";
+                                if(!string.IsNullOrEmpty(msg.field))
+                                {
+                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                }
                             }
                         }
                     }

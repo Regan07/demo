@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
+        private readonly ILoggerManager _loggerManager;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -60,7 +61,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
-            IStockServices stockServices)
+            IStockServices stockServices,
+            ILoggerManager loggerManager)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderRepository = warehouseOrderRepository;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _loggerManager = loggerManager;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -161,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
 
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
             var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
             return resultFileName;
         }
@@ -609,7 +612,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> BulkSave(
             int order_id,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
-            [FromBody] List<OrderOverview> items)
+            [FromBody] List<OrderOverview> items,
+            bool fromPWA = false)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
@@ -617,14 +621,34 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Any())
             {
+                //validate for already updated
+                var existingMaterialsForValidation = existingItems;
+                foreach (var item in items)
+                {
+                    if (item.Id != 0)
+                    {
+                        var existingObj = existingMaterialsForValidation.FirstOrDefault(x => x.Id == item.Id);
+                        if (existingObj != null && existingObj.Modified_On != null && item.Modified_On != null
+                            && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(item.Modified_On.Value))
+                        {
+                          //  _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
+                          //  _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                           // throw new Exception("Cannot update! Found latest data in DB.");
+                        }
+                    }
+                }
+
                 var allWarehouseLocations = await warehouseLocationRepo.GetAll();
 
                 int orderIndex = 0;
                 foreach (var orderviewItem in items)
                 {
                     var item = CommonHelper.Clone(orderviewItem);
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
+                    if (!fromPWA)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
 
                     item.Order_Id = order_id;
 
@@ -655,8 +679,10 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
-                        var newObj = await _dBRepository.Add(item);
-                        result.Add(newObj);
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
+                        await _dBRepository.Add(item);
                     }
                     else
                     {
@@ -678,11 +704,35 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
-                        var newObj = await _dBRepository.Update(item);
-                        result.Add(newObj);
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
+                        if (item.IsPackage == true)
+                        {
+                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                            // update order index for rest of the rows!
+                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        }
+
+                        await _dBRepository.Update(item);
+
+                        if (fromPWA)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await _orderOverviewServices.UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                            }
+                            else
+                            {
+                                await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
+                            }
+                        }
                     }
                 }
             }
+
+            var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            result = updatedItems.ToList();
 
             await _syncForIntegrations.SyncOrderProducts(order_id, items);
             await syncHourEntries(result);
@@ -782,6 +832,10 @@ namespace Avalia.Urdal.API.Controllers
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
                 item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                //calculate the cost earning 
+                item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                 var newObj = await _dBRepository.Update(item);
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -1386,6 +1440,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var orderOverview = CommonHelper.Clone(overview);
                     orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+
+                    //calculate the cost earning 
+                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
+
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _dBRepository.Update(orderOverview);

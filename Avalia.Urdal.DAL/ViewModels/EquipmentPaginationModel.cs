@@ -42,9 +42,22 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? OffersCount { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
         public string Status_Name { get; set; } // EquipmentOwnStatus
+        public string EquipmentDetail { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public string Responsible_Name { get; set; }
         //
         // public int Total { get; set; }
+    }
+
+    public class EquipmentDetailFilteredResponseModel
+    {
+        public int EquipmentId { get; set; }
+        public int EquipmentDetailId { get; set; }
+        public string InputType { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValue { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+        public bool IsFilterSucceed { get; set; }
     }
 }
