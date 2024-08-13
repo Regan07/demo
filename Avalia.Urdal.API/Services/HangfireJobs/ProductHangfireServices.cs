@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null, "Generert vareliste", body, null);
 
                 //add notification
-                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, downloadUrl);
+                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
             }
             catch (Exception ex)
             {
