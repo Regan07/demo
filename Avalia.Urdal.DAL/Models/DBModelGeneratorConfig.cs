@@ -7634,4 +7634,34 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the StockTransaction table.
+    /// </summary>
+    [Table("StockTransaction", Schema = "dbo")]
+    public partial class StockTransaction
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int ReceivedId { get; set; }
+        public virtual bool IsSnapshotUpdated { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the StockSnapshot table.
+    /// </summary>
+    [Table("StockSnapshot", Schema = "dbo")]
+    public partial class StockSnapshot
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual decimal Quantity { get; set; }
+        public virtual decimal? QuantityValue { get; set; }
+    }
 }
