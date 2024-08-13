@@ -12,5 +12,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         Task ImportProducts(string dbName, int userId, string filePath);
         Task ImportProductSuppliers(string dbName, int userId, string filePath);
 
+        Task UpdateAllProductsOnCurrencyUpdate(int currencyId, int userId, string dbName);
+
     }
 }

@@ -34,7 +34,9 @@
     @availableForRental bit,
 	@inspectionStatuses NVARCHAR(max),
 	@status int,
-	@ownStatusIds varchar(max)
+	@ownStatusIds varchar(max),
+    @responsibleIds varchar(max),
+	@detailFilterApplied int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -138,6 +140,8 @@ BEGIN
 		END AS Last_Visit,
 		-- Next Visit
 		Equipment.CalculatedNextVisitDate AS Next_Visit,
+        Equipment.Responsible_Id,
+		Responsible.Name As Responsible_Name,
 		InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate
 
@@ -146,6 +150,7 @@ BEGIN
     LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
     LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
     LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
+    LEFT JOIN [User] as Responsible ON Responsible.Id = Equipment.Responsible_Id
     LEFT JOIN Building ON Equipment.Building_Id = Building.Id
     LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
     LEFT JOIN Refrigerant ON Refrigerant.Id = (
@@ -189,6 +194,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
+        AND (@responsibleIds = '''' OR (Equipment.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '''' OR (Equipment.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 		AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
@@ -267,6 +273,8 @@ BEGIN
         FollowUp,
 		LastNoteAddedAt,
         Customer_District_Address,
+        Responsible_Id,
+		Responsible_Name,
         EquipmentInspectionStatus,
         ScheduledDate,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
@@ -286,7 +294,22 @@ BEGIN
      EquipmentResultRecords2.*,
      smsSentTrack.DateOn As LastSmsSent,
 	 MailSentHistory.SentOn As LastMailSent,
-	 OE.NumberOfOffers AS OffersCount
+	 OE.NumberOfOffers AS OffersCount,
+     (
+		SELECT 
+			ed.Id AS EquipmentDetailId,
+			ed.Name AS EquipmentDetailName,
+			epdt.Text AS EquipmentDetailText,
+			epdt.NumericValue AS EquipmentDetailNumericValue,
+			epdt.OptionValue AS EquipmentDetailOptionValue
+		FROM 
+			EquipmentDetailType epdt
+		JOIN 
+			EquipmentDetail ed ON epdt.EquipmentDetailId = ed.Id
+		WHERE 
+			epdt.EquipmentId = EquipmentResultRecords2.Id
+		FOR JSON PATH
+	) AS EquipmentDetail
 	 FROM 
      (
         SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
@@ -355,6 +378,7 @@ BEGIN
                 FollowUp,
 				LastNoteAddedAt,
                 AvailableForRental,
+                Responsible_Name,
                 IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
 				ScheduledDate
             FROM Records
@@ -437,11 +461,11 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max)',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @responsibleIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @responsibleIds;
 
 EXEC sp_recompile P_PaginateEquipments
 
