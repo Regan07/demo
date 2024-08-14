@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Services
                     allEquipments = allEquipments.Where(x => x.Building_Id != null && x.Building_Id == filter.Building_Id).ToList();
                 }
 
-                if (filter.Show_Not_Planned != null && (bool)filter.Show_Not_Planned)
+                if (filter.Show_Not_Planned == true)
                 {
                     allOrders = allOrders.Where(x => x.StartDate == null).ToList();
                 }
@@ -123,7 +123,6 @@ namespace Avalia.Urdal.API.Services
                         allOrders = allOrders.Where(x => x.StartDate <= filter.End).ToList();
                     }
                 }
-
             }
 
             foreach (var item in allEquipments)
@@ -141,10 +140,13 @@ namespace Avalia.Urdal.API.Services
                     reportResult.Customer_Name = customerObj.Name;
                 }
                 var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x => x.Order_Id);
-                var orderObjs = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate);
-                if (orderObjs != null && orderObjs.Count() > 0)
+                if (currentEquipmentOrderIds != null && currentEquipmentOrderIds.Any())
                 {
-                    var orderObj = orderObjs.FirstOrDefault();
+
+                var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
+                if (orderObj != null) // && orderObjs.Any()
+                {
+                    // var orderObj = orderObjs.FirstOrDefault();
                     reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
 
                     reportResult.OrderId = orderObj.Id;
@@ -206,7 +208,7 @@ namespace Avalia.Urdal.API.Services
 
                     equipmentOverAllReportResults.Add(reportResult);
                 }
-
+                }
             }
             return equipmentOverAllReportResults;
         }
