@@ -78,7 +78,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int productId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.ProductId));
                         if (receivedOrderId != 0 && productId != 0)
                         {
-                            Hangfire.BackgroundJob.Schedule(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, receivedOrderId), TimeSpan.FromSeconds(7));
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId));
                         }
                     }
                     break;

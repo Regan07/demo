@@ -14,8 +14,7 @@ GO
 CREATE TABLE [dbo].[StockTransaction](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[Date] [datetime] NOT NULL,
-	[ProductId] [int] NOT NULL,
-	[ReceivedId] [int] NOT NULL
+	[ProductId] [int] NOT NULL
  CONSTRAINT [PK_StockTransaction] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

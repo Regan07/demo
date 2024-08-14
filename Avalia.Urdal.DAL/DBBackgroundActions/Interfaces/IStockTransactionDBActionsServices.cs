@@ -8,6 +8,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
 {
     public interface IStockTransactionDBActionsServices
     {
-        Task AddStockTransaction(string dbName, string connectionStringId, int productId, int receivedOrderId)
+        Task AddStockTransaction(string dbName, string connectionStringId, int productId);
     }
 }
