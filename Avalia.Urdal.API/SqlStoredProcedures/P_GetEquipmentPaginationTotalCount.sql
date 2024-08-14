@@ -26,7 +26,6 @@
     @typeIds varchar(MAX),
     @ids varchar(MAX),
     @fabricateId int,
-    @detailFilterApplied int,
     @fabricateIds varchar(MAX),
     @modelId int,
     @modelIds varchar(MAX),
@@ -36,7 +35,8 @@
 	@inspectionStatuses NVARCHAR(max),
 	@status int,
 	@ownStatusIds varchar(max),
-    @responsibleIds varchar(max)
+    @responsibleIds varchar(max),
+	@detailFilterApplied int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from

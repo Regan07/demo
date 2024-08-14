@@ -645,9 +645,9 @@ namespace Avalia.Urdal.API.Controllers
                         if (existingObj != null && existingObj.Modified_On != null && item.Modified_On != null
                             && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(item.Modified_On.Value))
                         {
-                            _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
-                            _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
-                            throw new Exception("Cannot update! Found latest data in DB.");
+                          //  _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
+                          //  _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                           // throw new Exception("Cannot update! Found latest data in DB.");
                         }
                     }
                 }
@@ -693,6 +693,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                         await _dBRepository.Add(item);
                     }
                     else
@@ -715,6 +718,16 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
+                        if (item.IsPackage == true)
+                        {
+                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                            // update order index for rest of the rows!
+                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        }
+
                         await _dBRepository.Update(item);
 
                         if (fromPWA)
@@ -728,15 +741,6 @@ namespace Avalia.Urdal.API.Controllers
                                 await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
                             }
                         }
-                        // if (item.IsPackage == true)
-                        // {
-                        //     var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                        //     // update order index for rest of the rows!
-                        //     await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
-                        // }
-
-                        var newObj = await _dBRepository.Update(item);
-                        result.Add(newObj);
                     }
                 }
             }
@@ -842,6 +846,10 @@ namespace Avalia.Urdal.API.Controllers
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
                 item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                //calculate the cost earning 
+                item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                 var newObj = await _dBRepository.Update(item);
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -1446,6 +1454,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var orderOverview = CommonHelper.Clone(overview);
                     orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+
+                    //calculate the cost earning 
+                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
+
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _dBRepository.Update(orderOverview);

@@ -1750,7 +1750,27 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'disposal', N'Disposal', N'Disposal', N'Disposal', N'Disposal')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerMailStatus' AND [Key] = 'acceptedText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerMailStatus', N'acceptedText', N'Accepted content', N'Accepted content', N'Accepted content', N'Accepted content')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerMailStatus' AND [Key] = 'contactMeText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerMailStatus', N'contactMeText', N'Contact me content', N'Contact me content', N'Contact me content', N'Contact me content')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerMailStatus' AND [Key] = 'declinedText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerMailStatus', N'declinedText', N'Declined content', N'Declined content', N'Declined content', N'Declined content')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'selectStatus')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'selectStatus', N'Select status', N'Select status', N'Select status', N'Select status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'setProjectStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'setProjectStatus', N'Set project status', N'Set project status', N'Set project status', N'Set project status')
 END;

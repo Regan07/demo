@@ -158,6 +158,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string EQUIPMENT_DETAIL_INPUT_TYPE_NUMBER = "number";
         public const string EQUIPMENT_DETAIL_INPUT_TYPE_SELECT = "select";
 
+        // sms settings
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
         public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";

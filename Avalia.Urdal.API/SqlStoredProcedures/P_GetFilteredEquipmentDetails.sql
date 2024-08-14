@@ -50,7 +50,6 @@ BEGIN
 									OR (EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill = 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom))
 									OR (EquipmentDetailNumericValueFrom = 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue <= EquipmentDetailNumericValueTill))
 									)
-								
 								)
 						 or (ed.InputType = 'select' And (f.EquipmentDetailOptionValue = epd.OptionValue))
 						)

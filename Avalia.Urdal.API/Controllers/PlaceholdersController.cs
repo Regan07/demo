@@ -41,6 +41,10 @@ namespace Avalia.Urdal.API.Controllers
                 int module_id = item.ModuleId;
                 var placeHolders = await _placeholderRepository.GetMultiple(x => x.Module == module_id);
                 string paramName = string.Empty;
+                if (module_id == -1)//this wont receive any record
+                {
+                    paramName = null;
+                }
                 if ((int)ModuleIdConstants.ORDER == module_id)
                 {
                     paramName = "@OrderId";

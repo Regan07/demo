@@ -1758,7 +1758,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
-            
+
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
@@ -1798,7 +1798,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
 
             string customerIdsForCP = string.Empty;
-            if(paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
             {
                 paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
                 customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
@@ -1824,8 +1824,6 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
 
-            
-
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
             if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Count > 0)
@@ -1833,7 +1831,7 @@ namespace Avalia.Urdal.API.Controllers
                 InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
             }
             parameters.Add("@inspectionStatuses", InspectionStatuses);
-            
+
             // OwnStatusIds
             string ownStatusIds = string.Empty;
             if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
@@ -1865,7 +1863,6 @@ namespace Avalia.Urdal.API.Controllers
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
             parameters.Add("@modelIds", modelIds);
-            
             // 
             string responsibleIds = string.Empty;
             if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)
@@ -1880,7 +1877,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var detailFilterApplied = false;
-            
             string ids = string.Empty;
             if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
             {
@@ -1905,7 +1901,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
 
-                    foreach (var group in  gropuedByEquipmentId)
+                    foreach (var group in gropuedByEquipmentId)
                     {
                         var allDetailSucceeded = group.ToList().All(x => x.IsFilterSucceed);
 

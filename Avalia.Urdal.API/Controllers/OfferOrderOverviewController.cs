@@ -143,9 +143,9 @@ namespace Avalia.Urdal.API.Controllers
                             if (existingObj != null && existingObj.Modified_On != null && offerMaterialObj.Modified_On != null
                                 && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(offerMaterialObj.Modified_On.Value))
                             {
-                                _loggerManager.LogError("From UI Date => " + offerMaterialObj.Modified_On.Value);
-                                _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
-                                throw new Exception("Cannot update! Found latest data in DB.");
+                                //_loggerManager.LogError("From UI Date => " + offerMaterialObj.Modified_On.Value);
+                                //_loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                                //throw new Exception("Cannot update! Found latest data in DB.");
                             }
                         }
                     }

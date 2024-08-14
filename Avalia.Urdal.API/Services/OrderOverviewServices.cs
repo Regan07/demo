@@ -1427,10 +1427,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.CostEarning_Percentage = 0;
                     orderOverview.Discount = 0;
                 }
-
-                //calculate the cost earning if it is missing
-                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                 ////if it is not a rate then set discount #8869
                 //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                 //{
@@ -1449,6 +1445,10 @@ namespace Avalia.Urdal.API.Services
                 //    orderOverview.Discount = 0;
                 //}
                 orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
                 orderOverview.Created_On = parentOrderOverview.Created_On == null ? DateTime.Now.Date : parentOrderOverview.Created_On;
                 orderOverview.Created_By = parentOrderOverview.Created_By;
                 orderOverview.Modified_On = DateTime.Now;
@@ -1899,10 +1899,11 @@ namespace Avalia.Urdal.API.Services
 
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+
                     //calculate the cost earning if it is missing
                     orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
                     orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
                     await _orderOverviewRepository.Update(orderOverview);
@@ -2736,9 +2737,6 @@ namespace Avalia.Urdal.API.Services
                                     orderOverview.Discount = 0;
                                 }
 
-                                //set the cost margin
-                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
-
                                 // get earning and discount from orderEarningAndDiscounts
                                 //20.2.2024 //THIS IS NO LONGER ALIVE, IS OBSELETE
                                 if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
@@ -2793,6 +2791,10 @@ namespace Avalia.Urdal.API.Services
                                     }
                                     orderOverview.DG = orderOverview.DB * 100 / sumExVat;
                                 }
+
+                                //set the cost margin
+                                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
                                 orderOverview.Created_On = hour.Start_Date;
                                 orderOverview.Created_By = hour.User_Id;
                                 orderOverview.Modified_On = DateTime.Now;
@@ -3558,7 +3560,7 @@ namespace Avalia.Urdal.API.Services
 
                             }
                             orderLine.To_Invoice = orderLine.Qty;
-                            orderLine = DoAllSummingForOrderOverview(orderLine);
+                            orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
                             orderLine.IsPacked = true;
                             orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -3606,7 +3608,7 @@ namespace Avalia.Urdal.API.Services
                                 newOrderOverview.Created_On = DateTime.Now.Date;
                                 newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                                 newOrderOverview.Modified_On = DateTime.Now;
-                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
+                                newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, exchangeRate);
                                 newOrderOverview.Invoice_Id = null;
                                 newOrderOverview.Invoice_Item_Id = null;
                                 newOrderOverview.IsPacked = null;
@@ -3908,7 +3910,7 @@ namespace Avalia.Urdal.API.Services
                             var exchangeRate = await getExchangeRate(orderObj);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
 
-                            orderOverview = DoAllSummingForOrderOverview(orderOverview); // update current children!
+                            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
                         
                             orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
@@ -3938,7 +3940,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
                 var exchangeRate = await getExchangeRate(orderObj);
-                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
                 orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                 decimal parentQty = orderOverview.Qty ?? 0;
@@ -3957,7 +3959,7 @@ namespace Avalia.Urdal.API.Services
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
                         await _orderOverviewRepository.Update(orderItem);
@@ -3989,7 +3991,7 @@ namespace Avalia.Urdal.API.Services
                         orderItem.Qty = updatedQty;
                         orderItem.To_Invoice = updatedQty;
 
-                        orderItem = DoAllSummingForOrderOverview(orderItem);
+                        orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
 
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
@@ -4818,29 +4820,36 @@ namespace Avalia.Urdal.API.Services
         }
 
         // Get Product FIFO CostPrice
+        //IMPORTANT: THE PRICE THAT WILL BE RETURNED FROM THIS FUNCTION SHOULD BE THE NOK VALUE
         public async Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel)
         {
             decimal costPrice = 0;
-            var priceForQty = priceModel.Qty;
-            if (priceModel.SupplierOrderItemId > 0)
+            var productObj = await _productsRepository.GetById(priceModel.ProductId);
+            if (productObj != null)
             {
-                var warehouseOrderItem = await _warehouseOrderItemRepository.GetSingle(x => x.Id == priceModel.SupplierOrderItemId);
-                if (warehouseOrderItem != null)
+                var priceForQty = priceModel.Qty;
+                if (priceModel.SupplierOrderItemId > 0)
                 {
-                    var isReceived = await _receivedOrderRepository.GetSingle(x => x.OrderItemId == warehouseOrderItem.Id);
-                    if (isReceived == null)
+                    var warehouseOrderItem = await _warehouseOrderItemRepository.GetSingle(x => x.Id == priceModel.SupplierOrderItemId);
+                    if (warehouseOrderItem != null)
                     {
-                        priceForQty -= warehouseOrderItem.Qty;
-                        costPrice += warehouseOrderItem.Qty * warehouseOrderItem.DiscountedNOK ?? 0;
+                        var isReceived = await _receivedOrderRepository.GetSingle(x => x.OrderItemId == warehouseOrderItem.Id);
+                        if (isReceived == null)
+                        {
+                            //if the product has 'not received' warehouse orderitem, take the price from that itself
+                            var price = warehouseOrderItem.DiscountedNOK ?? 0;
+                            if (price == 0)
+                            {
+                                price = await getCostBySupplierOrProduct(priceModel, productObj);
+                            }
+                            return price;
+                        }
                     }
                 }
-            }
 
-            if (priceModel.ProductId > 0)
-            {
-                var productObj = await _productsRepository.GetSingle(x => x.Id == priceModel.ProductId);
-                if (productObj != null)
+                if (priceModel.ProductId > 0)
                 {
+
                     List<string> batches = new List<string>();
                     if (!string.IsNullOrEmpty(priceModel.BatchNumber))
                     {
@@ -4902,16 +4911,54 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     decimal saleOrderReservedQty = 0;
+                    List<int> directReservedRefs = new List<int>();
                     if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
                     {
-                        saleOrderReservedQty = allOrderOverviewRecords.Sum(x => x.Qty ?? 0);
+                        // take all the direct reserved references!
+                        directReservedRefs = allOrderOverviewRecords.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef != 0).Select(x => x.SupplierOrderItemIdRef ?? 0).ToList();
                     }
 
-                    if (allStockTransactions != null && allStockTransactions.Count() > 0)
+                    List<WarehouseReceivedOrderWrapper> stockWrapper = new List<WarehouseReceivedOrderWrapper>();
+                    List<int> directReservedIds = new List<int>();
+
+                    // Remove the stock which has direct connection of reservation of qty.
+                    foreach (var stock in allStockTransactions)
                     {
-                        foreach (var stocks in allStockTransactions)
+                        decimal onStock = (stock.ReceivedQty + stock.AdjustedQty) ?? 0;
+                        if (directReservedRefs != null && directReservedRefs.Contains(stock.OrderItemId))
                         {
-                            var remainingQtyOnStock = stocks.ReceivedQty + (stocks.AdjustedQty ?? 0);
+                            var realReserved = allOrderOverviewRecords.FirstOrDefault(x => x.SupplierOrderItemIdRef == stock.OrderItemId);
+                            if (realReserved != null && realReserved.Qty != null && realReserved.Qty != 0)
+                            {
+                                onStock -= realReserved.Qty ?? 0; // This is added since, we can receive more than selling qty!
+
+                                directReservedIds.Add(realReserved.Id);
+                            }
+                        }
+                        stockWrapper.Add(new WarehouseReceivedOrderWrapper() { ProductId = stock.ProductId, OrderItemId = stock.OrderItemId, WarehouseId = stock.WarehouseId, LocationId = stock.LocationId, BatchNumber = stock.BatchNumber, OnStock = onStock, DiscountedNOK = stock.DiscountedNOK ?? 0 });
+                    }
+
+                    if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
+                    {
+                        // Take indirect reserved qties!
+                        saleOrderReservedQty += allOrderOverviewRecords.Where(x => !directReservedIds.Contains(x.Id)).Sum(x => x.Qty ?? 0);
+                    }
+
+                    if (priceModel.SupplierOrderItemId > 0)
+                    {
+                        // Allocate the direct reserved qty!
+                        stockWrapper = stockWrapper.Where(x => x.OrderItemId == priceModel.SupplierOrderItemId).ToList();
+                        // since this block is directly reserved so making reserved to be 0!
+                        saleOrderReservedQty = 0;
+                    }
+
+                    stockWrapper = stockWrapper.Where(x => x.OnStock > 0).ToList();
+
+                    if (stockWrapper != null && stockWrapper.Count() > 0)
+                    {
+                        foreach (var stocks in stockWrapper)
+                        {
+                            var remainingQtyOnStock = stocks.OnStock;
 
                             //check if the qty is not reserved
                             if (remainingQtyOnStock <= saleOrderReservedQty)
@@ -4924,11 +4971,12 @@ namespace Avalia.Urdal.API.Services
                                 remainingQtyOnStock = remainingQtyOnStock - saleOrderReservedQty;
                                 saleOrderReservedQty = -1;//set it to -1 so it can proceed in the next condition
                             }
+
                             if (saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
                             {
                                 var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
                                 priceForQty -= qtyToBeSubtracted;
-                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK ?? 0;
+                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK;
 
                                 //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
                                 saleOrderReservedQty = 0;
