@@ -7748,7 +7748,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date { get; set; }
         public virtual int ProductId { get; set; }
         public virtual int ReceivedId { get; set; }
-        public virtual bool IsSnapshotUpdated { get; set; }
     }
 
     /// <summary>
@@ -7756,11 +7755,13 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("StockSnapshot", Schema = "dbo")]
     public partial class StockSnapshot
-    { 
-        public virtual string AcceptedContent { get; set; }
-        public virtual string ContactMeContent { get; set; }
-        public virtual string DeclinedContent { get; set; }
-        public virtual DateTime? ModifiedOn { get; set; }
-        public virtual int? ModifiedBy { get; set; }
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual decimal Quantity { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual decimal QuantityValue { get; set; }
     }
 }
