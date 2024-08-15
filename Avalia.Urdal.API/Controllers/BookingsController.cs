@@ -272,11 +272,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UniqueId = uniqueId;
 
             var newObj = await _dBRepository.Add(obj);
-
-            if (newObj.NotificationTime != null)
-            {
-                newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
-            }
+            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
 
             return newObj;
         }
@@ -337,6 +333,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("compute")]
+        public async Task<ActionResult<BookingTotalComputationResponse>> ComputeTotal(BookingTotalComputationModel obj)
+        {
+            BookingTotalComputationResponse response = await _bookingServices.ComputeBooking(obj);
+            return response;
         }
 
         private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)
