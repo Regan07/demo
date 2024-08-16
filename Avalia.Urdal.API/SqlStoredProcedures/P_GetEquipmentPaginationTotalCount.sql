@@ -211,7 +211,7 @@ BEGIN
 		Status_Name,
         FollowUp,
         Customer_District_Address,
-        EquipmentInspectionStatus,
+         IIF(Next_Visit < CAST(GETDATE() AS DATE), 'overdue', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
     IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
@@ -273,7 +273,7 @@ BEGIN
                 Building_City,
                 FollowUp,
                 AvailableForRental,
-                IIF(Next_Visit < CAST(GETDATE() AS DATE), 'overdue', EquipmentInspectionStatus) AS EquipmentInspectionStatus
+                EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
