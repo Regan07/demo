@@ -125,4 +125,10 @@ namespace Avalia.Urdal.BLL.Models
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
     }
+
+    public class EquipmentDetailSelectOption
+    {
+        public string value { get; set; }
+        public string label { get; set; }
+    }
 }

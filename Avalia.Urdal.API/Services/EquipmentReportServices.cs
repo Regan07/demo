@@ -37,6 +37,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
         private readonly IDBRepository<Refrigerant> _equipmentRefrigerentRepository;
+        private readonly IDBRepository<EquipmentDetail> _equipmentDetailRepository;
+        private readonly IDBRepository<EquipmentDetailType> _equipmentDetailTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfgiurationRepo;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
@@ -60,7 +62,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> equipmentRefrigerentRepository,
-            IDBRepository<SystemConfiguration> systemConfgiurationRepo,
+            IDBRepository<EquipmentDetail> equipmentDetailRepository,
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
+        IDBRepository<SystemConfiguration> systemConfgiurationRepo,
             IDBRepository<Translation> translationRepository)
         {
             _authServices = authServices;
@@ -81,6 +85,8 @@ namespace Avalia.Urdal.API.Services
             _systemConfgiurationRepo = systemConfgiurationRepo;
             _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
             _equipmentRefrigerentRepository = equipmentRefrigerentRepository;
+            _equipmentDetailTypeRepository = equipmentDetailTypeRepository;
+            _equipmentDetailRepository = equipmentDetailRepository;
             _translationRepository = translationRepository;
             _refrigerantRepository = refrigerantRepository;
         }
@@ -143,71 +149,71 @@ namespace Avalia.Urdal.API.Services
                 if (currentEquipmentOrderIds != null && currentEquipmentOrderIds.Any())
                 {
 
-                var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
-                if (orderObj != null) // && orderObjs.Any()
-                {
-                    // var orderObj = orderObjs.FirstOrDefault();
-                    reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
-
-                    reportResult.OrderId = orderObj.Id;
-                    reportResult.Status = orderObj.Status ?? 0;
-                    reportResult.Responsible_Id = orderObj.Responsible_Id;
-                    reportResult.SharePoint_Id = orderObj.SharePoint_Id;
-                    reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
-                    reportResult.Participant = orderObj.Participant;
-
-                    reportResult.Last_Service_Date = orderObj.StartDate;
-
-                    string technicians = string.Empty;
-                    if (orderObj.Responsible_Id != null)
+                    var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
+                    if (orderObj != null) // && orderObjs.Any()
                     {
-                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
-                        if (responsibleObj != null)
-                        {
-                            if (!string.IsNullOrEmpty(responsibleObj.Initial))
-                            {
-                                technicians = responsibleObj.Initial;
-                            }
-                            else
-                            {
-                                technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
-                            }
-                        }
-                    }
+                        // var orderObj = orderObjs.FirstOrDefault();
+                        reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
 
-                    if (!string.IsNullOrEmpty(orderObj.Participant))
-                    {
-                        string initial = string.Empty;
-                        var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
-                        if (participants != null && participants.Count > 0)
+                        reportResult.OrderId = orderObj.Id;
+                        reportResult.Status = orderObj.Status ?? 0;
+                        reportResult.Responsible_Id = orderObj.Responsible_Id;
+                        reportResult.SharePoint_Id = orderObj.SharePoint_Id;
+                        reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
+                        reportResult.Participant = orderObj.Participant;
+
+                        reportResult.Last_Service_Date = orderObj.StartDate;
+
+                        string technicians = string.Empty;
+                        if (orderObj.Responsible_Id != null)
                         {
-                            var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
-                            if (participantObj != null)
+                            var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
+                            if (responsibleObj != null)
                             {
-                                if (!string.IsNullOrEmpty(participantObj.Initial))
+                                if (!string.IsNullOrEmpty(responsibleObj.Initial))
                                 {
-                                    initial = participantObj.Initial;
+                                    technicians = responsibleObj.Initial;
                                 }
                                 else
                                 {
-                                    initial = CommonHelper.GetInitialFromName(participantObj.Name);
-                                }
-
-                                if (!string.IsNullOrEmpty(technicians))
-                                {
-                                    technicians = technicians + " " + initial;
-                                }
-                                else
-                                {
-                                    technicians = initial;
+                                    technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
                                 }
                             }
                         }
-                    }
-                    reportResult.Technicians = technicians;
 
-                    equipmentOverAllReportResults.Add(reportResult);
-                }
+                        if (!string.IsNullOrEmpty(orderObj.Participant))
+                        {
+                            string initial = string.Empty;
+                            var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                            if (participants != null && participants.Count > 0)
+                            {
+                                var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
+                                if (participantObj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(participantObj.Initial))
+                                    {
+                                        initial = participantObj.Initial;
+                                    }
+                                    else
+                                    {
+                                        initial = CommonHelper.GetInitialFromName(participantObj.Name);
+                                    }
+
+                                    if (!string.IsNullOrEmpty(technicians))
+                                    {
+                                        technicians = technicians + " " + initial;
+                                    }
+                                    else
+                                    {
+                                        technicians = initial;
+                                    }
+                                }
+                            }
+                        }
+                        reportResult.Technicians = technicians;
+
+                        equipmentOverAllReportResults.Add(reportResult);
+                    }
                 }
             }
             return equipmentOverAllReportResults;
@@ -660,7 +666,7 @@ namespace Avalia.Urdal.API.Services
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
                 // var allEquipments = await _equipmentRepository.GetAll();
                 var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
-                
+
                 var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
                 var allEquipmentFabricatesList = allEquipmentFabricates.ToList();
 
@@ -677,7 +683,7 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     var columnIndex = 0;
                     EquipmentWithRefrigerentDetail model = new EquipmentWithRefrigerentDetail();
-                    
+
                     // A
                     // Id
                     model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); ;
@@ -762,9 +768,10 @@ namespace Avalia.Urdal.API.Services
                         if (!string.IsNullOrEmpty(fabricateName))
                         {
                             var fabricateObj = allEquipmentFabricatesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Trim() == fabricateName.ToLower().Trim());
-                            if(fabricateObj == null)
+                            if (fabricateObj == null)
                             {
-                                fabricateObj = new EquipmentFabricate() { 
+                                fabricateObj = new EquipmentFabricate()
+                                {
                                     Name = fabricateName,
                                     IsActive = true
                                 };
@@ -859,7 +866,7 @@ namespace Avalia.Urdal.API.Services
                     // T
                     model.CalculatedLastVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
-                    
+
                     // U
                     model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
@@ -869,7 +876,7 @@ namespace Avalia.Urdal.API.Services
                         // V
                         model.Pnr = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // W
                         {
                             // Category_Id
@@ -881,32 +888,32 @@ namespace Avalia.Urdal.API.Services
                             }
                             columnIndex++;
                         }
-                        
+
                         // X
                         model.Model_Details = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
+
                         // Y
                         model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
+
                         // Z
                         model.HourMeter = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // AA
                         model.Year = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // AB
                         model.Swl = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
+
                         // AC
                         model.DeactivateNotification = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
-                    } 
+                    }
                     else
                     {
                         // V
@@ -920,21 +927,21 @@ namespace Avalia.Urdal.API.Services
                             }
                             columnIndex++;
                         }
-                        
+
                         // W
                         model.Refrigerant_Volume = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // X
                         model.Cooling_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
+
                         // Y
                         model.Heat_Performance = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
 
                         // Z
-                        model.GWP = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); 
+                        model.GWP = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
                         // AA
@@ -956,15 +963,15 @@ namespace Avalia.Urdal.API.Services
                         // AE
                         model.Install_Date = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // AF
                         model.LeakInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-                        
+
                         // AG
                         model.Unit_Placement = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
-                        
+
                         // AH
                         model.IsServiceAgreement = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
@@ -976,13 +983,15 @@ namespace Avalia.Urdal.API.Services
                         // AI
                         model.AirVolume_Deduction = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
-
                     }
+
+
 
                     if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
                     {
                         read = false;
-                    } else
+                    }
+                    else
                     {
                         models.Add(model);
                     }
@@ -1023,7 +1032,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task constructEquipmentList(IEnumerable<Equipment> existingObjs, EquipmentWithRefrigerentDetail item, List<EquipmentWithRefrigerentDetail> items,  bool equipmenntAsMachine)
+        private async Task constructEquipmentList(IEnumerable<Equipment> existingObjs, EquipmentWithRefrigerentDetail item, List<EquipmentWithRefrigerentDetail> items, bool equipmenntAsMachine)
         {
             var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
 
@@ -1111,7 +1120,7 @@ namespace Avalia.Urdal.API.Services
 
             }
         }
-        
+
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
@@ -1122,6 +1131,9 @@ namespace Avalia.Urdal.API.Services
             var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
             var allEquipmentRefrigerentDetails = await _equipmentRefrigerentDetailRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId));
             var allRefrigerents = await _equipmentRefrigerentRepository.GetAll();
+
+            var equipmentDetails = await _equipmentDetailRepository.GetAll();
+            var equipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Equipments_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
@@ -1343,15 +1355,25 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
                 }
 
+                if (equipmentDetails != null && equipmentDetails.Any())
+                {
+                    foreach (var equipmentDetail in equipmentDetails) 
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentDetail.Name;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                        columnIndex++;
+                    }
+                }
+
                 // loop the equipments
                 foreach (var item in list)
                 {
                     var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Id);
-                    
+
                     if (equipmentObj != null)
                     {
                         var equipmentRefrigerentDetails = allEquipmentRefrigerentDetails.Where(x => x.EquipmentId == equipmentObj.Id).ToList();
-                        
+
                         var circleCount = equipmentRefrigerentDetails.Count;
 
                         var equipmentRowsCount = circleCount > 1 ? circleCount : 1;
@@ -1476,7 +1498,7 @@ namespace Avalia.Urdal.API.Services
                                 // AB
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
                                 columnIndex++;
-                            
+
                                 //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Responsible_Id;
                                 //columnIndex++;
                                 // AC
@@ -1549,8 +1571,25 @@ namespace Avalia.Urdal.API.Services
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Deduction;
                                 columnIndex++;
                             }
-                        }
 
+                            if (equipmentDetails != null && equipmentDetails.Any())
+                            {
+                                var currentEquipmentDetailTypes = equipmentDetailTypes.Where(x => x.EquipmentId == equipmentObj.Id);
+                                if (currentEquipmentDetailTypes != null && currentEquipmentDetailTypes.Any())
+                                {
+                                    foreach (var equipmentDetail in equipmentDetails)
+                                    {
+                                        var currentEquipmentDetailType = currentEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
+                                        if (currentEquipmentDetailType != null)
+                                        {
+                                            var currentEquipmentDetailTypeValue = getEquipmentDetailValue(equipmentDetail, currentEquipmentDetailType);
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentDetailTypeValue;
+                                        }
+                                        columnIndex++;
+                                    }
+                                }
+                            }
+                        }
                     }
 
                 }
@@ -1566,6 +1605,49 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        
+        private string getEquipmentDetailValue(EquipmentDetail equipmentDetail, EquipmentDetailType equipmentDetailType)
+        {
+            var value = string.Empty;
+
+            if (equipmentDetail != null && equipmentDetailType != null)
+            {
+                if (equipmentDetail.InputType == "text")
+                {
+                    value = equipmentDetailType.Text ?? string.Empty;
+                } 
+                else if (equipmentDetail.InputType == "number")
+                {
+                    if (equipmentDetailType.NumericValue != null)
+                    {
+                        value = equipmentDetailType.NumericValue.ToString();
+                    }
+                } else if (equipmentDetail.InputType == "select")
+                {
+                    value = equipmentDetailType.OptionValue ?? string.Empty;
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        var options = new List<EquipmentDetailSelectOption>();
+                        try
+                        {
+                            options = JsonConvert.DeserializeObject<List<EquipmentDetailSelectOption>>(equipmentDetail.Options);
+                            if (options != null && options.Any())
+                            {
+                                var selectedOption = options.FirstOrDefault(x => x.value == value);
+                                if (selectedOption != null)
+                                {
+                                    value = selectedOption.label;
+                                }
+                            }
+                        }
+                        catch
+                        {
+
+                        }
+                    }
+                }
+            }
+
+            return value;
+        }
     }
 }
