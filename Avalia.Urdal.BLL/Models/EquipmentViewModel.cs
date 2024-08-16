@@ -30,6 +30,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HLS { get; set; }
+
+        public Dictionary<string, string> DetailVales { get; set; }
     }
 
 

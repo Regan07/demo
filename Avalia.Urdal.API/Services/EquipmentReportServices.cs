@@ -15,6 +15,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.IdentityModel.Tokens;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -648,10 +650,17 @@ namespace Avalia.Urdal.API.Services
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
             bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
 
-            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine, hasFacilityAddress);
-            await importEquipments(equipments, equipmenntAsMachine, hasFacilityAddress);
+            var allEquipmentDetails = await _equipmentDetailRepository.GetAll();
+            var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
+
+            var equipments = await ExtractDataFromXlsx(filePath, allEquipmentDetails, allEquipmentDetailTypes, equipmenntAsMachine, hasFacilityAddress);
+            await importEquipments(equipments, allEquipmentDetails, allEquipmentDetailTypes, equipmenntAsMachine, hasFacilityAddress);
         }
-        private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine, bool hasFacilityAddress)
+        private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(string filePath,
+            IEnumerable<EquipmentDetail> allEquipmentDetails,
+            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
+            bool equipmenntAsMachine, 
+            bool hasFacilityAddress)
         {
 
             List<EquipmentWithRefrigerentDetail> models = new List<EquipmentWithRefrigerentDetail>();
@@ -677,6 +686,7 @@ namespace Avalia.Urdal.API.Services
                 var allEquipmentCategories = await _equipmentCategoriesRepository.GetAll();
 
                 var allStatus = await _equipmentOwnStatusRepository.GetAll();
+               
 
                 while (read)
                 {
@@ -985,6 +995,19 @@ namespace Avalia.Urdal.API.Services
                         columnIndex++;
                     }
 
+                    model.DetailVales = new Dictionary<string, string>();
+                    if (allEquipmentDetails != null && allEquipmentDetails.Any())
+                    {
+                        foreach (var equipmentDetail in allEquipmentDetails)
+                        {
+                            var strValue = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            if (!model.DetailVales.ContainsKey(equipmentDetail.Name))
+                            {
+                                model.DetailVales.Add(equipmentDetail.Name, strValue);
+                            }
+                            columnIndex++;
+                        }
+                    }
 
 
                     if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
@@ -1001,14 +1024,17 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments, bool equipmenntAsMachine, bool hasFacilityAddress)
+        private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments,
+            IEnumerable<EquipmentDetail> allEquipmentDetails,
+            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
+            bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
 
             var equipmentsWithIds = equipments.Where(x => x.Id > 0);
             var equipmentsWithNoIds = equipments.Where(x => x.Id == 0);
 
-            if (equipmentsWithIds != null && equipmentsWithIds.Count() > 0)
+            if (equipmentsWithIds != null && equipmentsWithIds.Any())
             {
                 var equipmentsGroupById = equipments.GroupBy(x => x.Id);
 
@@ -1018,21 +1044,27 @@ namespace Avalia.Urdal.API.Services
 
                     var item = items.FirstOrDefault();
 
-                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine);
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes);
                 }
             }
 
-            if (equipmentsWithNoIds != null && equipmentsWithNoIds.Count() > 0)
+            if (equipmentsWithNoIds != null && equipmentsWithNoIds.Any())
             {
                 foreach (var item in equipmentsWithNoIds)
                 {
                     var items = new List<EquipmentWithRefrigerentDetail>() { item };
-                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine);
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes);
                 }
             }
         }
 
-        private async Task constructEquipmentList(IEnumerable<Equipment> existingObjs, EquipmentWithRefrigerentDetail item, List<EquipmentWithRefrigerentDetail> items, bool equipmenntAsMachine)
+        private async Task constructEquipmentList(
+            IEnumerable<Equipment> existingObjs, 
+            EquipmentWithRefrigerentDetail item, 
+            List<EquipmentWithRefrigerentDetail> items, 
+            bool equipmenntAsMachine,
+            IEnumerable<EquipmentDetail> allEquipmentDetails,
+            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes)
         {
             var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
 
@@ -1085,6 +1117,84 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 existingObj = await _equipmentRepository.Update(existingObj);
+            }
+
+            if(item.DetailVales != null && item.DetailVales.Any())
+            {
+                var exisitngEquipmentDetailTypes = allEquipmentDetailTypes.Where(x => x.EquipmentId == existingObj.Id);
+                foreach (var equipmentDetail in allEquipmentDetails)
+                {
+                    if(item.DetailVales.ContainsKey(equipmentDetail.Name) && !string.IsNullOrEmpty(item.DetailVales[equipmentDetail.Name]))
+                    {
+                        var equipmentDetailTypeValue = item.DetailVales[equipmentDetail.Name];
+
+                        var exisitngEquipmentDetailType = exisitngEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
+                        bool valueExists = false;
+                        if (exisitngEquipmentDetailType == null)
+                        {
+                            exisitngEquipmentDetailType = new EquipmentDetailType()
+                            {
+                                EquipmentDetailId = equipmentDetail.Id,
+                                EquipmentId = existingObj.Id,
+                            };
+                        }
+
+                        if (equipmentDetail.InputType == "text")
+                        {
+                            exisitngEquipmentDetailType.Text = equipmentDetailTypeValue;
+                            if (!string.IsNullOrEmpty(exisitngEquipmentDetailType.Text))
+                            {
+                                valueExists = true;
+                            }
+                        } 
+                        else if (equipmentDetail.InputType == "number")
+                        {
+                            exisitngEquipmentDetailType.NumericValue = CommonHelper.ParseStringToDecimal(equipmentDetailTypeValue);
+                            if (exisitngEquipmentDetailType.NumericValue != null)
+                            {
+                                valueExists = true;
+                            }
+                        } 
+                        else if (equipmentDetail.InputType == "select")
+                        {
+                            //exisitngEquipmentDetailType.OptionValue = equipmentDetailTypeValue;
+                            var selectedOptionText = equipmentDetailTypeValue;
+                            if (!string.IsNullOrEmpty(exisitngEquipmentDetailType.OptionValue))
+                            {
+                                var options = new List<EquipmentDetailSelectOption>();
+                                try
+                                {
+                                    options = JsonConvert.DeserializeObject<List<EquipmentDetailSelectOption>>(equipmentDetail.Options);
+                                    if (options != null && options.Any())
+                                    {
+                                        var selectedOption = options.FirstOrDefault(x => x.label == selectedOptionText);
+                                        if (selectedOption != null)
+                                        {
+                                            exisitngEquipmentDetailType.OptionValue = selectedOption.value;
+                                            valueExists = true;
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+
+                                }
+                            }
+                        }
+
+                        if (exisitngEquipmentDetailType.Id == 0)
+                        {
+                            if (valueExists) 
+                            {
+                                exisitngEquipmentDetailType = await _equipmentDetailTypeRepository.Add(exisitngEquipmentDetailType);
+                            }
+                        } 
+                        else
+                        {
+                            exisitngEquipmentDetailType = await _equipmentDetailTypeRepository.Update(exisitngEquipmentDetailType);
+                        }
+                    }
+                }
             }
 
             if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
