@@ -1740,16 +1740,13 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stock', N'availableStock', N'Available stock', N'Ordre for plukk', N'Available stock', N'Available stock')
 END;
 
-<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_135.sql
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'repair')
-========
+-- IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'repair')
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unableToDeleteOrder')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unableToDeleteOrder', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Kan ikke slette ordre. Produkter/timer må fjernes fra ordre.', N'Cannot delete the order. It contains products and/or hours, please remove them first', N'Cannot delete the order. It contains products and/or hours, please remove them first')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerMailStatus' AND [Key] = 'acceptedText')
->>>>>>>> 23090-booking-adjustments-and-fixes:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_135_11.sql
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerMailStatus', N'acceptedText', N'Accepted content', N'Accepted content', N'Accepted content', N'Accepted content')
 END;
@@ -1774,7 +1771,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'setProjectStatus', N'Set project status', N'Set project status', N'Set project status', N'Set project status')
 END;
 
-<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_135.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerMailStatus' AND [Key] = 'acceptedText')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerMailStatus', N'acceptedText', N'Accepted content', N'Accepted content', N'Accepted content', N'Accepted content')
@@ -1927,5 +1923,4 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'kasserubgAvAnlegget')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'kasserubgAvAnlegget', N'Kassering av anlegget: Beskriv de tiltakene som er truffet for å gjenvinne og sluttbehandle de fluorholdige klimagassene.', N'Kassering av anlegget: Beskriv de tiltakene som er truffet for å gjenvinne og sluttbehandle de fluorholdige klimagassene.', N'Kassering av anlegget: Beskriv de tiltakene som er truffet for å gjenvinne og sluttbehandle de fluorholdige klimagassene.', N'Kassering av anlegget: Beskriv de tiltakene som er truffet for å gjenvinne og sluttbehandle de fluorholdige klimagassene.')
->>>>>>>> 23090-booking-adjustments-and-fixes:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_135_11.sql
 END;
