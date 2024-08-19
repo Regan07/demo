@@ -1813,3 +1813,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'hls', N'HLS', N'HLS', N'HLS', N'HLS')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'hermeticallySealed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'hermeticallySealed', N'Hermetically sealed', N'Hermetisk lukket', N'Hermetically sealed', N'Hermetically sealed')
+END;

@@ -4590,6 +4590,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Deduction { get; set; }
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
+        public virtual bool? HermeticallySealed { get; set; }
     }
 
     /// <summary>
