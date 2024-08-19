@@ -54,7 +54,7 @@ BEGIN
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
     LEFT JOIN ProductWorkFlow AS P_Workflow ON Product.Workflow_Id = P_Workflow.Id
     LEFT JOIN RankedSuppliers RS ON Product.Id = RS.ProductId AND RS.Rank = 1
-    WHERE Product.IsActive = 1 AND Product.Is_Rate = 0
+    WHERE Product.IsActive = 1 AND Product.Is_Rate = 0 AND (Product.NotASaleProduct is NULL OR Product.NotASaleProduct = 0)
         AND (@id = 0 OR Product.Id = @id)
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)
         AND (Product.Number LIKE '%' + @term + '%'

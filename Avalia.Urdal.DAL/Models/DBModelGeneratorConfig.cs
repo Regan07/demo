@@ -6697,6 +6697,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? CostAccountId { get; set; }
         public virtual int? CostAccount2Id { get; set; }
+        public virtual bool? NotASaleProduct { get; set; }
     }
 
     /// <summary>
