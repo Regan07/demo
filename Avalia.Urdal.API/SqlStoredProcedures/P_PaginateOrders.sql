@@ -7,7 +7,7 @@
     @sortOrder NVARCHAR(MAX),
     @customerid int,
     @responsibleid  NVARCHAR(max),
-	@projectleadid int,
+	@projectleadids NVARCHAR(max),
     @typeIds NVARCHAR(max),
     @standardIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
@@ -111,7 +111,7 @@ BEGIN
 					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
-					AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
+					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 
@@ -302,10 +302,10 @@ BEGIN
 
 	EXEC sp_executesql @SqlQuery, 
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max),
-         @projectleadid int,  @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max), 
+         @projectleadids NVARCHAR(max),  @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max), 
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, @myOrderOnly int, @projectaddressid int, @unAssignedOrderOnly int, @havingSupplierInvoicesOnly int',
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid,
-		@projectleadid, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
+		@projectleadids, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, @myOrderOnly, @projectaddressid, @unAssignedOrderOnly, @havingSupplierInvoicesOnly;
 	
 
