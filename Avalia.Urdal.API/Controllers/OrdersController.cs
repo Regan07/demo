@@ -704,6 +704,8 @@ namespace Avalia.Urdal.API.Controllers
             var description = String.Empty;
             if (offerProducts.Any())
             {
+                offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
+
                 var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
                 var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
                 if (products.Any())
