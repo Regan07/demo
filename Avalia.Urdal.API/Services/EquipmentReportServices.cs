@@ -1159,7 +1159,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //exisitngEquipmentDetailType.OptionValue = equipmentDetailTypeValue;
                             var selectedOptionText = equipmentDetailTypeValue;
-                            if (!string.IsNullOrEmpty(exisitngEquipmentDetailType.OptionValue))
+                            if (!string.IsNullOrEmpty(selectedOptionText))
                             {
                                 var options = new List<EquipmentDetailSelectOption>();
                                 try
