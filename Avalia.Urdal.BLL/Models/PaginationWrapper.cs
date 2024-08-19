@@ -58,7 +58,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
-        public int ProjectLeadId { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
