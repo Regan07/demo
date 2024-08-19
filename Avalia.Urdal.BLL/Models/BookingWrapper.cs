@@ -144,4 +144,9 @@ namespace Avalia.Urdal.BLL.Models
         public string Name { get; set; }
         public int Count { get; set; }
     }
+
+    public class BookingEquipmentModel : Equipment
+    {
+        public string Address { get; set; }
+    }
 }

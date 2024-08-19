@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -102,12 +103,12 @@ namespace Avalia.Urdal.API.Services
             int equipmentCount = 0;
 
             List<BookingNotificationView> views = new List<BookingNotificationView>();
-            List<Customer> customers = await GetCustomers(booking.ZipStart, booking.ZipEnd);
 
-            foreach (var customer in customers)
+            List<BookingEquipmentModel> equipments = await GetEquipments(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate);
+            foreach (var equipment in equipments)
             {
-                List<Equipment> equipments = await GetCustomerEquipments(customer.Id, booking.ValidStartDate, booking.ValidEndDate);
-                foreach (var equipment in equipments)
+                Customer customer = await _customerRepository.GetById((int)equipment.Customer_Id);
+                if (customer != null)
                 {
                     CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
                     if (customerBooking != null)
@@ -140,7 +141,8 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             views.Add(notificationView);
-                        } else
+                        }
+                        else
                         {
                             await _customerBookingRepository.Delete(customerBooking);
                         }
@@ -534,21 +536,20 @@ namespace Avalia.Urdal.API.Services
             int equipmentCount = 0;
             List<BookingStreets> bookingStreets = new List<BookingStreets>();
 
-            List<Customer> customers = await GetCustomers(obj.ZipStart, obj.ZipEnd);
-            foreach (var customer in customers)
+            List<BookingEquipmentModel> equipments = await GetEquipments(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate);
+            foreach (var equipment in equipments)
             {
-                List<Equipment> equipments = await GetCustomerEquipments(customer.Id, obj.ValidStartDate, obj.ValidEndDate);
-                foreach (var equipment in equipments)
+                if (equipment.Customer_Id > 0)
                 {
                     string streetKey = string.Empty;
-                    if (!string.IsNullOrEmpty(customer.Address))
+                    if (!string.IsNullOrEmpty(equipment.Address))
                     {
-                        streetKey = customer.Address.ToLower().Replace(" ", "").Trim();
+                        streetKey = equipment.Address.ToLower().Replace(" ", "").Trim();
                         if (bookingStreets.Find(i => i.Key == streetKey) == null)
                         {
                             BookingStreets bookingStreet = new BookingStreets();
                             bookingStreet.Key = streetKey;
-                            bookingStreet.Name = customer.Address.Trim();
+                            bookingStreet.Name = equipment.Address.Trim();
                             bookingStreet.Count = 0;
                             bookingStreets.Add(bookingStreet);
                         }
@@ -560,7 +561,7 @@ namespace Avalia.Urdal.API.Services
 
                     equipmentCount++;
 
-                    if (await CanReceiveNotificationBeforeCreate(customer.Id, equipment.Id, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
+                    if (await CanReceiveNotificationBeforeCreate((int) equipment.Customer_Id, equipment.Id, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
                     {
                         if (obj.NotifyByEmail == true) notificationEmailCount++;
                         if (obj.NotifyBySMS == true) notificationSMSCount++;
@@ -582,20 +583,41 @@ namespace Avalia.Urdal.API.Services
             return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
-        private async Task<List<Customer>> GetCustomers(string zipStart, string zipEnd)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
-                            [Customer].*
-                            from [Customer]
+                            [Equipment].*,
+                            [Customer].Address AS Address
+                            from [Equipment]
+                            JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
                             where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
             ;
             parameters.Add("@from", zipStart);
             parameters.Add("@to", zipEnd);
 
-            List<Customer> customers = (List<Customer>)await _dbProcedureRepository.ExecuteCustomScript<Customer>(query, parameters);
-            return customers;
+            List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
+            return equipments;
+        }
+
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Equipment].*,
+                            [Building].Address AS Address
+                            from [Equipment]
+                            JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
+                            JOIN [Building] ON [Building].Id = [Equipment].Building_Id
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Building].Zip As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Building].Zip As int) <= @to)"
+            ;
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
+
+            List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
+            return equipments;
         }
 
         private async Task<List<Equipment>> GetCustomerEquipments (int customerId, DateTime? validStartDate, DateTime? validEndDate)
@@ -603,6 +625,36 @@ namespace Avalia.Urdal.API.Services
             var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
 
             List<Equipment> equipments = equipmentData.ToList();
+
+            foreach (var model in equipments)
+            {
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                {
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                }
+            }
+
+            if (validStartDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= validStartDate).ToList();
+            }
+            if (validEndDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= validEndDate).ToList();
+            }
+
+            return equipments;
+        }
+
+        private async Task<List<BookingEquipmentModel>> GetEquipments (string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate)
+        {
+            // Get equipment ids from Customers
+            // Get equipment ids from Equipment facilities
+            List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd);
+            List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
+
+            List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
 
             foreach (var model in equipments)
             {
