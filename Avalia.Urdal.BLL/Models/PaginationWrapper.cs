@@ -434,4 +434,9 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? NextInspectionDate_Till { get; set; }
 
     }
+
+    public class BookingPaginationRequest : PaginationRequest
+    {
+        public int? CustomersAcceptedCount { get; set; }
+    }
 }
