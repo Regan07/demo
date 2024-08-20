@@ -4827,176 +4827,185 @@ namespace Avalia.Urdal.API.Services
             var productObj = await _productsRepository.GetById(priceModel.ProductId);
             if (productObj != null)
             {
-                var priceForQty = priceModel.Qty;
-                if (priceModel.SupplierOrderItemId > 0)
+                var tenantDomain = _authServices.GetDomain();
+                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
                 {
-                    var warehouseOrderItem = await _warehouseOrderItemRepository.GetSingle(x => x.Id == priceModel.SupplierOrderItemId);
-                    if (warehouseOrderItem != null)
+                    //allowing this FIFO logic only for scanlift
+                    var priceForQty = priceModel.Qty;
+                    if (priceModel.SupplierOrderItemId > 0)
                     {
-                        var isReceived = await _receivedOrderRepository.GetSingle(x => x.OrderItemId == warehouseOrderItem.Id);
-                        if (isReceived == null)
+                        var warehouseOrderItem = await _warehouseOrderItemRepository.GetSingle(x => x.Id == priceModel.SupplierOrderItemId);
+                        if (warehouseOrderItem != null)
                         {
-                            //if the product has 'not received' warehouse orderitem, take the price from that itself
-                            var price = warehouseOrderItem.DiscountedNOK ?? 0;
-                            if (price == 0)
+                            var isReceived = await _receivedOrderRepository.GetSingle(x => x.OrderItemId == warehouseOrderItem.Id);
+                            if (isReceived == null)
                             {
-                                price = await getCostBySupplierOrProduct(priceModel, productObj);
+                                //if the product has 'not received' warehouse orderitem, take the price from that itself
+                                var price = warehouseOrderItem.DiscountedNOK ?? 0;
+                                if (price == 0)
+                                {
+                                    price = await getCostBySupplierOrProduct(priceModel, productObj);
+                                }
+                                return price;
                             }
-                            return price;
                         }
                     }
-                }
 
-                if (priceModel.ProductId > 0)
-                {
+                    if (priceModel.ProductId > 0)
+                    {
 
-                    List<string> batches = new List<string>();
-                    if (!string.IsNullOrEmpty(priceModel.BatchNumber))
-                    {
-                        batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
-                    }
-                    List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
-                    if (productObj.BatchRequired)
-                    {
-                        if (batches != null && batches.Count > 0)
+                        List<string> batches = new List<string>();
+                        if (!string.IsNullOrEmpty(priceModel.BatchNumber))
+                        {
+                            batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                        }
+                        List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
+                        if (productObj.BatchRequired)
+                        {
+                            if (batches != null && batches.Count > 0)
+                            {
+                                var result = await _receivedOrderRepository.GetMultiple(x =>
+                                                                                    x.ProductId == priceModel.ProductId &&
+                                                                                    x.WarehouseId == priceModel.WarehouseId &&
+                                                                                    x.LocationId == priceModel.LocationId &&
+                                                                                    (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                    (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)) &&
+                                                                                    batches.Contains(x.BatchNumber));
+                                allStockTransactions = result.ToList();
+                            }
+
+
+                        }
+                        else
                         {
                             var result = await _receivedOrderRepository.GetMultiple(x =>
-                                                                                x.ProductId == priceModel.ProductId &&
-                                                                                x.WarehouseId == priceModel.WarehouseId &&
-                                                                                x.LocationId == priceModel.LocationId &&
-                                                                                (x.ReceivedQty + x.AdjustedQty) > 0 &&
-                                                                                (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
-                                                                                batches.Contains(x.BatchNumber));
+                                                                                    x.ProductId == priceModel.ProductId &&
+                                                                                    x.WarehouseId == priceModel.WarehouseId &&
+                                                                                    x.LocationId == priceModel.LocationId &&
+                                                                                    (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                    (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)));
                             allStockTransactions = result.ToList();
                         }
 
 
-                    }
-                    else
-                    {
-                        var result = await _receivedOrderRepository.GetMultiple(x =>
-                                                                                x.ProductId == priceModel.ProductId &&
-                                                                                x.WarehouseId == priceModel.WarehouseId &&
-                                                                                x.LocationId == priceModel.LocationId &&
-                                                                                (x.ReceivedQty + x.AdjustedQty) > 0 &&
-                                                                                (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true));
-                        allStockTransactions = result.ToList();
-                    }
+                        //take the orderoverview for finding the reserved qties
+                        var allOrderOverviewRecords = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(
+                                                            x =>
+                                                            x.Id != priceModel.OrderOverviewId &&
+                                                            x.Product_Id == priceModel.ProductId &&
+                                                            x.WarehouseId == priceModel.WarehouseId &&
+                                                            x.LocationId == priceModel.LocationId &&
+                                                            (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                            && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false)
+                                                            );
 
-
-                    //take the orderoverview for finding the reserved qties
-                    var allOrderOverviewRecords = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(
-                                                        x =>
-                                                        x.Id != priceModel.OrderOverviewId &&
-                                                        x.Product_Id == priceModel.ProductId &&
-                                                        x.WarehouseId == priceModel.WarehouseId &&
-                                                        x.LocationId == priceModel.LocationId &&
-                                                        (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                        && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false)
-                                                        );
-
-                    if (productObj.BatchRequired)
-                    {
-                        if (batches != null && batches.Count > 0)
+                        if (productObj.BatchRequired)
                         {
-                            allOrderOverviewRecords = allOrderOverviewRecords.Where(x =>
-                                                   !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
-                                              );
-                        }
-                        else
-                        {
-                            //make the allOrderOverviewRecords empty
-                            allOrderOverviewRecords = null;
-                        }
-                    }
-
-                    decimal saleOrderReservedQty = 0;
-                    List<int> directReservedRefs = new List<int>();
-                    if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
-                    {
-                        // take all the direct reserved references!
-                        directReservedRefs = allOrderOverviewRecords.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef != 0).Select(x => x.SupplierOrderItemIdRef ?? 0).ToList();
-                    }
-
-                    List<WarehouseReceivedOrderWrapper> stockWrapper = new List<WarehouseReceivedOrderWrapper>();
-                    List<int> directReservedIds = new List<int>();
-
-                    // Remove the stock which has direct connection of reservation of qty.
-                    foreach (var stock in allStockTransactions)
-                    {
-                        decimal onStock = (stock.ReceivedQty + stock.AdjustedQty) ?? 0;
-                        if (directReservedRefs != null && directReservedRefs.Contains(stock.OrderItemId))
-                        {
-                            var realReserved = allOrderOverviewRecords.FirstOrDefault(x => x.SupplierOrderItemIdRef == stock.OrderItemId);
-                            if (realReserved != null && realReserved.Qty != null && realReserved.Qty != 0)
+                            if (batches != null && batches.Count > 0)
                             {
-                                onStock -= realReserved.Qty ?? 0; // This is added since, we can receive more than selling qty!
-
-                                directReservedIds.Add(realReserved.Id);
-                            }
-                        }
-                        stockWrapper.Add(new WarehouseReceivedOrderWrapper() { ProductId = stock.ProductId, OrderItemId = stock.OrderItemId, WarehouseId = stock.WarehouseId, LocationId = stock.LocationId, BatchNumber = stock.BatchNumber, OnStock = onStock, DiscountedNOK = stock.DiscountedNOK ?? 0 });
-                    }
-
-                    if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
-                    {
-                        // Take indirect reserved qties!
-                        saleOrderReservedQty += allOrderOverviewRecords.Where(x => !directReservedIds.Contains(x.Id)).Sum(x => x.Qty ?? 0);
-                    }
-
-                    if (priceModel.SupplierOrderItemId > 0)
-                    {
-                        // Allocate the direct reserved qty!
-                        stockWrapper = stockWrapper.Where(x => x.OrderItemId == priceModel.SupplierOrderItemId).ToList();
-                        // since this block is directly reserved so making reserved to be 0!
-                        saleOrderReservedQty = 0;
-                    }
-
-                    stockWrapper = stockWrapper.Where(x => x.OnStock > 0).ToList();
-
-                    if (stockWrapper != null && stockWrapper.Count() > 0)
-                    {
-                        foreach (var stocks in stockWrapper)
-                        {
-                            var remainingQtyOnStock = stocks.OnStock;
-
-                            //check if the qty is not reserved
-                            if (remainingQtyOnStock <= saleOrderReservedQty)
-                            {
-                                saleOrderReservedQty = saleOrderReservedQty - remainingQtyOnStock;
+                                allOrderOverviewRecords = allOrderOverviewRecords.Where(x =>
+                                                       !string.IsNullOrEmpty(x.BatchNumber) && JsonDocument.Parse(x.BatchNumber).RootElement.EnumerateArray().Select(element => element.GetString()).ToList().Intersect(batches).Any()
+                                                  );
                             }
                             else
                             {
-                                //now the saleorderreservedqty
-                                remainingQtyOnStock = remainingQtyOnStock - saleOrderReservedQty;
-                                saleOrderReservedQty = -1;//set it to -1 so it can proceed in the next condition
+                                //make the allOrderOverviewRecords empty
+                                allOrderOverviewRecords = null;
                             }
-
-                            if (saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
-                            {
-                                var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
-                                priceForQty -= qtyToBeSubtracted;
-                                costPrice += qtyToBeSubtracted * stocks.DiscountedNOK;
-
-                                //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
-                                saleOrderReservedQty = 0;
-                            }
-
                         }
 
-                        if (priceForQty > 0 && productObj != null)
+                        decimal saleOrderReservedQty = 0;
+                        List<int> directReservedRefs = new List<int>();
+                        if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
+                        {
+                            // take all the direct reserved references!
+                            directReservedRefs = allOrderOverviewRecords.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef != 0).Select(x => x.SupplierOrderItemIdRef ?? 0).ToList();
+                        }
+
+                        List<WarehouseReceivedOrderWrapper> stockWrapper = new List<WarehouseReceivedOrderWrapper>();
+                        List<int> directReservedIds = new List<int>();
+
+                        // Remove the stock which has direct connection of reservation of qty.
+                        foreach (var stock in allStockTransactions)
+                        {
+                            decimal onStock = (stock.ReceivedQty + stock.AdjustedQty) ?? 0;
+                            if (directReservedRefs != null && directReservedRefs.Contains(stock.OrderItemId))
+                            {
+                                var realReserved = allOrderOverviewRecords.FirstOrDefault(x => x.SupplierOrderItemIdRef == stock.OrderItemId);
+                                if (realReserved != null && realReserved.Qty != null && realReserved.Qty != 0)
+                                {
+                                    onStock -= realReserved.Qty ?? 0; // This is added since, we can receive more than selling qty!
+
+                                    directReservedIds.Add(realReserved.Id);
+                                }
+                            }
+                            stockWrapper.Add(new WarehouseReceivedOrderWrapper() { ProductId = stock.ProductId, OrderItemId = stock.OrderItemId, WarehouseId = stock.WarehouseId, LocationId = stock.LocationId, BatchNumber = stock.BatchNumber, OnStock = onStock, DiscountedNOK = stock.DiscountedNOK ?? 0 });
+                        }
+
+                        if (allOrderOverviewRecords != null && allOrderOverviewRecords.Count() > 0)
+                        {
+                            // Take indirect reserved qties!
+                            saleOrderReservedQty += allOrderOverviewRecords.Where(x => !directReservedIds.Contains(x.Id)).Sum(x => x.Qty ?? 0);
+                        }
+
+                        if (priceModel.SupplierOrderItemId > 0)
+                        {
+                            // Allocate the direct reserved qty!
+                            stockWrapper = stockWrapper.Where(x => x.OrderItemId == priceModel.SupplierOrderItemId).ToList();
+                            // since this block is directly reserved so making reserved to be 0!
+                            saleOrderReservedQty = 0;
+                        }
+
+                        stockWrapper = stockWrapper.Where(x => x.OnStock > 0).ToList();
+
+                        if (stockWrapper != null && stockWrapper.Count() > 0)
+                        {
+                            foreach (var stocks in stockWrapper)
+                            {
+                                var remainingQtyOnStock = stocks.OnStock;
+
+                                //check if the qty is not reserved
+                                if (remainingQtyOnStock <= saleOrderReservedQty)
+                                {
+                                    saleOrderReservedQty = saleOrderReservedQty - remainingQtyOnStock;
+                                }
+                                else
+                                {
+                                    //now the saleorderreservedqty
+                                    remainingQtyOnStock = remainingQtyOnStock - saleOrderReservedQty;
+                                    saleOrderReservedQty = -1;//set it to -1 so it can proceed in the next condition
+                                }
+
+                                if (saleOrderReservedQty < 0)//if only no reserved is found, we can proceed further taking the stock and calculating the price
+                                {
+                                    var qtyToBeSubtracted = remainingQtyOnStock < priceForQty ? remainingQtyOnStock : priceForQty;
+                                    priceForQty -= qtyToBeSubtracted;
+                                    costPrice += qtyToBeSubtracted * stocks.DiscountedNOK;
+
+                                    //once the price is calculated make 'saleOrderReservedQty' = 0, so it will go ok in the next itereation
+                                    saleOrderReservedQty = 0;
+                                }
+
+                            }
+
+                            if (priceForQty > 0 && productObj != null)
+                            {
+                                var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
+                                costPrice += priceForQty * productPrice;
+                            }
+                        }
+                        else
                         {
                             var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
                             costPrice += priceForQty * productPrice;
                         }
-                    }
-                    else
-                    {
-                        var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
-                        costPrice += priceForQty * productPrice;
-                    }
 
-                    costPrice /= priceModel.Qty;
+                        costPrice /= priceModel.Qty;
+                    }
+                }
+                else
+                {
+                    return productObj.CostPrice ?? 0;
                 }
             }
             return costPrice;
