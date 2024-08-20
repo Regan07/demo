@@ -721,6 +721,7 @@ namespace Avalia.Urdal.API.Controllers
             viewModel.OfferOverviews = await _dBProcedureRepository.GetOfferOverviewView(dynamicParameters);
 
             viewModel.CurrencyName = viewModel.OfferOverviews != null && viewModel.OfferOverviews.Any() ? viewModel.OfferOverviews.FirstOrDefault().CurrencyName : " ";
+            if (string.IsNullOrEmpty(viewModel.CurrencyName)) viewModel.CurrencyName = " ";
             viewModel.ProjectLeadName = string.IsNullOrEmpty(viewModel.ProjectLeadName) ? " " : viewModel.ProjectLeadName;
 
             if (offer.Customer_Id != null)
