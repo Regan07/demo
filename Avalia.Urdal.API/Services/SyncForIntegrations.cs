@@ -4,7 +4,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
-using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -1217,6 +1216,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                var contactObj = await _vismaLakksServices.SyncContact(contact);
+                if (contactObj != null && contactObj.AssociateNo > 0)
+                {
+                    contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
+                }
+            }
+
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
@@ -1269,6 +1277,17 @@ namespace Avalia.Urdal.API.Services
                     contact.Fiken_Id = contactId;
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                var contactObj = await _vismaLakksServices.SyncContact(contact);
+                if (contactObj != null && contactObj.AssociateNo > 0)
+                {
+                    updateNeeded = true;
+                    contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
+                }
+            }
+
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
@@ -1279,6 +1298,7 @@ namespace Avalia.Urdal.API.Services
             {
                 contact = await _contactsRepository.Update(contact);
             }
+
             return contact;
         }
 
@@ -1309,6 +1329,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     var contactObj = await _duettServices.SyncCustomer(customerObj);
                 }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // there is no endpoint provided in the documentation link
             }
             return contact;
         }

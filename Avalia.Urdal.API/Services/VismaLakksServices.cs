@@ -10,6 +10,8 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -37,6 +39,52 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = currencyRepository;
             _logger = logger;
         }
+
+        // Documentation link 
+        // https://crm.lakkspesialisten.no/swagger/
+
+        public async Task<VismaLakksContact> SyncContact(Contact contact)
+        {
+            var vismaConfig = await getVismaLakksConfiguration();
+            VismaLakksContact lakksContact = new VismaLakksContact();
+
+            var url = "api/Contact";
+            var method = "POST";
+            if (!string.IsNullOrEmpty(contact.VismaBusiness_Id)) // Associate number
+            {
+                url = $"{url}/{contact.VismaBusiness_Id}";
+                method = "PUT";
+            }
+            var nameProps = new List<string>() { contact.FirstName, contact.LastName };
+            lakksContact.Name = string.Join(" ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+            
+            lakksContact.EmailAddress = contact.Email;
+            lakksContact.Title = contact.Title;
+
+            lakksContact.MobilePhone = contact.Title;
+            lakksContact.Phone = contact.Telephone;
+
+            if (contact.Customer_Id > 0)
+            {
+                var customerObj = await _customerRepository.GetById(contact.Customer_Id);
+                if (customerObj != null && customerObj.VismaBusiness_Associate_Id != null && customerObj.VismaBusiness_Associate_Id > 0)
+                {
+                    lakksContact.ContactFor = customerObj.VismaBusiness_Associate_Id;
+                }
+            }
+
+            var responseString = MakeAPIRequest(vismaConfig, method, url, lakksContact).Result;
+            var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksContact>>(responseString);
+
+            if (response.Item != null && response.Item.Count > 1)
+            {
+                var vismaOrder = response.Item[0];
+                return vismaOrder;
+            }
+
+            return lakksContact;
+        }
+
 
         public async Task<VismaLakksOrder> SyncOrder(Order order)
         {
