@@ -4798,7 +4798,7 @@ namespace Avalia.Urdal.API.Services
             if (productObj != null)
             {
                 var tenantDomain = _authServices.GetDomain();
-                if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
                 {
                     //allowing this FIFO logic only for scanlift
                     var priceForQty = priceModel.Qty;
@@ -4839,7 +4839,7 @@ namespace Avalia.Urdal.API.Services
                                                                                     x.WarehouseId == priceModel.WarehouseId &&
                                                                                     x.LocationId == priceModel.LocationId &&
                                                                                     (x.ReceivedQty + x.AdjustedQty) > 0 &&
-                                                                                    (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true) &&
+                                                                                    (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)) &&
                                                                                     batches.Contains(x.BatchNumber));
                                 allStockTransactions = result.ToList();
                             }
@@ -4853,7 +4853,7 @@ namespace Avalia.Urdal.API.Services
                                                                                     x.WarehouseId == priceModel.WarehouseId &&
                                                                                     x.LocationId == priceModel.LocationId &&
                                                                                     (x.ReceivedQty + x.AdjustedQty) > 0 &&
-                                                                                    (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true));
+                                                                                    (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)));
                             allStockTransactions = result.ToList();
                         }
 
