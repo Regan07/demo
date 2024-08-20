@@ -131,6 +131,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(invoiceNumber, customerAccNo);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR)
+                {
+                    return create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -290,6 +294,36 @@ namespace Avalia.Urdal.API.Helpers
                 invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
             }
             invoiceNumber = $"{customerAccNo}{invoiceNumber}";//as informed by Kent in #21088
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+        private static string create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(string invoiceNumber, string customerAccNo)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 5;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+
+            int invoiceNumLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}00{invoiceNumber}000";//as informed by Kent in #23093
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
