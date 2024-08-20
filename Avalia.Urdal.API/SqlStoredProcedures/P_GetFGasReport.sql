@@ -31,6 +31,7 @@ BEGIN
 					CONCAT(Building.Short_Name, ' ', Building.Zip)
 			END AS BuildingFullAddress,
 
+			Equipment.Machine As Equipment_Machine,
 			Equipment.Info AS Equipment_Info,
 			Equipment.Serial_Number AS Equipment_Serial_Number
 			from EquipmentRefrigerantDetail

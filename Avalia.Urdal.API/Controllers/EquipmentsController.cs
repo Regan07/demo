@@ -1289,6 +1289,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IEquipmentReportServices equipmentReportServices,
             int id, Equipment parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1311,6 +1312,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var newObj = await _dBRepository.Update(parameters);
+
+                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
@@ -1355,6 +1360,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IEquipmentReportServices equipmentReportServices,
             int id, Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1383,6 +1389,10 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {

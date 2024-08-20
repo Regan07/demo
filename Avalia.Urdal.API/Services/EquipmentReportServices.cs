@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfgiurationRepo;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
 
         public EquipmentReportServices(
             IConfiguration configuration,
@@ -64,10 +65,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> equipmentRefrigerentRepository,
+            IDBRepository<SystemConfiguration> systemConfgiurationRepo,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<EquipmentDetail> equipmentDetailRepository,
-            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
-        IDBRepository<SystemConfiguration> systemConfgiurationRepo,
-            IDBRepository<Translation> translationRepository)
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -91,6 +93,22 @@ namespace Avalia.Urdal.API.Services
             _equipmentDetailRepository = equipmentDetailRepository;
             _translationRepository = translationRepository;
             _refrigerantRepository = refrigerantRepository;
+            _equipmentProductsRepository = equipmentProductsRepository;
+        }
+
+        public async Task RemoveRentalOrNormalProductsWhenFlagChanges(Equipment oldObj, Equipment newObj)
+        {
+            //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+            if (oldObj.AvailableForRental && !newObj.AvailableForRental)
+            {
+                var allEquipmentProducts = await _equipmentProductsRepository.DeleteMultiple(x => x.Equipment_Id == newObj.Id && x.IsRentalProduct);
+            }
+
+            //if the equipment was a normal, but is now flagged as Rental, then delete all normal
+            if (!oldObj.AvailableForRental && newObj.AvailableForRental)
+            {
+                var allEquipmentProducts = await _equipmentProductsRepository.DeleteMultiple(x => x.Equipment_Id == newObj.Id && !x.IsRentalProduct);
+            }
         }
 
         public async Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
