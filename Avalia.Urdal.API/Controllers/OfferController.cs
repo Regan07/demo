@@ -803,7 +803,7 @@ namespace Avalia.Urdal.API.Controllers
            int id)
         {
             var offerProducts = await offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == id);
-            var equipmentDescription = String.Empty;
+            var description = String.Empty;
             if (offerProducts.Any())
             {
                 offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
@@ -812,13 +812,17 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
                 if (products.Any())
                 {
-                    foreach (var product in products)
+                    foreach (var offerProduct in offerProducts)
                     {
-                        equipmentDescription += product.StandardOfferText;
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText;
+                        }
                     }
                 }
             }
-            return equipmentDescription;
+            return description;
         }
 
         [HttpPost]
