@@ -88,12 +88,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual int? Type_Id { get; set; }
         public virtual int? Responsible_Id { get; set; }
         public virtual string Description { get; set; }
-        public virtual DateTime? Updated_On { get; set; }
-        public virtual int? Updated_By { get; set; }
-        public virtual string SharePoint_Id { get; set; }
-        public virtual string SharePoint_Link { get; set; }
+        // public virtual DateTime? Updated_On { get; set; }
+        // public virtual int? Updated_By { get; set; }
+        // public virtual string SharePoint_Id { get; set; }
+        // public virtual string SharePoint_Link { get; set; }
+        // public virtual string Tasks_Performed { get; set; }
         public virtual string Heading { get; set; }
-        public virtual string Tasks_Performed { get; set; }
         public virtual int? ProjectLead_Id { get; set; }
         public string CustomerName { get; set; }
         public string Status_Name { get; set; }
