@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfgiurationRepo;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
 
         public EquipmentReportServices(
             IConfiguration configuration,
@@ -61,7 +62,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> equipmentRefrigerentRepository,
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
-            IDBRepository<Translation> translationRepository)
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -83,17 +85,29 @@ namespace Avalia.Urdal.API.Services
             _equipmentRefrigerentRepository = equipmentRefrigerentRepository;
             _translationRepository = translationRepository;
             _refrigerantRepository = refrigerantRepository;
+            _equipmentProductsRepository = equipmentProductsRepository;
+        }
+
+        public async Task RemoveRentalOrNormalProductsWhenFlagChanges(Equipment oldObj, Equipment newObj)
+        {
+            //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+            if (oldObj.AvailableForRental && !newObj.AvailableForRental)
+            {
+                var allEquipmentProducts = await _equipmentProductsRepository.DeleteMultiple(x => x.Equipment_Id == newObj.Id && x.IsRentalProduct);
+            }
+
+            //if the equipment was a normal, but is now flagged as Rental, then delete all normal
+            if (!oldObj.AvailableForRental && newObj.AvailableForRental)
+            {
+                var allEquipmentProducts = await _equipmentProductsRepository.DeleteMultiple(x => x.Equipment_Id == newObj.Id && !x.IsRentalProduct);
+            }
         }
 
         public async Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
         {
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
-            var allEquipments = await _equipmentRepository.GetAll();
+            var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelForOverAllReport>();
             var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-            var allBuildings = await _buildingRepository.GetAllWithProjection<DTO_BuildingSimplifiedModel>();
-            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var allOrderEquipments = await _orderEquipmentRepository.GetAll();
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             if (filter != null)
             {
                 if (filter.Customer_Id != 0)
@@ -125,6 +139,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            var allOrderIds = allOrders.Select(x => x.Id).ToList();
+            var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => allOrderIds.Contains(x.Order_Id));
+
+            var allEquipmentIds = allOrderEquipments.Where(x => allOrderIds.Contains(x.Order_Id)).Select(x => x.Equipment_Id).Distinct();
+            allEquipments = allEquipments.Where(x => allEquipmentIds.Contains(x.Id));
+
+            var customerIds = allEquipments.Select(x => x.Customer_Id).ToList();
+            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+            
+            var buildingIds = allEquipments.Select(x => x.Building_Id).ToList();
+            var allBuildings = await _buildingRepository.GetMultipleWithProjection<DTO_BuildingSimplifiedModel>(x => buildingIds.Contains(x.Id));
+
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
             foreach (var item in allEquipments)
             {
                 EquipmentOverAllReportResult reportResult = new EquipmentOverAllReportResult();
@@ -140,22 +168,12 @@ namespace Avalia.Urdal.API.Services
                     reportResult.Customer_Name = customerObj.Name;
                 }
                 var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x => x.Order_Id);
-                if (currentEquipmentOrderIds != null && currentEquipmentOrderIds.Any())
-                {
-
                 var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
-                if (orderObj != null) // && orderObjs.Any()
+                if (orderObj != null)
                 {
-                    // var orderObj = orderObjs.FirstOrDefault();
-                    reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
-
+                    reportResult.Order_Number = orderObj.Number;
+                    
                     reportResult.OrderId = orderObj.Id;
-                    reportResult.Status = orderObj.Status ?? 0;
-                    reportResult.Responsible_Id = orderObj.Responsible_Id;
-                    reportResult.SharePoint_Id = orderObj.SharePoint_Id;
-                    reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
-                    reportResult.Participant = orderObj.Participant;
-
                     reportResult.Last_Service_Date = orderObj.StartDate;
 
                     string technicians = string.Empty;
@@ -207,7 +225,6 @@ namespace Avalia.Urdal.API.Services
                     reportResult.Technicians = technicians;
 
                     equipmentOverAllReportResults.Add(reportResult);
-                }
                 }
             }
             return equipmentOverAllReportResults;
@@ -352,7 +369,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"F{row}"].Value = item.Building_Name;
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
                         //Faktura 
-                        worksheet.Cells[$"G{row}"].Value = item.Order_Name;
+                        worksheet.Cells[$"G{row}"].Value = item.Order_Number;
                         worksheet.Cells[$"G{row}"].AutoFitColumns();
                         //Break
                         worksheet.Cells[$"H{row}"].Value = item.Last_Service_Date != null ? item.Last_Service_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
