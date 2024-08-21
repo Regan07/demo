@@ -108,10 +108,6 @@ namespace Avalia.Urdal.API.Services
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
             var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelForOverAllReport>();
             var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-            var allBuildings = await _buildingRepository.GetAllWithProjection<DTO_BuildingSimplifiedModel>();
-            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var allOrderEquipments = await _orderEquipmentRepository.GetAll();
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             if (filter != null)
             {
                 if (filter.Customer_Id != 0)
@@ -144,10 +140,18 @@ namespace Avalia.Urdal.API.Services
             }
 
             var allOrderIds = allOrders.Select(x => x.Id).ToList();
+            var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => allOrderIds.Contains(x.Order_Id));
 
             var allEquipmentIds = allOrderEquipments.Where(x => allOrderIds.Contains(x.Order_Id)).Select(x => x.Equipment_Id).Distinct();
-
             allEquipments = allEquipments.Where(x => allEquipmentIds.Contains(x.Id));
+
+            var customerIds = allEquipments.Select(x => x.Customer_Id).ToList();
+            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+            
+            var buildingIds = allEquipments.Select(x => x.Building_Id).ToList();
+            var allBuildings = await _buildingRepository.GetMultipleWithProjection<DTO_BuildingSimplifiedModel>(x => buildingIds.Contains(x.Id));
+
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
             foreach (var item in allEquipments)
             {
@@ -168,14 +172,8 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     reportResult.Order_Number = orderObj.Number;
-
+                    
                     reportResult.OrderId = orderObj.Id;
-                    //reportResult.Status = orderObj.Status ?? 0;
-                    //reportResult.Responsible_Id = orderObj.Responsible_Id;
-                    // reportResult.SharePoint_Id = orderObj.SharePoint_Id;
-                    //reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
-                    //reportResult.Participant = orderObj.Participant;
-
                     reportResult.Last_Service_Date = orderObj.StartDate;
 
                     string technicians = string.Empty;
