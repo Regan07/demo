@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter)
         {
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
-            var allEquipments = await _equipmentRepository.GetAll();
+            var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelForOverAllReport>();
             var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
             var allBuildings = await _buildingRepository.GetAllWithProjection<DTO_BuildingSimplifiedModel>();
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -151,6 +151,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            var allOrderIds = allOrders.Select(x => x.Id).ToList();
+
+            var allEquipmentIds = allOrderEquipments.Where(x => allOrderIds.Contains(x.Order_Id)).Select(x => x.Equipment_Id).Distinct();
+
+            allEquipments = allEquipments.Where(x => allEquipmentIds.Contains(x.Id));
+
             foreach (var item in allEquipments)
             {
                 EquipmentOverAllReportResult reportResult = new EquipmentOverAllReportResult();
@@ -166,11 +172,22 @@ namespace Avalia.Urdal.API.Services
                     reportResult.Customer_Name = customerObj.Name;
                 }
                 var currentEquipmentOrderIds = allOrderEquipments.Where(x => x.Equipment_Id == item.Id).Select(x => x.Order_Id);
-                if (currentEquipmentOrderIds != null && currentEquipmentOrderIds.Any())
+                var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
+                if (orderObj != null)
                 {
+                    reportResult.Order_Number = orderObj.Number;
 
-                    var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
-                    if (orderObj != null) // && orderObjs.Any()
+                    reportResult.OrderId = orderObj.Id;
+                    //reportResult.Status = orderObj.Status ?? 0;
+                    //reportResult.Responsible_Id = orderObj.Responsible_Id;
+                    // reportResult.SharePoint_Id = orderObj.SharePoint_Id;
+                    //reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
+                    //reportResult.Participant = orderObj.Participant;
+
+                    reportResult.Last_Service_Date = orderObj.StartDate;
+
+                    string technicians = string.Empty;
+                    if (orderObj.Responsible_Id != null)
                     {
                         // var orderObj = orderObjs.FirstOrDefault();
                         reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
@@ -378,7 +395,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"F{row}"].Value = item.Building_Name;
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
                         //Faktura 
-                        worksheet.Cells[$"G{row}"].Value = item.Order_Name;
+                        worksheet.Cells[$"G{row}"].Value = item.Order_Number;
                         worksheet.Cells[$"G{row}"].AutoFitColumns();
                         //Break
                         worksheet.Cells[$"H{row}"].Value = item.Last_Service_Date != null ? item.Last_Service_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
