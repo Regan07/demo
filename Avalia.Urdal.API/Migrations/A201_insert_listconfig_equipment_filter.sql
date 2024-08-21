@@ -1,0 +1,1 @@
+﻿UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'customer_customfield') WHERE Module = 'equipment_filter_list'
