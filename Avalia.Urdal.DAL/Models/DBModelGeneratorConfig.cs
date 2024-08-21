@@ -4638,6 +4638,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? DuePeriod { get; set; }
 
     }
 
