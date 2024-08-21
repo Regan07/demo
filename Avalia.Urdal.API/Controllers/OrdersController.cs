@@ -360,7 +360,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> GetUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id
            )
@@ -374,7 +374,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders_by_search/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> LiveSearchUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> LiveSearchUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id,
            string search_term
