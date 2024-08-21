@@ -19,6 +19,7 @@
     @followupTo varchar(50),
     @districtSearchTerm varchar(255),
     @customer_id int,
+    @customer_customfieldid int,
     @customer_ids_for_cp varchar(255),--for customer portal
     @order_id int,
     @offer_id int,
