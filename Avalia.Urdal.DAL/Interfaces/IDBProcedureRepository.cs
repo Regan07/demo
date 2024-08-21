@@ -69,7 +69,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> GetMyOrders(DynamicParameters parameters);
         Task<IEnumerable<UserActiveOrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters);
-        Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
+        // Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
         Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
