@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             var equipmentFabricate = new EquipmentFabricate();
             var equipmentModel = new EquipmentModel();
             var equipmentType = new EquipmentType();
+            var customer = new Customer();
             IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
 
             if (!string.IsNullOrEmpty(model.UUID)) {
@@ -69,12 +70,14 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
                         if (customerBooking != null)
                         {
                             booking = await bookingRepository.GetSingle(x => x.Id == customerBooking.MainBookingId);
+                            customer = await customerRepository.GetSingle(x => x.Id == customerBooking.CustomerId);
 
                             if (booking != null)
                             {
@@ -91,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
                                 result.EquipmentFabricate = equipmentFabricate;
                                 result.EquipmentModel = equipmentModel;
                                 result.EquipmentType = equipmentType;
+                                result.CompanyName = customer.Name ?? "";
                                 result.Logo = systemConfig != null ? systemConfig.Logo : "";
                                 result.IsOpen = _bookingServices.IsBookingOpen(booking);
                                 result.CanRespond = _bookingServices.CanRespond(customerBooking);

@@ -76,6 +76,7 @@ namespace Avalia.Urdal.BLL.Models
         public EquipmentFabricate EquipmentFabricate { get; set; }
         public EquipmentModel EquipmentModel { get; set; }
         public EquipmentType EquipmentType { get; set; }
+        public string CompanyName { get; set; }
         public string Logo { get; set; }
         public bool IsOpen { get; set; }
         public bool CanRespond { get; set; }
