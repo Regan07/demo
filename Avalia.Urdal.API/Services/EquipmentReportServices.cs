@@ -189,68 +189,52 @@ namespace Avalia.Urdal.API.Services
                     string technicians = string.Empty;
                     if (orderObj.Responsible_Id != null)
                     {
-                        // var orderObj = orderObjs.FirstOrDefault();
-                        reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
-
-                        reportResult.OrderId = orderObj.Id;
-                        reportResult.Status = orderObj.Status ?? 0;
-                        reportResult.Responsible_Id = orderObj.Responsible_Id;
-                        reportResult.SharePoint_Id = orderObj.SharePoint_Id;
-                        reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
-                        reportResult.Participant = orderObj.Participant;
-
-                        reportResult.Last_Service_Date = orderObj.StartDate;
-
-                        string technicians = string.Empty;
-                        if (orderObj.Responsible_Id != null)
+                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
+                        if (responsibleObj != null)
                         {
-                            var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
-                            if (responsibleObj != null)
+                            if (!string.IsNullOrEmpty(responsibleObj.Initial))
                             {
-                                if (!string.IsNullOrEmpty(responsibleObj.Initial))
+                                technicians = responsibleObj.Initial;
+                            }
+                            else
+                            {
+                                technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(orderObj.Participant))
+                    {
+                        string initial = string.Empty;
+                        var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                        if (participants != null && participants.Count > 0)
+                        {
+                            var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
+                            if (participantObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(participantObj.Initial))
                                 {
-                                    technicians = responsibleObj.Initial;
+                                    initial = participantObj.Initial;
                                 }
                                 else
                                 {
-                                    technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
+                                    initial = CommonHelper.GetInitialFromName(participantObj.Name);
                                 }
-                            }
-                        }
 
-                        if (!string.IsNullOrEmpty(orderObj.Participant))
-                        {
-                            string initial = string.Empty;
-                            var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
-                            if (participants != null && participants.Count > 0)
-                            {
-                                var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
-                                if (participantObj != null)
+                                if (!string.IsNullOrEmpty(technicians))
                                 {
-                                    if (!string.IsNullOrEmpty(participantObj.Initial))
-                                    {
-                                        initial = participantObj.Initial;
-                                    }
-                                    else
-                                    {
-                                        initial = CommonHelper.GetInitialFromName(participantObj.Name);
-                                    }
-
-                                    if (!string.IsNullOrEmpty(technicians))
-                                    {
-                                        technicians = technicians + " " + initial;
-                                    }
-                                    else
-                                    {
-                                        technicians = initial;
-                                    }
+                                    technicians = technicians + " " + initial;
+                                }
+                                else
+                                {
+                                    technicians = initial;
                                 }
                             }
                         }
-                        reportResult.Technicians = technicians;
-
-                        equipmentOverAllReportResults.Add(reportResult);
                     }
+                    reportResult.Technicians = technicians;
+
+                    equipmentOverAllReportResults.Add(reportResult);
                 }
             }
             return equipmentOverAllReportResults;
