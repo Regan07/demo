@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@customerid", 0);
                 parameters.Add("@responsibleid", "");
-                parameters.Add("@projectleadid", 0);
+                parameters.Add("@projectleadids", "");
                 parameters.Add("@typeIds", "");
                 parameters.Add("@search", search_term);
 
