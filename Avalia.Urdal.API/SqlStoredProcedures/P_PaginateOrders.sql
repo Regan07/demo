@@ -163,8 +163,8 @@ BEGIN
 								AND (@myOrderOnly = 0 OR IsMyOrder = 1)
 								--  to_be_assigned status id : 1
 								AND (@unAssignedOrderOnly = 0 OR 
-									(@myorderOnly = 1 And IsMyOrder = 1)
-									 or [Order].Status = 1)
+										(Status = 1 OR (@myorderOnly = 1 And IsMyOrder = 1))
+										)
 							'
 
 	SET @SqlQuery = N'
