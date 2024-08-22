@@ -160,10 +160,9 @@ BEGIN
 	SET @CommonSearchQuery_2 = N' 
 								((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
 								-- 20233 my order should return only ongoing (stateId: 2) orders
-								AND (@myOrderOnly = 0 OR IsMyOrder = 1)
-								--  to_be_assigned status id : 1
-								AND (@unAssignedOrderOnly = 0 OR 
-										(Status = 1 OR (@myorderOnly = 1 And IsMyOrder = 1))
+								AND (
+									(@unAssignedOrderOnly = 0 OR (@unAssignedOrderOnly = 0 AND Status = 1))
+										OR (@myOrderOnly = 0 OR (@myorderOnly = 1 And IsMyOrder = 1))
 										)
 							'
 
