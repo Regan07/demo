@@ -112,6 +112,7 @@ BEGIN
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
+					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 
@@ -122,13 +123,7 @@ BEGIN
 					AND (@standardIds = '''' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                     AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-					-- 20233 my order should return only ongoing (stateId: 2) orders
-					AND (@myOrderOnly = 0 
-							OR (@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2)
-							)
-					--  to_be_assigned status id : 1
-					AND (@unAssignedOrderOnly = 0 OR [Order].Status = 1)
+					
 					AND
 					(
 						[Order].Number LIKE ''%''+@search+''%''
@@ -164,6 +159,12 @@ BEGIN
 
 	SET @CommonSearchQuery_2 = N' 
 								((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
+								-- 20233 my order should return only ongoing (stateId: 2) orders
+								AND (@myOrderOnly = 0 OR IsMyOrder = 1)
+								--  to_be_assigned status id : 1
+								AND (@unAssignedOrderOnly = 0 OR 
+									(@myorderOnly = 1 And IsMyOrder = 1)
+									 or [Order].Status = 1)
 							'
 
 	SET @SqlQuery = N'
@@ -206,6 +207,8 @@ BEGIN
 			[Order].EndDate,
 			[Order].ProjectAddressId,
 			[Order].StartAt,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			[Order].EndAt,
             [Order].Type_Id,
             [Order].OrderDate,

@@ -81,9 +81,12 @@ BEGIN
 
 	
 	SELECT COUNT(*) AS Total FROM ( SELECT
+			[Order].Status As Status,
 			-- 1 - My Order
 			(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
-            IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter
+            IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder
             FROM [Order]
 			LEFT JOIN 
 				[dbo].Equipment 
@@ -140,13 +143,7 @@ BEGIN
 					AND (@standardIds = '' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                     AND (@projectIds = '' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-					-- 20233 my order should return only ongoing (stateId: 2) orders
-					AND (@myOrderOnly = 0 
-							OR (@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2)
-							)
-					--  to_be_assigned status id : 1
-					AND (@unAssignedOrderOnly = 0 OR [Order].Status = 1)
+					
 					AND
 					(
 						[Order].Number LIKE '%'+@search+'%'
@@ -180,6 +177,12 @@ BEGIN
 			) AS OrderRecords --just adding some content here
 			WHERE 
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
+				-- 20233 my order should return only ongoing (stateId: 2) orders
+				AND (@myOrderOnly = 0 OR IsMyOrder = 1)
+				--  to_be_assigned status id : 1
+				AND (@unAssignedOrderOnly = 0 OR 
+					(@myorderOnly = 1 And IsMyOrder = 1)
+						or Status = 1)
 
 			EXEC sp_recompile P_GetOrderPaginationTotalCount
 END
