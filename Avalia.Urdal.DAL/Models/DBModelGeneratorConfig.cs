@@ -7733,10 +7733,12 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
+        public virtual int? DrainFillId { get; set; }
+        public virtual int ModuleId { get; set; }
         public virtual string Data { get; set; }
         public virtual bool IsLeakage { get; set; }
         public virtual bool IsRepair { get; set; }
-        public virtual int ModuleId { get; set; }
+        public virtual bool? IsDisposal { get; set; }
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
