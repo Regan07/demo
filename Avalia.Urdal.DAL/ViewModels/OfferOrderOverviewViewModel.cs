@@ -14,5 +14,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ModifiedByInitial { get; set; }
         public string UnitName { get; set; }
         public string CurrencyName { get; set; }
+        public string ProjectLeadName { get; set; }
     }
 }
