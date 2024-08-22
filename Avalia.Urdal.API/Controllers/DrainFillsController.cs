@@ -113,6 +113,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Expertise> expertisesRepository,
             [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
             [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
+            [FromServices] IDBRepository<ChecklistLeakageOrRepair> leakageOrDisposalRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
@@ -173,6 +174,8 @@ namespace Avalia.Urdal.API.Controllers
                 var drainFills = await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
                 if (drainFills != null)
                 {
+                    var leakageOrDisposals = await leakageOrDisposalRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+
                     foreach (var drainFill in drainFills)
                     {
                         var viewModel = _mapper.Map<DrainFillViewModel>(drainFill);
@@ -187,6 +190,17 @@ namespace Avalia.Urdal.API.Controllers
                                 viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
                             }
                         }
+
+                        viewModel.LeakageOrDisposals = new List<ChecklistLeakageOrRepair>();
+                        if (leakageOrDisposals != null && leakageOrDisposals.Any())
+                        {
+                            var model = leakageOrDisposals.Where(x => x.DrainFillId == drainFill.Id);
+                            if (model != null)
+                            {
+                                viewModel.LeakageOrDisposals.AddRange(model);
+                            }
+                        }
+
                         result.DrainFills.Add(viewModel);
                     }
                 }
