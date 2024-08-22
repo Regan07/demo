@@ -662,3 +662,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'hasRelatedEquipment', N'Update related equipment', N'Update related equipment',  N'Update related equipment', N'Update related equipment')
 END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'enableLoggedHours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'enableLoggedHours', N'Enable logged hours', N'Enable logged hours',  N'Enable logged hours', N'Enable logged hours')
+END
