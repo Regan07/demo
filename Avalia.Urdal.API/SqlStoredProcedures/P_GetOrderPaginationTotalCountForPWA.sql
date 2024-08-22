@@ -146,7 +146,7 @@ BEGIN
 		((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
 		-- 20233 my order should return only ongoing (stateId: 2) orders
 		AND (
-			(@unAssignedOrderOnly = 0 OR (@unAssignedOrderOnly = 0 AND Status = 1))
+			(@unAssignedOrderOnly = 0 OR (@unAssignedOrderOnly = 1 AND Status = 1))
 				OR (@myOrderOnly = 0 OR (@myorderOnly = 1 And IsMyOrder = 1))
 				)
 
