@@ -2697,8 +2697,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ContactTelephone { get; set; }
         public virtual string ContactEmail { get; set; }
         public virtual string Financial_Payment_Identifier { get; set; }
+        public virtual string Financial_Payment_Identifier_English { get; set; }
         public virtual string Financial_Payment_Identifier_International { get; set; }
+        public virtual string Financial_Payment_Identifier_International_English { get; set; }
         public virtual string Financial_Institution_Branch { get; set; }
+        public virtual string Financial_Institution_Branch_English { get; set; }
         public virtual string Company_Information { get; set; }
         public virtual string Post_Address { get; set; }
         public virtual string VAT { get; set; }
@@ -2717,6 +2720,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
+        public virtual string Swift_English { get; set; }
         public virtual string OrganizationNumberPostFix { get; set; }
         public virtual string CertificateCategory { get; set; }
         public virtual string CertificateNumber { get; set; }
@@ -5763,11 +5767,14 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string From_Email { get; set; }
+        public virtual string From_Email_English { get; set; }
         public virtual string Mail_Subject { get; set; }
+        public virtual string Mail_Subject_English { get; set; }
         public virtual string Mail_Body { get; set; }
         public virtual string Mail_Signature { get; set; }
         public virtual int? DefaultPaymentTerm { get; set; }
         public virtual string Sender_Name { get; set; }
+        public virtual string Sender_Name_English { get; set; }
     }
 
     /// <summary>
