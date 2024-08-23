@@ -663,7 +663,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'hasRelatedEquipment', N'Update related equipment', N'Update related equipment',  N'Update related equipment', N'Update related equipment')
 END
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'enableLoggedHours')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'enableLoggedHoursInCalendar')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'enableLoggedHours', N'Enable logged hours', N'Enable logged hours',  N'Enable logged hours', N'Enable logged hours')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'enableLoggedHoursInCalendar', N'Enable hour view on calendar', N'Enable hour view on calendar',  N'Enable hour view on calendar', N'Enable hour view on calendar')
 END
