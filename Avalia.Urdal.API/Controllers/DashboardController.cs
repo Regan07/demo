@@ -98,78 +98,84 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentSearchResult;
         }
 
-        [HttpGet]
-        [Route("homepage_search")]
-        public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
-            string search_term)
-        {
-            HomePageSearchResult searchResult = new HomePageSearchResult();
+        //[HttpGet]
+        //[Route("homepage_search")]
+        //public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(
+        //    [FromServices] IDBProcedureRepository dBProcedureRepository,
+        //    [FromServices] IDBRepository<Equipment> equipmentRepository,
+        //    string search_term)
+        //{
+        //    HomePageSearchResult searchResult = new HomePageSearchResult();
 
-            //get orders
-            {
+        //    //get orders
+        //    {
 
-                int sortOrder = 0;//0 - ASC , 1 - DESC
+        //        int sortOrder = 0;//0 - ASC , 1 - DESC
 
-                int length = 5;
+        //        int length = 5;
 
-                if (search_term == null)
-                {
-                    search_term = string.Empty;
-                }
+        //        if (search_term == null)
+        //        {
+        //            search_term = string.Empty;
+        //        }
 
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@customerid", 0);
-                parameters.Add("@responsibleid", "");
-                parameters.Add("@projectleadids", "");
-                parameters.Add("@typeIds", "");
-                parameters.Add("@search", search_term);
+        //        DynamicParameters parameters = new DynamicParameters();
+        //        parameters.Add("@customerid", 0);
+        //        parameters.Add("@responsibleid", "");
+        //        parameters.Add("@projectleadids", "");
+        //        parameters.Add("@typeIds", "");
+        //        parameters.Add("@search", search_term);
 
-                int offset = 0;
+        //        int offset = 0;
 
-                parameters.Add("@offset", offset);
-                parameters.Add("@limit", length);
+        //        parameters.Add("@offset", offset);
+        //        parameters.Add("@limit", length);
 
-                parameters.Add("@sortcolumn", "id");
-                parameters.Add("@order", sortOrder);
-                string status = string.Empty;
+        //        parameters.Add("@sortcolumn", "id");
+        //        parameters.Add("@order", sortOrder);
+        //        string status = string.Empty;
 
-                parameters.Add("@status", status);
-                parameters.Add("@zipfrom", 0);
-                parameters.Add("@zipto", 0);
-                var items = new List<OrderPaginationModel>();
+        //        parameters.Add("@status", status);
+        //        parameters.Add("@zipfrom", 0);
+        //        parameters.Add("@zipto", 0);
+        //        var items = new List<OrderPaginationModel>();
 
-                parameters.Add("@fromdate", "1950-01-01 00:00:00");
-                parameters.Add("@tilldate", "9999-01-01 00:00:00");
-                var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
-                items = itemsEnumList.ToList();
+        //        parameters.Add("@fromdate", "1950-01-01 00:00:00");
+        //        parameters.Add("@tilldate", "9999-01-01 00:00:00");
 
-                if (items != null && items.Count > 0)
-                {
-                    searchResult.Module = 1;//Order
-                    searchResult.Id = items.FirstOrDefault().Id;
-                    return searchResult;
-                }
-            }
+        //        parameters.Add("@orderlistType", "all");
+        //        parameters.Add("@canSeeOthersOrder", 1);
+        //        parameters.Add("@canSeeUnAssigned", 1);
 
-            //get equipments
-            {
-                search_term = search_term.ToLower();
-                var equipments = await equipmentRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => (x.Barcode != null && x.Barcode.ToLower().Contains(search_term))
-                                                                    || (x.Number != null && x.Number.ToLower().Contains(search_term))
-                                                                    || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term))
-                                                                );
-                if (equipments != null && equipments.Count() > 0)
-                {
-                    searchResult.Module = 2;//Equipment
-                    searchResult.Id = equipments.FirstOrDefault().Id;
-                    return searchResult;
-                }
-            }
+        //        var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
+        //        items = itemsEnumList.ToList();
 
-            return searchResult;
-        }
+        //        if (items != null && items.Count > 0)
+        //        {
+        //            searchResult.Module = 1;//Order
+        //            searchResult.Id = items.FirstOrDefault().Id;
+        //            return searchResult;
+        //        }
+        //    }
+
+        //    //get equipments
+        //    {
+        //        search_term = search_term.ToLower();
+        //        var equipments = await equipmentRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => (x.Barcode != null && x.Barcode.ToLower().Contains(search_term))
+        //                                                            || (x.Number != null && x.Number.ToLower().Contains(search_term))
+        //                                                            || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term))
+        //                                                        );
+        //        if (equipments != null && equipments.Count() > 0)
+        //        {
+        //            searchResult.Module = 2;//Equipment
+        //            searchResult.Id = equipments.FirstOrDefault().Id;
+        //            return searchResult;
+        //        }
+        //    }
+
+        //    return searchResult;
+        //}
+
         [HttpGet]
         [Route("get_project_resources_events")]
         public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEvents(string startDate, string endDate)
