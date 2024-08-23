@@ -68,13 +68,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Status { get; set; }
         public List<int> Standard { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
-        public bool OnlyMyOrders { get; set; }
-        public bool OnlyUnAssignedOrders { get; set; }
         public bool HavingSupplierInvoicesOnly { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }
         public bool? FromPwa { get; internal set; }
+
+        //
+        public string OrderListType { get; set; }
+        public bool? UserCanSeeUnAssigned { get; set; }
+        public bool? UserCanSeeOthersOrder { get; set; }
+        // public bool OnlyMyOrders { get; set; }
+        // public bool OnlyUnAssignedOrders { get; set; }
     }
 
     public class ProductPaginationRequest : PaginationRequest
