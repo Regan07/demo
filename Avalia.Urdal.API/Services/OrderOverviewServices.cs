@@ -2146,10 +2146,6 @@ namespace Avalia.Urdal.API.Services
             {
                 grossMargin = ((orderOverview.Base_Price ?? 0) - costPrice) / costPrice * 100;
             }
-            else
-            {
-                grossMargin = orderOverview.Base_Price == null ? 0 : 100;
-            }
 
             orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
             return orderOverview.CostEarning_Percentage;
