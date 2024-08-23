@@ -498,6 +498,14 @@ namespace Avalia.Urdal.API.Services
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
+
+            //#22255 - set order nr on the invoice reference
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            {
+                invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
+            }
+
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
 
             //set if invoice total can be rounded or not
