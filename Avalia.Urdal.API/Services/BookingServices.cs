@@ -113,10 +113,10 @@ namespace Avalia.Urdal.API.Services
                     CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
                     if (customerBooking != null)
                     {
-                        equipmentCount++;
-
                         if (await CanReceiveNotification(booking, customerBooking) || includeAlreadyBooked)
                         {
+                            equipmentCount++;
+
                             BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
                             notificationView.CustomerId = customer.Id;
                             notificationView.CustomerBookingId = customerBooking.Id;
@@ -334,8 +334,7 @@ namespace Avalia.Urdal.API.Services
                     x => x.Id != customerBooking.Id &&
                     x.CustomerId == customerBooking.CustomerId &&
                     x.EquipmentId == customerBooking.EquipmentId &&
-                    openBookingIds.Contains(x.MainBookingId) &&
-                    (x.Accepted == null || x.Accepted == false)
+                    openBookingIds.Contains(x.MainBookingId)
                 );
 
                 if (customerBookings.Count() == 0)
@@ -554,15 +553,16 @@ namespace Avalia.Urdal.API.Services
                             bookingStreets.Add(bookingStreet);
                         }
                     }
-                    if (!string.IsNullOrEmpty(streetKey))
-                    {
-                        bookingStreets.Find(i => i.Key == streetKey).Count++;
-                    }
-
-                    equipmentCount++;
 
                     if (await CanReceiveNotificationBeforeCreate((int) equipment.Customer_Id, equipment.Id, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
                     {
+                        equipmentCount++;
+
+                        if (!string.IsNullOrEmpty(streetKey))
+                        {
+                            bookingStreets.Find(i => i.Key == streetKey).Count++;
+                        }
+
                         if (obj.NotifyByEmail == true) notificationEmailCount++;
                         if (obj.NotifyBySMS == true) notificationSMSCount++;
                     }
