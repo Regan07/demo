@@ -32,6 +32,8 @@ BEGIN
 	[Order].Participant,
 	[Order].Tasks_Performed,
 	[Order].ProjectLead_Id,
+	[Order].StartAt,
+	[Order].EndAt,
 	OrderStatusList.Name AS Status_Name,
 	OrderStatusList.Color AS Status_Color,
 	OrderStatusList.IsClosed AS Status_IsClosed,
@@ -75,6 +77,8 @@ BEGIN
 	Records.Status_Color,
 	Records.Status_IsClosed,
 	Records.OrderHasIncompleteChecklists
+	Records.StartAt,
+	Records.EndAt
 	FROM 
 	Records
 	WHERE 
