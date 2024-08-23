@@ -18,6 +18,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Refrigerant_Name { get; set; }
         public string Equipment_Info { get; set; }
         public string Equipment_Serial_Number { get; set; }
+        public string Equipment_Machine { get; set; }
     }
 
     public class FGasReportResultModel
