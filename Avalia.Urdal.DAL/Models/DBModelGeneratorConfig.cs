@@ -2730,7 +2730,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
-        public virtual bool? UserOrderStartAndEndTime { get; set; }
+        public virtual bool? UseOrderStartAndEndTime { get; set; }
 
 
     }

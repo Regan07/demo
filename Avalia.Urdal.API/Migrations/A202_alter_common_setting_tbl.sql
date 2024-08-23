@@ -1,3 +1,3 @@
 ﻿ALTER TABLE [CommonSetting] ADD 
-	UserOrderStartAndEndTime bit
+	UseOrderStartAndEndTime bit
 Go
