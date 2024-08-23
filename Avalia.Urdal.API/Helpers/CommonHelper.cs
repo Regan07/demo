@@ -751,7 +751,7 @@ namespace Avalia.Urdal.API.Helpers
             return columnName;
         }
 
-        public static bool IsValidEmail(string email)
+        public static bool IsValidEmailAddress(string email)
         {
             try
             {
@@ -762,6 +762,18 @@ namespace Avalia.Urdal.API.Helpers
             {
                 return false;
             }
+        }
+
+        public static bool IsValidEmail(string email)
+        {
+            // Regular expression for a basic email address
+            string emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+
+            // Regular expression for "Name <email_address>"
+            string nameAndEmailPattern = @"^[^<>]+<[^@\s]+@[^@\s]+\.[^@\s]+>$";
+
+            // Check if the input matches either the basic email or the "Name <email_address>" format
+            return Regex.IsMatch(email, emailPattern) || Regex.IsMatch(email, nameAndEmailPattern);
         }
 
         public static Dictionary<string, TValue> ToDictionary<TValue>(object obj)
