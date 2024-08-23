@@ -874,7 +874,7 @@ namespace Avalia.Urdal.API.Controllers
                         //}
 
                         columnIndex = columnIndex + 1;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Info;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Machine;
 
                         columnIndex = columnIndex + 1;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Refrigerant_Name;
