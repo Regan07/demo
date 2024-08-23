@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InvoiceHistory> _invoiceHistoryRepository;
         private readonly IDBRepository<InvoiceItemHistory> _invoiceItemHistoryRepository;
+        private readonly IDBRepository<InvoiceSetting> _invoiceSettingRepository;
         private readonly IDBRepository<Customer> _companyRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InvoiceHistory> invoiceHistoryRepository,
             IDBRepository<InvoiceItemHistory> invoiceItemHistoryRepository,
+            IDBRepository<InvoiceSetting> invoiceSettingRepository,
             IDBRepository<Customer> companyRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<Hour> hoursRepository,
@@ -115,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemRepository = invoiceItemRepository;
             _invoiceHistoryRepository = invoiceHistoryRepository;
             _invoiceItemHistoryRepository = invoiceItemHistoryRepository;
+            _invoiceSettingRepository = invoiceSettingRepository;
             _companyRepository = companyRepository;
             _productRepository = productRepository;
             _hoursRepository = hoursRepository;
@@ -2203,6 +2206,48 @@ namespace Avalia.Urdal.API.Services
             await AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
 
             return invoice;
+        }
+
+        public async Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration)
+        {
+            string fromAddress = _smtpConfiguration.From;
+            var settingObj = await _invoiceSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null)
+            {
+                string senderName = null;
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "No";
+                }
+                if (locale.ToLower() == "no")
+                {
+                    fromAddress = settingObj.From_Email;
+                    senderName = settingObj.Sender_Name;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'Nowergian' invoice settings!");
+                    }
+                }
+                else
+                {
+                    fromAddress = settingObj.From_Email_English;
+                    senderName = settingObj.Sender_Name_English;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'English' invoice settings!");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender Email address is missing! Please configure it in invoice settings.");
+                }
+                if (!string.IsNullOrEmpty(senderName) && !string.IsNullOrWhiteSpace(senderName))
+                {
+                    fromAddress = $"{senderName} <{fromAddress}>";
+                }
+            }
+            return fromAddress;
         }
 
         public async Task<string> ExportToUni(List<int> invoiceIds)
