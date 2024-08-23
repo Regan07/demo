@@ -75,7 +75,9 @@ BEGIN
 	SELECT COUNT(*) AS Total FROM (
 		SELECT
 		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
-		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter
+		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+		IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder
 		FROM [Order]
 			LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 			LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
