@@ -762,6 +762,10 @@ namespace Avalia.Urdal.API.Services
             customerObj.Email = tripletexObj.email;
             customerObj.Invoice_Email = tripletexObj.invoiceEmail;
             customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
+            if(customerObj.PaymentTerm == null || customerObj.PaymentTerm == 0)
+            {
+                customerObj.PaymentTerm = 14;//if no payment term is set on tripletex, always set it to 14 as Kent said here #21809
+            }
             customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
 
             TripletexCustomerAddress postalAddress = null;
