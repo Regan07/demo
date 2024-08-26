@@ -764,7 +764,7 @@ namespace Avalia.Urdal.API.Services
             offer.HasFixedPrice = orderObj.HasFixedPrice;
             offer.IsHourlyBased = orderObj.IsHourlyBased;
 
-            var defaultOfferType = _offerTypeRepository.GetSingle(x => x.IsDefault == true);
+            var defaultOfferType = await _offerTypeRepository.GetSingle(x => x.IsDefault == true);
             if (defaultOfferType != null)
             {
                 offer.Type = defaultOfferType.Id;
