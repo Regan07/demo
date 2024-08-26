@@ -17,6 +17,8 @@ using OfficeOpenXml;
 using System.Linq;
 using Avalia.Urdal.DTO.Projections;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
+using Avalia.Urdal.DAL;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -82,10 +84,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductionProduct>> Post(ProductionProduct obj)
+        public async Task<ActionResult<ProductionProduct>> Post(
+            [FromServices] IDBRepository<Product> productReop,
+            [FromServices] IDBRepository<Wor> productReop,
+            ProductionProduct obj)
         {
             if (obj.Id == 0)
             {
+
+                List<string> states = new List<string>();
+                var obj = await _dBRepository.GetSingle(x => x.Id == id);
+                if (obj != null && obj.Workflow_Id != null)
+                {
+                    var wfObj = await _workFlowRepo.GetSingle(x => x.Id == obj.Workflow_Id);
+                    if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
+                    {
+                        states = JsonConvert.DeserializeObject<List<string>>(wfObj.States);
+                    }
+                }
+
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
             }
