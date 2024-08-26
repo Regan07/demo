@@ -1615,6 +1615,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
+            }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
             var footerText = string.Empty;
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -1635,6 +1639,17 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
                 footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
