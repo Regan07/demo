@@ -1,0 +1,40 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+            html {
+              font-family: 'Roboto', sans-serif;
+              font-size: 14px;
+            }
+            .text-center {
+            	text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <form id="firstPage">
+            <hr />
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
+                <tbody>
+                  <tr width="100%">
+                    <td width="32%"><b><i>Åndheim Kulde AS - Otta</i></b></td>
+                    <td width="32%"><b><i>Åndheim Kulde AS - Vinstra</i></b></td>
+                    <td width="32%"><b><i>Åndheim Kulde AS - Lillehammer</i></b></td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="32%">Selsvegen 133, 2670 Otta</td>
+                    <td width="32%">Transportvegan 36, 2640 Vinstra</td>
+                    <td width="32%">Industrigata 62, 2619 Lillehammer</td>
+                  </tr>
+              </tbody>
+            </table>      
+            <br />
+            <div class="text-center">
+                <span style="padding-right: 20px;"><b>www.andheimkulde.no</b></span>
+                <span style="padding-right: 20px;"><b>Org.no: NO {{organization_number}}</b></span>
+                <span><b>{{email}}</b></span>
+            </div>
+         </form>
+    </body>
+</html>
