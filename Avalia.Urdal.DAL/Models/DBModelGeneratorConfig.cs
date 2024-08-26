@@ -4273,6 +4273,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Started_On { get; set; }
         public virtual string Description { get; set; }
         public virtual string ImportedBatchNumber { get; set; }
+        public virtual string WorkflowStates { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
     }
 
     /// <summary>
