@@ -1950,13 +1950,21 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients)
+        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor)
         {
             WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
             warehouseOrderTracking.Date_On = DateTime.Now;
             warehouseOrderTracking.WarehouseOrder_Id = orderId;
             warehouseOrderTracking.Action = action;
             warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (string.IsNullOrEmpty(actionFor))
+            {
+                warehouseOrderTracking.ActionFor = "Updated";
+            }
+            else
+            {
+                warehouseOrderTracking.ActionFor = actionFor;
+            }
             if (recipients != null)
             {
                 warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
