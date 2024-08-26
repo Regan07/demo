@@ -30,12 +30,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ProductionProduct> _commonManipulations;
         private readonly IDBRepository<Product> _productRepo;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowRepo;
 
         public ProductionProductsController(IDBRepository<ProductionProduct> commonManipulations,
-                                            IDBRepository<Product> productRepo)
+                                            IDBRepository<Product> productRepo,
+                                            IDBRepository<ProductWorkFlow> workFlowRepo)
         {
             _commonManipulations = commonManipulations;
             _productRepo = productRepo;
+            _workFlowRepo = workFlowRepo;
         }
 
         [HttpGet]
@@ -86,22 +89,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductionProduct>> Post(
             [FromServices] IDBRepository<Product> productReop,
-            [FromServices] IDBRepository<Wor> productReop,
+            [FromServices] IDBRepository<ProductWorkFlow> _workFlowRepo,
             ProductionProduct obj)
         {
             if (obj.Id == 0)
             {
+                obj.WorkflowStates = await getWorkflowStatesByProduct(obj.Product_Id);
 
-                List<string> states = new List<string>();
-                var obj = await _dBRepository.GetSingle(x => x.Id == id);
-                if (obj != null && obj.Workflow_Id != null)
-                {
-                    var wfObj = await _workFlowRepo.GetSingle(x => x.Id == obj.Workflow_Id);
-                    if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
-                    {
-                        states = JsonConvert.DeserializeObject<List<string>>(wfObj.States);
-                    }
-                }
+                obj.CreatedOn = DateTime.Now;
 
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
@@ -120,6 +115,22 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        private async Task<string> getWorkflowStatesByProduct(int productId)
+        {
+            string states = string.Empty;
+            var productObj = await _productRepo.GetSingle(x => x.Id == productId);
+            if (productObj != null && productObj.Workflow_Id != null)
+            {
+                var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
+                if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
+                {
+                    states = wfObj.States;
+                }
+            }
+
+            return states;
+        }
+
         [HttpPost]
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<List<ProductionProduct>>> BulkSaveAsync(int id, ProductionProductBulkSave objs)
@@ -132,6 +143,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (item.Id == 0)
                     {
                         item.Order_Id = id;
+                        
+                        item.WorkflowStates = await getWorkflowStatesByProduct(item.Product_Id);
+
+                        item.CreatedOn = DateTime.Now;
+
                         var newObj = await _commonManipulations.Add(item);
                         result.Add(newObj);
                     }
@@ -314,16 +330,22 @@ namespace Avalia.Urdal.API.Controllers
 
                         // if (existingObj == null) 
                             
-                        var productionProduct = new ProductionProduct();
+                        var productionProduct = new ProductionProduct()
+                        {
+                            Product_Id = productObj.Id,
+                            Quantity = item.Quantity,
+                            Description = item.Description,
+                            Order_Id = order_id,
+                            ImportedBatchNumber = item.ImportedBatchNumber
+                        };
 
-                        productionProduct.Product_Id = productObj.Id;
-                        productionProduct.Quantity = item.Quantity;
-                        productionProduct.Description = item.Description;
-                        productionProduct.Order_Id = order_id;
-                        productionProduct.ImportedBatchNumber = item.ImportedBatchNumber;
 
                         if (productionProduct.Id == 0)
                         {
+                            item.WorkflowStates = await getWorkflowStatesByProduct(productionProduct.Product_Id);
+
+                            item.CreatedOn = DateTime.Now;
+
                             productionProduct = await _commonManipulations.Add(productionProduct);
                         }
                         else
