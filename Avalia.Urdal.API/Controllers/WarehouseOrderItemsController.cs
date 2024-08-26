@@ -428,6 +428,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<WarehouseOrderItem>> Post(WarehouseOrderItem obj)
         {
+            obj.CreatedBy = _authService.GetUserId();
+            obj.CreatedOn = DateTime.Now;
+            obj.ModifiedBy = obj.CreatedBy;
+            obj.ModifiedOn = DateTime.Now;
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }

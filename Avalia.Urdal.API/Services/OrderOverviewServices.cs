@@ -4094,6 +4094,7 @@ namespace Avalia.Urdal.API.Services
                 getExistingItem.Discounted = productObj.CostPrice ?? 0;
                 getExistingItem.DiscountedNOK = productObj.CostPrice ?? 0;
                 getExistingItem.ReceivedOn = DateTime.Now;
+                getExistingItem.ReceivedBy = _authServices != null ? _authServices.GetUserId() : -1;
                 getExistingItem = await _receivedOrderRepository.Add(getExistingItem);
 
                 OrderMaterialStockPickTrack stockPickTrack = new OrderMaterialStockPickTrack();
@@ -4251,6 +4252,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 receivedOrder.Is_WIN = false;
 
+                receivedOrder.ReceivedBy = _authServices != null ? _authServices.GetUserId() : -1;
                 await _receivedOrderRepository.Add(receivedOrder);
             }
         }
