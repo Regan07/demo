@@ -1787,7 +1787,7 @@ namespace Avalia.Urdal.API.Services
             if (oldStatus != newStatus)
             {
                 string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null);
+                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, null);
             }
         }
         private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, int userId)
