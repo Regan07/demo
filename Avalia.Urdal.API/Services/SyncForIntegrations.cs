@@ -440,10 +440,6 @@ namespace Avalia.Urdal.API.Services
                         if (customerObj != null && !string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
                         {
                             customer.External_Id = customerObj.Id;
-                            if(customerObj.Code != null && customerObj.Code != 0)
-                            {
-                                customer.Custom_Number = (int)customerObj.Code;
-                            }
                             updateNeeded = true;
                             if (!string.IsNullOrEmpty(customer.External_Id))
                             {

@@ -916,10 +916,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return NotFound();
                 }
-                if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+                if(!string.IsNullOrEmpty(invoiceObj.CustomerData))
                 {
                     var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
-                    if (customerData != null)
+                    if(customerData != null)
                     {
                         share.Locale = customerData.Language;
                     }

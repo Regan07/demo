@@ -1823,3 +1823,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'facilityOverview', N'Facility overview', N'Anleggsoversikt', N'Facility overview', N'Facility overview')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'recalculatePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'recalculatePrice', N'Recalculate fixed price', N'Beregn fastpris', N'Recalculate fixed price', N'Recalculate fixed price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'recalculatePriceTip')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'recalculatePriceTip', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Fastpris vil bli beregnet på nytt basert på innhold. Vil overskrive salgspris verdi for fastpris.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.')
+END;

@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using System.Text.Json;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -7,7 +8,6 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -21,16 +21,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
-using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
-using PdfSharp.Charting;
-using System.Collections;
 using OfficeOpenXml.Drawing;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
-using System.Text.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -490,7 +483,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task calculateTotalCostPriceAsync(List<OrderOverview> allOrderOverviews, int fixedRowId)
+        public async Task calculateTotalCostPriceAsync(List<OrderOverview> allOrderOverviews, int fixedRowId)
         {
             var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
             if (fixedRowObj != null)
@@ -505,6 +498,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        public async Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId)
+        {
+            var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
+            if (fixedRowObj != null)
+            {
+                decimal? totalSalePrice = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => x.Sum_Ex_Vat);
+                if (totalSalePrice != null)
+                {
+                    fixedRowObj.Base_Price = totalSalePrice;
+                    fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
+                    await _orderOverviewRepository.Update(fixedRowObj);
+                }
+            }
+        }
+
         private void allChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
