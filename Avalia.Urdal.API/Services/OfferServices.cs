@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // setting a customer default address
                         var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
-                        if (customerAdresses.Count() > 0)
+                        if (customerAdresses.Any())
                         {
                             var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
                             if (customerAddressObj != null)
@@ -262,7 +262,7 @@ namespace Avalia.Urdal.API.Services
                         order.PaymentMethod = customerObj.PaymentMethod;
                         order.InvoiceCurrencyId = customerObj.CurrencyId;
 
-                        customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeObj = await _customerSaleTypeRepository.GetById(customerObj.SaleTypeId ?? 0);
                     }
                     else
                     {
