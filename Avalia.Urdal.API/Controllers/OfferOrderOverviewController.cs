@@ -212,6 +212,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("set_saleprice_for_fixedprice/{offerId}")]
+        public async Task CalculateSalePriceForFixedPriceRow(int offerId)
+        {
+            var allOrderOverviews = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
+
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+
+            if (fixedPriceRow != null)
+            {
+                await _offerOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+            }
+        }
+
+        [HttpPost]
         [Route("exclude_rows")]
         public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids)
         {
