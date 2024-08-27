@@ -83,8 +83,9 @@ BEGIN
 	END
 
 	
-	SELECT COUNT(*) AS Total FROM ( SELECT
+	SELECT COUNT(*) AS Total FROM (SELECT
 			-- 1 - My Order
+			[Order].Status,
 			(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
             IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
