@@ -262,7 +262,10 @@ namespace Avalia.Urdal.API.Services
                         order.PaymentMethod = customerObj.PaymentMethod;
                         order.InvoiceCurrencyId = customerObj.CurrencyId;
 
-                        customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
+                        if(customerObj.SaleTypeId != null)
+                        {
+                            customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
+                        }
                     }
                     else
                     {
