@@ -27,6 +27,10 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using PdfSharp.Charting;
 using System.Text.Json;
+using System.Collections;
+using OfficeOpenXml.Drawing;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -895,6 +899,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.AkontoExclVat = productObj.AkontoValue ?? 0;
                 }
 
+                orderOverview.EmployeeKickback = productObj.ProvisionRate;
             }
             else
             {
@@ -924,6 +929,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Vat = orderProduct.Vat ?? 25;
                 }
+            }
+
+            //#22825 set sale account from customer sale type if set
+            if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+            {
+                orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
             }
 
             if (fromVismaLakksSync == true)
@@ -1342,6 +1353,13 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.ProductGroupId = taxProductObj.Group_Id;
                 orderOverview.Product_Id = taxProductObj.Id;
                 orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+
+                //#22825 set sale account from customer sale type if set
+                if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+                {
+                    orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
+                }
+
                 orderOverview.CostAccountId = taxProductObj.CostAccountId;
                 orderOverview.Is_Rate = taxProductObj.Is_Rate;
                 orderOverview.Number = taxProductObj.Number;
@@ -2614,23 +2632,29 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Is_Hour_Or_UsedProduct = true;
 
                                 decimal vat = 25;
+                                SalesAccount saleAccountObj = null;
                                 if (!string.IsNullOrEmpty(workTypeObj.Ext_Account_No))
                                 {
                                     int ext_account_no = CommonHelper.ParseStringToInt(workTypeObj.Ext_Account_No);
-                                    var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
-                                    if (saleAccountObj != null)
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
+                                }
+
+                                //#22825 set sale account from customer sale type if set
+                                if (customerSaleTypeObj != null && customerSaleTypeObj.SaleAccountIdForHours != null && customerSaleTypeObj.SaleAccountIdForHours != 0)
+                                {
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == customerSaleTypeObj.SaleAccountIdForHours);
+                                }
+                                if (saleAccountObj != null)
+                                {
+                                    orderOverview.SaleAccountId = saleAccountObj.Id;
+
+                                    ProductTax defaultVat = null;
+                                    if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
                                     {
-                                        orderOverview.SaleAccountId = saleAccountObj.Id;
-
-
-                                        ProductTax defaultVat = null;
-                                        if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
+                                        defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
+                                        if (defaultVat != null)
                                         {
-                                            defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
-                                            if (defaultVat != null)
-                                            {
-                                                vat = (decimal)defaultVat.Percentage;
-                                            }
+                                            vat = (decimal)defaultVat.Percentage;
                                         }
                                     }
                                 }
@@ -5128,6 +5152,317 @@ namespace Avalia.Urdal.API.Services
 
                 package.Save(); //Save the workbook.
             }
+            return filePath;
+        }
+
+        public async Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<DAL.Models.Translation> translations, string lang)
+        {
+            List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+            List<string> columns = new List<string>() { "ordernumber", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
+
+            string fileName = "Provision_Rapport_";
+            fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+
+                int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                var employeeText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
+                var orderNumberText = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                var orderDeptText = TranslationHelper.GetTextByTranslationKey("message.invoice.orderDepartment", lang, translations);
+                var createdOnText = TranslationHelper.GetTextByTranslationKey("message.document.datecreated", lang, translations);
+                var weekText = TranslationHelper.GetTextByTranslationKey("message.calendar.week", lang, translations);
+                var employeeNameText = TranslationHelper.GetTextByTranslationKey("'message.timer.employee", lang, translations);
+                var employeeDeptText = TranslationHelper.GetTextByTranslationKey("message.reports.employeeDepartment", lang, translations);
+                var productNameText = TranslationHelper.GetTextByTranslationKey("message.layout.product", lang, translations);
+                var quantityText = TranslationHelper.GetTextByTranslationKey("message.products.qty", lang, translations);
+                var priceExVatText = TranslationHelper.GetTextByTranslationKey("message.product.salePriceExVat", lang, translations);
+                var employeeKickbackText = TranslationHelper.GetTextByTranslationKey("message.product.kickbackValue", lang, translations);
+                var totalText = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+
+                var employeeIds = records.Select(x => x.EmployeeId).Distinct().ToList();
+                foreach (var employeeId in employeeIds)
+                {
+                    int excelColumnIndex = 0;
+
+                    decimal employeePriceSum = 0;
+                    decimal employeeKickbackSum = 0;
+
+                    //customer row
+                    string employeeName = records.First(x => x.EmployeeId == employeeId).EmployeeName?.ToString();
+                    row++;
+                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    projectCell.Merge = true;
+                    projectCell.Value = $"{employeeText}: {employeeName}";
+                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
+                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
+                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    projectCell.Style.Font.Color.SetColor(textColFromHex);
+                    projectCell.Style.Font.Bold = true;
+
+                    // order rows
+                    var orderIds = records.Where(x => x.EmployeeId == employeeId).Select(x => x.OrderId).Distinct().ToList();
+                    foreach (var orderId in orderIds)
+                    {
+                        decimal? orderPriceSum = 0;
+                        decimal? orderKickbackSum = 0;
+
+                        row++;
+                        // order headers
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            string title = string.Empty;
+                            switch (columns[i])
+                            {
+                                case "ordernumber":
+                                    title = orderNumberText;
+                                    break;
+                                case "orderdepartment":
+                                    title = orderDeptText;
+                                    break;
+                                case "created_on":
+                                    title = createdOnText;
+                                    break;
+                                case "week":
+                                    title = weekText;
+                                    break;
+                                case "employeename":
+                                    title = employeeNameText;
+                                    break;
+                                case "employeedepartment":
+                                    title = employeeDeptText;
+                                    break;
+                                case "productname":
+                                    title = productNameText;
+                                    break;
+                                case "qty":
+                                    title = quantityText;
+                                    break;
+                                case "net_price":
+                                    title = priceExVatText;
+                                    break;
+                                case "employeekickback":
+                                    title = employeeKickbackText;
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                            excelColumnIndex++;
+                        }
+
+                        // order items
+                        var orderItems = records.Where(x => x.EmployeeId == employeeId && x.OrderId == orderId).ToList();
+                        foreach (var item in orderItems)
+                        {
+                            orderPriceSum += item.Net_Price ?? 0;
+                            orderKickbackSum += (item.EmployeeKickback ?? 0) * item.Qty;
+
+                            row++;
+                            excelColumnIndex = 0;
+
+                            for (int i = 0; i < columns.Count; i++)
+                            {
+                                object value = string.Empty;
+                                switch (columns[i])
+                                {
+                                    case "ordernumber":
+                                        value = string.IsNullOrEmpty(item.OrderNumber) ? string.Empty : item.OrderNumber;
+                                        break;
+                                    case "orderdepartment":
+                                        value = string.IsNullOrEmpty(item.OrderDepartment) ? string.Empty : item.OrderDepartment;
+                                        break;
+                                    case "created_on":
+                                        value = item.Created_On != null ? Convert.ToDateTime(item.Created_On).ToString("dd.MM.yyyy HH:mm") : string.Empty;
+                                        break;
+                                    case "week":
+                                        value = item.Created_On != null ? CommonHelper.GetIso8601WeekOfYear(item.Created_On) : string.Empty;
+                                        break;
+                                    case "employeename":
+                                        value = string.IsNullOrEmpty(item.EmployeeName) ? string.Empty : item.EmployeeName;
+                                        break;
+                                    case "employeedepartment":
+                                        value = string.IsNullOrEmpty(item.EmployeeDepartment) ? string.Empty : item.EmployeeDepartment;
+                                        break;
+                                    case "productname":
+                                        value = string.IsNullOrEmpty(item.ProductNumber) ? string.Empty : item.ProductNumber + " " + item.ProductName;
+                                        break;
+                                    case "qty":
+                                        value = item.Qty;
+                                        break;
+                                    case "net_price":
+                                        {
+                                            var net_amount = Math.Round(item.Net_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            value = 0;
+                                            if (net_amount != 0)
+                                            {
+                                                value = net_amount;
+                                            }
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        }
+                                        break;
+                                    case "employeekickback":
+                                        {
+                                            var kickback_amount = Math.Round((item.EmployeeKickback * item.Qty) ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            value = 0;
+                                            if (kickback_amount != 0)
+                                            {
+                                                value = kickback_amount;
+                                            }
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        }
+                                        break;
+                                }
+
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                                excelColumnIndex++;
+                            }
+                        }
+
+                        employeePriceSum += orderPriceSum ?? 0;
+                        employeeKickbackSum += orderKickbackSum ?? 0;
+
+                        // order sum
+                        row++;
+                        var sumCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                        Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                        sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            object value = string.Empty;
+
+                            if (i == 0)
+                            {
+                                value = totalText + ":";
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                            }
+
+                            switch (columns[i])
+                            {
+                                case "net_price":
+                                    {
+                                        var orderPriceTotal = Math.Round(orderPriceSum ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        value = 0;
+                                        if (orderPriceTotal != 0)
+                                        {
+                                            value = orderPriceTotal;
+                                        }
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                    }
+                                    break;
+                                case "employeekickback":
+                                    {
+                                        var orderKickbackTotal = Math.Round(orderKickbackSum ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        value = 0;
+                                        if (orderKickbackTotal != 0)
+                                        {
+                                            value = orderKickbackTotal;
+                                        }
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                    }
+                                    break;
+                            }
+
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+                    }
+
+                    // employee total
+                    row++;
+                    var sumTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    Color colTotalFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#40e0d0");
+                    sumTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    sumTotalCell.Style.Fill.BackgroundColor.SetColor(colTotalFromHexForSum);
+
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < columns.Count; i++)
+                    {
+                        object value = string.Empty;
+
+                        if (i == 0)
+                        {
+                            value = totalText + ":";
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        }
+
+                        switch (columns[i])
+                        {
+                            case "net_price":
+                                {
+                                    var employeePriceTotal = Math.Round(employeePriceSum, 2, MidpointRounding.AwayFromZero);
+                                    if (employeePriceTotal != 0)
+                                    {
+                                        value = employeePriceTotal;
+                                    }
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                }
+                                break;
+                            case "employeekickback":
+                                {
+                                    var employeeKickbackTotal = Math.Round(employeeKickbackSum, 2, MidpointRounding.AwayFromZero);
+                                    if (employeeKickbackTotal != 0)
+                                    {
+                                        value = employeeKickbackTotal;
+                                    }
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                                }
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                        excelColumnIndex++;
+                    }
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
+                package.Save(); //Save the workbook.*/
+            }
+
             return filePath;
         }
     }

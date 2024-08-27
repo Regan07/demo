@@ -1,0 +1,61 @@
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateBookings]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),
+	@order int
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+    WITH Records AS  
+    (  
+      SELECT  
+       [Booking].*
+	   , [AcceptedCustomerBooking].CustomersAcceptedCount
+	FROM [Booking]  
+	LEFT JOIN (
+		SELECT [CustomerBooking].MainBookingId, COUNT([CustomerBooking].Id) AS CustomersAcceptedCount
+		FROM [CustomerBooking]
+		WHERE [CustomerBooking].Accepted = 1
+		GROUP BY [CustomerBooking].MainBookingId
+	) AS [AcceptedCustomerBooking] ON [AcceptedCustomerBooking].MainBookingId = [Booking].Id
+    )  
+    SELECT 
+		*,
+        count(Records.Id) over() as Total
+    FROM Records  
+	-- ADD WHERE CLAUSE IF NEEDED
+    ORDER BY  
+    CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Id END ASC,  
+    CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,  
+    CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,  
+    CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,  
+    CASE WHEN @sortcolumn = 'bookingstatus' AND @order = 0 THEN BookingStatus END ASC,  
+    CASE WHEN @sortcolumn = 'bookingstatus' AND @order = 1 THEN BookingStatus END DESC,  
+    CASE WHEN @sortcolumn = 'bookingstart' AND @order = 0 THEN BookingStart END ASC,  
+    CASE WHEN @sortcolumn = 'bookingstart' AND @order = 1 THEN BookingStart END DESC,  
+    CASE WHEN @sortcolumn = 'bookingend' AND @order = 0 THEN BookingEnd END ASC,  
+    CASE WHEN @sortcolumn = 'bookingend' AND @order = 1 THEN BookingEnd END DESC,  
+    CASE WHEN @sortcolumn = 'allowbookinguntil' AND @order = 0 THEN AllowBookingUntil END ASC,  
+    CASE WHEN @sortcolumn = 'allowbookinguntil' AND @order = 1 THEN AllowBookingUntil END DESC,  
+    CASE WHEN @sortcolumn = 'ordertype' AND @order = 0 THEN OrderType END ASC,  
+    CASE WHEN @sortcolumn = 'ordertype' AND @order = 1 THEN OrderType END DESC,  
+	CASE WHEN @sortcolumn = 'zipstart' AND @order = 0 THEN ZipStart END ASC,  
+    CASE WHEN @sortcolumn = 'zipstart' AND @order = 1 THEN ZipStart END DESC,  
+	CASE WHEN @sortcolumn = 'zipend' AND @order = 0 THEN ZipEnd END ASC,  
+    CASE WHEN @sortcolumn = 'zipend' AND @order = 1 THEN ZipEnd END DESC,  
+	CASE WHEN @sortcolumn = 'assigneesqty' AND @order = 0 THEN AssigneesQty END ASC,  
+    CASE WHEN @sortcolumn = 'assigneesqty' AND @order = 1 THEN AssigneesQty END DESC,
+	CASE WHEN @sortcolumn = 'equipmentqty' AND @order = 0 THEN EquipmentQty END ASC,  
+    CASE WHEN @sortcolumn = 'equipmentqty' AND @order = 1 THEN EquipmentQty END DESC,
+	CASE WHEN @sortcolumn = 'notificationtime' AND @order = 0 THEN NotificationTime END ASC,  
+    CASE WHEN @sortcolumn = 'notificationtime' AND @order = 1 THEN NotificationTime END DESC
+    offset @offset rows  
+    FETCH NEXT @limit rows only  
+
+	
+EXEC sp_recompile P_PaginateBookings
+END

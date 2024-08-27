@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Services
                     allEquipments = allEquipments.Where(x => x.Building_Id != null && x.Building_Id == filter.Building_Id).ToList();
                 }
 
-                if (filter.Show_Not_Planned != null && (bool)filter.Show_Not_Planned)
+                if (filter.Show_Not_Planned == true)
                 {
                     allOrders = allOrders.Where(x => x.StartDate == null).ToList();
                 }
@@ -226,7 +226,6 @@ namespace Avalia.Urdal.API.Services
 
                     equipmentOverAllReportResults.Add(reportResult);
                 }
-
             }
             return equipmentOverAllReportResults;
         }
