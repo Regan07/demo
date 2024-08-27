@@ -1604,6 +1604,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderEndDate_Next30thDay { get; set; }
         public virtual bool? ShowOrderDefaultDashboard { get; set; }
         public virtual bool? ShowProjectDefaultDashboard { get; set; }
+        public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
     }
 
     /// <summary>
