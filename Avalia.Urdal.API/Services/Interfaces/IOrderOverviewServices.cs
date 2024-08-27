@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel);
         Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
-
         Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
+        Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
     }
 }
