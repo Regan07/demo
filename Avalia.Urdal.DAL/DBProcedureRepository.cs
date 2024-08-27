@@ -474,6 +474,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OrderOverviewProvisionReportResult>> GetProvisionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderOverviewProvisionReportResult>("P_GetProvisionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -756,6 +765,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<FGasReportModel>("P_GetFGasReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<BookingPaginationModel>> PaginateBookings(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
