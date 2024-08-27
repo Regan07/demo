@@ -229,8 +229,8 @@ BEGIN
 					FROM EquipmentChecklist
 					where (@module = 0 OR
 						(@module = 3 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id)) OR
-						(@module = 1 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id) AND [EquipmentChecklist].Order_Id = @module_record_id)) OR
-						(@module = 4 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id) AND [EquipmentChecklist].Offer_Id = @module_record_id))
+						(@module = 1 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id))) OR --  AND [EquipmentChecklist].Order_Id = @module_record_id
+						(@module = 4 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id))) -- AND [EquipmentChecklist].Offer_Id = @module_record_id
 					)
  
 				UNION ALL
