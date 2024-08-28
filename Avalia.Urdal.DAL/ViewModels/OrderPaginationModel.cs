@@ -100,5 +100,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
     }
 }
