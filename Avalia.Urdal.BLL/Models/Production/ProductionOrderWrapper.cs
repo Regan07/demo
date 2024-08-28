@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.BLL.Models.Production
 {
@@ -31,7 +32,7 @@ namespace Avalia.Urdal.BLL.Models.Production
         public int Id { get; set; }
         public int Product_Id { get; set; }
         public decimal? Quantity { get; set; }
-        public List<ProductionOrderItemViewModel> Items { get; set; }
+        public List<DTO_ProductionOrderItemSimplifiedModelAndStatus> Items { get; set; }
     }
 
     public class ProductionItemSimplifiedWithWorkFlowId : ProductionItemSimplified
