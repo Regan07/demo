@@ -1373,6 +1373,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<WarehouseOrderItem>> ManageSupplierOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool orderItemCostUpdated = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
+            var oldStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
             if (isFromPWA) order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
 
             var supplierOrderItemIds = orderItems.Select(x => x.Id);
@@ -1770,6 +1771,15 @@ namespace Avalia.Urdal.API.Services
                         supplierOrderItem.DiscountedNOK = item.DiscountedNOK;
                         await _orderItemsManipulations.Update(supplierOrderItem);
                     }
+                }
+            }
+            if (isFromPWA)
+            {
+                var newStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
+                if (oldStatus != newStatus && order.Status != Constants.ORDER_STATE_RECEIVED)
+                {
+                    string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(order.Id, action, null, null);
                 }
             }
 
