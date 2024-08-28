@@ -4241,6 +4241,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ImportedBatchNumber { get; set; }
         public virtual string WorkflowStates { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? Workflow_Id { get; set; }
     }
 
     /// <summary>
