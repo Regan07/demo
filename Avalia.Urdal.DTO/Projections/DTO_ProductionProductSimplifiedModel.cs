@@ -11,5 +11,6 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
         public virtual decimal? Quantity { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 }

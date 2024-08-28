@@ -77,34 +77,20 @@ namespace Avalia.Urdal.BLL.Models
         public List<ProductionOrderWithSaleOrder> ProductionOrders { get; set; }
     }
 
+    public class WorkflowAndProductionOrdersInfo 
+    {
+        public int Workflow_Id { get; set; }
+        public string WorkFlow_Name { get; set; }
+        public List<ProductionOrderWithSaleOrder> ProductionOrders { get; set; }
+    }
+
+
     public class ProductionOrderWithSaleOrder : DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant
     {
         public string SaleOrder_Name { get; set; }
         public int? SaleOrder_Number { get; set; }
-        public string SaleOrder_Responsible { get; set; }
-        public string SaleOrder_Participant { get; set; }
         public List<ProductionItemSimplifiedWithWorkFlowId> Started_Products { get; set; }
         public List<ProductionItemSimplifiedWithWorkFlowId> Not_Started_Products { get; set; }
-    }
-
-    public class ProductionProductForProductionOrderWithSaleOrder
-    {
-        public int? Id { get; set; }
-        public decimal? Qty { get; set; }
-    }
-
-    public class ProductionOrderItemForProductionOrderWithSaleOrder
-    {
-        public int? Id { get; set; }
-        public decimal? Qty { get; set; }
-        public decimal? In_Production { get; set; }
-        public decimal? Produced { get; set; }
-        public int? Status { get; set; }
-        public string Production_State { get; set; }
-        public DateTime? Date_On { get; set; }
-        public int? User_Id { get; set; }
-        public int? Last_Updated_By { get; set; }
-        public DateTime? Last_Updated_On { get; set; }
     }
 
     public class ProductWithProdcutionOrders_FilterModel
