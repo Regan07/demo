@@ -76,7 +76,7 @@ BEGIN
 	Records.Status_Name,
 	Records.Status_Color,
 	Records.Status_IsClosed,
-	Records.OrderHasIncompleteChecklists
+	Records.OrderHasIncompleteChecklists,
 	Records.StartAt,
 	Records.EndAt
 	FROM 
