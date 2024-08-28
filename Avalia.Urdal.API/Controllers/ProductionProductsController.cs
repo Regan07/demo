@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj.Id == 0)
             {
-                obj.WorkflowStates = await getWorkflowStatesByProduct(obj.Product_Id);
+                obj = await updateWorflowRefInProductionProduct(obj);
 
                 obj.CreatedOn = DateTime.Now;
 
@@ -115,20 +115,24 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
-        private async Task<string> getWorkflowStatesByProduct(int productId)
+        private async Task<ProductionProduct> updateWorflowRefInProductionProduct(ProductionProduct productionProduct)
         {
             string states = string.Empty;
-            var productObj = await _productRepo.GetSingle(x => x.Id == productId);
+            var productObj = await _productRepo.GetSingle(x => x.Id == productionProduct.Product_Id);
             if (productObj != null && productObj.Workflow_Id != null)
             {
                 var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
-                if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
+                if (wfObj != null)
                 {
-                    states = wfObj.States;
+                    productionProduct.Workflow_Id = wfObj.Id;
+                    if (!string.IsNullOrEmpty(wfObj.States))
+                    {
+                        productionProduct.WorkflowStates = wfObj.States;
+                    }
                 }
             }
 
-            return states;
+            return productionProduct;
         }
 
         [HttpPost]
@@ -142,13 +146,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (item.Id == 0)
                     {
-                        item.Order_Id = id;
-                        
-                        item.WorkflowStates = await getWorkflowStatesByProduct(item.Product_Id);
+                        var obj = CommonHelper.Clone(item);
 
-                        item.CreatedOn = DateTime.Now;
+                        obj.Order_Id = id;
 
-                        var newObj = await _commonManipulations.Add(item);
+                        obj = await updateWorflowRefInProductionProduct(item);
+
+                        obj.CreatedOn = DateTime.Now;
+
+                        var newObj = await _commonManipulations.Add(obj);
                         result.Add(newObj);
                     }
                     else
@@ -319,9 +325,10 @@ namespace Avalia.Urdal.API.Controllers
             var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             foreach (var item in importResults)
             {
-
                 try
                 {
+                    var obj = CommonHelper.Clone(item);
+
                     var productObj = allProducts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Number) && x.Number.ToLower().Trim() == item.Product_Number.ToLower().Trim());
 
                     if (productObj != null)
@@ -333,18 +340,18 @@ namespace Avalia.Urdal.API.Controllers
                         var productionProduct = new ProductionProduct()
                         {
                             Product_Id = productObj.Id,
-                            Quantity = item.Quantity,
-                            Description = item.Description,
+                            Quantity = obj.Quantity,
+                            Description = obj.Description,
                             Order_Id = order_id,
-                            ImportedBatchNumber = item.ImportedBatchNumber
+                            ImportedBatchNumber = obj.ImportedBatchNumber
                         };
 
 
                         if (productionProduct.Id == 0)
                         {
-                            item.WorkflowStates = await getWorkflowStatesByProduct(productionProduct.Product_Id);
+                            productionProduct = await updateWorflowRefInProductionProduct(productionProduct);
 
-                            item.CreatedOn = DateTime.Now;
+                            productionProduct.CreatedOn = DateTime.Now;
 
                             productionProduct = await _commonManipulations.Add(productionProduct);
                         }

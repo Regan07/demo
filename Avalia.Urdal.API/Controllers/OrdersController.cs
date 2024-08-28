@@ -837,7 +837,7 @@ namespace Avalia.Urdal.API.Controllers
                         product.Order_Id = newObj.Id;
                         product.Quantity = material.Qty;
                         product.Remaining_Qty = 0;
-                        product.WorkflowStates = await getWorkflowStatesByProduct(product.Product_Id);
+                        product = await updateWorflowRefInProductionProduct(product);
                         var addedProductionItem = await _productionProductRepository.Add(product);
 
                         // adding production refs on OrderOverview!
@@ -854,20 +854,24 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<string> getWorkflowStatesByProduct(int productId)
+        private async Task<ProductionProduct> updateWorflowRefInProductionProduct(ProductionProduct productionProduct)
         {
             string states = string.Empty;
-            var productObj = await _productRepo.GetSingle(x => x.Id == productId);
+            var productObj = await _productRepo.GetSingle(x => x.Id == productionProduct.Product_Id);
             if (productObj != null && productObj.Workflow_Id != null)
             {
                 var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
-                if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
+                if (wfObj != null)
                 {
-                    states = wfObj.States;
+                    productionProduct.Workflow_Id = wfObj.Id;
+                    if (!string.IsNullOrEmpty(wfObj.States))
+                    {
+                        productionProduct.WorkflowStates = wfObj.States;
+                    }
                 }
             }
 
-            return states;
+            return productionProduct;
         }
 
 
