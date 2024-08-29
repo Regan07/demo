@@ -660,7 +660,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (productStock != 0)
+                    if (productStock > 0)
                     {
 
                         inventory.Available = productStock;
@@ -673,7 +673,6 @@ namespace Avalia.Urdal.API.Services
                         inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
                         inventoryRecords.Add(inventory);
                     }
-
                 }
             }
             inventoryRecord.InventoryRecords = new List<InventoryRecord>();
