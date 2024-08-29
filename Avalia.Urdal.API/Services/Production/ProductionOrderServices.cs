@@ -1205,6 +1205,7 @@ namespace Avalia.Urdal.API.Services.Production
                         receivedOrder.ProductId = item.Product_Id;
                         receivedOrder.WarehouseId = warehouseId;
                         receivedOrder.ReceivedOn = DateTime.Now;
+                        receivedOrder.ReceivedBy = _authServices.GetUserId();
                         receivedOrder.Is_Defect_Batch = item.Is_Defect_Product;
                         receivedOrder.Is_WIN = true;
                         receivedOrder.ReceivedQty = item.Produced ?? 0;
