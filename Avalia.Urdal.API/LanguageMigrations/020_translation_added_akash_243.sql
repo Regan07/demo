@@ -2907,3 +2907,25 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'valueMustBeInRange', N'Value must be between {min} and {max}', N'Verdien må være mellom {min} og {max}', N'Value must be between {min} and {max}', N'Value must be between {min} and {max}')
 END;
+
+--------------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'customField')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'customField', N'Custom field', N'Tilpasset felt', N'Custom field', N'Custom field')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'updateCustomField')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'updateCustomField', N'Update custom field', N'Oppdater tilpasset felt', N'Update custom field', N'Update custom field')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'addCustomField')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'addCustomField', N'Add custom field', N'Legg til tilpasset felt', N'Add custom field', N'Add custom field')
+END;
+
+-------------
