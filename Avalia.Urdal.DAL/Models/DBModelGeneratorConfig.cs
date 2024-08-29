@@ -2981,6 +2981,10 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
         public virtual bool? IsCreatedFromBackOrder { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
     }
 
     /// <summary>
@@ -3337,6 +3341,8 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
+
+        public virtual int? ReceivedBy { get; set; }
     }
 
     /// <summary>

@@ -110,6 +110,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(invoiceNumber, customerAccNo);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)
+                {
+                    return create10KIDNumberWithFixedNumberAsSuffix(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -127,6 +131,21 @@ namespace Avalia.Urdal.API.Helpers
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
         }
+
+        private static string create10KIDNumberWithFixedNumberAsSuffix(string invoiceNumber, string customerAccNo)//(KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)ex: inv num: 1012122, KID: 0101212215
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            int invoiceNumberLength = 8;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
+            invoiceNumber = invoiceNumber + "1";//as informed by Kent on #23240
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
 
         private static string create6DigitsKidNumber(string invoiceNumber)
         {
