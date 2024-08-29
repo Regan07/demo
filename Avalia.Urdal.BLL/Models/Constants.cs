@@ -321,6 +321,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_TEMPLATE_FIKEN = 5;
         public const int KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS = 6;
         public const int KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR = 7;
+        public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
