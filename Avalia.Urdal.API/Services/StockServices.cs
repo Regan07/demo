@@ -566,7 +566,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
             var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
@@ -641,12 +641,9 @@ namespace Avalia.Urdal.API.Services
                         decimal receivedQties = currentReceivedItem.ReceivedQty;
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
-                        {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue += stock * costPrice;
-                            productStock = productStock + stock;
-                        }
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
+                        costValue += stock * costPrice;
+                        productStock = productStock + stock;
                     }
                     // productStock = item.OnStock;
 
