@@ -1525,11 +1525,15 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+                            if(!string.IsNullOrEmpty(errorMsg) && !string.IsNullOrWhiteSpace(errorMsg))
+                            {
+                                throw new Exception(errorMsg);
+                            }
                         }
                     }
                     catch (Exception ex)
                     {
-
+                        throw new Exception($"Error: {ex.Message}");
                     }
                 }
                 return result;
@@ -1778,7 +1782,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
+            //tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
 
             if (product.IsActive == null || !(bool)product.IsActive)
             {
