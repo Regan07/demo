@@ -13,32 +13,34 @@ namespace Avalia.Urdal.BLL.Models
         public bool IncludeAlreadyBooked { get; set; }
     }
 
-    public class BookingCustomerEquipmentModel
+    public class BookingCustomerAndModuleModel
     {
-        public int Id {  get; set; }
+        public int Id { get; set; }
+        public int? ModuleId { get; set; }
+        public int? RecordId { get; set; }
         public int? BookingId { get; set; }
         public string BookingUUId { get; set; }
         public int? CustomerBookingId { get; set; }
-        public int? EquipmentId { get; set; }
+        public int? CustomerId { get; set; }
+        public string CustomerName { get; set; }
+        public string CustomerPhone { get; set; }
+        public string CustomerPhoneDialCode { get; set; }
+        public string CustomerEmail { get; set; }
+        public string BookingLink { get; set; }
+        public DateTime? BookingLinkViewed { get; set; }
+        public bool? Accepted { get; set; }
+        public DateTime? AcceptedStartTime { get; set; }
+        public string? CustomerComment { get; set; }
+        public int? GeneratedOrderId { get; set; }
+        public string? GeneratedOrderName { get; set; }
+        public int? GeneratedOrderNumber { get; set; }
         public string EquipmentName { get; set; }
         public string EquipmentModel { get; set; }
         public string EquipmentFabricate { get; set; }
         public string EquipmentType { get; set; }
         public string EquipmentSerialNumber { get; set; }
-        public int? CustomerId {  get; set; }
-        public string CustomerName { get; set; }
-        public string CustomerPhone { get; set; }
-        public string CustomerPhoneDialCode{ get; set; }
-        public string CustomerEmail { get; set; }
-        public string BookingLink { get; set; }
-        public DateTime? BookingLinkViewed { get; set; }
-        public bool? Accepted { get; set; }
-        public DateTime? AcceptedStartTime {  get; set; }
-        public string? CustomerComment {  get; set; }
-        public int? OrderId {  get; set; }
-        public string? OrderName {  get; set; }
-        public int? OrderNumber {  get; set; }
-
+        public string OrderName { get; set; }
+        public int? OrderNumber { get; set; }
     }
     public class BookingDetails
     {
@@ -55,7 +57,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int CustomerBookingId { get; set; }
         public string CustomerEmail { get; set; }
-        public int EquipmentId { get; set; }
+        public int RecordId { get; set; }
         public string Subject { get; set; }
         public string Body { get; set; }
         public Booking Booking { get; set; }
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.BLL.Models
         public EquipmentFabricate EquipmentFabricate { get; set; }
         public EquipmentModel EquipmentModel { get; set; }
         public EquipmentType EquipmentType { get; set; }
+        public Order Order { get; set; }
         public string Logo { get; set; }
         public bool IsOpen { get; set; }
         public bool CanRespond { get; set; }
@@ -123,6 +126,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? BookingEnd { get; set; }
         public DateTime? ValidStartDate { get; set; }
         public DateTime? ValidEndDate { get; set; }
+        public int? ModuleId { get; set; }
+        public string OrderTypeIds { get; set; }
         public string ZipStart { get; set; }
         public string ZipEnd { get; set; }
         public bool NotifyBySMS { get; set; }
@@ -132,7 +137,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class BookingTotalComputationResponse
     {
-        public int TotalEquipments { get; set; }
+        public int TotalRecords { get; set; }
         public int TotalSMS {  get; set; }
         public int TotalEmails { get; set; }
         public List<BookingStreets> Streets { get; set; }
@@ -144,9 +149,19 @@ namespace Avalia.Urdal.BLL.Models
         public string Name { get; set; }
         public int Count { get; set; }
     }
-
+    public class BookingRecordModel
+    {
+        public int Id { get; set; }
+        public int CustomerId { get; set; }
+        public string AddressName { get; set; }
+    }
     public class BookingEquipmentModel : Equipment
     {
-        public string Address { get; set; }
+        public string AddressName { get; set; }
+    }
+
+    public class BookingOrderModel : Order
+    {
+        public string AddressName { get; set; }
     }
 }

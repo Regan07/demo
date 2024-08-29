@@ -18,7 +18,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int CustomerBookingId { get; set; }
         public int CustomerId { get; set; }
-        public int EquipmentId { get; set; }
+        public int RecordModuleId { get; set; }
+        public int ModuleId { get; set; }
     }
 
 }
