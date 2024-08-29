@@ -73,7 +73,6 @@ namespace Avalia.Urdal.API.Controllers
                         if (customerBooking != null)
                         {
                             booking = await bookingRepository.GetSingle(x => x.Id == customerBooking.MainBookingId);
-                            customer = await customerRepository.GetSingle(x => x.Id == customerBooking.CustomerId);
 
                             if (booking != null)
                             {
