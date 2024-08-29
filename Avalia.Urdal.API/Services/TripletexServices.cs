@@ -1833,12 +1833,20 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
         {
+            if(tripletexObj.resaleProduct != null && tripletexObj.resaleProduct.id > 0)
+            {
+                //29.08.2024
+                //if the product has 'resaleProduct' object set, it must be the supplierProduct, update only supplier in that scenario
+
+                //update supplier
+
+                return;
+            }
             var getAllUnitsEnum = await _productUnitsRepository.GetAll();
             var getAllUnits = getAllUnitsEnum.ToList();
             var getDefaultProductGroup = await _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
             string productNumber = string.Empty;
             string productName = string.Empty;
-            bool isNewProduct = false;
             string tripletexId = tripletexObj.id.ToString();
             string tripletexUrl = tripletexObj.url;
 
@@ -1854,8 +1862,6 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(productObj.Name))
             {
                 //this must be a new product
-                isNewProduct = true;
-
                 productObj.IsActive = true;
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
@@ -2010,43 +2016,53 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //set sale account
-            //if (tripletexObj.resaleProduct != null && tripletexObj.resaleProduct.id != 0)
-            //{
-            //    try
-            //    {
-            //        var relatedProductObjResponse = await getEntity<TripletexProduct>(tripletexObj.resaleProduct.url);
-            //        if (relatedProductObjResponse != null && relatedProductObjResponse.value != null)
-            //        {
-            //            var relatedProductObj = relatedProductObjResponse.value;
-            //            if (relatedProductObj != null && relatedProductObj.account != null)
-            //            {
-            //                var ledgerAccountsCount = await _tripletexLedgerAccountsRepository.GetTotalCount();
-            //                if (ledgerAccountsCount == 0)
-            //                {
-            //                    //sync the ledger accounts once
-            //                    await SyncAllLedgerAccounts();
-            //                }
-
-            //                var ledgerAccount = await _tripletexLedgerAccountsRepository.GetSingle(x => x.TripletexId == relatedProductObj.account.id);
-            //                if (ledgerAccount != null)
-            //                {
-            //                    var saleAccountObj = await _saleAccountsRepository.GetSingle(x => x.AccountNumber.ToString() == ledgerAccount.Number);
-            //                    if (saleAccountObj != null)
-            //                    {
-            //                        productObj.SalesAccountId = saleAccountObj.Id;
-            //                    }
-            //                }
-            //            }
-            //        }
-            //    }
-            //    catch(Exception ex)
-            //    {
-            //        _logger.LogError("SyncProductFromTripletex() - SetAccountId - : " + ex.ToString());
-            //    }
-            //}
 
             productObj = await _productsRepository.Update(productObj);
+        }
+
+        private async Task syncAllSuppliersFromTripletex(int digitoolProductId, int parentProducttripletexid, string authToken, TripletexSetting tripletexSetting, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
+        {
+            string url = tripletexSetting.Api_Url + $"product/supplierProduct?productId={parentProducttripletexid}&fields=id,url,name,displayName,number,supplier,costExcludingVatCurrency,cost,priceExcludingVatCurrency,isMainSupplierProduct,priceIncludingVatCurrency,isInactive,productUnit,currency,discountPrice";
+            var supplierProducts = await GetTripletexEntities<TripletexSupplierProduct>(url);
+            if(supplierProducts != null && supplierProducts.Count > 0)
+            {
+                var digitoolSupplierProducts = await _productSupplierRepository.GetMultiple(x => x.ProductId == digitoolProductId);
+                foreach (var tripletexSupplierProduct in supplierProducts)
+                {
+                    if (tripletexSupplierProduct.supplier != null && tripletexSupplierProduct.supplier.id > 0)
+                    {
+                        var digitoolSupplier = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == tripletexSupplierProduct.supplier.id.ToString());
+                        if (digitoolSupplier != null)
+                        {
+                            var digitoolSupplierProduct = digitoolSupplierProducts.FirstOrDefault(x => x.SupplierId == digitoolSupplier.Id);
+                            if(digitoolSupplierProduct == null)
+                            {
+                                //add the product supplier
+                                var productSupplier = new ProductSupplier();
+                                productSupplier.ProductId = digitoolProductId;
+                                productSupplier.ArticleName = tripletexSupplierProduct.name ?? tripletexSupplierProduct.di;
+                                productSupplier.ArticleNumber = tripletexSupplierProduct.Number;
+                                productSupplier.SupplierId = digitoolSupplier.Id;
+
+                                productSupplier.SupplierPrice = productObj.CostPrice;
+                                productSupplier.Discounted = productObj.CostPrice;
+                                productSupplier.RealCost = productObj.CostPrice;
+                                productSupplier.RealCostNOK = productObj.CostPrice;
+                                productSupplier.CurrencyId = 3;
+                                productSupplier.IsMain = true;
+                                if (unitMatrix != null)
+                                {
+                                    productSupplier.UnitId = unitMatrix.Id;
+                                }
+                            }
+                            else
+                            {
+                                //update the product supplier
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         #endregion Product
