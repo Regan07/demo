@@ -839,6 +839,9 @@ namespace Avalia.Urdal.API.Services
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
 
+            orderOverview.ZoneValue = orderProduct.ZoneValue;
+            orderOverview.KickBack = orderProduct.KickBack;
+
             if (orderOverview.KickBack == null)
             {
                 orderOverview.KickBack = 0;
@@ -869,18 +872,36 @@ namespace Avalia.Urdal.API.Services
 
                 additionalRateTaxProductId = productObj.AdditionalTaxRateProductId ?? 0;
 
-                var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                if (unitObj != null)
+                if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
                 {
-                    orderOverview.Unit_Id = unitObj.Id;
+                    orderOverview.Unit_Id = orderProduct.Unit_Id;
                 }
 
-                orderOverview.Vat = productObj.VATId;
-                orderOverview.VatCode = productObj.VatCode;
+                if (orderOverview.Unit_Id == null || orderOverview.Unit_Id == 0)
+                {
+                    var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                    if (unitObj != null)
+                    {
+                        orderOverview.Unit_Id = unitObj.Id;
+                    }
+                }
+
+                if (orderProduct.Vat == null)
+                {
+                    orderOverview.Vat = productObj.VATId;
+                    orderOverview.VatCode = productObj.VatCode;
+                }
+                else
+                {
+                    orderOverview.Vat = orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                }
+
 
                 if (orderOverview.Vat == null)
                 {
                     orderOverview.Vat = 25;
+                    orderOverview.VatCode = 25;
                 }
 
                 if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)

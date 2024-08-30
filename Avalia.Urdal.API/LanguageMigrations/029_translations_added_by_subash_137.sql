@@ -1813,3 +1813,28 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'hls', N'HLS', N'HLS', N'HLS', N'HLS')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'importOrderLines')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'importOrderLines', N'Import lines', N'Import lines', N'Import lines', N'Import lines')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'downloadTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'downloadTemplate', N'Download import template', N'Download import template', N'Download import template', N'Download import template')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'exception')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'exception', N'Error occurred', N'Error occurred', N'Error occurred', N'Error occurred')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'errorDetails')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'errorDetails', N'Error', N'Error', N'Error', N'Error')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'lineNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'lineNo', N'Line no', N'Line no', N'Line no', N'Line no')
+END;
