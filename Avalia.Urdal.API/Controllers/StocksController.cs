@@ -112,6 +112,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
@@ -164,6 +170,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
@@ -844,6 +856,12 @@ namespace Avalia.Urdal.API.Controllers
 
                     var filteredLocationIds = allWarehouseLocations.Where(x => listOfWarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     listOfLocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        listOfWarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
                 }
 
                 filter.WarehouseIds = listOfWarehouseIds;
