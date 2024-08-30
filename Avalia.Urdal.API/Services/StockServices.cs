@@ -148,10 +148,14 @@ namespace Avalia.Urdal.API.Services
         {
             List<StockWrapper> stocks = new List<StockWrapper>();
             IEnumerable<Stock> allStocks = new List<Stock>();
+
+            bool isFilterApplied = false;
+
             //filter stocks
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
+                isFilterApplied = true;
             }
             else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
             {
@@ -165,6 +169,10 @@ namespace Avalia.Urdal.API.Services
             if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
             {
                 allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
+            }
+            if (!string.IsNullOrEmpty(filter.LocationSearchTerm))
+            {
+                isFilterApplied = true;
             }
 
             var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
@@ -545,7 +553,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             // _logger.LogInfo("After calculating on_order" + DateTime.Now.ToString());
-
             foreach (var item in stocks)
             {
                 if (filter.LocationIds != null && filter.LocationIds.Any())
@@ -559,6 +566,8 @@ namespace Avalia.Urdal.API.Services
                 // show only the warehouse and location when it has stock and reserved stock!
                 item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
             }
+
+            stocks = isFilterApplied ? stocks.Where(x => x.StocksPerLocation != null && x.StocksPerLocation.Any()).ToList() : stocks;
 
             return stocks;
         }
