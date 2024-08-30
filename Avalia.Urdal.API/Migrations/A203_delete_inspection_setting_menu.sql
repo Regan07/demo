@@ -1,0 +1,1 @@
+﻿Delete [WebPage] Where Path = '/inspection_settings'
