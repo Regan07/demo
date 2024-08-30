@@ -1489,7 +1489,12 @@ namespace Avalia.Urdal.API.Services
                         url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
                         if (supplierProduct.id == 0)
                         {
-                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                            //while creating new product, set resaleproduct to set supplier
+                            var supplierProductWithResale = _mapper.Map<TripletexSupplierProductWithReSaleProduct>(supplierProduct);
+
+                            supplierProductWithResale.resaleProduct = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+
+                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProductWithResale);
                         }
                         else
                         {
