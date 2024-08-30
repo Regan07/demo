@@ -309,7 +309,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotificationSent { get; set; }
         public virtual bool? AddToMyDay { get; set; }
         public virtual int? Position { get; set; }
-        public virtual int? AssignedTo { get; set; }
+
+        //public virtual int? AssignedTo { get; set; }
+        public virtual string? AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
@@ -7726,5 +7728,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual string? Content { get; set; }
         public virtual bool? IsHeader { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TaskAssignee table.
+    /// </summary>
+    [Table("TaskAssignee", Schema = "dbo")]
+    public partial class TaskAssignee
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TaskId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Status { get; set; }
     }
 }

@@ -1260,14 +1260,14 @@ namespace Avalia.Urdal.API.Services
 
                             // AssignedTo
                             string assignedToName = string.Empty;
-                            if (obj.AssignedTo != null && obj.AssignedTo > 0)
-                            {
-                                var assignedToObj = allUsers.FirstOrDefault(x => x.Id == obj.AssignedTo);
-                                if (assignedToObj != null)
-                                {
-                                    assignedToName = assignedToObj.Name;
-                                }
-                            }
+                            //if (obj.AssignedTo != null && obj.AssignedTo > 0)
+                            //{
+                            //    var assignedToObj = allUsers.FirstOrDefault(x => x.Id == obj.AssignedTo);
+                            //    if (assignedToObj != null)
+                            //    {
+                            //        assignedToName = assignedToObj.Name;
+                            //    }
+                            //}
                             moduleFieldValues["AssignedTo"] = assignedToName;
 
                             // Task url

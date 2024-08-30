@@ -2,7 +2,7 @@
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[TaskId] int NOT NULL,
 	[UserId] int NOT NULL,
-	[StatusId] int NULL
+	[Status] VARCHAR(200)
  CONSTRAINT [PK_TaskAssignee] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
