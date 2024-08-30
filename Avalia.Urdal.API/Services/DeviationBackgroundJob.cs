@@ -14,6 +14,9 @@ using System.IO;
 using Microsoft.AspNetCore.Hosting;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.DTO.Projections;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -41,26 +44,22 @@ namespace Avalia.Urdal.API.Services
         public string constructMailContent(Event newObj, EventType eventType, EventLocation eventLocation, User reportedByObj)
         {
             var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "eventReportingMailTemplate.html");
-            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+            
+            var bodyContent = File.ReadAllText(mailBodyFilePath);
+            
             bodyContent = bodyContent.Replace("{{Number}}", newObj.AutoNumber != null ? newObj.AutoNumber.ToString() : string.Empty);
             bodyContent = bodyContent.Replace("{{Title}}", newObj.Title);
             bodyContent = bodyContent.Replace("{{Date}}", newObj.Date != null ? newObj.Date.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
             bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Deadline != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
 
             // Location
-            var locationName = string.Empty;
-            if (newObj.LocationId != null && eventLocation != null)
-            {
-                locationName = eventLocation.Name;
-            }
+            var locationName = eventLocation != null && !string.IsNullOrEmpty(eventLocation.Name) ? eventLocation.Name : string.Empty;
+            
             bodyContent = bodyContent.Replace("{{LocationName}}", locationName);
 
             // Type
-            var typeName = string.Empty;
-            if (newObj.Type != null && eventType != null)
-            {
-                typeName = eventType.Name;
-            }
+            var typeName = eventType != null && !string.IsNullOrEmpty(eventType.Name) ? eventType.Name : string.Empty;
+           
             bodyContent = bodyContent.Replace("{{TypeName}}", typeName);
 
             // Severity
@@ -83,11 +82,8 @@ namespace Avalia.Urdal.API.Services
             bodyContent = bodyContent.Replace("{{SeverityName}}", severityName);
 
             // ReportedBy
-            var reportedByName = string.Empty;
-            if (newObj.ReportedById != null && reportedByObj != null)
-            {
-                if (reportedByObj != null) reportedByName = reportedByObj.Name;
-            }
+            var reportedByName = reportedByObj != null && !string.IsNullOrEmpty(reportedByObj.Name) ? reportedByObj.Name : string.Empty;
+            
             bodyContent = bodyContent.Replace("{{ReportedByName}}", reportedByName);
 
             // Replace redirect link
@@ -106,47 +102,73 @@ namespace Avalia.Urdal.API.Services
                 return;
             }
 
-            IDBRepository<Event> eventRepo = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<EventType> eventTypeRepo = new DBRepository<EventType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<EventLocation> eventLocationRepo = new DBRepository<EventLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EventNotificationSetting> eventNotificationRepo = new DBRepository<EventNotificationSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-
-            var deviation = await eventRepo.GetById(deviationId);
-
-            string typeName = string.Empty;
-            EventType eventTypeObj = null;
-            if (deviation.Type != null)
+            var notificationObj = await eventNotificationRepo.GetSingle(x => x.Id != 0);
+            if (notificationObj != null)
             {
-                eventTypeObj = await eventTypeRepo.GetSingle(x => x.Id == deviation.Type);
-            }
+                
+                ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Event> eventRepo = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EventType> eventTypeRepo = new DBRepository<EventType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EventLocation> eventLocationRepo = new DBRepository<EventLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            EventLocation eventLocationObj = null;
-            if (deviation.LocationId != null)
-            {
-                eventLocationObj = await eventLocationRepo.GetSingle(x => x.Id == deviation.LocationId);
-            }
+                var deviation = await eventRepo.GetById(deviationId);
 
-            User reportedUser = null;
-            if (deviation.ReportedById != null)
-            {
-                reportedUser = await userRepo.GetById(deviation.ReportedById ?? 0);
-            }
+                string typeName = string.Empty;
+                var eventTypeObj = await eventTypeRepo.GetById(deviation.Type ?? 0);
 
-            var subject = $"Påminnelse for event {deviation.AutoNumber} - {deviation.Title}";
-            var bodyContent = constructMailContent(deviation, eventTypeObj, eventLocationObj, reportedUser);
-            if (deviation.Responsible != null)
-            {
-                var responsibleUser = await userRepo.GetSingle(x => x.Id == deviation.Responsible);
-                if (responsibleUser != null && !string.IsNullOrEmpty(responsibleUser.Email))
+                EventLocation eventLocationObj = await eventLocationRepo.GetById(deviation.LocationId ?? 0);
+                
+                User reportedUser = await userRepo.GetById(deviation.ReportedById ?? 0);
+
+                var subject = $"Påminnelse for event {deviation.AutoNumber} - {deviation.Title}";
+                var bodyContent = constructMailContent(deviation, eventTypeObj, eventLocationObj, reportedUser);
+
+                var userIds = new List<int>();
+                if (notificationObj.SendReminderToResponsible == true && deviation.Responsible != null && deviation.Responsible != 0)
                 {
-                    var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                    userIds.Add(deviation.Responsible ?? 0);
+                }
 
-                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { responsibleUser.Email }, null, null, subject, bodyContent, null);
+                if (notificationObj.SendReminderToCopyToPersons == true && !string.IsNullOrEmpty(deviation.CopyTo))
+                {
+                    try
+                    {
+                        var ccUsers = JsonConvert.DeserializeObject<List<int>>(deviation.CopyTo);
+                        if (ccUsers != null && ccUsers.Any())
+                        {
+                            userIds.AddRange(ccUsers);
+                        }
+                    }
+                    catch { }
+                }
 
-                    deviation.IsReminderSent = true;
-                    await eventRepo.Update(deviation);
+                if (notificationObj.SendReminderToAuthor == true && deviation.ReportedById != null && deviation.ReportedById > 0)
+                {
+                    userIds.Add(deviation.ReportedById ?? 0);
+                }
+
+                if (userIds.Any())
+                {
+                    var users = await userRepo.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => userIds.Contains(x.Id));
+                    var to = users.Where(x => !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).ToList();
+
+                    if (to != null && to.Any())
+                    {
+                        var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
+
+                        deviation.IsReminderSent = true;
+                        await eventRepo.Update(deviation);
+
+                        IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                        
+                        //log the mail sent history
+                        await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, deviation.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
+                    }
                 }
             }
         }

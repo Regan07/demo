@@ -32,6 +32,10 @@ using Hangfire;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.API.Interfaces;
+using Spire.Doc;
+using Spire.Doc.Interface;
+using System.Linq.Expressions;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -58,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDeviationServices _deviationServices;
         private readonly IDeviationBackgroundJob _deviationBackgroundServices;
         private readonly IBackgroundJobClient _backgroundJobClient;
-        
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
+
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmtpConfiguration _smtpConfig;
@@ -84,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             IConnectionStringProvider connectionStringProvider,
             ISmtpMailboxServices smtpMailboxServices,
             IAuthServices authServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDeviationBackgroundJob deviationBackgroundServices,
             ISmtpConfiguration smtpConfig)
         {
@@ -106,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
             _connectionStringProvider = connectionStringProvider;
             _authServices = authServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _smtpConfig = smtpConfig;
             _deviationBackgroundServices = deviationBackgroundServices;
         }
@@ -256,7 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                     attachment.PhysicalPath = outputPath;
                     attachments.Add(attachment);
                 }
-                /*else if (shareReportModel.FileSendType == 2)//only xlsx
+                /*else if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)
                 {
                     var results = await _orderServices.GetReportResult(shareReportModel);
                     string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
@@ -264,20 +271,6 @@ namespace Avalia.Urdal.API.Controllers
                     attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                     attachment.PhysicalPath = xlsxFile;
                     attachments.Add(attachment);
-                }
-                else if (shareReportModel.FileSendType == 3)//both
-                {
-                    string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
-                    AttachmentModel attachment = new AttachmentModel();
-                    attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                    attachment.PhysicalPath = pdfFile;
-                    attachments.Add(attachment);
-                    var results = await _orderServices.GetReportResult(shareReportModel);
-                    string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
-                    AttachmentModel attachment2 = new AttachmentModel();
-                    attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                    attachment2.PhysicalPath = xlsxFile;
-                    attachments.Add(attachment2);
                 }*/
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
@@ -536,31 +529,39 @@ namespace Avalia.Urdal.API.Controllers
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
             if (notificationObj != null)
             {
-                if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                var userIds = new List<int>();
+                if (notificationObj.SendReminderToResponsible == true && newObj.Responsible != null && newObj.Responsible != 0)
                 {
-                    var userObj = await _userRepository.GetById(newObj.Responsible ?? 0);
-                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
-                    {
-                        /*var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";*/
-
-                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, bodyContent, null);
-                    }
+                    userIds.Add(newObj.Responsible ?? 0);
                 }
 
-                if (notificationObj.SendReminderToCopyToPersons != null && (bool)notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
+                if (notificationObj.SendReminderToCopyToPersons == true && !string.IsNullOrEmpty(newObj.CopyTo))
                 {
-                    var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
-                    if (to != null && to.Count > 0)
+                    try
                     {
-                        var users = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
-                        if (users != null && users.Count() > 0)
+                        var ccUsers = JsonConvert.DeserializeObject<List<int>>(newObj.CopyTo);
+                        if (ccUsers != null && ccUsers.Any())
                         {
-                            /*var subject = "New Event Registered";
-                            var body = $"New Event is created";*/
-
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
+                            userIds.AddRange(ccUsers);
                         }
+                    } catch { }
+                }
+
+                if (notificationObj.SendReminderToAuthor == true && newObj.ReportedById != null && newObj.ReportedById > 0)
+                {
+                    userIds.Add(newObj.ReportedById ?? 0);
+                }
+
+                if (userIds.Any())
+                {
+                    var users = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => userIds.Contains(x.Id));
+                    var to = users.Where(x  => !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).ToList();
+
+                    if (to != null && to.Any())
+                    {
+                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
+                        //log the mail sent history
+                        await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
                     }
                 }
             }
