@@ -18,6 +18,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         public ToDoController(
             IDBRepository<ToDo> toDoList,
@@ -45,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices)
         {
             _toDoList = toDoList;
@@ -55,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
         }
         [HttpGet]
@@ -357,7 +362,10 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+
+                    //log the mail sent history
+                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);
                 }
             }
         }

@@ -52,7 +52,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OfferType> _offerTypeRepository;
+        
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _customerContactsRepository;
@@ -99,7 +102,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
+
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OfferType> offerTypeRepository,
+            
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<Product> productsRepository,
@@ -148,7 +154,10 @@ namespace Avalia.Urdal.API.Services
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderCategoryRepository = orderCategoryRepository;
+
             _orderTypeRepository = orderTypeRepository;
+            _offerTypeRepository = offerTypeRepository;
+            
             _customerAddressRepository = customerAddressRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
@@ -772,13 +781,25 @@ namespace Avalia.Urdal.API.Services
 
             offer.Payment_Term = orderObj.Payment_Term;
             offer.Our_Reference = userId;
+
+            offer.StartDate = orderObj.StartDate;
+            offer.EndDate = orderObj.EndDate;
+
             offer.Project_Id = orderObj.Project_Id;
+            offer.ProjectLead_Id = orderObj.ProjectLead_Id;
+            offer.DeliveryAddress = orderObj.DeliveryAddress;
             //Order text and deliverty terms 
             offer.StandardOrderText = orderObj.StandardOrderText;
             offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
 
             offer.HasFixedPrice = orderObj.HasFixedPrice;
             offer.IsHourlyBased = orderObj.IsHourlyBased;
+
+            var defaultOfferType = await _offerTypeRepository.GetSingle(x => x.IsDefault == true);
+            if (defaultOfferType != null)
+            {
+                offer.Type = defaultOfferType.Id;
+            }
 
             //sync to sharepoint
             offer = await _moduleFolderServices.SyncOfferFolder(offer);
