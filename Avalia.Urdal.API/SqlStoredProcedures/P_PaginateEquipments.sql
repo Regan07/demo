@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
+﻿﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -275,7 +275,7 @@ BEGIN
         Customer_District_Address,
         Responsible_Id,
 		Responsible_Name,
-        EquipmentInspectionStatus,
+        IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
         ScheduledDate,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
@@ -379,7 +379,7 @@ BEGIN
 				LastNoteAddedAt,
                 AvailableForRental,
                 Responsible_Name,
-                IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
+                EquipmentInspectionStatus,
 				ScheduledDate
             FROM Records
             WHERE
