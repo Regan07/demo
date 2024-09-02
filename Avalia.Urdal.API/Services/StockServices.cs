@@ -1788,10 +1788,11 @@ namespace Avalia.Urdal.API.Services
             if (isFromPWA)
             {
                 var newStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
+                var newStatusTransaltion = _warehouseServices.FindOrderStatusTranslationByValue(order.Status);
                 if (oldStatus != newStatus && order.Status != Constants.ORDER_STATE_RECEIVED)
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                    await _warehouseServices.AddWarehouseOrderTrackingActivity(order.Id, action, null, null);
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(order.Id, action, null, null, newStatusTransaltion);
                 }
             }
 
