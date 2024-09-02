@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStatusRepository;
+        private readonly IDBRepository<ToDo> _tasksStatusRepository;
+
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<CustomerAddress> customerAddressRepository,
              IDBRepository<SystemConfiguration> systemConfigurationRepository,
              IDBRepository<CalendarMeetingState> calendarStatusRepository,
+             IDBRepository<ToDo> tasksStatusRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -56,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerAddressRepository = customerAddressRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _calendarStatusRepository = calendarStatusRepository;
+            _tasksStatusRepository = tasksStatusRepository;
             _mapper = mapper;
         }
 

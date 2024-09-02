@@ -970,6 +970,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ChecklistHeaderAndFooter>, DBRepository<ChecklistHeaderAndFooter>>();
             services.AddScoped<IPDOData<ChecklistHeaderAndFooter>, PDOData<ChecklistHeaderAndFooter>>();
+
+            services.AddScoped<IDBRepository<TaskAssignee>, DBRepository<TaskAssignee>>();
+            services.AddScoped<IPDOData<TaskAssignee>, PDOData<TaskAssignee>>();
         }
     }
 }

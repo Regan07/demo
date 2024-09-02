@@ -201,14 +201,14 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
-            
+
             //if(newObj.AssignedTo != null)
             //{
             //    //notify assigned to
             //    await digitoolHub.SendTaskAssignedNotification((int)newObj.AssignedTo);
             //}
 
-            //add notification
+            // add notification
             //if (obj.AssignedTo != null && obj.AssignedTo > 0)
             //{
             //    if (obj.SendNotificationAtCreation == true)

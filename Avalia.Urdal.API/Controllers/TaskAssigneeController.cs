@@ -1,4 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -10,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,10 +27,33 @@ namespace Avalia.Urdal.API.Controllers
     public class TaskAssigneeController : ControllerBase
     {
         private readonly IDBRepository<TaskAssignee> _commonManipulations;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IDBRepository<User> _userRepo;
+        private readonly IDBRepository<Notification> _notificationRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IDBRepository<ToDo> _toDoList;
+        private readonly IAuthServices _authServices;
+        private readonly INotificationHangfireServices _notificationHangfireServices;
 
-        public TaskAssigneeController(IDBRepository<TaskAssignee> commonManipulations)
+
+        public TaskAssigneeController(IDBRepository<TaskAssignee> commonManipulations,
+            ISmtpMailboxServices smtpMailboxServices,
+            IDBRepository<User> userRepo,
+            IDBRepository<Notification> notificationRepository,
+            IDefaultMailContentServices defaultMailContentServices,
+            IDBRepository<ToDo> toDoList,
+            IAuthServices authServices,
+            INotificationHangfireServices notificationHangfireServices
+            )
         {
             _commonManipulations = commonManipulations;
+            _smtpMailboxServices = smtpMailboxServices;
+            _userRepo = userRepo;
+            _notificationRepository = notificationRepository;
+            _defaultMailContentServices = defaultMailContentServices;
+            _toDoList = toDoList;
+            _authServices = authServices;
+            _notificationHangfireServices = notificationHangfireServices;
         }
 
         [HttpGet]
@@ -115,6 +142,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<TaskAssignee>>> BulkUpdate(int id, [FromBody] List<TaskAssignee> list)
         {
             var result = new List<TaskAssignee>();
+            var taskObj = await _toDoList.GetById(id);
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
@@ -126,10 +154,27 @@ namespace Avalia.Urdal.API.Controllers
                         if (list[i].Id != 0)
                         {
                             obj = await _commonManipulations.Update(list[i]);
+                            var exitData = await _commonManipulations.GetById(list[i].Id);
+                            if (obj.UserId != 0 && obj.UserId != exitData.UserId) ;
+                            {
+                                //add notification
+                                await addNotification($"You are assigned to task '{taskObj.Title}'", list[i].Id, list[i].UserId);
+                            }
                         }
                         else
                         {
                             obj = await _commonManipulations.Add(list[i]);
+                            if (list[i].UserId > 0)
+                            { 
+                                if (taskObj.SendNotificationAtCreation == true)
+                                {
+                                    await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, obj.UserId);
+                                    await sendNotificationMail(taskObj, obj.UserId, "task_created_new");
+                                }
+
+                                var dbName = _authServices.GetDbName();
+                                await _notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                            }
                         }
                         result.Add(obj);
                     }
@@ -143,6 +188,50 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<TaskAssignee>> GetByContact(int equipment_id)
         {
             return await _commonManipulations.GetMultiple(x => x.TaskId == equipment_id);
+        }
+
+        private async Task sendNotificationMail(ToDo obj, int UserId, string action)
+        {
+            // send mail to assigned user
+            if (UserId > 0)
+            {
+                var userObj = await _userRepo.GetById(UserId);
+                if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                    MailContentGetModel mailContentGetModel = new MailContentGetModel();
+                    mailContentGetModel.RecordId = obj.Id;
+                    mailContentGetModel.Action = action;
+                    mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
+
+                    var from = _smtpConfiguration.From;
+
+                    var assignedByUser = await _userRepo.GetById(obj.CreatedBy ?? 0);
+                    if (assignedByUser != null && !string.IsNullOrEmpty(assignedByUser.Email))
+                    {
+                        from = assignedByUser.Email;
+                    }
+
+                    var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
+                    var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+
+                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                }
+            }
+        }
+
+
+        private async Task addNotification(string message, int recordId, int toUserId)
+        {
+            Notification notification = new Notification();
+            notification.ModuleId = (int)ModuleIdConstants.TASK;
+            notification.RecordId = recordId;
+            notification.ForUserId = toUserId;
+            notification.Title = message;
+            notification.DateAt = DateTime.Now;
+            notification.IsRead = false;
+            await _notificationRepository.Add(notification);
         }
     }
 }
