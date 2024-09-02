@@ -18,6 +18,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool SetSalePriceFromCostOnCustomer { get; set; }
 
         public string InvoiceToName { get; set; }
+        public int? InvoiceTo_Custom_Number { get; set; }
+
         public string CategoryName { get; set; }
         
         public string TypeName { get; set; }
