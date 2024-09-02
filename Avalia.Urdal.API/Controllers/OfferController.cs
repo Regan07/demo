@@ -1563,6 +1563,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
