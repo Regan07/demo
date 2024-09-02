@@ -375,9 +375,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var oldStatus = string.Empty;
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
+            var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(newObj.Status);
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
-            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
 
             return newObj;
         }
@@ -691,12 +692,14 @@ namespace Avalia.Urdal.API.Controllers
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
 
                 var newStatus = _warehouseServices.FindOrderStatusTextByValue(updateDataModel.Status);
+                var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(updateDataModel.Status);
+
                 if (oldStatus != newStatus)
                 {
                     await AddHistory(updateDataModel);
 
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null);
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
                 }
                 return updateDataModel;
             }
@@ -901,7 +904,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null, null);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
 

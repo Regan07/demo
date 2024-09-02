@@ -1805,11 +1805,12 @@ namespace Avalia.Urdal.API.Services
         {
             var oldStatus = obj != null ? _warehouseServices.FindOrderStatusTextByValue(obj.Status) : string.Empty;
             var newStatus = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
+            var newStatusTranslation = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
 
             if (oldStatus != newStatus)
             {
                 string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, null);
+                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, null, newStatusTranslation);
             }
         }
         private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, int userId)
