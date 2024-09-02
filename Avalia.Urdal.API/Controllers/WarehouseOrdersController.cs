@@ -372,7 +372,7 @@ namespace Avalia.Urdal.API.Controllers
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
-            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatus);
 
             return newObj;
         }
@@ -689,7 +689,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (oldStatus != newStatus)
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null);
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatus);
                 }
                 return updateDataModel;
             }
@@ -894,7 +894,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null, null);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
 

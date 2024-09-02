@@ -5828,6 +5828,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
 
         public virtual string ActionFor { get; set; }
+        public virtual string ToStatus { get; set; }
     }
 
     /// <summary>

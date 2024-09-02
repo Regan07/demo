@@ -1950,7 +1950,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor)
+        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus)
         {
             WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
             warehouseOrderTracking.Date_On = DateTime.Now;
@@ -1965,6 +1965,7 @@ namespace Avalia.Urdal.API.Services
             {
                 warehouseOrderTracking.ActionFor = actionFor;
             }
+            warehouseOrderTracking.ToStatus = toStatus;
             if (recipients != null)
             {
                 warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
