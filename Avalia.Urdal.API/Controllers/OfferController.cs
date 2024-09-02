@@ -187,6 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.CustomerName = customerObj.Name;
                         result.CustomerEmail = customerObj.Email;
+                        result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
                     }
                 }
 
