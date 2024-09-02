@@ -116,4 +116,37 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string UUID { get; set; }
     }
+
+    public class BookingTotalComputationModel
+    {
+        public DateTime? BookingStart { get; set; }
+        public DateTime? BookingEnd { get; set; }
+        public DateTime? ValidStartDate { get; set; }
+        public DateTime? ValidEndDate { get; set; }
+        public string ZipStart { get; set; }
+        public string ZipEnd { get; set; }
+        public bool NotifyBySMS { get; set; }
+        public bool NotifyByEmail { get; set; }
+        public bool IncludeAlreadyBooked { get; set; }
+    }
+
+    public class BookingTotalComputationResponse
+    {
+        public int TotalEquipments { get; set; }
+        public int TotalSMS {  get; set; }
+        public int TotalEmails { get; set; }
+        public List<BookingStreets> Streets { get; set; }
+    }
+
+    public class BookingStreets
+    {
+        public string Key { get; set; }
+        public string Name { get; set; }
+        public int Count { get; set; }
+    }
+
+    public class BookingEquipmentModel : Equipment
+    {
+        public string Address { get; set; }
+    }
 }
