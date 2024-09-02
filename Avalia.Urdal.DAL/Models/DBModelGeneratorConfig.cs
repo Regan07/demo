@@ -710,6 +710,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
         public virtual string? CustomerType { get; set; }
+        public virtual int? CustomFieldId { get; set; }
 
     }
 
@@ -1124,6 +1125,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? SaleAccountIdForHours { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerCustomField table.
+    /// </summary>
+    [Table("CustomerCustomField", Schema = "dbo")]
+    public partial class CustomerCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
