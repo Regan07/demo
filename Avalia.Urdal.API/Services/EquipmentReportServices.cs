@@ -69,9 +69,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
             IDBRepository<EquipmentDetail> equipmentDetailRepository,
             IDBRepository<Translation> translationRepository,
-            IDBRepository<EquipmentProduct> equipmentProductsRepository,
-            IDBRepository<EquipmentDetail> equipmentDetailRepository,
-            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository)
+            IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
