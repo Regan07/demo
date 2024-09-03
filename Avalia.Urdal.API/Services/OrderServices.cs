@@ -2563,7 +2563,7 @@ namespace Avalia.Urdal.API.Services
                                 if (string.IsNullOrEmpty(body)) body = string.Empty;
                                 if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
                                 foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
@@ -2571,6 +2571,8 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                
 
                                 if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
                                 {
@@ -3656,11 +3658,6 @@ namespace Avalia.Urdal.API.Services
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
-                    //add history
-                    await AddHistory(newObj, "Created from equipment");
-
-                    await SendOrderNotificationFromSmsSetting(newObj);
-
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -3689,6 +3686,10 @@ namespace Avalia.Urdal.API.Services
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
+                    //add history
+                    await AddHistory(newObj, "Created from equipment");
+
+                    await SendOrderNotificationFromSmsSetting(newObj);
                 }
             }
            
