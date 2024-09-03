@@ -201,6 +201,9 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
+            
+            var dbName = _authServices.GetDbName();
+            await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
 
             //if(newObj.AssignedTo != null)
             //{
@@ -284,17 +287,16 @@ namespace Avalia.Urdal.API.Controllers
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
-                //if ((oldObj.AssignedTo != newObjClone.AssignedTo)
-                //    || (oldObj.DueDate != newObjClone.DueDate))
-                //{
-                //    if ((oldObj.AssignedTo != newObjClone.AssignedTo))
-                //    {
-                //        await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
-                //    }
+                if ((oldObj.DueDate != newObjClone.DueDate))
+                {
+                    //if ((oldObj.AssignedTo != newObjClone.AssignedTo))
+                    //{
+                    //    await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
+                    //}
 
-                //    var dbName = _authServices.GetDbName();
-                //    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
-                //}
+                    var dbName = _authServices.GetDbName();
+                    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                }
 
 
                 return newObj;

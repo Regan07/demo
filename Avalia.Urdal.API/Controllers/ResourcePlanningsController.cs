@@ -75,7 +75,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Permission> permissionRepository,
             [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
+            [FromServices] IDBRepository<ToDo> todoRepository,
+            [FromServices] IDBRepository<TaskAssignee> taskAssigneeRepository,
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getTasks = true)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -413,8 +415,74 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            List<TaskView> taskViewModels = new List<TaskView>();
+            if (getTasks)
+            {
+                var allTasks = await todoRepository.GetMultiple(x =>
+                                                        x.DueDate != null &&
+                                                        x.DueDate.Value.Date >= filter.Start.Date &&
+                                                        x.DueDate.Value.Date <= filter.End.Date);
+                if (allTasks != null)
+                {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+                    // Check if the user is an admin or has specific permissions
+                    bool isAdmin = _authServices.IsAdmin();
+                    bool haveAccessToSeeOthers = isAdmin;
+                    foreach (var task in allTasks)
+                    {
+                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+
+                        var assigneesOfTask = await taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+                        if (assigneesOfTask != null && assigneesOfTask.Count() > 0)
+                        {
+                            foreach (var assignee in assigneesOfTask)
+                            {
+                                var user = allUsersClone.FirstOrDefault(x => x.Id == (int)assignee.UserId);
+                                if (user != null) employees.Add(user);
+                                if (isAdmin || haveAccessToSeeOthers)
+                                {
+                                    allowedEmployees.AddRange(employees);
+                                }
+                                else
+                                {
+                                    // If not, only show the current user
+                                    var currentUserEmployee = employees.Find(x => x.Id == userId);
+                                    if (currentUserEmployee != null)
+                                    {
+                                        allowedEmployees.Add(currentUserEmployee);
+                                    }
+                                }
+
+                                allowedEmployees = allowedEmployees
+                                                .GroupBy(x => x.Id)
+                                                .Select(group => group.First())
+                                                .ToList(); // remove duplications from list
+                            }
+                            foreach (var user in allowedEmployees)
+                            {
+                                TaskView taskView = new();
+                                taskView = _mapper.Map<TaskView>(task);
+                                taskView.EmployeeColor = user.Color;
+                                taskView.EmployeeId = user.Id;
+                                taskView.TaskAssigneeId = assigneesOfTask.FirstOrDefault(x => x.UserId == user.Id).Id;
+                                taskView.TaskAssigneeStatus = assigneesOfTask.FirstOrDefault(x => x.UserId == user.Id).Status;
+                                taskViewModels.Add(taskView);
+                            }
+
+                        }
+
+                    }
+                }
+            }
+
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
+            calendarView.TaskView = taskViewModels;
             return calendarView;
         }
 

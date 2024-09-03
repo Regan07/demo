@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<ToDo> _toDoList;
+        private readonly IDBRepository<ToDoStatusType> _toDoStatusType;
         private readonly IAuthServices _authServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
 
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Notification> notificationRepository,
             IDefaultMailContentServices defaultMailContentServices,
             IDBRepository<ToDo> toDoList,
+            IDBRepository<ToDoStatusType> toDoStatusType,
             IAuthServices authServices,
             INotificationHangfireServices notificationHangfireServices
             )
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _notificationRepository = notificationRepository;
             _defaultMailContentServices = defaultMailContentServices;
             _toDoList = toDoList;
+            _toDoStatusType = toDoStatusType;
             _authServices = authServices;
             _notificationHangfireServices = notificationHangfireServices;
         }
@@ -172,10 +175,10 @@ namespace Avalia.Urdal.API.Controllers
                                     await sendNotificationMail(taskObj, obj.UserId, "task_created_new");
                                 }
 
-                                var dbName = _authServices.GetDbName();
-                                await _notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                             }
                         }
+                        //var dbName = _authServices.GetDbName();
+                        //await _notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                         result.Add(obj);
                     }
                 }
@@ -190,6 +193,39 @@ namespace Avalia.Urdal.API.Controllers
             return await _commonManipulations.GetMultiple(x => x.TaskId == equipment_id);
         }
 
+        [HttpPut]
+        [Route("set_as_completed/{id}")]
+        public async Task<ActionResult<TaskAssignee>> SetAsCompleted(int id)
+
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                obj.Status = "completed";
+                var newObj = await _commonManipulations.Update(obj);
+                var allAssingees = await _commonManipulations.GetMultiple(x=> x.TaskId == obj.TaskId);
+                bool allCompleted = allAssingees.All(assignee => assignee.Status == "completed");
+                if (allCompleted)
+                {
+                    var closedStatusObj = await _toDoStatusType.GetSingle(x => (bool)x.IsClosed);
+                    if (closedStatusObj != null)
+                    {
+                        var taskObj = await _toDoList.GetById(obj.TaskId);
+                        if (taskObj != null)
+                        {
+                            taskObj.TaskStatusId = closedStatusObj.Id;
+                            await _toDoList.Update(taskObj);
+                        }
+                    }
+                }
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task sendNotificationMail(ToDo obj, int UserId, string action)
         {
             // send mail to assigned user
@@ -202,6 +238,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     MailContentGetModel mailContentGetModel = new MailContentGetModel();
                     mailContentGetModel.RecordId = obj.Id;
+                    mailContentGetModel.UserId = UserId;
                     mailContentGetModel.Action = action;
                     mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
 
