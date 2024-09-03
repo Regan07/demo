@@ -614,6 +614,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerSaleType>, DBRepository<CustomerSaleType>>();
             services.AddScoped<IPDOData<CustomerSaleType>, PDOData<CustomerSaleType>>();
 
+            services.AddScoped<IDBRepository<CustomerCustomField>, DBRepository<CustomerCustomField>>();
+            services.AddScoped<IPDOData<CustomerCustomField>, PDOData<CustomerCustomField>>();
+
             services.AddScoped<IDBRepository<ClickSendConfiguration>, DBRepository<ClickSendConfiguration>>();
             services.AddScoped<IPDOData<ClickSendConfiguration>, PDOData<ClickSendConfiguration>>();
 
