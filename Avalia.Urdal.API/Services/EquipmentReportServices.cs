@@ -187,26 +187,50 @@ namespace Avalia.Urdal.API.Services
                     string technicians = string.Empty;
                     if (orderObj.Responsible_Id != null)
                     {
-                        
-                        reportResult.OrderId = orderObj.Id;
-                        reportResult.Last_Service_Date = orderObj.StartDate;
-
-                        if (orderObj.Responsible_Id != null)
+                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
+                        if (responsibleObj != null)
                         {
-                            var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
-                            if (responsibleObj != null)
+                            if (!string.IsNullOrEmpty(responsibleObj.Initial))
                             {
-                                if (!string.IsNullOrEmpty(responsibleObj.Initial))
+                                technicians = responsibleObj.Initial;
+                            }
+                            else
+                            {
+                                technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(orderObj.Participant))
+                    {
+                        string initial = string.Empty;
+                        var participants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                        if (participants != null && participants.Count > 0)
+                        {
+                            var participantObj = allUsers.FirstOrDefault(x => x.Id == participants[0]);
+                            if (participantObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(participantObj.Initial))
                                 {
-                                    technicians = responsibleObj.Initial;
+                                    initial = participantObj.Initial;
                                 }
                                 else
                                 {
-                                    technicians = CommonHelper.GetInitialFromName(responsibleObj.Name);
+                                    initial = CommonHelper.GetInitialFromName(participantObj.Name);
+                                }
+
+                                if (!string.IsNullOrEmpty(technicians))
+                                {
+                                    technicians = technicians + " " + initial;
+                                }
+                                else
+                                {
+                                    technicians = initial;
                                 }
                             }
                         }
                     }
+                    reportResult.Technicians = technicians;
 
                     equipmentOverAllReportResults.Add(reportResult);
                 }
