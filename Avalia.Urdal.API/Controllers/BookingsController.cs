@@ -21,6 +21,9 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.API.Services;
 using Dapper;
+using Avalia.Urdal.DTO.Project;
+using System.Linq;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -115,6 +118,53 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
             return bookings;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<BookingPaginationModel>>> PaginateAndFilter([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                                                       BookingPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+
+            PaginationResponse<BookingPaginationModel> bookingPaginationResult = new PaginationResponse<BookingPaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            bookingPaginationResult.items = await dBProcedureRepository.PaginateBookings(parameters);
+            bookingPaginationResult.total = bookingPaginationResult.items != null && bookingPaginationResult.items.Count() > 0 ? (int)bookingPaginationResult.items.FirstOrDefault().Total : 0;
+            return bookingPaginationResult;
         }
 
         [HttpGet("{id}")]
@@ -272,11 +322,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UniqueId = uniqueId;
 
             var newObj = await _dBRepository.Add(obj);
-
-            if (newObj.NotificationTime != null)
-            {
-                newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
-            }
+            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
 
             return newObj;
         }
@@ -337,6 +383,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("compute")]
+        public async Task<ActionResult<BookingTotalComputationResponse>> ComputeTotal(BookingTotalComputationModel obj)
+        {
+            BookingTotalComputationResponse response = await _bookingServices.ComputeBooking(obj);
+            return response;
         }
 
         private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)

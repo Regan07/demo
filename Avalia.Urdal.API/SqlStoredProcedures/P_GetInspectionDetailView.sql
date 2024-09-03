@@ -34,7 +34,12 @@ BEGIN
 		JOIN Checklist ON InspectionChecklist.Checklist_Template_Id = Checklist.Id
 		WHERE InspectionChecklist.Inspection_Id = Inspection.Id
 			AND Checklist.IsMachineServiceChecklist = 1
-			AND (InspectionChecklist.ChecklistProgressPercentage < 100 OR InspectionChecklist.ChecklistProgressPercentage is null)) As HasIncompleteChecklists
+			AND (
+				(CheckList.ShowCompleteActionOnInspection = 1 AND InspectionChecklist.Status = 1) 
+				OR 
+				(CheckList.ShowCompleteActionOnInspection != 1 AND (InspectionChecklist.ChecklistProgressPercentage < 100 OR InspectionChecklist.ChecklistProgressPercentage IS NULL))
+				)
+			) As HasIncompleteChecklists
 	FROM Inspection
 	LEFT JOIN [Customer] On Customer.Id = Inspection.CustomerId
 	LEFT JOIN [User] CreatedBy on CreatedBy.Id = Inspection.CreatedBy
