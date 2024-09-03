@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> equipmentRefrigerentRepository,
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
@@ -188,17 +189,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         // var orderObj = orderObjs.FirstOrDefault();
                         reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
-
                         reportResult.OrderId = orderObj.Id;
-                        reportResult.Status = orderObj.Status ?? 0;
-                        reportResult.Responsible_Id = orderObj.Responsible_Id;
-                        reportResult.SharePoint_Id = orderObj.SharePoint_Id;
-                        reportResult.ProjectLead_Id = orderObj.ProjectLead_Id;
-                        reportResult.Participant = orderObj.Participant;
-
                         reportResult.Last_Service_Date = orderObj.StartDate;
 
-                        string technicians = string.Empty;
                         if (orderObj.Responsible_Id != null)
                         {
                             var responsibleObj = allUsers.FirstOrDefault(x => x.Id == orderObj.Responsible_Id);
@@ -214,6 +207,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
+                    }
 
                     equipmentOverAllReportResults.Add(reportResult);
                 }
