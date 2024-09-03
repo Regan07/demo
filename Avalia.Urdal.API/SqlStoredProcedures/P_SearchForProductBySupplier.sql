@@ -1,6 +1,8 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_SearchForProductBySupplier]
 	-- Add the parameters for the stored procedure here
 	@supplierId int,
+	@orderId INT = NULL,
+    @offerId INT = NULL,
 	@term varchar(255),
 	@productId int
 AS
@@ -10,15 +12,54 @@ BEGIN
 	SET NOCOUNT ON;
 
     -- Insert statements for procedure here
-	WITH Records AS (
+	DECLARE @InvoiceCurrencyId INT;
+    DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
+    DECLARE @Today DATE = GETDATE();
+
+    -- Determine the CurrencyId from either Order or Offer
+    IF @orderId IS NOT NULL AND @orderId > 0
+    BEGIN
+        SELECT @InvoiceCurrencyId = ORD.InvoiceCurrencyId
+        FROM [Order] AS ORD
+        WHERE ORD.Id = @orderId;
+    END
+    ELSE IF @offerId IS NOT NULL AND @offerId > 0
+    BEGIN
+        SELECT @InvoiceCurrencyId = OFR.InvoiceCurrencyId
+        FROM [Offer] AS OFR
+        WHERE OFR.Id = @offerId;
+    END
+
+    -- If @InvoiceCurrencyId is found, calculate the ExchangeRate
+    IF @InvoiceCurrencyId IS NOT NULL
+    BEGIN
+        ;WITH OrderedCurrencies AS (
+            SELECT 
+                CurrencyId,
+                ExchangeRate,
+                ValidFrom,
+                ROW_NUMBER() OVER (PARTITION BY CurrencyId ORDER BY ValidFrom DESC) AS RowNum
+            FROM 
+                Currency
+            WHERE 
+                CurrencyId = @InvoiceCurrencyId
+        )
+        SELECT TOP 1 @ExchangeRate = ExchangeRate
+        FROM OrderedCurrencies
+        WHERE ValidFrom <= @Today
+        ORDER BY ValidFrom DESC;
+    END
+
+    -- Insert statements for procedure here
+	;WITH Records AS (
 		SELECT Product.Id,
-		Number,
+		Product.Number,
 		Product.Name,
 		UnitId,
 		P_Unit.Name AS UnitName,
 		Product.IsActive,
 		Product.CostPrice,
-		Product.SalesPrice,
+		IIF(PAP.SalePrice IS NOT NULL AND PAP.SalePrice > 0, PAP.SalePrice * @ExchangeRate, Product.SalesPrice) AS SalesPrice,
 		Product.OpenStructure,
 		Product.Type,
 		Product.BatchRequired,
@@ -30,9 +71,11 @@ BEGIN
 		(Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId) as ProductSupplierId
 		From [dbo].Product
 		LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
+		LEFT JOIN [Order] AS ORD ON @orderId IS NOT NULL AND ORD.Id = @orderId
+		LEFT JOIN [Offer] AS OFR ON @offerId IS NOT NULL AND OFR.Id = @offerId
+		LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
 		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId) 
-		AND Product.IsActive = 1 AND Product.Is_Rate = 0
-		AND (Product.NotASaleProduct is null OR Product.NotASaleProduct = 0)
+		AND Product.IsActive = 1 AND Product.Is_Rate = 0 AND (Product.NotASaleProduct is null OR Product.NotASaleProduct = 0)
 		AND (@productId = 0 OR @productId = Product.Id)
 	)
 

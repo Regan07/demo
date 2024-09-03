@@ -7760,7 +7760,7 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("OfferMailStatusTemplate", Schema = "dbo")]
     public partial class OfferMailStatusTemplate
-    {
+    { 
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
@@ -7879,4 +7879,18 @@ namespace Avalia.Urdal.DAL.Models
 
     }
 
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
 }

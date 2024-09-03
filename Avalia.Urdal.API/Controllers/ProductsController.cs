@@ -556,6 +556,20 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@term", term);
             if (limit <= 0) limit = 50;
             parameters.Add("@limit", limit);
+
+            if (orderid > 0)
+            {
+                parameters.Add("@orderId", orderid);
+            }
+            else if (offerid > 0)
+            {
+                parameters.Add("@offerId", offerid);
+            }
+            else
+            {
+                parameters.Add("@orderId", string.Empty);
+                parameters.Add("@offerId", string.Empty);
+            }
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
@@ -607,6 +621,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term);
             parameters.Add("@productId", product_id);
+
+            if (orderid > 0)
+            {
+                parameters.Add("@orderId", orderid);
+            }
+            else if (offerid > 0)
+            {
+                parameters.Add("@offerId", offerid);
+            }
+            else
+            {
+                parameters.Add("@orderId", string.Empty);
+                parameters.Add("@offerId", string.Empty);
+            }
+
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
             if (excludeopenstructure)
