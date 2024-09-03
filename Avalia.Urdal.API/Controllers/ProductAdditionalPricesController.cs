@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.Interfaces;
 using System.Linq;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,9 +21,11 @@ namespace Avalia.Urdal.API.Controllers
     public class ProductAdditionalPricesController : ControllerBase
     {
         private readonly IDBRepository<ProductAdditionalPrice> _commonManipulations;
-        public ProductAdditionalPricesController(IDBRepository<ProductAdditionalPrice> commonManipulations)
+        private readonly IAuthServices _authServices;
+        public ProductAdditionalPricesController(IDBRepository<ProductAdditionalPrice> commonManipulations, IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -59,6 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductAdditionalPrice>> Post(ProductAdditionalPrice obj)
         {
+            obj.UpdatedOn = System.DateTime.Now;
+            obj.UpdatedBy = _authServices.GetUserId();
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -70,7 +75,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
+
+                newObj.UpdatedOn = System.DateTime.Now;
+                newObj.UpdatedBy = _authServices.GetUserId();
+
+                var updatedObj = await _commonManipulations.Update(newObj);
+
+                return updatedObj;
             }
             else
             {

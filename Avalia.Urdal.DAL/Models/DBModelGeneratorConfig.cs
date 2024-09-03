@@ -7644,6 +7644,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CurrencyId { get; set; }
         public virtual decimal SalePrice { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
-        public virtual int UpdatesBy { get; set; }
+        public virtual int UpdatedBy { get; set; }
     }
 }
