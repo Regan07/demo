@@ -35,8 +35,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Last_Visit_By { get; set; }
         public string Last_Visit_By_Name { get; set; }
         public bool? NotUsingSharePoint { get; set; }
-        public string EquipmentInspectionStatus { get; set; }
-        public int EquipmentInspectionId { get; set; }
+        public bool HasDocuments { get; set; }
     }
 
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
