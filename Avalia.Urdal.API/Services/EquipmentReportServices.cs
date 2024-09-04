@@ -218,18 +218,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     initial = CommonHelper.GetInitialFromName(participantObj.Name);
                                 }
-
-                                if (!string.IsNullOrEmpty(technicians))
-                                {
-                                    technicians = technicians + " " + initial;
-                                }
-                                else
-                                {
-                                    technicians = initial;
-                                }
                             }
                         }
                     }
+
                     reportResult.Technicians = technicians;
 
                     equipmentOverAllReportResults.Add(reportResult);
