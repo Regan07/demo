@@ -663,6 +663,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'hasRelatedEquipment', N'Update related equipment', N'Update related equipment',  N'Update related equipment', N'Update related equipment')
 END
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'assignment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'assignment', N'Assignment', N'Assignment',  N'Assignment', N'Assignment')
+END
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'statusSetTo')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'statusSetTo', N'Status is set to', N'Status er satt til',  N'Status is set to', N'Status is set to')

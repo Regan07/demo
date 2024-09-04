@@ -12,6 +12,7 @@
 	@appointmentIds NVARCHAR(max),
 	@equipmentIds NVARCHAR(max),
 	@createdByIds NVARCHAR(max),
+	@taskIds NVARCHAR(max),
 	-- created date
 	@created_from datetime,
 	@created_till datetime
@@ -41,6 +42,7 @@ BEGIN
 		AppointmentEmployee.Id as AppointmentEmployeeId,
 		Equipment.Number as EquipmentNumber,
 		Equipment.Machine as EquipmentName,
+		Todo.Title as TaskName,
 		count(Note.Id) over() as Total
         FROM [Note]
 		LEFT JOIN [User] AS cb On cb.Id = Note.CreatedBy
@@ -55,6 +57,7 @@ BEGIN
 		LEFT JOIN [Lead] AS AppointmentLead On Appointment.LeadId = AppointmentLead.Id
 		LEFT JOIN [User] AS AppointmentEmployee On Appointment.AppointmentFor = AppointmentEmployee.Id
 		LEFT JOIN [Equipment] AS Equipment On equipment.Id = Note.EquipmentId
+		LEFT JOIN [Todo] AS Todo On Todo.Id = Note.TaskId
 		WHERE 
 		(@leadIds = '' 
 			OR (Note.LeadId IN (SELECT value FROM OPENJSON(@leadIds)))
@@ -76,6 +79,8 @@ BEGIN
 		(@equipmentIds = '' OR (Note.EquipmentId IN (SELECT value FROM OPENJSON(@equipmentIds))))
 		AND 
 		(@appointmentIds ='' OR (Note.AppointmentId IN (SELECT value FROM OPENJSON(@appointmentIds))))
+		AND 
+		(@taskIds = '' OR (Note.TaskId IN (SELECT value FROM OPENJSON(@taskIds))))
 	)
 	
 	SELECT * From Records
@@ -90,6 +95,7 @@ BEGIN
 			OR OrderName LIKE '%'+@search+'%'
 			OR Content LIKE '%'+@search+'%'
 			OR EquipmentNumber LIKE '%'+@search+'%'
+			OR TaskName LIKE '%'+@search+'%'
 			OR COALESCE(FORMAT(Records.CreatedOn, 'dd.MM.yyyy'), null) LIKE '%' + @search + '%'
 			)
 		AND (@createdByIds = '' OR (Records.CreatedBy IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
@@ -114,7 +120,9 @@ BEGIN
 	CASE WHEN @sortcolumn = 'content' AND @order = 0 THEN Content END ASC,  
 	CASE WHEN @sortcolumn = 'content' AND @order = 1 THEN Content END DESC,
 	CASE WHEN @sortcolumn = 'equipmentnumber' AND @order = 0 THEN equipmentnumber END ASC,  
-	CASE WHEN @sortcolumn = 'equipmentnumber' AND @order = 1 THEN equipmentnumber END DESC
+	CASE WHEN @sortcolumn = 'equipmentnumber' AND @order = 1 THEN equipmentnumber END DESC,
+	CASE WHEN @sortcolumn = 'taskname' AND @order = 0 THEN TaskName END ASC,  
+	CASE WHEN @sortcolumn = 'taskname' AND @order = 1 THEN TaskName END DESC
 	offset @offset rows  
 	FETCH NEXT @limit rows only
 	EXEC sp_recompile P_PaginateNotes

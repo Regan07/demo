@@ -28,6 +28,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<ResourcePlanningViewModel> OrdersView { get; set; }
         public List<AppointmentView> AppointmentsView { get; set; }
         public List<HourView> HoursView { get; set; }
+        public List<TaskView> TaskView { get; set; }
 
     }
 
@@ -157,5 +158,14 @@ namespace Avalia.Urdal.BLL.Models
         public string RRule { get; set; }
         public List<string> Exdate { get; set; }
         public string Duration { get; set; }
+    }
+
+    public class TaskView : ToDo
+    {
+        public string EmployeeColor { get; set; }
+        public int EmployeeId { get; set; }
+        public int TaskAssigneeId  { get; set; }
+        public string TaskAssigneeStatus { get; set; }
+        public string RRule { get; set; }
     }
 }

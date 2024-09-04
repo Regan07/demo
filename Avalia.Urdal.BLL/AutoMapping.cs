@@ -95,8 +95,8 @@ namespace Avalia.Urdal.BLL
             CreateMap<OrderOverviewViewModel, OrderOverviewViewModelForRentalApprovalPage>();
             CreateMap<CommonSetting, CommonSettingForInvoiceRendering>();
             CreateMap<Hour, HourView>();
-
             CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
+            CreateMap<ToDo, TaskView>();
         }
     }
 }
