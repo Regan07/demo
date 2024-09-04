@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<DateTime>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings);
         Task<int> GetOrderAssignee(Booking booking, CustomerBooking customerBooking, IDBRepository<CustomerBooking> customerBookingRepository, IDBRepository<Order> orderRepository);
         Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking);
+        Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int EquipmentId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd);
         Task<BookingAppointmentResponse> Respond(
             BookingBookAppointmentModel model,
             IDBRepository<Booking> bookingRepository,
@@ -37,5 +38,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         );
         bool CanRespond(CustomerBooking model);
         bool IsBookingOpen(Booking model);
+        Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj);
     }
 }   
