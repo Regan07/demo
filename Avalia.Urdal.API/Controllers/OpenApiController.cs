@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -173,6 +174,30 @@ namespace Avalia.Urdal.API.Controllers
                 result.Equipment_As_Machine = systemConfig.Equipment_As_Machine;
             }
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
+
+            result.HasDocuments = false;
+
+            //
+            if (result.NotUsingSharePoint == true)
+            {
+                // azure
+            } else 
+            {
+                // sharepoint
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+                if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
+                {
+                    var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                    var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
+                    if (items != null && items.Any())
+                    {
+                        result.HasDocuments = true;
+                    }
+                }
+            }
+
             return result;
         }
 
