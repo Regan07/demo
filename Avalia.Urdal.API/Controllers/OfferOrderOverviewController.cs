@@ -98,6 +98,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OfferOrderOverview>> Post(OfferOrderOverview obj)
         {
+            var offerObj = await _offersRepository.GetById(obj.Offer_Id);
+
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
@@ -105,6 +107,13 @@ namespace Avalia.Urdal.API.Controllers
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
             var newObj = await _offerOrderRepository.Add(obj);
+
+            if (offerObj != null && offerObj.IsFixedPriceOffer == true)
+            {
+                var result = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == obj.Offer_Id);
+
+                await _offerOverviewServices.AddAllRowsToFixedPriceRow(result.ToList());
+            }
 
             return newObj;
         }
