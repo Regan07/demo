@@ -201,9 +201,6 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
-            
-            var dbName = _authServices.GetDbName();
-            await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
 
             //if(newObj.AssignedTo != null)
             //{

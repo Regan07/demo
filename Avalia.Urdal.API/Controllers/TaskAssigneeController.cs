@@ -177,8 +177,8 @@ namespace Avalia.Urdal.API.Controllers
 
                             }
                         }
-                        //var dbName = _authServices.GetDbName();
-                        //await _notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                        var dbName = _authServices.GetDbName();
+                        await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
                         result.Add(obj);
                     }
                 }
