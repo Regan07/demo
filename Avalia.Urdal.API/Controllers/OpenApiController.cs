@@ -190,7 +190,16 @@ namespace Avalia.Urdal.API.Controllers
                     var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
                     if (items != null && items.Any())
                     {
-                        result.HasDocuments = true;
+                        var sharepointIds = items.Select(x => x.Id).ToList();
+                        IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+                        var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+                        items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+                        
+                        if (items != null && items.Any())
+                        {
+                            result.HasDocuments = true;
+                        }
                     }
                 }
             }
