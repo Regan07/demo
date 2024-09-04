@@ -42,11 +42,6 @@ namespace Avalia.Urdal.API.Controllers
             var result = new BookingOpenResponse();
             var booking = new Booking();
             var customerBooking = new CustomerBooking();
-            var equipment = new Equipment();
-            var equipmentFabricate = new EquipmentFabricate();
-            var equipmentModel = new EquipmentModel();
-            var equipmentType = new EquipmentType();
-            var customer = new Customer();
             IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
 
             if (!string.IsNullOrEmpty(model.UUID)) {
@@ -68,6 +63,7 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
@@ -78,20 +74,31 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (booking != null)
                             {
-                                customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
-                                equipment = customerBooking.EquipmentId != null ? await equipmentRepository.GetById((int)customerBooking.EquipmentId) : null;
-
-                                equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
-                                equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
-                                equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
-
                                 result.Booking = booking;
                                 result.CustomerBooking = customerBooking;
-                                result.Equipment = equipment;
-                                result.EquipmentFabricate = equipmentFabricate;
-                                result.EquipmentModel = equipmentModel;
-                                result.EquipmentType = equipmentType;
-                                result.CompanyName = customer.Name ?? "";
+
+                                customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
+
+                                if (booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
+                                {
+                                    Equipment equipment = customerBooking.RecordId != null ? await equipmentRepository.GetById((int)customerBooking.RecordId) : null;
+                                    EquipmentFabricate equipmentFabricate = equipment.Fabricate_Id != null ? await equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id) : null;
+                                    EquipmentModel equipmentModel = equipment.Model_Id != null ? await equipmentModelRepository.GetById((int)equipment.Model_Id) : null;
+                                    EquipmentType equipmentType = equipment.Fabricate_Id != null ? await equipmentTypeRepository.GetById((int)equipment.Fabricate_Id) : null;
+
+                                    result.Equipment = equipment;
+                                    result.EquipmentFabricate = equipmentFabricate;
+                                    result.EquipmentModel = equipmentModel;
+                                    result.EquipmentType = equipmentType;
+                                }
+
+                                if (booking.ModuleId == (int)ModuleIdConstants.ORDER)
+                                {
+                                    Order order = customerBooking.RecordId != null ? await orderRepository.GetById((int)customerBooking.RecordId) : null;
+
+                                    result.Order = order;
+                                }
+
                                 result.Logo = systemConfig != null ? systemConfig.Logo : "";
                                 result.IsOpen = _bookingServices.IsBookingOpen(booking);
                                 result.CanRespond = _bookingServices.CanRespond(customerBooking);
