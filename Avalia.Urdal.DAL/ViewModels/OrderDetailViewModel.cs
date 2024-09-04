@@ -29,6 +29,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TypeAvailableOrderPanels { get; set; }
         
         public string StatusName { get; set; }
+        public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
         public bool? Status_IsClosed { get; set; }
 
