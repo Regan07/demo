@@ -179,8 +179,8 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = allOrders.Where(x => currentEquipmentOrderIds.Contains(x.Id)).OrderByDescending(x => x.StartDate).FirstOrDefault();
                 if (orderObj != null)
                 {
-                    reportResult.Order_Number = orderObj.Number;
-                    
+                    reportResult.Order_Name = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
+
                     reportResult.OrderId = orderObj.Id;
                     reportResult.Last_Service_Date = orderObj.StartDate;
 
