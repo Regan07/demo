@@ -675,5 +675,15 @@ END
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'useOrderStartAndEndTime')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'useOrderStartAndEndTime', N'Use order start and end time', N'Use order start and end time',  N'Use order start and end time', N'Use order start and end time')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'useOrderStartAndEndTime', N'Bruk start/slutt tid som er satt for ordre', N'Use order start and end time',  N'Use order start and end time', N'Use order start and end time')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'hourLogSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'hourLogSettings', N'Hourlogging settings', N'Timeføring innstillinger',  N'Hourlogging settings', N'Hourlogging settings')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'monthSuffixMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'monthSuffixMsg', N' Every month', N'i hver måned. Kan låses opp av admin',  N'Every month', N'Every month')
 END
