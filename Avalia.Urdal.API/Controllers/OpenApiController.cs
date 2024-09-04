@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -157,51 +158,6 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
                             }
-
-                            // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
-                            // Get Equipment inspection status
-                            //var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
-                            //if (allInspections != null && allInspections.Any())
-                            //{
-
-                            //    if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
-                            //    {
-                            //        // check with inspections checklists
-                            //        IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            //        var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
-                            //        if (inspectionChecklists != null && inspectionChecklists.Any())
-                            //        {
-                            //            var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
-                            //            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            //            var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                            //            if (checklistObj != null)
-                            //            {
-                            //                result.Is_Approved = true;
-                            //            }
-                            //        }
-                            //    }
-
-                            //    // now this will returned from the proc
-                            //    //var inspectionForStatus = new Inspection();
-
-                            //    //var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                            //    //if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                            //    //else
-                            //    //{
-                            //    //    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                            //    //    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                            //    //    else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                            //    //    {
-                            //    //        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                            //    //        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
-                            //    //    }
-                            //    //}
-                            //    //if (inspectionForStatus != null)
-                            //    //{
-                            //    //    result.EquipmentInspectionStatus = inspectionForStatus.Status;
-                            //    //    result.EquipmentInspectionId = inspectionForStatus.Id;
-                            //    //}
-                            //}
                         }
 
                     }
@@ -215,6 +171,30 @@ namespace Avalia.Urdal.API.Controllers
                 result.Equipment_As_Machine = systemConfig.Equipment_As_Machine;
             }
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
+
+            result.HasDocuments = false;
+
+            //
+            if (result.NotUsingSharePoint == true)
+            {
+                // azure
+            } else 
+            {
+                // sharepoint
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+                if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
+                {
+                    var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                    var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
+                    if (items != null && items.Any())
+                    {
+                        result.HasDocuments = true;
+                    }
+                }
+            }
+
             return result;
         }
 
