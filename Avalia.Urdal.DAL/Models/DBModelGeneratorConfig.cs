@@ -4609,6 +4609,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Deduction { get; set; }
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
+        public virtual bool? HermeticallySealed { get; set; }
     }
 
     /// <summary>
@@ -7761,10 +7762,12 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
+        public virtual int? DrainFillId { get; set; }
+        public virtual int ModuleId { get; set; }
         public virtual string Data { get; set; }
         public virtual bool IsLeakage { get; set; }
         public virtual bool IsRepair { get; set; }
-        public virtual int ModuleId { get; set; }
+        public virtual bool? IsDisposal { get; set; }
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
