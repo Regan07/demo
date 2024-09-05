@@ -1,0 +1,3 @@
+﻿Alter table CustomerSaleType
+Add
+	SaleAccountIdForHours int

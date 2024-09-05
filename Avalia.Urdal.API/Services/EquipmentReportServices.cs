@@ -63,11 +63,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> equipmentRefrigerentRepository,
-            IDBRepository<EquipmentDetail> equipmentDetailRepository,
-            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
+            IDBRepository<EquipmentDetail> equipmentDetailRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
@@ -218,18 +218,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     initial = CommonHelper.GetInitialFromName(participantObj.Name);
                                 }
-
-                                if (!string.IsNullOrEmpty(technicians))
-                                {
-                                    technicians = technicians + " " + initial;
-                                }
-                                else
-                                {
-                                    technicians = initial;
-                                }
                             }
                         }
                     }
+
                     reportResult.Technicians = technicians;
 
                     equipmentOverAllReportResults.Add(reportResult);

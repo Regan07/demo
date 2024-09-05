@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists, string lang)
         {
-            List<string> CommonChecklistAllColumns = new List<string>() { "modifiedname", "order_data", "equipment_data", "offer_data", "machineserviceradiostatus", "created_by_initial", "created_on", "updated_by_initial", "updated_on", "hasopendeviation", "checklistprogresspercentage", "status_actions"};
+            List<string> CommonChecklistAllColumns = new List<string>() { "modifiedname", "order_data", "equipment_data", "offer_data", "machineserviceradiostatus", "created_by_initial", "created_on", "updated_by_initial", "updated_on", "hasopendeviation", "checklistprogresspercentage", "status_actions", "customer_name" };
             
             List<string> visibleColumns = new List<string>();
             var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "commonchecklists");
@@ -380,6 +380,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             case "modifiedname":
                                 title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                break;
+                            case "customer_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
                             case "order_data":
                                 title = TranslationHelper.GetTextByTranslationKey(hasProjectModule ? "message.common.orderName" : "message.reports.projectName", lang, translations);
@@ -447,6 +450,11 @@ namespace Avalia.Urdal.API.Services
                                     case "offer_data":
                                         {
                                             value = string.Join(" - ", new[] { item.Offer_Id != 0 ? item.Offer_Id.ToString() : string.Empty, item.Offer_Number.ToString(), item.Offer_Name }.Where(s => !string.IsNullOrEmpty(s)));
+                                        }
+                                        break;
+                                    case "customer_name":
+                                        {
+                                            value = item.Customer_Name;
                                         }
                                         break;
                                     case "machineserviceradiostatus":

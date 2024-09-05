@@ -1516,6 +1516,9 @@ namespace Avalia.Urdal.API.Controllers
                         supplierOrderItem.SaleOrderlineId = null;
                         supplierOrderItem.IsCreatedFromBackOrder = false;
 
+                        supplierOrderItem.ModifiedOn = DateTime.Now;
+                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
+
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }
                 }

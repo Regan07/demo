@@ -941,6 +941,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //#22825 set sale account from customer sale type if set
+            if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+            {
+                orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
+            }
+
             if (fromVismaLakksSync == true)
             {
                 orderOverview.Vat = orderProduct.Vat ?? 0;
@@ -1357,6 +1363,13 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.ProductGroupId = taxProductObj.Group_Id;
                 orderOverview.Product_Id = taxProductObj.Id;
                 orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+
+                //#22825 set sale account from customer sale type if set
+                if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
+                {
+                    orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
+                }
+
                 orderOverview.CostAccountId = taxProductObj.CostAccountId;
                 orderOverview.Is_Rate = taxProductObj.Is_Rate;
                 orderOverview.Number = taxProductObj.Number;
@@ -2629,23 +2642,29 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Is_Hour_Or_UsedProduct = true;
 
                                 decimal vat = 25;
+                                SalesAccount saleAccountObj = null;
                                 if (!string.IsNullOrEmpty(workTypeObj.Ext_Account_No))
                                 {
                                     int ext_account_no = CommonHelper.ParseStringToInt(workTypeObj.Ext_Account_No);
-                                    var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
-                                    if (saleAccountObj != null)
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
+                                }
+
+                                //#22825 set sale account from customer sale type if set
+                                if (customerSaleTypeObj != null && customerSaleTypeObj.SaleAccountIdForHours != null && customerSaleTypeObj.SaleAccountIdForHours != 0)
+                                {
+                                    saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == customerSaleTypeObj.SaleAccountIdForHours);
+                                }
+                                if (saleAccountObj != null)
+                                {
+                                    orderOverview.SaleAccountId = saleAccountObj.Id;
+
+                                    ProductTax defaultVat = null;
+                                    if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
                                     {
-                                        orderOverview.SaleAccountId = saleAccountObj.Id;
-
-
-                                        ProductTax defaultVat = null;
-                                        if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
+                                        defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
+                                        if (defaultVat != null)
                                         {
-                                            defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
-                                            if (defaultVat != null)
-                                            {
-                                                vat = (decimal)defaultVat.Percentage;
-                                            }
+                                            vat = (decimal)defaultVat.Percentage;
                                         }
                                     }
                                 }
@@ -4112,6 +4131,7 @@ namespace Avalia.Urdal.API.Services
                 getExistingItem.Discounted = productObj.CostPrice ?? 0;
                 getExistingItem.DiscountedNOK = productObj.CostPrice ?? 0;
                 getExistingItem.ReceivedOn = DateTime.Now;
+                getExistingItem.ReceivedBy = _authServices != null ? _authServices.GetUserId() : -1;
                 getExistingItem = await _receivedOrderRepository.Add(getExistingItem);
 
                 OrderMaterialStockPickTrack stockPickTrack = new OrderMaterialStockPickTrack();
@@ -4269,6 +4289,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 receivedOrder.Is_WIN = false;
 
+                receivedOrder.ReceivedBy = _authServices != null ? _authServices.GetUserId() : -1;
                 await _receivedOrderRepository.Add(receivedOrder);
             }
         }

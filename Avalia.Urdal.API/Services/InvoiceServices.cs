@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InvoiceHistory> _invoiceHistoryRepository;
         private readonly IDBRepository<InvoiceItemHistory> _invoiceItemHistoryRepository;
+        private readonly IDBRepository<InvoiceSetting> _invoiceSettingRepository;
         private readonly IDBRepository<Customer> _companyRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InvoiceHistory> invoiceHistoryRepository,
             IDBRepository<InvoiceItemHistory> invoiceItemHistoryRepository,
+            IDBRepository<InvoiceSetting> invoiceSettingRepository,
             IDBRepository<Customer> companyRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<Hour> hoursRepository,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemRepository = invoiceItemRepository;
             _invoiceHistoryRepository = invoiceHistoryRepository;
             _invoiceItemHistoryRepository = invoiceItemHistoryRepository;
+            _invoiceSettingRepository = invoiceSettingRepository;
             _companyRepository = companyRepository;
             _productRepository = productRepository;
             _hoursRepository = hoursRepository;
@@ -492,6 +495,14 @@ namespace Avalia.Urdal.API.Services
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
+
+            //#22255 - set order nr on the invoice reference
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            {
+                invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
+            }
+
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
 
             //set if invoice total can be rounded or not
@@ -544,8 +555,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+                throw new Exception("Customer not found");
             }
 
             if (order.Project_Id != null)
@@ -1839,6 +1849,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //validate invoice common setting details
+            var order = await _orderRepository.GetById(order_id);
+            if(order == null)
+            {
+                throw new Exception("Order not found!");
+            }
+            string locale = "no";
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                }
+                if (customerObj != null)
+                {
+                    locale = customerObj.Language;
+                }
+            }
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
+
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -2159,6 +2191,48 @@ namespace Avalia.Urdal.API.Services
             await AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
 
             return invoice;
+        }
+
+        public async Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration)
+        {
+            string fromAddress = _smtpConfiguration.From;
+            var settingObj = await _invoiceSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null)
+            {
+                string senderName = null;
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "No";
+                }
+                if (locale.ToLower() == "no")
+                {
+                    fromAddress = settingObj.From_Email;
+                    senderName = settingObj.Sender_Name;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'Nowergian' invoice settings!");
+                    }
+                }
+                else
+                {
+                    fromAddress = settingObj.From_Email_English;
+                    senderName = settingObj.Sender_Name_English;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'English' invoice settings!");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender Email address is missing! Please configure it in invoice settings.");
+                }
+                if (!string.IsNullOrEmpty(senderName) && !string.IsNullOrWhiteSpace(senderName))
+                {
+                    fromAddress = $"{senderName} <{fromAddress}>";
+                }
+            }
+            return fromAddress;
         }
 
         public async Task<string> ExportToUni(List<int> invoiceIds)
