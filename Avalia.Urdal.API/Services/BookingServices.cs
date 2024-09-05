@@ -10,6 +10,7 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -96,31 +97,67 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked, string action)
+        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked)
         {
             int notificationEmailCount = 0;
             int notificationSMSCount = 0;
-            int equipmentCount = 0;
+            int recordCount = 0;
 
             List<BookingNotificationView> views = new List<BookingNotificationView>();
+            List<BookingRecordModel> records = new List<BookingRecordModel>();
 
-            List<BookingEquipmentModel> equipments = await GetEquipments(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate);
-            foreach (var equipment in equipments)
+            if (booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
             {
-                Customer customer = await _customerRepository.GetById((int)equipment.Customer_Id);
+                List<BookingEquipmentModel> equipments = await GetEquipments(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate);
+                foreach (var equipment in equipments) {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = equipment.Id,
+                        CustomerId = (int) equipment.Customer_Id
+                    });
+                }
+            }
+
+            if (booking.ModuleId == (int)ModuleIdConstants.ORDER)
+            {
+                List<BookingOrderModel> orders = await GetOrders(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate, booking.OrderTypeIds);
+                foreach (var order in orders)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = order.Id,
+                        CustomerId = (int) order.CustomerId
+                    });
+                }
+            }
+
+            foreach (var record in records)
+            {
+                Customer customer = await _customerRepository.GetById((int)record.CustomerId);
                 if (customer != null)
                 {
-                    CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
+                    CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, record.Id);
                     if (customerBooking != null)
                     {
                         if (await CanReceiveNotification(booking, customerBooking) || includeAlreadyBooked)
                         {
-                            equipmentCount++;
+                            recordCount++;
+
+                            string action = string.Empty;
+                            switch (booking.ModuleId)
+                            {
+                                case (int) ModuleIdConstants.EQUIPMENT:
+                                    action = Constants.BOOKING_SEND_NOTIFICATION_EQUIPMENT;
+                                    break;
+                                case (int)ModuleIdConstants.ORDER:
+                                    action = Constants.BOOKING_SEND_NOTIFICATION_ORDER;
+                                    break;
+                            }
 
                             BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
                             notificationView.CustomerId = customer.Id;
                             notificationView.CustomerBookingId = customerBooking.Id;
-                            notificationView.EquipmentId = equipment.Id;
+                            notificationView.RecordId = record.Id;
 
                             if (booking.NotifyByEmail == true)
                             {
@@ -152,20 +189,21 @@ namespace Avalia.Urdal.API.Services
 
             booking.TotalNotificationEmailCount = notificationEmailCount;
             booking.TotalNotificationSMSCount = notificationSMSCount;
-            booking.EquipmentQty = equipmentCount;
+            booking.RecordQty = recordCount;
             await _bookingRepository.Update(booking);
 
             return views;
         }
-
+        /* TODO : Continue here */
         public async Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action)
         {
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
             mailContentGetModel.RecordId = booking.Id;
+            mailContentGetModel.ModuleId = booking.ModuleId;
             mailContentGetModel.CustomerBookingId = (int)customerBooking.Id;
             mailContentGetModel.CustomerId = (int)customerBooking.CustomerId;
-            mailContentGetModel.EquipmentId = (int)customerBooking.EquipmentId;
+            mailContentGetModel.RecordModuleId = (int)customerBooking.RecordId;
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.BOOKING;
 
@@ -192,9 +230,10 @@ namespace Avalia.Urdal.API.Services
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
             mailContentGetModel.RecordId = booking.Id;
+            mailContentGetModel.ModuleId = booking.ModuleId;
             mailContentGetModel.CustomerBookingId = (int)customerBooking.Id;
             mailContentGetModel.CustomerId = (int)customerBooking.CustomerId;
-            mailContentGetModel.EquipmentId = (int)customerBooking.EquipmentId;
+            mailContentGetModel.RecordModuleId = (int)customerBooking.RecordId;
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.BOOKING;
 
@@ -280,7 +319,7 @@ namespace Avalia.Urdal.API.Services
             return availableSlots;
         }
 
-        public async Task<int> GetOrderAssignee(
+        public async Task<int> GetGeneratedOrderAssignee(
             Booking booking,
             CustomerBooking customerBooking,
             IDBRepository<CustomerBooking> customerBookingRepository,
@@ -297,7 +336,7 @@ namespace Avalia.Urdal.API.Services
                 if (assignees.Count > 1)
                 {
                     var customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
-                    var customerBookingOrderIds = customerBookings.Select(x => x.OrderId).ToArray();
+                    var customerBookingOrderIds = customerBookings.Select(x => x.GeneratedOrderId).ToArray();
 
                     var orders = await orderRepository.GetMultiple(x => customerBookingOrderIds.Contains(x.Id) && x.CustomerId == customerBooking.CustomerId);
                     var orderResponsibleIds = orders.Select(x => x.Responsible_Id.ToString()).ToArray();
@@ -320,6 +359,7 @@ namespace Avalia.Urdal.API.Services
 
             var openBookings = await _bookingRepository.GetMultiple(
                 x => x.Id != booking.Id && 
+                x.ModuleId != booking.ModuleId && 
                 x.BookingStatus == Constants.BOOKING_STATUS_OPEN && 
                 x.ZipStart == booking.ZipStart &&
                 x.ZipEnd == booking.ZipEnd &&
@@ -333,7 +373,7 @@ namespace Avalia.Urdal.API.Services
                 var customerBookings = await _customerBookingRepository.GetMultiple(
                     x => x.Id != customerBooking.Id &&
                     x.CustomerId == customerBooking.CustomerId &&
-                    x.EquipmentId == customerBooking.EquipmentId &&
+                    x.RecordId == customerBooking.RecordId &&
                     openBookingIds.Contains(x.MainBookingId)
                 );
 
@@ -356,12 +396,13 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int EquipmentId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd)
+        public async Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int RecordId, int ModuleId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd)
         {
             bool result = true;
 
             var openBookings = await _bookingRepository.GetMultiple(
                 x => x.BookingStatus == Constants.BOOKING_STATUS_OPEN &&
+                x.ModuleId == ModuleId &&
                 x.ZipStart == ZipSart &&
                 x.ZipEnd == ZipEnd &&
                 x.BookingStart == BookingStart &&
@@ -374,7 +415,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var customerBookings = await _customerBookingRepository.GetMultiple(
                     x => x.CustomerId == CustomerId &&
-                    x.EquipmentId == EquipmentId &&
+                    x.RecordId == RecordId &&
                     openBookingIds.Contains(x.MainBookingId)
                 );
 
@@ -426,12 +467,12 @@ namespace Avalia.Urdal.API.Services
                     await customerBookingRepository.Update(customerBooking);
 
                     // Create order
-                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.OrderId == null)
+                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.GeneratedOrderId == null)
                     {
                         var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository);
                         if (order != null)
                         {
-                            customerBooking.OrderId = order.Id;
+                            customerBooking.GeneratedOrderId = order.Id;
                             await customerBookingRepository.Update(customerBooking);
                         }
                     }
@@ -461,7 +502,7 @@ namespace Avalia.Urdal.API.Services
 
             orderObj.Number = await getOrderNumber(orderRepository);
             orderObj.CustomerId = (int)customerBooking.CustomerId;
-            orderObj.Type_Id = booking.OrderType;
+            orderObj.Type_Id = booking.GeneratedOrderType;
             orderObj.StartDate = customerBooking.AcceptedStartTime;
             orderObj.StartAt = customerBooking.AcceptedStartTime.Value.ToString("HH:mm");
             orderObj.EndDate = endDateTime;
@@ -472,7 +513,7 @@ namespace Avalia.Urdal.API.Services
             orderObj.Created_By = null;
             orderObj.Created_On = DateTime.Now;
 
-            var assigneeId = await GetOrderAssignee(booking, customerBooking, customerBookingRepository, orderRepository);
+            var assigneeId = await GetGeneratedOrderAssignee(booking, customerBooking, customerBookingRepository, orderRepository);
             if (assigneeId > 0)
             {
                 var orderState = new OrderStateModel();
@@ -486,11 +527,11 @@ namespace Avalia.Urdal.API.Services
             var newOrderObj = await orderRepository.Add(orderObj);
 
             // Add OrderEquipment
-            if (customerBooking.EquipmentId > 0)
+            if (booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT && customerBooking.RecordId > 0)
             {
                 OrderEquipment orderEquipment = new OrderEquipment();
                 orderEquipment.Order_Id = newOrderObj.Id;
-                orderEquipment.Equipment_Id = (int)customerBooking.EquipmentId;
+                orderEquipment.Equipment_Id = (int)customerBooking.RecordId;
                 orderEquipment = await orderEquipmentsRepository.Add(orderEquipment);
             }
 
@@ -528,35 +569,63 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj)
         {
-            BookingTotalComputationResponse response = new BookingTotalComputationResponse();
-
             int notificationEmailCount = 0;
             int notificationSMSCount = 0;
-            int equipmentCount = 0;
-            List<BookingStreets> bookingStreets = new List<BookingStreets>();
+            int recordsCount = 0;
 
-            List<BookingEquipmentModel> equipments = await GetEquipments(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate);
-            foreach (var equipment in equipments)
+            BookingTotalComputationResponse response = new BookingTotalComputationResponse();
+            List<BookingStreets> bookingStreets = new List<BookingStreets>();
+            List<BookingRecordModel> records = new List<BookingRecordModel>();
+
+            if (obj.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
             {
-                if (equipment.Customer_Id > 0)
+                List<BookingEquipmentModel> equipments = await GetEquipments(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate);
+                foreach (var equipment in equipments)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = equipment.Id,
+                        CustomerId = (int)equipment.Customer_Id,
+                        AddressName = equipment.AddressName
+                    });
+                }
+            }
+
+            if (obj.ModuleId == (int)ModuleIdConstants.ORDER)
+            {
+                List<BookingOrderModel> orders = await GetOrders(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate, obj.OrderTypeIds);
+                foreach (var order in orders)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = order.Id,
+                        CustomerId = (int)order.CustomerId,
+                        AddressName = order.AddressName
+                    });
+                }
+            }
+
+            foreach (var record in records)
+            {
+                if (record.CustomerId > 0)
                 {
                     string streetKey = string.Empty;
-                    if (!string.IsNullOrEmpty(equipment.Address))
+                    if (!string.IsNullOrEmpty(record.AddressName))
                     {
-                        streetKey = equipment.Address.ToLower().Replace(" ", "").Trim();
+                        streetKey = record.AddressName.ToLower().Replace(" ", "").Trim();
                         if (bookingStreets.Find(i => i.Key == streetKey) == null)
                         {
                             BookingStreets bookingStreet = new BookingStreets();
                             bookingStreet.Key = streetKey;
-                            bookingStreet.Name = equipment.Address.Trim();
+                            bookingStreet.Name = record.AddressName.Trim();
                             bookingStreet.Count = 0;
                             bookingStreets.Add(bookingStreet);
                         }
                     }
 
-                    if (await CanReceiveNotificationBeforeCreate((int) equipment.Customer_Id, equipment.Id, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
+                    if (await CanReceiveNotificationBeforeCreate((int) record.CustomerId, record.Id, (int) obj.ModuleId, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
                     {
-                        equipmentCount++;
+                        recordsCount++;
 
                         if (!string.IsNullOrEmpty(streetKey))
                         {
@@ -569,7 +638,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            response.TotalEquipments = equipmentCount;
+            response.TotalRecords = recordsCount;
             response.TotalEmails = notificationEmailCount;
             response.TotalSMS = notificationSMSCount;
             response.Streets = bookingStreets.OrderBy(x => x.Name).ToList();
@@ -588,7 +657,7 @@ namespace Avalia.Urdal.API.Services
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
                             [Equipment].*,
-                            [Customer].Address AS Address
+                            [Customer].Address AS AddressName
                             from [Equipment]
                             JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
                             where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
@@ -606,7 +675,7 @@ namespace Avalia.Urdal.API.Services
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
                             [Equipment].*,
-                            [Building].Address AS Address
+                            [Building].Address AS AddressName
                             from [Equipment]
                             JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
                             JOIN [Building] ON [Building].Id = [Equipment].Building_Id
@@ -617,33 +686,6 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("@to", zipEnd);
 
             List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
-            return equipments;
-        }
-
-        private async Task<List<Equipment>> GetCustomerEquipments (int customerId, DateTime? validStartDate, DateTime? validEndDate)
-        {
-            var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
-
-            List<Equipment> equipments = equipmentData.ToList();
-
-            foreach (var model in equipments)
-            {
-                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
-                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
-                {
-                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
-                }
-            }
-
-            if (validStartDate != null)
-            {
-                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= validStartDate).ToList();
-            }
-            if (validEndDate != null)
-            {
-                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= validEndDate).ToList();
-            }
-
             return equipments;
         }
 
@@ -677,17 +719,63 @@ namespace Avalia.Urdal.API.Services
             return equipments;
         }
 
+        private async Task<List<BookingOrderModel>> GetOrdersByCustomerAddress(string zipStart, string zipEnd)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Order].*,
+                            [Customer].Address AS AddressName
+                            from [Order]
+                            JOIN [Customer] ON [Customer].Id = [Order].CustomerId
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
+
+            List<BookingOrderModel> orders = (List<BookingOrderModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingOrderModel>(query, parameters);
+            return orders;
+        }
+
+        private async Task<List<BookingOrderModel>> GetOrders(string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate, string orderTypeIds)
+        {
+            // Get order ids from Customers
+            List<BookingOrderModel> orders = await GetOrdersByCustomerAddress(zipStart, zipEnd);
+            List<int> orderTypeIdsObj = new List<int>();
+            
+
+            if (validStartDate != null)
+            {
+                orders = orders.Where(i => i.StartDate != null && i.StartDate >= validStartDate).ToList();
+            }
+            if (validEndDate != null)
+            {
+                orders = orders.Where(i => i.StartDate != null && i.StartDate <= validEndDate).ToList();
+            }
+            
+            if (orderTypeIds != null)
+            {
+                orderTypeIdsObj = JsonConvert.DeserializeObject<List<int>>(orderTypeIds);
+                if (orderTypeIdsObj.Count > 0)
+                {
+                    orders = orders.Where(i => orderTypeIdsObj.Contains((int)i.Type_Id)).ToList();
+                }
+            }
+
+            return orders;
+        }
+
         private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
         {
             string domain = _authServices.GetDomain();
 
-            var customerBooking = await _customerBookingRepository.GetSingle(x => x.MainBookingId == bookingObj.Id && x.CustomerId == customerId && x.EquipmentId == equipmentId);
+            var customerBooking = await _customerBookingRepository.GetSingle(x => x.MainBookingId == bookingObj.Id && x.CustomerId == customerId && x.RecordId == equipmentId);
 
             if (customerBooking == null) {
                 CustomerBooking obj = new CustomerBooking();
                 obj.MainBookingId = bookingObj.Id;
                 obj.CustomerId = customerId;
-                obj.EquipmentId = equipmentId;
+                obj.RecordId = equipmentId;
                 customerBooking = await _customerBookingRepository.Add(obj);
             }
 
