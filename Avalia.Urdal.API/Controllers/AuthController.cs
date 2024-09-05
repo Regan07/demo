@@ -587,6 +587,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUserFromAnotherDomain,
                     permissions,
                     EmployeesIdWhomIamHR,
+                    user.HR_ResponsibleIds,
                     checklistApiConfig
                 });
             }
@@ -869,6 +870,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUserFromAnotherDomain,
                     permissions,
                     EmployeesIdWhomIamHR,
+                    user.HR_ResponsibleIds,
                     checklistApiConfig
                 });
             }
