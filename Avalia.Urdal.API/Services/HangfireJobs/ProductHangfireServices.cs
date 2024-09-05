@@ -1097,7 +1097,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                     //Stocks
-                    existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
+                    // existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
                     existingObj.MinStock = product.MinStock != null ? product.MinStock : existingObj.MinStock;
                     existingObj.OrderQty = product.OrderQty != null ? product.OrderQty : existingObj.OrderQty;
                     // Measures
