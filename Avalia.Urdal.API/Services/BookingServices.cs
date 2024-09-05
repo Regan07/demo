@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -97,82 +98,62 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked, string action)
         {
+            int notificationEmailCount = 0;
+            int notificationSMSCount = 0;
+            int equipmentCount = 0;
+
             List<BookingNotificationView> views = new List<BookingNotificationView>();
-            if (booking.NotificationTime != null)
+
+            List<BookingEquipmentModel> equipments = await GetEquipments(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate);
+            foreach (var equipment in equipments)
             {
-                int notificationEmailCount = 0;
-                int notificationSMSCount = 0;
-                int equipmentCount = 0;
-
-                List<Customer> customers = await GetCustomers(booking);
-                foreach (var customer in customers)
+                Customer customer = await _customerRepository.GetById((int)equipment.Customer_Id);
+                if (customer != null)
                 {
-                    var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-                    List<Equipment> equipments = equipmentData.ToList();
-                    foreach (var model in equipments)
+                    CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
+                    if (customerBooking != null)
                     {
-                        model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
-                        if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                        if (await CanReceiveNotification(booking, customerBooking) || includeAlreadyBooked)
                         {
-                            model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
-                        }
-                    }
+                            equipmentCount++;
 
-                    if (booking.ValidStartDate != null)
-                    {
-                        equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= booking.ValidStartDate).ToList();
-                    }
-                    if (booking.ValidEndDate != null)
-                    {
-                        equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= booking.ValidEndDate).ToList();
-                    }
+                            BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
+                            notificationView.CustomerId = customer.Id;
+                            notificationView.CustomerBookingId = customerBooking.Id;
+                            notificationView.EquipmentId = equipment.Id;
 
-                    foreach (var equipment in equipments)
-                    {
-                        CustomerBooking customerBooking = await CreateCustomerBooking(booking, customer.Id, equipment.Id);
-                        if (customerBooking != null)
-                        {
-                            if (await CanReceiveNotification(booking, customerBooking) || includeAlreadyBooked)
+                            if (booking.NotifyByEmail == true)
                             {
-                                equipmentCount++;
-
-                                BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
-                                notificationView.CustomerId = customer.Id;
-                                notificationView.CustomerBookingId = customerBooking.Id;
-                                notificationView.EquipmentId = equipment.Id;
-
-                                if (booking.NotifyByEmail == true)
-                                {
-                                    var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
-                                    notificationView.CustomerEmail = emailViewObj.CustomerEmail;
-                                    notificationView.Subject = emailViewObj.Subject;
-                                    notificationView.Body = emailViewObj.Body;
-                                    notificationEmailCount++;
-                                    // await SendMail(notificationView);
-                                }
-
-                                if (booking.NotifyBySMS == true)
-                                {
-                                    var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
-                                    notificationView.SmsSendModels = smsViewObj.SmsSendModels;
-                                    notificationSMSCount++;
-                                    // await SendSms(notificationView);
-                                }
-
-                                views.Add(notificationView);
-                            } else
-                            {
-                                await _customerBookingRepository.Delete(customerBooking);
+                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
+                                notificationView.CustomerEmail = emailViewObj.CustomerEmail;
+                                notificationView.Subject = emailViewObj.Subject;
+                                notificationView.Body = emailViewObj.Body;
+                                notificationEmailCount++;
+                                // await SendMail(notificationView);
                             }
+
+                            if (booking.NotifyBySMS == true)
+                            {
+                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
+                                notificationView.SmsSendModels = smsViewObj.SmsSendModels;
+                                notificationSMSCount++;
+                                // await SendSms(notificationView);
+                            }
+
+                            views.Add(notificationView);
+                        }
+                        else
+                        {
+                            await _customerBookingRepository.Delete(customerBooking);
                         }
                     }
                 }
-
-                booking.TotalNotificationEmailCount = notificationEmailCount;
-                booking.TotalNotificationSMSCount = notificationSMSCount;
-                booking.EquipmentQty = equipmentCount;
-                await _bookingRepository.Update(booking);
             }
+
+            booking.TotalNotificationEmailCount = notificationEmailCount;
+            booking.TotalNotificationSMSCount = notificationSMSCount;
+            booking.EquipmentQty = equipmentCount;
+            await _bookingRepository.Update(booking);
 
             return views;
         }
@@ -353,10 +334,63 @@ namespace Avalia.Urdal.API.Services
                     x => x.Id != customerBooking.Id &&
                     x.CustomerId == customerBooking.CustomerId &&
                     x.EquipmentId == customerBooking.EquipmentId &&
-                    openBookingIds.Contains(x.MainBookingId) &&
-                    (x.Accepted == null || x.Accepted == false)
+                    openBookingIds.Contains(x.MainBookingId)
                 );
-                result = (customerBookings.Count() == 0) ? false : true;
+
+                if (customerBookings.Count() == 0)
+                {
+                    result = true;
+                }
+                else
+                {
+                    foreach (var item in customerBookings)
+                    {
+                        if (item.Accepted == true)
+                        {
+                            result = false;
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int EquipmentId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd)
+        {
+            bool result = true;
+
+            var openBookings = await _bookingRepository.GetMultiple(
+                x => x.BookingStatus == Constants.BOOKING_STATUS_OPEN &&
+                x.ZipStart == ZipSart &&
+                x.ZipEnd == ZipEnd &&
+                x.BookingStart == BookingStart &&
+                x.BookingEnd == BookingEnd
+            );
+
+            var openBookingIds = openBookings.Select(x => x.Id).ToArray();
+
+            if (openBookingIds.Length > 0)
+            {
+                var customerBookings = await _customerBookingRepository.GetMultiple(
+                    x => x.CustomerId == CustomerId &&
+                    x.EquipmentId == EquipmentId &&
+                    openBookingIds.Contains(x.MainBookingId)
+                );
+
+                if (customerBookings.Count() == 0)
+                {
+                    result = true;
+                } else
+                {
+                    foreach (var item in customerBookings)
+                    {
+                        if (item.Accepted == true)
+                        {
+                            result = false;
+                        }
+                    }
+                }
             }
 
             return result;
@@ -492,26 +526,155 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj)
+        {
+            BookingTotalComputationResponse response = new BookingTotalComputationResponse();
+
+            int notificationEmailCount = 0;
+            int notificationSMSCount = 0;
+            int equipmentCount = 0;
+            List<BookingStreets> bookingStreets = new List<BookingStreets>();
+
+            List<BookingEquipmentModel> equipments = await GetEquipments(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate);
+            foreach (var equipment in equipments)
+            {
+                if (equipment.Customer_Id > 0)
+                {
+                    string streetKey = string.Empty;
+                    if (!string.IsNullOrEmpty(equipment.Address))
+                    {
+                        streetKey = equipment.Address.ToLower().Replace(" ", "").Trim();
+                        if (bookingStreets.Find(i => i.Key == streetKey) == null)
+                        {
+                            BookingStreets bookingStreet = new BookingStreets();
+                            bookingStreet.Key = streetKey;
+                            bookingStreet.Name = equipment.Address.Trim();
+                            bookingStreet.Count = 0;
+                            bookingStreets.Add(bookingStreet);
+                        }
+                    }
+
+                    if (await CanReceiveNotificationBeforeCreate((int) equipment.Customer_Id, equipment.Id, obj.ZipStart, obj.ZipEnd, obj.BookingStart, obj.BookingEnd) || obj.IncludeAlreadyBooked)
+                    {
+                        equipmentCount++;
+
+                        if (!string.IsNullOrEmpty(streetKey))
+                        {
+                            bookingStreets.Find(i => i.Key == streetKey).Count++;
+                        }
+
+                        if (obj.NotifyByEmail == true) notificationEmailCount++;
+                        if (obj.NotifyBySMS == true) notificationSMSCount++;
+                    }
+                }
+            }
+
+            response.TotalEquipments = equipmentCount;
+            response.TotalEmails = notificationEmailCount;
+            response.TotalSMS = notificationSMSCount;
+            response.Streets = bookingStreets.OrderBy(x => x.Name).ToList();
+
+            return response;
+        }
+
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
-        private async Task<List<Customer>> GetCustomers(Booking obj)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
-                            [Customer].*
-                            from [Customer]
+                            [Equipment].*,
+                            [Customer].Address AS Address
+                            from [Equipment]
+                            JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
                             where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
             ;
-            parameters.Add("@from", obj.ZipStart);
-            parameters.Add("@to", obj.ZipEnd);
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
 
-            List<Customer> customers = (List<Customer>)await _dbProcedureRepository.ExecuteCustomScript<Customer>(query, parameters);
-            return customers;
+            List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
+            return equipments;
+        }
+
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Equipment].*,
+                            [Building].Address AS Address
+                            from [Equipment]
+                            JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
+                            JOIN [Building] ON [Building].Id = [Equipment].Building_Id
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Building].Zip As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Building].Zip As int) <= @to)"
+            ;
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
+
+            List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
+            return equipments;
+        }
+
+        private async Task<List<Equipment>> GetCustomerEquipments (int customerId, DateTime? validStartDate, DateTime? validEndDate)
+        {
+            var equipmentData = await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
+
+            List<Equipment> equipments = equipmentData.ToList();
+
+            foreach (var model in equipments)
+            {
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                {
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                }
+            }
+
+            if (validStartDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= validStartDate).ToList();
+            }
+            if (validEndDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= validEndDate).ToList();
+            }
+
+            return equipments;
+        }
+
+        private async Task<List<BookingEquipmentModel>> GetEquipments (string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate)
+        {
+            // Get equipment ids from Customers
+            // Get equipment ids from Equipment facilities
+            List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd);
+            List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
+
+            List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
+
+            foreach (var model in equipments)
+            {
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                {
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                }
+            }
+
+            if (validStartDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate >= validStartDate).ToList();
+            }
+            if (validEndDate != null)
+            {
+                equipments = equipments.Where(i => i.CalculatedNextVisitDate != null && i.CalculatedNextVisitDate <= validEndDate).ToList();
+            }
+
+            return equipments;
         }
 
         private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
