@@ -1546,6 +1546,18 @@ namespace Avalia.Urdal.API.Services
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
 
+            var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+            if (productIds == null) productIds = new List<int?>();
+
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0)); // Allow only STOCKITEM products for Stock reduction!
+            }
+
+
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
 
             // Stock handling for Drain & Fill!
@@ -1585,6 +1597,17 @@ namespace Avalia.Urdal.API.Services
             }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
+            // Allow only STOCKITEM products for Stock reduction!
+            var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+            if (productIds == null) productIds = new List<int?>();
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+            }
 
             if (isPartialCreditNote)
             {
@@ -1632,6 +1655,17 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
+
+            var productIds = orderOverviews.Select(x => x.Product_Id).ToList();
+
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                orderOverviews = orderOverviews.Where(x => stockProductIds.Contains(x.Product_Id ?? 0)); // Allow only STOCKITEM products for Stock reduction!
+            }
+
             return orderOverviews != null && orderOverviews.Count() > 0;
         }
 
