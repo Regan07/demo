@@ -3648,6 +3648,18 @@ namespace Avalia.Urdal.API.Services
 
                             materials = materials.Where(x => x.Invoice_Id == null).ToList();
 
+                            // Allow only STOCKITEM products for Stock reduction!
+                            var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+                            if (productIds == null) productIds = new List<int?>();
+
+                            var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+                            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+                            if (stockProductIds != null)
+                            {
+                                materials = materials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+                            }
+
                             // Reduce the stock for packed products
                             await CalculateTotalStockOfProduct(materials.ToList());
 
@@ -3756,6 +3768,16 @@ namespace Avalia.Urdal.API.Services
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
                             productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+
+                            var productIds = productMaterials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+                            if (productIds == null) productIds = new List<int?>();
+                            var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+                            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+                            if (stockProductIds != null)
+                            {
+                                productMaterials = productMaterials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+                            }
 
                             // Reduce stock for packed products
                             await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList());
