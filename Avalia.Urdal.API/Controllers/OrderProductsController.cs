@@ -32,6 +32,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -221,6 +222,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
             [FromServices] IWarehouseServices warehouseServices,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
+            [FromServices] IDBRepository<TripletexSupplierInvoice> triplexSupplierInvoiceRepository,
             int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
@@ -234,8 +236,19 @@ namespace Avalia.Urdal.API.Controllers
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
-                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
+                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x => x.ExpenseItemId != null && x.ExpenseItemId != 0);
                 var orderObj = await _orderRepository.GetById(id);
+
+                IEnumerable<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate> supplierInvoices = new List<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>();
+                if (list != null && list.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId > 0))
+                {
+                    var supplierInvoiceIds = list.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0).Select(x => (long)x.Supplier_InvoiceId);
+                    if (supplierInvoiceIds.Any())
+                    {
+                        supplierInvoices = await triplexSupplierInvoiceRepository.GetMultipleWithProjection<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>(x => supplierInvoiceIds.Contains(x.SupplierInvoiceId));
+                    }
+                }
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     list[i].OrderId = id;
@@ -276,6 +289,25 @@ namespace Avalia.Urdal.API.Controllers
                         var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
                         if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
                     }
+
+                    //if it is coming from supplier invoice import and order is fixed price, set the "addtoorderoverview" flag, so it gets added under fixed price row
+                    if (list[i].Supplier_InvoiceId != null && list[i].Supplier_InvoiceId > 0)
+                    {
+                        if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder)
+                        {
+                            list[i].AddToFixedPriceRow = true;
+                        }
+
+                        if(supplierInvoices != null && supplierInvoices.Count() > 0)
+                        {
+                            var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
+                            if(supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            {
+                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                            }
+                        }
+                    }
+
                     if (list[i].Id != 0)
                     {
                         list[i] = await _dBRepository.Update(list[i]);
@@ -285,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                
+
                 // 
                 if (adjustStockFromSupplierInvoice)
                 {
@@ -321,7 +353,7 @@ namespace Avalia.Urdal.API.Controllers
                             warehouseOrder.OrderDate = DateTime.Now;
                             warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
                             warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                            
+
                             warehouseOrder.UpdatedBy = _authServices.GetUserId();
                             warehouseOrder.UpdatedOn = DateTime.Now;
                             warehouseOrder.Number = await warehouseServices.GetOrderNumber();
@@ -335,7 +367,7 @@ namespace Avalia.Urdal.API.Controllers
                                 warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
                                 warehouseOrderItem.Qty = orderProduct.Qty;
                                 warehouseOrderItem.ReceivedQty = orderProduct.Qty;
-                                
+
                                 warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
                                 warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
 
@@ -496,11 +528,11 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<IEnumerable<ProductUsageLocationWithNoStockResult>> filterLocatrionsWithZeroStock(ProductUsageLocationWithNoStockFilter request)
         {
             DynamicParameters parameters = new DynamicParameters();
-            
+
             // string warehouseIds = string.Empty;
 
             var myWarehouses = await _warehousServices.GetMyWarehouses();
-            
+
             var myWarehouseIds = myWarehouses.Select(x => x.Id);
 
             if (request.WarehouseIds != null && request.WarehouseIds.Any())
@@ -605,7 +637,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await GetReportResult(shareReportModel.Request);
@@ -619,7 +651,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
@@ -639,7 +671,7 @@ namespace Avalia.Urdal.API.Controllers
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             string fileNameExcel = fileName + ".xlsx";
             string fileNamePdf = fileName + ".pdf";
-            
+
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
@@ -648,7 +680,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-           
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
@@ -658,7 +690,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-           
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
@@ -675,7 +707,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"Rapport_Lokasjoner_uten_beholdning_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             string fileNameExcel = fileName + ".xlsx";
             string fileNamePdf = fileName + ".pdf";
-            
+
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
@@ -684,7 +716,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await filterLocatrionsWithZeroStock(shareReportModel.Request);
@@ -695,7 +727,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
             return true;
@@ -712,7 +744,7 @@ namespace Avalia.Urdal.API.Controllers
             result.Orders = new List<OrderOverviewReportOrder>();
 
             var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT 
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
                 && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
