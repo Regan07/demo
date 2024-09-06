@@ -94,6 +94,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
             CreateMap<OrderOverviewViewModel, OrderOverviewViewModelForRentalApprovalPage>();
             CreateMap<CommonSetting, CommonSettingForInvoiceRendering>();
+            CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
         }
     }
 }

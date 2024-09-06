@@ -5,6 +5,9 @@
   { "title": "Equipment model", "name": "EquipmentModel" },
   { "title": "Equipment fabricate", "name": "EquipmentFabricate" },
   { "title": "Equipment serial number", "name": "EquipmentSerialNumber" },
+  { "title": "Order name", "name": "OrderName" },
+  { "title": "Order number", "name": "OrderNumber" },
+  { "title": "Order type", "name": "OrderType" },
   { "title": "Booking period start", "name": "BookingStart" },
   { "title": "Booking period end", "name": "BookingEnd" }
 ]

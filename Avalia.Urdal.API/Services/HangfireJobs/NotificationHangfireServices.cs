@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
@@ -14,6 +15,7 @@ using Avalia.Urdal.DTO.Projections;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -298,8 +300,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
 
                             var to = new List<string>() { userObj.Email };
+                            var subject = $"Task #{toDoObj.Title} - Due Date Reminder";
 
-                            MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
+                            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, mailBody, null);
+
+                            IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+
+                            //log the mail sent history
+                            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, toDoObj.Id, smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, mailBody, mailId, 0);
                         }
                     }
                 }

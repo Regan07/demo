@@ -203,6 +203,13 @@ namespace Avalia.Urdal.API.Controllers
 
             await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                var result = await _dBRepository.GetMultiple(x => x.Order_Id == obj.Order_Id);
+
+                await _orderOverviewServices.AddAllRowsToFixedPriceRow(result.ToList());
+            }
+
             return newObj;
         }
 
@@ -1508,6 +1515,9 @@ namespace Avalia.Urdal.API.Controllers
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
                         supplierOrderItem.IsCreatedFromBackOrder = false;
+
+                        supplierOrderItem.ModifiedOn = DateTime.Now;
+                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }

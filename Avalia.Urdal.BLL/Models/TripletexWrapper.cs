@@ -182,10 +182,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool isInactive { get; set; }
     }
 
-    //public class TripletexSupplierProductWithReSaleProduct: TripletexSupplierProduct
-    //{
-    //    public TripletexEntity resaleProduct { get; set; }
-    //}
+    public class TripletexSupplierProductWithReSaleProduct : TripletexSupplierProduct
+    {
+        public TripletexEntity resaleProduct { get; set; }
+    }
 
     public class TripletexSupplierProductWithAccount: TripletexSupplierProduct
     {

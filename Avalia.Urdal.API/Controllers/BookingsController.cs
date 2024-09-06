@@ -203,9 +203,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("customers/{id}")]
-        public async Task<IEnumerable<BookingCustomerEquipmentModel>> GetCustomerAndEquipmentById(int id)
+        public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerBookingByBookingId(int id)
         {
-            List<BookingCustomerEquipmentModel> result = new List<BookingCustomerEquipmentModel>(); 
+            List<BookingCustomerAndModuleModel> result = new List<BookingCustomerAndModuleModel>(); 
 
             var booking = await _dBRepository.GetById(id); 
             if (booking != null)
@@ -213,14 +213,15 @@ namespace Avalia.Urdal.API.Controllers
                 var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
                 foreach (var customerBooking in customerBookings)
                 {
-                    BookingCustomerEquipmentModel model = new BookingCustomerEquipmentModel();
+                    BookingCustomerAndModuleModel model = new BookingCustomerAndModuleModel();
                     model.Id = customerBooking.Id;
                     model.BookingId = booking.Id;
                     model.BookingUUId = booking.UniqueId;
+                    model.ModuleId = booking.ModuleId;
                     model.CustomerBookingId = customerBooking.Id;
-                    model.EquipmentId = customerBooking.EquipmentId;
+                    model.RecordId = customerBooking.RecordId;
                     model.CustomerId = customerBooking.CustomerId;
-                    model.OrderId = customerBooking.OrderId;
+                    model.GeneratedOrderId = customerBooking.GeneratedOrderId;
                     model.BookingLink = customerBooking.BookingLink;
                     model.BookingLinkViewed = customerBooking.BookingLinkViewed != null ? (DateTime)customerBooking.BookingLinkViewed : null;
                     model.Accepted = customerBooking.Accepted;
@@ -240,21 +241,21 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    // Get order
-                    if (customerBooking.OrderId > 0)
+                    // Get generated order
+                    if (customerBooking.GeneratedOrderId > 0)
                     {
-                        Order order = await _orderRepository.GetById((int)customerBooking.OrderId);
+                        Order order = await _orderRepository.GetById((int)customerBooking.GeneratedOrderId);
                         if (order != null)
                         {
-                            model.OrderName = order.Name;
-                            model.OrderNumber = order.Number;
+                            model.GeneratedOrderName = order.Name;
+                            model.GeneratedOrderNumber = order.Number;
                         }
                     }
 
                     // Get equipment
-                    if (customerBooking.EquipmentId > 0)
+                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
                     {
-                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.EquipmentId);
+                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.RecordId);
                         if (equipment != null)
                         {
                             model.EquipmentName = equipment.Machine;
@@ -286,6 +287,18 @@ namespace Avalia.Urdal.API.Controllers
                                     model.EquipmentType = equipmentType.Name;
                                 }
                             }
+                        }
+                    }
+
+                    // Get order
+                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int)ModuleIdConstants.ORDER)
+                    {
+                        Order order = await _orderRepository.GetById((int)customerBooking.RecordId);
+
+                        if (order != null)
+                        {
+                            model.OrderName = order.Name;
+                            model.OrderNumber = order.Number;
                         }
                     }
 
@@ -322,11 +335,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UniqueId = uniqueId;
 
             var newObj = await _dBRepository.Add(obj);
-
-            if (newObj.NotificationTime != null)
-            {
-                newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
-            }
+            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
 
             return newObj;
         }
@@ -389,6 +398,14 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("compute")]
+        public async Task<ActionResult<BookingTotalComputationResponse>> ComputeTotal(BookingTotalComputationModel obj)
+        {
+            BookingTotalComputationResponse response = await _bookingServices.ComputeBooking(obj);
+            return response;
+        }
+
         private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)
         {
             var domain = _authServices.GetDomain();
@@ -401,7 +418,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
-                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked, Constants.BOOKING_SEND_NOTIFICATION);
+                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked);
                     foreach (var noticationView in noticationViews)
                     {
                         if (noticationView != null)
@@ -440,7 +457,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
-                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false, Constants.BOOKING_SEND_NOTIFICATION);
+                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false);
                         foreach (var noticationView in noticationViews)
                         {
                             if (noticationView != null)

@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _wareHouseLocationManipulations;
         private readonly IDBRepository<Warehouse> _warehouseManipulations;
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrdersManipulations;
+        private readonly IAuthServices _authServices;
         
         public ReturnProductionServices(IDBRepository<Product> productManipulations,
                                         IDBRepository<Stock> stockManipulations,
@@ -34,7 +35,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<ProductStockHistory> productStockHistoryManipulations,
                                         IDBRepository<WarehouseLocation> wareHouseLocationManipulations,
                                         IDBRepository<Warehouse> warehouseManipulations,
-                                        IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations)
+                                        IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
+                                        IAuthServices authServices)
         {
             _productManipulations = productManipulations;
             _stockManipulations = stockManipulations;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             _wareHouseLocationManipulations = wareHouseLocationManipulations;
             _warehouseManipulations = warehouseManipulations;
             _receivedOrdersManipulations = receivedOrdersManipulations;
+            _authServices = authServices;
         }
 
         public async Task<bool> UseProductionProduct(ProductionProductUsage productionProduct, int transactionId)
@@ -153,6 +156,7 @@ namespace Avalia.Urdal.API.Services
                             receivedOrder.WarehouseId = item.WarehouseId ?? 0;
                             receivedOrder.BatchNumber = item.BatchNumber;
                             receivedOrder.ReceivedOn = DateTime.Now;
+                            receivedOrder.ReceivedBy = _authServices.GetUserId();
 
                             receivedOrder.ReceivedQty = item.Qty ?? 0;
                             receivedOrder.OrderItemId = item.Id;//returnproductionorderitem id

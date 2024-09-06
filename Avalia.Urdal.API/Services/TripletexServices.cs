@@ -173,6 +173,7 @@ namespace Avalia.Urdal.API.Services
 
             _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -1507,11 +1508,16 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            tripletexSupplierProduct = await mapProductToTripletexSupplierProduct(product, digitoolProductSupplier, tripletexSupplierProduct, tripletexSupplier);
+                            tripletexSupplierProduct = await mapProductToTripletexSupplierProduct(product, digitoolProductSupplier, tripletexSupplierProduct, tripletexSupplier, tripletexConfiguration);
                             url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
                             if (tripletexSupplierProduct.id == 0)
                             {
-                                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplierProduct);
+                                //while creating new product, set resaleproduct to set supplier
+                                var supplierProductWithResale = _mapper.Map<TripletexSupplierProductWithReSaleProduct>(tripletexSupplierProduct);
+
+                                supplierProductWithResale.resaleProduct = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+
+                                response = MakePOSTORPUTRequest(url, _sessionToken, supplierProductWithResale);
                             }
                             else
                             {
@@ -1787,7 +1793,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<TripletexSupplierProduct> mapProductToTripletexSupplierProduct(Product product, ProductSupplier productSupplier, TripletexSupplierProduct tripletexSupplierProduct, TripletexEntity tripletexSupplier)
+        private async Task<TripletexSupplierProduct> mapProductToTripletexSupplierProduct(Product product, ProductSupplier productSupplier, TripletexSupplierProduct tripletexSupplierProduct, TripletexEntity tripletexSupplier, TripletexSetting tripletexConfiguration)
         {
             if (tripletexSupplierProduct == null)
             {
@@ -1818,14 +1824,14 @@ namespace Avalia.Urdal.API.Services
             if (productSupplier.CurrencyId != null && productSupplier.CurrencyId > 0)
             {
                 var currencyObj = await _currencyListRepository.GetById((int)productSupplier.CurrencyId);
-                var tripletexCurrency = await getTripletexCurrency(currencyObj);
+                var tripletexCurrency = await getTripletexCurrency(currencyObj, tripletexConfiguration);
                 if (tripletexCurrency != null)
                 {
                     tripletexSupplierProduct.currency = tripletexCurrency;
                 }
             }
 
-            if(productSupplier.IsMain)
+            if (productSupplier.IsMain)
             {
                 tripletexSupplierProduct.isMainSupplierProduct = true;
             }
@@ -1833,18 +1839,19 @@ namespace Avalia.Urdal.API.Services
             return tripletexSupplierProduct;
         }
 
-        private async Task<TripletexEntity> getTripletexCurrency(CurrencyList currencyList)
+        private async Task<TripletexEntity> getTripletexCurrency(CurrencyList currencyList, TripletexSetting tripletexConfiguration)
         {
-            string url = $"/currency?code={currencyList.Name}";
-            var currencyObj = await getEntity<TripletexEntity>(url);
-            if (currencyObj != null && currencyObj.value != null)
+            string url = tripletexConfiguration.Api_Url + $"/currency?code={currencyList.Name}";
+            var currencyObj = await GetTripletexEntities<TripletexCurrency>(url);
+            if (currencyObj != null && currencyObj.Count > 0)
             {
-                return currencyObj.value;
+                var currentCurrency = currencyObj.FirstOrDefault(x => x.code.ToLower() == currencyList.Name.ToLower());
+                if (currentCurrency != null)
+                {
+                    return new TripletexEntity() { id = currentCurrency.id, url = currentCurrency.url };
+                }
             }
-            else
-            {
-                return null;
-            }
+            return null;
         }
 
         private async Task<CurrencyList> getCurrencyFromTripletex(string tripletexCurrencyUrl)
@@ -1932,7 +1939,7 @@ namespace Avalia.Urdal.API.Services
                 //if the product has 'resaleProduct' object set, it must be the supplierProduct, update only product suppliers in that scenario
 
                 var digitoolProduct = await _productsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Tripletex_Id) && x.Tripletex_Id == tripletexObj.resaleProduct.id.ToString());
-                if(digitoolProduct != null)
+                if (digitoolProduct != null)
                 {
                     //update product suppliers
                     await syncAllProductSuppliersFromTripletex(digitoolProduct.Id, tripletexObj.resaleProduct.id, tripletexConfig, allCustomers);
@@ -2178,7 +2185,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<List<TripletexSupplierProduct>> getTripletexSupplierProductsByProduct(int tripletexProductId, TripletexSetting tripletexSetting)
         {
-            string url = tripletexSetting.Api_Url + $"product/supplierProduct?productId={tripletexProductId}&fields=id,url,name,displayName,number,supplier,costExcludingVatCurrency,cost,priceExcludingVatCurrency,isMainSupplierProduct,priceIncludingVatCurrency,isInactive,productUnit,currency,discountPrice";
+            string url = tripletexSetting.Api_Url + $"/product/supplierProduct?productId={tripletexProductId}&fields=id,url,name,displayName,number,supplier,costExcludingVatCurrency,cost,priceExcludingVatCurrency,isMainSupplierProduct,priceIncludingVatCurrency,isInactive,productUnit,currency,discountPrice";
             var supplierProducts = await GetTripletexEntities<TripletexSupplierProduct>(url);
             return supplierProducts;
         }

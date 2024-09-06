@@ -52,7 +52,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OfferType> _offerTypeRepository;
+        
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _customerContactsRepository;
@@ -99,7 +102,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
+
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OfferType> offerTypeRepository,
+            
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<Product> productsRepository,
@@ -148,7 +154,10 @@ namespace Avalia.Urdal.API.Services
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderCategoryRepository = orderCategoryRepository;
+
             _orderTypeRepository = orderTypeRepository;
+            _offerTypeRepository = offerTypeRepository;
+            
             _customerAddressRepository = customerAddressRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
@@ -202,14 +211,13 @@ namespace Avalia.Urdal.API.Services
             order.Name = offerObj.Name;
             order.CustomerId = offerObj.Customer_Id ?? 0;
 
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+
             if (offerObj.Customer_Id != null)
             {
-                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                if (nokCurrency == null) nokCurrency = new CurrencyList();
-
-                order.InvoiceCurrencyId = nokCurrency.Id;
-
 
                 if (order.CustomerId > 0)
                 {
@@ -237,11 +245,6 @@ namespace Avalia.Urdal.API.Services
                     var customerObj = await _customersRepository.GetById(order.CustomerId);
                     if (customerObj != null)
                     {
-                        if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
-                        {
-                            order.InvoiceCurrencyId = customerObj.CurrencyId;
-                        }
-
                         if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
                         {
 
@@ -260,16 +263,11 @@ namespace Avalia.Urdal.API.Services
                         order.CustomerPhone = customerObj.Phone;
                         order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
                         order.PaymentMethod = customerObj.PaymentMethod;
-                        order.InvoiceCurrencyId = customerObj.CurrencyId;
 
                         if(customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
                         {
                             customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
                         }
-                    }
-                    else
-                    {
-                        order.InvoiceCurrencyId = nokCurrency.Id;
                     }
                 }
             }
@@ -357,6 +355,14 @@ namespace Avalia.Urdal.API.Services
             {
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
+            }
+
+            //set currency
+
+            order.InvoiceCurrencyId = offerObj.InvoiceCurrencyId;
+            if(order.InvoiceCurrencyId == null || order.InvoiceCurrencyId == 0)
+            {
+                order.InvoiceCurrencyId = nokCurrency.Id;
             }
 
             order = await _ordersRepository.Add(order);
@@ -775,7 +781,13 @@ namespace Avalia.Urdal.API.Services
 
             offer.Payment_Term = orderObj.Payment_Term;
             offer.Our_Reference = userId;
+
+            offer.StartDate = orderObj.StartDate;
+            offer.EndDate = orderObj.EndDate;
+
             offer.Project_Id = orderObj.Project_Id;
+            offer.ProjectLead_Id = orderObj.ProjectLead_Id;
+            offer.DeliveryAddress = orderObj.DeliveryAddress;
             //Order text and deliverty terms 
             offer.StandardOrderText = orderObj.StandardOrderText;
             offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
@@ -783,8 +795,25 @@ namespace Avalia.Urdal.API.Services
             offer.HasFixedPrice = orderObj.HasFixedPrice;
             offer.IsHourlyBased = orderObj.IsHourlyBased;
 
+            var defaultOfferType = await _offerTypeRepository.GetSingle(x => x.IsDefault == true);
+            if (defaultOfferType != null)
+            {
+                offer.Type = defaultOfferType.Id;
+            }
+
             //sync to sharepoint
             offer = await _moduleFolderServices.SyncOfferFolder(offer);
+
+            offer.InvoiceCurrencyId = orderObj.InvoiceCurrencyId;
+
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+            if(offer.InvoiceCurrencyId == null || offer.InvoiceCurrencyId == 0)
+            {
+                offer.InvoiceCurrencyId = nokCurrency.Id;
+            }
 
             offer = await _offersRepository.Add(offer);
 

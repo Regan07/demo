@@ -19,4 +19,10 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? AmountExVatFromERP { get; set; }
 
     }
+
+    public class DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate : DTO_IdEntity
+    {
+        public virtual long SupplierInvoiceId { get; set; }
+        public virtual string InvoiceDate { get; set; }
+    }
 }

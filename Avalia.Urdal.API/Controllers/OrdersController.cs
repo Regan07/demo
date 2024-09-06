@@ -235,10 +235,12 @@ namespace Avalia.Urdal.API.Controllers
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             bool isExternalUser = _authServices.IsExternalEmployee();
-
+            
+            var orderListType = "all";
             if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
             {
-                paginationRequest.OnlyMyOrders = true;
+                orderListType = "my_order";
+                // paginationRequest.OnlyMyOrders = true;
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -319,8 +321,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@ids", ids);
 
             parameters.Add("@user_id", userId);
-            parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
-            parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+            if (!string.IsNullOrEmpty(paginationRequest.OrderListType))
+            {
+                orderListType = paginationRequest.OrderListType;
+            }
+            parameters.Add("@orderlistType", orderListType);
+            
+            parameters.Add("@canSeeOthersOrder", paginationRequest.UserCanSeeOthersOrder == true ? 1 : 0);
+            parameters.Add("@canSeeUnAssigned", paginationRequest.UserCanSeeUnAssigned == true ? 1 : 0);
+
+            // parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
+            // parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+
             parameters.Add("@havingSupplierInvoicesOnly", paginationRequest.HavingSupplierInvoicesOnly ? 1 : 0);
 
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
@@ -709,7 +721,7 @@ namespace Avalia.Urdal.API.Controllers
                                                                             int id)
         {
             var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
-            var description = String.Empty;
+            var description = string.Empty;
             if (offerProducts.Any())
             {
                 offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
@@ -718,9 +730,13 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
                 if (products.Any())
                 {
-                    foreach (var product in products)
+                    foreach (var offerProduct in offerProducts)
                     {
-                        description += product.StandardOfferText;
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText;
+                        }
                     }
                 }
             }

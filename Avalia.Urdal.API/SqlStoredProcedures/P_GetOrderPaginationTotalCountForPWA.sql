@@ -22,9 +22,12 @@ CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	@zipto int,
 	@ids NVARCHAR(MAX),
 	@user_id int,
-	@myOrderOnly int,
 	@projectaddressid int,
-	@unAssignedOrderOnly int,
+
+	@orderlistType NVARCHAR(50),
+	@canSeeOthersOrder int,
+	@canSeeUnAssigned int,
+	
 	@havingSupplierInvoicesOnly int
 AS
 BEGIN
@@ -38,7 +41,7 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
 	
-	IF (@myOrderOnly = 1 and @user_id > 0)
+	IF (@orderlistType = 'my_order' and @user_id > 0)
 	BEGIN
 		
 		--
@@ -71,8 +74,11 @@ BEGIN
 
 	SELECT COUNT(*) AS Total FROM (
 		SELECT
+		[Order].Status,
 		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
-		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter
+		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+		IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder
 		FROM [Order]
 			LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 			LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
@@ -115,13 +121,6 @@ BEGIN
 				AND (@standardIds = '' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                 AND (@projectIds = '' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 				AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-				-- 20233 my order should return only ongoing (stateId: 2) orders
-				AND (@myOrderOnly = 0 
-						OR (@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2)
-						)
-				--  to_be_assigned status id : 1
-				AND (@unAssignedOrderOnly = 0 OR [Order].Status = 1)
 				AND
 				(
 					[Order].Number LIKE '%'+@search+'%'
@@ -147,6 +146,20 @@ BEGIN
 		) AS OrderRecords --just adding some content here
 		WHERE 
 		((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
+		-- 20233 my order should return only ongoing (stateId: 2) orders
+		--AND (
+		--	(@unAssignedOrderOnly = 0 OR (@unAssignedOrderOnly = 1 AND Status = 1))
+		--		OR (@myOrderOnly = 0 OR (@myorderOnly = 1 And IsMyOrder = 1))
+		--		)
+		-- new filter approach
+		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
+		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+		AND (
+			@orderlistType != 'all'
+			OR  (@orderlistType != 'all'
+				AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
+						OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
+			)
 
 	EXEC sp_recompile P_GetOrderPaginationTotalCountForPWA
 END
