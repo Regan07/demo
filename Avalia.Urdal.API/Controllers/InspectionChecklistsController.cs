@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -207,10 +208,14 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
+            [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderHourPricing> orderHourPricingRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
             int id, ChecklistSaveModel<InspectionChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -235,14 +240,44 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
-                    //upload to sharepoint
                     var inspectionObj = await inspectionRepository.GetById(obj.Inspection_Id);
+                    var userObj = await userRepository.GetById(obj.Updated_By);
+                    if (userObj == null)
+                    {
+                        userObj = new User();
+                    }
 
+                    // add to orderoverview
+                    if (inspectionObj != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+                    {
+                        var orderObj = await orderRepository.GetById(inspectionObj.OrderId ?? 0);
+                        if (orderObj != null)
+                        {
+                            var equipmentObj = await equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+                            if (equipmentObj != null)
+                            {
+                                var drainFillObjs = await drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
+                                foreach (var drainFillObj in drainFillObjs)
+                                {
+                                    if (drainFillObj != null && orderObj.Id != 0)
+                                    {
+                                        // Drain and fill!
+                                        var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                        decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                        var fixedSalePriceItems = await orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                        await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    //upload to sharepoint
                     if (inspectionObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                     {
                         string filename = $"{inspectionObj.ControlNumber}-{DateTime.Now.ToString("dd.MM.yyyyHH:mm")}";
 
-                        var userObj = await userRepository.GetById(obj.Updated_By);
                         if (userObj != null)
                         {
                             filename = filename + "-" + userObj.Initial ?? string.Empty;

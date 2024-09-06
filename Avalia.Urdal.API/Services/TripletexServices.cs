@@ -1481,6 +1481,13 @@ namespace Avalia.Urdal.API.Services
                 TripletexProductSyncResult result = new TripletexProductSyncResult();
                 result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
+                //temporary fix
+                var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == product.Id && x.IsMain);
+                if(mainSupplier != null)
+                {
+                    product.Supplier_Id = mainSupplier.SupplierId;
+                }
+
                 if (product.Supplier_Id != null)
                 {
                     try
