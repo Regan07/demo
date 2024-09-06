@@ -173,10 +173,10 @@ namespace Avalia.Urdal.API.Services
                                 dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
                                 break;
                         }
-                        dashboardWidgets.Add(dashboardWidgetObj);
-
                     }
                 }
+
+                dashboardWidgets.Add(dashboardWidgetObj);
             }
 
             return dashboardWidgets;
