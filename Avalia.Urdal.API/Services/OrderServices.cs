@@ -3473,26 +3473,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     Order obj = new Order();
 
-                    obj.Name = String.Empty;
 
                     Customer customerObj = null;
 
-                    obj = await mapOrderDefautltFields(equipment.Customer_Id ?? 0, obj, allCustomers, nokCurrency);
-
-                    if (defaultType != null)
-                    {
-                        obj.Type_Id = defaultType.Id;
-                    }
-
-                    if (defaultCategory != null)
-                    {
-                        obj.Category_Id = defaultCategory.Id;
-                    }
-
-                    if (defaultOrderStandard != null)
-                    {
-                        obj.Standard_Id = defaultOrderStandard.Id;
-                    }
+                    obj = await mapOrderDefautltFields(equipment.Customer_Id ?? 0, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
 
                     obj = validateOrderParticipantAndResponsible(obj);
 
@@ -3611,8 +3595,11 @@ namespace Avalia.Urdal.API.Services
             return createdOrderIds;
         }
 
-        public async Task<Order> mapOrderDefautltFields(int customerId, Order obj, IEnumerable<Customer> allCustomers, CurrencyList nokCurrency)
+        public async Task<Order> mapOrderDefautltFields(int customerId, Order obj, IEnumerable<Customer> allCustomers, 
+            CurrencyList nokCurrency, OrderCategory defaultCategory, OrderStandard defaultOrderStandard, OrderType defaultType)
         {
+            obj.Name = String.Empty;
+
             obj.StartDate = DateTime.Now;
             obj.OrderDate = DateTime.Now;
             obj.EndDate = obj.StartDate;
@@ -3707,6 +3694,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (defaultType != null)
+            {
+                obj.Type_Id = defaultType.Id;
+            }
+
+            if (defaultCategory != null)
+            {
+                obj.Category_Id = defaultCategory.Id;
+            }
+
+            if (defaultOrderStandard != null)
+            {
+                obj.Standard_Id = defaultOrderStandard.Id;
+            }
+
+            obj = validateOrderParticipantAndResponsible(obj);
+
             return obj;
         }
 
@@ -3765,25 +3769,10 @@ namespace Avalia.Urdal.API.Services
                 var customerId = 0;
                 Customer customerObj = null;
 
-                obj = await mapOrderDefautltFields(customerId, obj, allCustomers, nokCurrency);
+                obj = await mapOrderDefautltFields(customerId, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
 
                 obj.Name = String.Empty;
                 
-                if (defaultType != null)
-                {
-                    obj.Type_Id = defaultType.Id;
-                }
-
-                if (defaultCategory != null)
-                {
-                    obj.Category_Id = defaultCategory.Id;
-                }
-
-                if (defaultOrderStandard != null)
-                {
-                    obj.Standard_Id = defaultOrderStandard.Id;
-                }
-
                 obj = validateOrderParticipantAndResponsible(obj);
 
                 //sync to sharepoint
