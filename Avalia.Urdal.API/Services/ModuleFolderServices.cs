@@ -521,7 +521,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["responsible"] = responsibleName;
-                            moduleFieldValues["responsible_phone"] = responsibleName;
+                            moduleFieldValues["responsible_phone"] = responsiblePhone;
 
                             // participants
                             var orderParticipants = new List<int>();
