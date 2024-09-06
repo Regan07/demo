@@ -7540,6 +7540,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DefectCounts { get; set; } // Defects3TotalCount
         public virtual int? DefectsApproved { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.
