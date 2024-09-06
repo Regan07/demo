@@ -175,8 +175,10 @@ namespace Avalia.Urdal.BLL.Models
 
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity supplier { get; set; }
-       // public TripletexEntity resaleProduct { get; set; }
+        public TripletexEntity currency { get; set; }
+        // public TripletexEntity resaleProduct { get; set; }
         public TripletexVatType vatType { get; set; }
+        public bool isMainSupplierProduct { get; set; }
         public bool isInactive { get; set; }
     }
 
@@ -218,6 +220,12 @@ namespace Avalia.Urdal.BLL.Models
         public string name { get; set; }
         public string nameShort { get; set; }
         public string commonCode { get; set; }
+    }
+
+    public class TripletexCurrency : TripletexEntity
+    {
+        public string code { get; set; }
+        public string displayName { get; set; }
     }
 
     public class TripletexLedgerAccount : TripletexEntity
