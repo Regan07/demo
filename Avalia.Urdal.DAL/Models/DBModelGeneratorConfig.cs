@@ -886,6 +886,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotDigitoolUser { get; set; }
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
+        public virtual bool? CanSetAsProjectLead { get; set; }
     }
 
     /// <summary>
