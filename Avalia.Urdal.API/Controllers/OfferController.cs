@@ -771,6 +771,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 viewModel.Project = await projectRepository.GetById(offer.Project_Id ?? 0);
             }
+
+            if (offer.ProjectLead_Id != null)
+            {
+                viewModel.ProjectLeader = await _usersRepository.GetById(offer.ProjectLead_Id ?? 0);
+            }
             viewModel.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
