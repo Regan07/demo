@@ -24,6 +24,7 @@ namespace Avalia.Urdal.BLL.Models
         public CommonSetting CommonSetting { get; set; }
         public User Our_Reference_User { get; set; }
         public Project Project { get; set; }
+        public User ProjectLeader { get; set; }
     }
 
     public class OfferOpenApiModel
