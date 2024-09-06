@@ -245,7 +245,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         string body = templateContent.EmailTemplate.Replace("{Title}", expertiseUrl).Replace("{ExpireDate}", expertiseExpiresDate);
                         string subject = "Expertise expires reminder for " + expertiseObj.Title;
 
-                        MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
+                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
+
+                        IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+
+                        //log the mail sent history
+                        await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EXPERTISE, expertiseObj.Id, smtpConfiguration.From, to, null, null, subject, body, mailId, 0);
                     }
                 }
             } 
