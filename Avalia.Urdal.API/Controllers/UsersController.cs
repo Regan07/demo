@@ -602,31 +602,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-        //private async Task SendPasswordSetLink(User user, string passwordSettingLink)
-        //{
-        //    if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
-        //    {
-        //        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-        //        string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
-        //        string body;
-        //        //Read License template file 
-        //        using (var sr = new StreamReader(templateFile))
-        //        {
-        //            body = sr.ReadToEnd();
-        //        }
-        //        body = body.Replace("{{name}}", $"{user.Name}");
-        //        body = body.Replace("{{username}}", user.UserName);
-        //        string link = passwordSettingLink;
-        //        link = $"{link}?token={user.Password}";
-        //        body = body.Replace("{{link}}", link);
-
-        //        List<string> to = new List<string> { user.Email };
-        //        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
-
-        //    }
-        //}
-
         [HttpPost]
         [Route("send_sms")]
         public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
