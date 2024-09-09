@@ -46,6 +46,22 @@ namespace Avalia.Urdal.API.Controllers
             _hostingEnvironment = hostingEnvironment;
         }
 
+        [HttpGet("tenant_translations/{domain}/{secret}")]
+        public async Task<ActionResult<List<DAL.Models.Translation>>> Get(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            string domain, string secret)
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.Translation> translationsRepo = new DBRepository<DAL.Models.Translation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var result = await translationsRepo.GetAll();
+            return result.OrderBy(x => x.SectionKey).ToList();
+        }
+
         [HttpPost]
         [Route("get_equipment_info")]
         public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
@@ -92,19 +108,20 @@ namespace Avalia.Urdal.API.Controllers
                         result.Next_Visit = result.CalculatedNextVisitDate;
                         result.Last_Visit = result.CalculatedLastVisitDate;
 
+                        // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
                         // checklist is approved flag logics
-                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
-                        if (equipmentChecklists != null && equipmentChecklists.Any())
-                        {
-                            var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
-                            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                            if (checklistObj != null)
-                            {
-                                result.Is_Approved = true;
-                            }
-                        }
+                        //IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        //var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
+                        //if (equipmentChecklists != null && equipmentChecklists.Any())
+                        //{
+                        //    var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
+                        //    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        //    var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                        //    if (checklistObj != null)
+                        //    {
+                        //        result.Is_Approved = true;
+                        //    }
+                        //}
 
 
                         // If Inspection By Order
@@ -117,49 +134,74 @@ namespace Avalia.Urdal.API.Controllers
                                 result.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
                             }
 
-                            // Get Equipment inspection status
-                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
-                            if (allInspections != null && allInspections.Any())
+                            if (result.Last_Visit != null)
                             {
+                                var allInspections = await inspectionRepository.GetMultiple(x =>
+                                    x.EquipmentId == equipmentObj.Id
+                                    && x.Status == Constants.INSPECTION_STATUS_APPROVED
+                                    && x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED
+                                    && x.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED);
 
-                                if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
+                                if (allInspections != null && allInspections.Any())
                                 {
-                                    // check with inspections checklists
-                                    IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                    var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
-                                    if (inspectionChecklists != null && inspectionChecklists.Any())
+                                    var lastInspectedBy = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                    if (lastInspectedBy != null && lastInspectedBy.InspectedBy != null)
                                     {
-                                        var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
-                                        IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                        var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                                        if (checklistObj != null)
+                                        result.Last_Visit_By = lastInspectedBy.InspectedBy;
+                                        IDBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                        var inspectedUser = await usersRepository.GetSingle(x => x.Id == lastInspectedBy.InspectedBy);
+                                        if (inspectedUser != null)
                                         {
-                                            result.Is_Approved = true;
+                                            result.Last_Visit_By_Name = inspectedUser.Name;
                                         }
                                     }
                                 }
-
-                                // now this will returned from the proc
-                                //var inspectionForStatus = new Inspection();
-
-                                //var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                                //if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                                //else
-                                //{
-                                //    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                                //    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                                //    else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                                //    {
-                                //        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                //        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
-                                //    }
-                                //}
-                                //if (inspectionForStatus != null)
-                                //{
-                                //    result.EquipmentInspectionStatus = inspectionForStatus.Status;
-                                //    result.EquipmentInspectionId = inspectionForStatus.Id;
-                                //}
                             }
+
+                            // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
+                            // Get Equipment inspection status
+                            //var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
+                            //if (allInspections != null && allInspections.Any())
+                            //{
+
+                            //    if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
+                            //    {
+                            //        // check with inspections checklists
+                            //        IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            //        var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
+                            //        if (inspectionChecklists != null && inspectionChecklists.Any())
+                            //        {
+                            //            var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
+                            //            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            //            var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                            //            if (checklistObj != null)
+                            //            {
+                            //                result.Is_Approved = true;
+                            //            }
+                            //        }
+                            //    }
+
+                            //    // now this will returned from the proc
+                            //    //var inspectionForStatus = new Inspection();
+
+                            //    //var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                            //    //if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
+                            //    //else
+                            //    //{
+                            //    //    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                            //    //    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
+                            //    //    else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                            //    //    {
+                            //    //        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                            //    //        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                            //    //    }
+                            //    //}
+                            //    //if (inspectionForStatus != null)
+                            //    //{
+                            //    //    result.EquipmentInspectionStatus = inspectionForStatus.Status;
+                            //    //    result.EquipmentInspectionId = inspectionForStatus.Id;
+                            //    //}
+                            //}
                         }
 
                     }
