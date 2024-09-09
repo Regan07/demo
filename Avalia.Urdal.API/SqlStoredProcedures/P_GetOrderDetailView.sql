@@ -36,6 +36,7 @@ BEGIN
 		[PA].PostCode as ProjectAddress_PostCode,
 
 		InvCus.Name as InvoiceToName,
+		InvCus.Custom_Number as InvoiceTo_Custom_Number,
 		OrderCategory.Name as CategoryName,
 
 		OrderType.Name as TypeName,
