@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<ExpenseHistory> _expenseHistoryRepo;
         private readonly IDBRepository<ProductUnit> _productUnitRepo;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepo;
+        private readonly IDBRepository<CostAccount> _costAccountRepo;
 
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -95,6 +97,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<ExpenseHistory> expenseHistoryRepo,
             IDBRepository<ProductUnit> productUnitRepo,
+            IDBRepository<SalesAccount> salesAccountRepo,
+            IDBRepository<CostAccount> costAccountRepo,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
@@ -123,6 +127,8 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrderRepository = warehouseOrderRepository;
             _expenseHistoryRepo = expenseHistoryRepo;
             _productUnitRepo = productUnitRepo;
+            _salesAccountRepo = salesAccountRepo;
+            _costAccountRepo = costAccountRepo;
 
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -1689,6 +1695,8 @@ namespace Avalia.Urdal.API.Controllers
 
             var allWarehouses = await _warehousesRepository.GetAll();
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
+            var allSaleAccounts = await _salesAccountRepo.GetAll();
+            var allCostAccounts = await _costAccountRepo.GetAll();
             var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
             var allProductUnits = await _productUnitRepo.GetAllWithProjection<DTO_ProductUnitSimplifiedModel>();
 
@@ -1707,19 +1715,18 @@ namespace Avalia.Urdal.API.Controllers
                     while (read)
                     {
                         row++;
-                        var productId = cells[$"A{row}"].Text;
-                        var productNumber = cells[$"B{row}"].Text;
-                        var description = cells[$"C{row}"].Text;
-                        var qty = cells[$"D{row}"].Text;
-                        var unit = cells[$"E{row}"].Text;
-                        var costPrice = cells[$"F{row}"].Text;
-                        var salePrice = cells[$"G{row}"].Text;
-                        var kickback = cells[$"H{row}"].Text;
-                        var discount = cells[$"I{row}"].Text;
-                        var vat = cells[$"J{row}"].Text;
-                        var warehouse = cells[$"K{row}"].Text.Trim();
-                        var location = cells[$"L{row}"].Text.Trim();
-                        var zone = cells[$"M{row}"].Text;
+                        var productNumber = cells[$"A{row}"].Text.Trim();
+                        var description = cells[$"B{row}"].Text.Trim();
+                        var qty = cells[$"C{row}"].Text;
+                        var unit = cells[$"D{row}"].Text;
+                        var costPrice = cells[$"E{row}"].Text;
+                        var salePrice = cells[$"F{row}"].Text;
+                        var saleAccount = cells[$"G{row}"].Text;
+                        var costAccount = cells[$"H{row}"].Text;
+                        var kickback = cells[$"I{row}"].Text;
+                        var discount = cells[$"J{row}"].Text;
+                        var vat = cells[$"K{row}"].Text;
+                        var zone = cells[$"L{row}"].Text.Trim();
 
                         if (string.IsNullOrEmpty(description) && string.IsNullOrEmpty(productNumber))
                         {
@@ -1744,35 +1751,64 @@ namespace Avalia.Urdal.API.Controllers
                             HasOnlyContent = false
                         };
 
-                        ImportLinesException productException = new ImportLinesException();
-
-                        if (int.TryParse(productId, out int parsedProductId))
+                        var productObj = allProducts.FirstOrDefault(x => x.Number != null && x.Number.ToLower() == model.ProductNumber.ToLower());
+                        if (productObj != null)
                         {
-                            model.ProductId = parsedProductId;
-
-                            if (parsedProductId != 0)
+                            model.ProductId = productObj.Id;
+                            if (productObj.IsPackage)
                             {
-                                var productObj = allProducts.FirstOrDefault(x => x.Id == parsedProductId);
-                                if (productObj != null)
+                                model.IsPackage = false; // Treat as a normal product, not a package
+                            }
+                        }
+
+                        ImportLinesException saleAccountException = new ImportLinesException();
+                        if (int.TryParse(saleAccount, out int parsedSaleAccountId))
+                        {
+                            if (parsedSaleAccountId != 0)
+                            {
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == parsedSaleAccountId);
+                                if (saleAccountObj != null)
                                 {
-                                    if (productObj.IsPackage)
-                                    {
-                                        model.IsPackage = false; // Treat as a normal product, not a package
-                                    }
+                                    model.SaleAccountId = saleAccountObj.Id;
                                 }
                                 else
                                 {
-                                    productException.LineNo = row;
-                                    productException.ProductNumber = model.ProductNumber;
-                                    productException.Description = model.Product_Text;
-                                    productException.Exception = $"Product ID {model.ProductId} is not a valid product.";
+                                    saleAccountException.LineNo = row;
+                                    saleAccountException.ProductNumber = model.ProductNumber;
+                                    saleAccountException.Description = model.Product_Text;
+                                    saleAccountException.Exception = $"Invalid Sale account number {parsedSaleAccountId}.";
+                                }
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(saleAccountException.Exception))
+                        {
+                            exceptions.Add(saleAccountException);
+                        }
+
+
+                        ImportLinesException costAccountException = new ImportLinesException();
+                        if (int.TryParse(costAccount, out int parsedCostAccountId))
+                        {
+                            if (parsedCostAccountId != 0)
+                            {
+                                var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == parsedCostAccountId);
+                                if (costAccountObj != null)
+                                {
+                                    model.CostAccountId = costAccountObj.Id;
+                                }
+                                else
+                                {
+                                    costAccountException.LineNo = row;
+                                    costAccountException.ProductNumber = model.ProductNumber;
+                                    costAccountException.Description = model.Product_Text;
+                                    costAccountException.Exception = $"Invalid Cost account number {parsedCostAccountId}.";
                                 }
                             }
                         }
 
-                        if (!string.IsNullOrEmpty(productException.Exception))
+                        if (!string.IsNullOrEmpty(costAccountException.Exception))
                         {
-                            exceptions.Add(productException);
+                            exceptions.Add(costAccountException);
                         }
 
                         var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Equals(unit, StringComparison.OrdinalIgnoreCase));
@@ -1781,35 +1817,7 @@ namespace Avalia.Urdal.API.Controllers
                             model.Unit_Id = unitObj.Id;
                         }
 
-                        ImportLinesException locationException = new ImportLinesException();
-                        var warehouseObj = allWarehouses.FirstOrDefault(x => x.Name.Equals(warehouse, StringComparison.OrdinalIgnoreCase));
-                        if (model.ProductId != null && model.ProductId != 0 && warehouseObj != null) // if only we have productid, check for warehouse else it is free text!
-                        {
-                            model.WarehouseId = warehouseObj.Id;
-
-                            if (!string.IsNullOrEmpty(location))
-                            {
-                                var locationObj = allLocations.FirstOrDefault(x => x.WarehouseId == model.WarehouseId && x.Name.Equals(location, StringComparison.OrdinalIgnoreCase));
-                                if (locationObj != null)
-                                {
-                                    model.LocationId = locationObj.Id;
-                                }
-                                else
-                                {
-                                    locationException.LineNo = row;
-                                    locationException.ProductNumber = model.ProductNumber;
-                                    locationException.Description = model.Product_Text;
-                                    locationException.Exception = $"{location} does not belong to the warehouse {warehouse}.";
-                                }
-                            }
-                        }
-
                         models.Add(model);
-
-                        if (!string.IsNullOrEmpty(locationException.Exception))
-                        {
-                            exceptions.Add(locationException);
-                        }
                     }
                 }
             }
