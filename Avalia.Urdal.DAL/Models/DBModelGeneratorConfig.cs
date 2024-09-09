@@ -1621,6 +1621,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowProjectDefaultDashboard { get; set; }
         public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
         public virtual bool? ShowEmployeeKickback { get; set; }
+        public virtual bool? EnableLoggedHours { get; set; }
     }
 
     /// <summary>
