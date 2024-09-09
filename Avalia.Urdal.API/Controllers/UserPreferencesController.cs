@@ -77,7 +77,27 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<UserPreference>> Post(UserPreference obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+            await UpdateDefaultListItem(obj);
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("setfilterviewdefault/{id}")]
+        public async Task<ActionResult<UserPreference>> SetDefaultView(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var param = new Dictionary<string, object>();
+                param.Add(nameof(obj.IsDefault).ToLower(), true);
+                var newObj = await _commonManipulations.Update(obj, param);
+                await UpdateDefaultListItem(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         [HttpPost]
@@ -111,6 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -144,6 +165,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task UpdateDefaultListItem(UserPreference obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id && obj.Identifier == item.Identifier)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
             }
         }
     }

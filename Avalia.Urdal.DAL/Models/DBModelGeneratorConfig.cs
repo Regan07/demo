@@ -7326,6 +7326,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual string Identifier { get; set; }
         public virtual string Content { get; set; }
+        public virtual string? FilterName { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
     }
 
     /// <summary>
