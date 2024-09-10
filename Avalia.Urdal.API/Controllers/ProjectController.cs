@@ -456,17 +456,17 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
-        [Route("get_user_active_projects/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int user_id
-            )
-        {
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@user_id", user_id);
-            return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
-        }
+        //[HttpGet]
+        //[Route("get_user_active_projects/{user_id}")]
+        //public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
+        //    [FromServices] IDBProcedureRepository dBProcedureRepository,
+        //    int user_id
+        //    )
+        //{
+        //    DynamicParameters parameters = new DynamicParameters();
+        //    parameters.Add("@user_id", user_id);
+        //    return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+        //}
 
         [HttpPost]
         [Route("generate_report")]
