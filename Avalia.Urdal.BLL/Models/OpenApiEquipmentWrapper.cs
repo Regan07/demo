@@ -35,6 +35,8 @@ namespace Avalia.Urdal.BLL.Models
 
         public bool? NotUsingSharePoint { get; set; }
         public bool HasDocuments { get; set; }
+        public IEnumerable<EquipmentDetail> Details { get; set; }
+        public IEnumerable<EquipmentDetailType> DetailTypes { get; set; }
     }
 
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
