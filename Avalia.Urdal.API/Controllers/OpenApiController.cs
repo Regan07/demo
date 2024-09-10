@@ -124,6 +124,12 @@ namespace Avalia.Urdal.API.Controllers
                         //    }
                         //}
 
+                        IDBRepository<EquipmentDetail> equipmentDetailRepo = new DBRepository<EquipmentDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentDetailType> equipmentDetailTypeRepo = new DBRepository<EquipmentDetailType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                        result.Details = await equipmentDetailRepo.GetAll();
+                        result.DetailTypes = await equipmentDetailTypeRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
+
 
                         // If Inspection By Order
                         if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
@@ -210,7 +216,9 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
+
             
+
 
             return result;
         }
