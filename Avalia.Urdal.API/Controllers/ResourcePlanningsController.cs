@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
             [FromServices] IDBRepository<Hour> hourRepository,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = true)
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = false)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
