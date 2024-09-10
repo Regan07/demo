@@ -1723,15 +1723,76 @@ namespace Avalia.Urdal.API.Controllers
                         var salePrice = cells[$"F{row}"].Text;
                         var saleAccount = cells[$"G{row}"].Text;
                         var costAccount = cells[$"H{row}"].Text;
-                        var kickback = cells[$"I{row}"].Text;
-                        var discount = cells[$"J{row}"].Text;
-                        var vat = cells[$"K{row}"].Text;
-                        var zone = cells[$"L{row}"].Text.Trim();
+                        var discount = cells[$"I{row}"].Text;
+                        var vat = cells[$"J{row}"].Text;
+                        var zone = cells[$"K{row}"].Text.Trim();
 
-                        if (string.IsNullOrEmpty(description) && string.IsNullOrEmpty(productNumber))
+                        if (string.IsNullOrEmpty(description) 
+                            && string.IsNullOrEmpty(productNumber)
+                            && string.IsNullOrEmpty(qty)
+                            && string.IsNullOrEmpty(costPrice)) // end of the file so skip it;
                         {
                             read = false;
                             continue;
+                        }
+
+                        if (string.IsNullOrEmpty(productNumber) && string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'number' and 'description' values.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+                        else if (string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'description' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(qty))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = string.Empty,
+                                Description = description,
+                                Exception = $"Missing 'Qty' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(costPrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Costprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(salePrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Saleprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
                         }
 
                         OrderProduct model = new OrderProduct
@@ -1742,7 +1803,6 @@ namespace Avalia.Urdal.API.Controllers
                             Qty = CommonHelper.ParseStringToDecimal(qty),
                             Cost = CommonHelper.ParseStringToDecimal(costPrice),
                             Price = CommonHelper.ParseStringToDecimal(salePrice),
-                            KickBack = CommonHelper.ParseStringToDecimal(kickback),
                             Discount = CommonHelper.ParseStringToDecimal(discount),
                             Vat = CommonHelper.ParseStringToDecimal(vat),
                             OrderId = orderId,
@@ -1826,27 +1886,6 @@ namespace Avalia.Urdal.API.Controllers
             importLinesModel.Exceptions = exceptions;
             return importLinesModel;
 
-        }
-
-        public class ImportLineStatusModel
-        {
-            public bool IsSuccess { get; set; }
-            public List<ImportLinesException> Exceptions { get; set; }
-            public string GlobalException { get; set; }
-        }
-
-        public class ImportLinesModel
-        {
-            public List<OrderProduct> Products { get; set; }
-            public List<ImportLinesException> Exceptions { get; set; }
-        }
-
-        public class ImportLinesException
-        {
-            public int LineNo { get; set; }
-            public string ProductNumber { get; set; }
-            public string Description { get; set; }
-            public string Exception { get; set; }
         }
         #endregion
     }

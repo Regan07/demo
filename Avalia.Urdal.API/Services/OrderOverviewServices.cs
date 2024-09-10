@@ -840,7 +840,6 @@ namespace Avalia.Urdal.API.Services
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
 
             orderOverview.ZoneValue = orderProduct.ZoneValue;
-            orderOverview.KickBack = orderProduct.KickBack;
 
             if (orderOverview.KickBack == null)
             {

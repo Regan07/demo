@@ -448,7 +448,7 @@ namespace Avalia.Urdal.API.Controllers
             return vatAndCustomerSaleType;
         }
 
-        [HttpGet("donwload_overview_template/{locale}")]
+        [HttpGet("download_overview_template/{locale}")]
         public async Task<ActionResult<string>> DownloadMaterialTemplate([FromServices] IWebHostEnvironment _hostingEnvironment,
             [FromServices] IDBRepository<Translation> translationsRepo,
             string locale)
@@ -508,17 +508,14 @@ namespace Avalia.Urdal.API.Controllers
                     var costAccObj = result.FirstOrDefault(x => x.SectionKey == "product" && x.Key == "costAccount");
                     workSheet.Cells["H1"].Value = costAccObj != null ? GetLocalizedName(costAccObj, locale) : nameof(Product.CostAccountId);
 
-                    var kickObj = result.FirstOrDefault(x => x.SectionKey == "order" && x.Key == "kickback");
-                    workSheet.Cells["I1"].Value = kickObj != null ? GetLocalizedName(kickObj, locale) : nameof(OrderOverview.KickBack);
-
                     var discountObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "discount");
-                    workSheet.Cells["J1"].Value = discountObj != null ? GetLocalizedName(discountObj, locale) : nameof(OrderOverview.Discount);
+                    workSheet.Cells["I1"].Value = discountObj != null ? GetLocalizedName(discountObj, locale) : nameof(OrderOverview.Discount);
 
                     var vatObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "vat");
-                    workSheet.Cells["K1"].Value = vatObj != null ? GetLocalizedName(vatObj, locale) : nameof(OrderOverview.Vat);
+                    workSheet.Cells["J1"].Value = vatObj != null ? GetLocalizedName(vatObj, locale) : nameof(OrderOverview.Vat);
 
                     var zoneObj = result.FirstOrDefault(x => x.SectionKey == "orderOverview" && x.Key == "zone");
-                    workSheet.Cells["L1"].Value = zoneObj != null ? GetLocalizedName(zoneObj, locale) : nameof(OrderOverview.ZoneValue);
+                    workSheet.Cells["K1"].Value = zoneObj != null ? GetLocalizedName(zoneObj, locale) : nameof(OrderOverview.ZoneValue);
 
                     package.Save();
                 }
