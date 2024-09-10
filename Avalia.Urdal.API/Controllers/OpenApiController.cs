@@ -173,36 +173,44 @@ namespace Avalia.Urdal.API.Controllers
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
 
             result.HasDocuments = false;
-
-            //
-            if (result.NotUsingSharePoint == true)
+            
+            try
             {
-                // azure
-            } else 
-            {
-                // sharepoint
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-
-                if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
+                //
+                if (result.NotUsingSharePoint == true)
                 {
-                    var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                    var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
-                    if (items != null && items.Any())
+                    // azure
+                }
+                else
+                {
+                    // sharepoint
+                    IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+                    if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
                     {
-                        var sharepointIds = items.Select(x => x.Id).ToList();
-                        IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
-                        var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
-                        items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
-                        
+                        var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                        var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
                         if (items != null && items.Any())
                         {
-                            result.HasDocuments = true;
+                            var sharepointIds = items.Select(x => x.Id).ToList();
+                            IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+                            var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+                            items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+
+                            if (items != null && items.Any())
+                            {
+                                result.HasDocuments = true;
+                            }
                         }
                     }
                 }
+            } catch
+            {
+
             }
+            
 
             return result;
         }
