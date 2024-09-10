@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER     PROCEDURE [dbo].[P_GetOrderDetailView]
+CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderDetailView]
 	-- Add the parameters for the stored procedure here
 	@id int
 AS

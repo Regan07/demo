@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Hour> hourRepository,
             [FromServices] IDBRepository<ToDo> todoRepository,
             [FromServices] IDBRepository<TaskAssignee> taskAssigneeRepository,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = true, bool getTasks = true)
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = false, bool getTasks = true)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -471,13 +471,16 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var user in allowedEmployees)
                         {
                             var order = filteredOrders.FirstOrDefault(x => x.Id == hour.Order_Id);
-                            HourView hourView = new();
-                            hourView = _mapper.Map<HourView>(hour);
-                            hourView.EmployeeColor = user.Color;
-                            hourView.EmployeeId = user.Id;
-                            hourView.OrderName = order.Name;
-                            hourView.OrderNumber = (int)order.Number;
-                            hourViewModels.Add(hourView);
+                            if (order != null) 
+                            {
+                                HourView hourView = new();
+                                hourView = _mapper.Map<HourView>(hour);
+                                hourView.EmployeeColor = user.Color;
+                                hourView.EmployeeId = user.Id;
+                                hourView.OrderName = order.Name;
+                                hourView.OrderNumber = (int)order.Number;
+                                hourViewModels.Add(hourView);
+                            }
                         }
                     }
                 }
